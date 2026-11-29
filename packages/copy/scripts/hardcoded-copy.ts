@@ -4,17 +4,20 @@ import { PACKAGE_ROOT, REPO_ROOT } from "./catalog";
 
 /**
  * 코드에 직접 쓴 한글 문구를 찾는다 — 문자열 리터럴(`'…'`·`"…"`·`` `…` ``)과 JSX 텍스트 중 한글이 있는 것.
- * 주석은 세지 않는다. `hardcoded-copy.test.ts` 가 파일별 개수를 기준선(`hardcoded-copy.baseline.json`)과
- * 비교한다 — 늘면 실패, 줄면 기준선을 줄이라고 실패 (ratchet).
+ * 주석은 세지 않는다. `hardcoded-copy.test.ts` 가 파일별 **문자열 내용**(정규화한 텍스트 목록)을 기준선
+ * (`hardcoded-copy.baseline.json`)과 비교한다 — 기준선에 없는 문자열이 생기면 실패 (기존 문자열을 다른 문자열로
+ * 바꿔도), 기준선의 문자열이 없어지면 기준선을 줄이라고 실패 (ratchet). 줄 번호에는 기대지 않는다.
  *
  * 문자열·주석·정규식·템플릿만 가르는 작은 렉서다 (TS AST 없이). JSX 텍스트는 문자열·주석 밖에 남은 한글
  * 덩어리로 센다.
  */
 
-/** 화면 문구를 찾는 곳 (레포 기준). */
+/** 사용자에게 보이는 문구를 찾는 곳 (레포 기준) — 앱 화면, 소개 사이트, 서버가 돌려주는 문구(API 오류 등). */
 export const SCAN_ROOTS = [
   "apps/mobile/src",
   "apps/web/app/(site)",
+  "apps/web/app/api",
+  "apps/web/server",
   "packages/domain/src",
 ] as const;
 
@@ -26,6 +29,8 @@ const EXCLUDED = [
   // 개발용 FAB·dev 화면 (dev 빌드에서만)
   /^apps\/mobile\/src\/components\/dev-tools\//,
   /^apps\/web\/app\/\(site\)\/dev\//,
+  // dev 사용자 시나리오 (dev·테스트 DB 에서만)
+  /^apps\/web\/server\/dev-scenarios\//,
   // 날짜로 고정된 약관·개인정보처리방침 문서
   /^packages\/domain\/src\/legal\/documents\//,
   // 문구 런타임 — 문구 문법 검사 메시지는 개발자·검수 도구용이다
@@ -170,16 +175,82 @@ export function scanRepo(): Map<string, HardcodedCopy[]> {
   return new Map([...result].sort(([a], [b]) => a.localeCompare(b)));
 }
 
-export type Baseline = Record<string, number>;
+/** 파일 → 그 파일의 한글 문구 (정규화한 텍스트, 정렬, 같은 문구가 여러 번이면 그 수만큼). */
+export type Baseline = Record<string, string[]>;
 
-export function countsOf(scan: Map<string, HardcodedCopy[]>): Baseline {
-  return Object.fromEntries([...scan].map(([file, found]) => [file, found.length]));
+/**
+ * 비교용 텍스트 — 공백을 하나로, 템플릿의 `${…}` 식은 `${}` 로 (변수 이름만 바꾼 것은 같은 문구로 본다).
+ */
+export function normalizeCopyText(text: string): string {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] === "$" && text[i + 1] === "{") {
+      let depth = 1;
+      let j = i + 2;
+      while (j < text.length && depth > 0) {
+        if (text[j] === "{") depth += 1;
+        else if (text[j] === "}") depth -= 1;
+        j += 1;
+      }
+      out += `\${}`;
+      i = j;
+      continue;
+    }
+    out += text[i];
+    i += 1;
+  }
+  return out.trim().replace(/\s+/g, " ");
+}
+
+export function textsOf(scan: Map<string, HardcodedCopy[]>): Baseline {
+  return Object.fromEntries(
+    [...scan].map(([file, found]) => [
+      file,
+      found.map((item) => normalizeCopyText(item.text)).sort((a, b) => a.localeCompare(b)),
+    ])
+  );
+}
+
+/** `a` 에는 있고 `b` 에는 없는 것 (같은 문구가 여러 번이면 개수까지 본다). */
+export function missingFrom(a: readonly string[], b: readonly string[]): string[] {
+  const left = new Map<string, number>();
+  for (const text of b) left.set(text, (left.get(text) ?? 0) + 1);
+  const missing: string[] = [];
+  for (const text of a) {
+    const count = left.get(text) ?? 0;
+    if (count > 0) left.set(text, count - 1);
+    else missing.push(text);
+  }
+  return missing;
+}
+
+export interface BaselineDiff {
+  /** 기준선에 없는 새 문구 — 카탈로그로 옮긴다. */
+  added: Record<string, string[]>;
+  /** 기준선에는 있는데 없어진 문구 — 기준선을 줄인다. */
+  removed: Record<string, string[]>;
+}
+
+export function diffBaseline(current: Baseline, baseline: Baseline): BaselineDiff {
+  const added: Record<string, string[]> = {};
+  const removed: Record<string, string[]> = {};
+  for (const file of new Set([...Object.keys(current), ...Object.keys(baseline)])) {
+    const now = current[file] ?? [];
+    const before = baseline[file] ?? [];
+    const plus = missingFrom(now, before);
+    const minus = missingFrom(before, now);
+    if (plus.length > 0) added[file] = plus;
+    if (minus.length > 0) removed[file] = minus;
+  }
+  return { added, removed };
 }
 
 export function readBaseline(): Baseline {
   return JSON.parse(fs.readFileSync(BASELINE_PATH, "utf8")) as Baseline;
 }
 
-export function writeBaseline(counts: Baseline): void {
-  fs.writeFileSync(BASELINE_PATH, `${JSON.stringify(counts, null, 2)}\n`);
+export function writeBaseline(texts: Baseline): void {
+  const sorted = Object.fromEntries(Object.entries(texts).sort(([a], [b]) => a.localeCompare(b)));
+  fs.writeFileSync(BASELINE_PATH, `${JSON.stringify(sorted, null, 2)}\n`);
 }

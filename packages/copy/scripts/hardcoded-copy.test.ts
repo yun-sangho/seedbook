@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { countsOf, findHardcodedCopy, readBaseline, scanRepo } from "./hardcoded-copy";
+import {
+  diffBaseline,
+  findHardcodedCopy,
+  missingFrom,
+  normalizeCopyText,
+  readBaseline,
+  scanRepo,
+  textsOf,
+} from "./hardcoded-copy";
 
 const texts = (source: string) => findHardcodedCopy(source).map((found) => found.text);
 
@@ -53,27 +61,52 @@ describe("findHardcodedCopy", () => {
   });
 });
 
-describe("hardcoded Korean copy (ratchet)", () => {
-  const scan = scanRepo();
-  const current = countsOf(scan);
-  const baseline = readBaseline();
+describe("normalizeCopyText", () => {
+  it("collapses whitespace", () => {
+    expect(normalizeCopyText("  여러   줄\n 문구 ")).toBe("여러 줄 문구");
+  });
 
-  it("does not grow — new copy goes to packages/copy/messages/ko.json", () => {
-    const grown = Object.entries(current)
-      .filter(([file, count]) => count > (baseline[file] ?? 0))
-      .map(([file, count]) => ({
-        file,
-        baseline: baseline[file] ?? 0,
-        now: count,
-        found: (scan.get(file) ?? []).map((item) => `${item.line}: ${item.text}`),
-      }));
-    expect(grown).toEqual([]);
+  it("drops template expressions so renaming a variable is the same text", () => {
+    expect(normalizeCopyText(`\${row.label} 연결`)).toBe(
+      normalizeCopyText(`\${account.name} 연결`)
+    );
+  });
+
+  it("handles nested braces in template expressions", () => {
+    expect(normalizeCopyText(`\${fn({ a: 1 })}개`)).toBe(`\${}개`);
+  });
+});
+
+describe("diffBaseline", () => {
+  it("reports a changed string in a file that has not moved yet", () => {
+    const diff = diffBaseline({ "a.tsx": ["저장", "취소"] }, { "a.tsx": ["저장하기", "취소"] });
+    expect(diff).toEqual({ added: { "a.tsx": ["저장"] }, removed: { "a.tsx": ["저장하기"] } });
+  });
+
+  it("does not care about order or line numbers", () => {
+    expect(diffBaseline({ "a.tsx": ["가", "나"] }, { "a.tsx": ["나", "가"] })).toEqual({
+      added: {},
+      removed: {},
+    });
+  });
+
+  it("counts a repeated string", () => {
+    expect(missingFrom(["취소", "취소"], ["취소"])).toEqual(["취소"]);
+  });
+
+  it("reports strings in a file the baseline does not know", () => {
+    expect(diffBaseline({ "new.tsx": ["새 문구"] }, {}).added).toEqual({ "new.tsx": ["새 문구"] });
+  });
+});
+
+describe("hardcoded Korean copy (ratchet)", () => {
+  const { added, removed } = diffBaseline(textsOf(scanRepo()), readBaseline());
+
+  it("has no new strings — new copy goes to packages/copy/messages/ko.json", () => {
+    expect(added).toEqual({});
   });
 
   it("baseline is lowered after moving copy (pnpm --filter @seedbook/copy baseline)", () => {
-    const shrunk = Object.entries(baseline)
-      .filter(([file, count]) => (current[file] ?? 0) < count)
-      .map(([file, count]) => `${file}: ${count} → ${current[file] ?? 0}`);
-    expect(shrunk).toEqual([]);
+    expect(removed).toEqual({});
   });
 });
