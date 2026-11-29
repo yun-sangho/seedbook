@@ -203,7 +203,15 @@ export async function sendDailyNotifications(
       (
         await db
           .insert(log)
-          .values(deliverable.map((c) => ({ userId, key: c.key, kind: c.kind, date })))
+          .values(
+            deliverable.map((c) => ({
+              userId,
+              key: c.key,
+              kind: c.kind,
+              date,
+              ...inboxEntry(c.item),
+            }))
+          )
           .onConflictDoNothing()
           .returning({ key: log.key })
       ).map((row) => row.key)
@@ -476,4 +484,15 @@ async function openRebalancings(db: Database, userIds: string[]) {
     .leftJoin(t, and(eq(t.rebalancingId, r.id), isNull(t.deletedAt), eq(t.done, false)))
     .where(and(inArray(r.userId, userIds), isNull(r.deletedAt), isNull(r.completedAt)))
     .groupBy(r.id);
+}
+
+/** 알림함에 남길 이 알림만의 문구와 열 화면 (묶어서 보내도 알림함에는 하나씩). */
+function inboxEntry(item: NotificationItem) {
+  const message = notificationMessage([item]);
+  return {
+    title: message?.title ?? null,
+    body: message?.body ?? null,
+    portfolioId: message?.data.portfolioId ?? null,
+    rebalancingId: message?.data.rebalancingId ?? null,
+  };
 }

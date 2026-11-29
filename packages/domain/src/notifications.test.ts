@@ -10,6 +10,7 @@ import {
   type NotificationItem,
   notificationMessage,
   parseNotificationSettings,
+  readNotificationInbox,
   readNotificationSettings,
   trackDrift,
   wonLabel,
@@ -273,5 +274,33 @@ describe("trackDrift", () => {
       notifiedDays: null,
       bigNotified: false,
     });
+  });
+});
+
+describe("readNotificationInbox", () => {
+  const item = {
+    key: "goal:p1:1:0",
+    kind: "goal",
+    title: "몽글이",
+    body: "평가금액이 목표 100만원에 닿았어요.",
+    portfolioId: "p1",
+    rebalancingId: null,
+    createdAt: "2026-11-27T07:50:00.000Z",
+    read: false,
+  };
+
+  it("reads the items and the unread count", () => {
+    expect(readNotificationInbox({ items: [item], unread: 3 })).toEqual({
+      items: [item],
+      unread: 3,
+    });
+  });
+
+  it("drops broken items and falls back to an empty inbox", () => {
+    expect(readNotificationInbox({ items: [{ ...item, kind: "summary" }, { key: 1 }] })).toEqual({
+      items: [],
+      unread: 0,
+    });
+    expect(readNotificationInbox(null)).toEqual({ items: [], unread: 0 });
   });
 });

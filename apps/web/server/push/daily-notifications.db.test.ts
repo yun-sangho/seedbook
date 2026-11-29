@@ -446,3 +446,50 @@ describe("sendDailyNotifications: one a day", () => {
     ]);
   });
 });
+
+describe("sendDailyNotifications: inbox", () => {
+  async function logRows(userId: string) {
+    const l = schema.pushNotificationLog;
+    return db
+      .select({
+        kind: l.kind,
+        title: l.title,
+        body: l.body,
+        portfolioId: l.portfolioId,
+        rebalancingId: l.rebalancingId,
+        readAt: l.readAt,
+      })
+      .from(l)
+      .where(eq(l.userId, userId))
+      .orderBy(l.kind);
+  }
+
+  it("keeps each alert's own text and screen even when the push merged them", async () => {
+    const { userId, portfolioId } = await setup({ goalAmount: 1_000_000 });
+    const rebalancingId = await addRebalancing(userId, {
+      startedAt: new Date("2026-11-24T01:00:00Z"),
+      done: [false],
+    });
+    const { sender } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+
+    expect(await logRows(userId)).toEqual([
+      {
+        kind: "goal",
+        title: "몽글이",
+        body: "평가금액이 목표 100만원에 닿았어요. 정원에서 확인해 보세요.",
+        portfolioId,
+        rebalancingId: null,
+        readAt: null,
+      },
+      {
+        kind: "rebalancing",
+        title: "ISA",
+        body: "리밸런싱을 시작한 지 3일이 지났고 할 일이 1개 남았어요.",
+        portfolioId: null,
+        rebalancingId,
+        readAt: null,
+      },
+    ]);
+  });
+});

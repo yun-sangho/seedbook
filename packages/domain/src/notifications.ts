@@ -430,3 +430,62 @@ export function notificationMessage(items: readonly NotificationItem[]): Notific
   }
   return null;
 }
+
+// ─── 알림함 ──────────────────────────────────────────────────────────────────
+
+/** 알림함에 보여 주는 최근 알림 수. */
+export const INBOX_LIMIT = 50;
+
+/** 알림함의 알림 하나 (`GET /api/me/notifications`). 보낸 푸시 기록(`push_notification_log`)에서 읽는다. */
+export interface InboxNotification {
+  /** 중복 방지 키 — 읽음 표시에 쓴다. */
+  key: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  portfolioId: string | null;
+  rebalancingId: string | null;
+  /** 보낸 시각 (ISO). */
+  createdAt: string;
+  read: boolean;
+}
+
+export interface NotificationInbox {
+  items: InboxNotification[];
+  /** 읽지 않은 알림 수 (목록 밖 것 포함). */
+  unread: number;
+}
+
+const isNotificationKind = (value: unknown): value is NotificationKind =>
+  (NOTIFICATION_KINDS as readonly unknown[]).includes(value);
+
+const textOrNull = (value: unknown) => (typeof value === "string" ? value : null);
+
+/** 응답 본문을 알림함으로 읽는다. 깨진 항목은 버린다. */
+export function readNotificationInbox(value: unknown): NotificationInbox {
+  const raw = isRecord(value) ? value : {};
+  const items = (Array.isArray(raw.items) ? raw.items : []).flatMap(
+    (entry): InboxNotification[] => {
+      if (!isRecord(entry)) return [];
+      const { key, kind, title, body, createdAt } = entry;
+      if (typeof key !== "string" || !isNotificationKind(kind)) return [];
+      if (typeof title !== "string" || typeof body !== "string" || typeof createdAt !== "string") {
+        return [];
+      }
+      return [
+        {
+          key,
+          kind,
+          title,
+          body,
+          portfolioId: textOrNull(entry.portfolioId),
+          rebalancingId: textOrNull(entry.rebalancingId),
+          createdAt,
+          read: entry.read === true,
+        },
+      ];
+    }
+  );
+  const unread = typeof raw.unread === "number" && raw.unread >= 0 ? Math.floor(raw.unread) : 0;
+  return { items, unread };
+}
