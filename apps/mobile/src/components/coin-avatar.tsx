@@ -1,49 +1,13 @@
 import { useId } from "react";
-import { type CoinMetal, type CoinVariant, coinLabel } from "@mobile/lib/seed-identity/coin-avatar";
+import { COIN_METAL_TONES } from "@mobile/lib/art-colors";
+import { type CoinVariant, coinLabel } from "@mobile/lib/seed-identity/coin-avatar";
 
 /**
  * 동전 하나 (프로필 사진). 식물 2D 아바타(`features/garden/components/plant-avatar.tsx`)와 같은 그림 규칙:
  * 파스텔 원 배경, 테두리선 없음, 그라데이션 없이 그늘·중간·밝은 면 세 단계 툰 칠, 작은 하이라이트.
  * 앞면에는 원화 기호(₩)만 둔다. 어떤 동전을 그릴지는 `lib/seed-identity/coin-avatar.ts` 의 목록이 정한다.
- * 배경 원까지 그려 색 모드와 무관하다.
+ * 배경 원까지 그려 색 모드와 무관하다. 금속 색은 `lib/art-colors.ts` `COIN_METAL_TONES`.
  */
-interface MetalTones {
-  bg: string;
-  ground: string;
-  mid: string;
-  dark: string;
-  deep: string;
-  light: string;
-}
-
-/** 금속마다 중간 색 하나에서 `shade` 와 같은 비율(-0.22·-0.38·+0.45, 바닥 -0.08)로 뽑은 색. */
-const METAL_TONES: Record<CoinMetal, MetalTones> = {
-  bronze: {
-    bg: "#FBE4D3",
-    ground: "#E7D2C2",
-    mid: "#D08A55",
-    dark: "#A26C42",
-    deep: "#815635",
-    light: "#E5BFA2",
-  },
-  silver: {
-    bg: "#E4EBF3",
-    ground: "#D2D8E0",
-    mid: "#B9C3CF",
-    dark: "#9098A1",
-    deep: "#737980",
-    light: "#D9DEE5",
-  },
-  gold: {
-    bg: "#FFF1C9",
-    ground: "#EBDEB9",
-    mid: "#F0C070",
-    dark: "#BB9657",
-    deep: "#957745",
-    light: "#F7DCB0",
-  },
-};
-
 const CX = 32;
 const CY = 30.5;
 const R = 21;
@@ -73,7 +37,7 @@ export function CoinAvatar({
   className?: string;
 }) {
   const clipId = useId();
-  const tone = METAL_TONES[coin.metal];
+  const tone = COIN_METAL_TONES[coin.metal];
   return (
     <svg
       viewBox="0 0 64 64"

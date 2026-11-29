@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { PLANT_ART } from "@mobile/lib/art-colors";
 import {
   type PlantKind,
   type PlantStage,
@@ -15,17 +16,17 @@ import { FernArt } from "./fern-art";
  */
 
 const LEAF_PATH = "M0 0 C-7.5 -4 -7.5 -12.5 0 -18 C7.5 -12.5 7.5 -4 0 0Z";
-/** 원형 배경. 다크 모드에서는 `--plant-avatar-bg` (globals.css) 가 정원 밤하늘에 맞춘 색으로 바꾼다. */
-const BG = "var(--plant-avatar-bg, #E2F4DF)";
-const LEAF = "#3E9F4C";
-const LEAF_LIGHT = "#5DB565";
-const LEAF_DARK = "#2F8A40";
-const VEIN = "#B9E3B5";
-const STEM = "#4E9A48";
-const TRUNK = "#8B5E3C";
-const SOIL = "#5E3F2A";
-const SEED = "#F0C070";
-const SEED_HIGHLIGHT = "#FFE3B0";
+/** 원형 배경: 라이트는 밝은 연두, 다크는 정원 밤하늘에 맞춘 어두운 초록 (SEED 브랜드 토큰 값, `seed-brand.css`). */
+const BG = "var(--seed-color-bg-brand-weak-pressed)";
+const LEAF = PLANT_ART.leaf;
+const LEAF_LIGHT = PLANT_ART.leafLight;
+const LEAF_DARK = PLANT_ART.leafDark;
+const VEIN = PLANT_ART.vein;
+const STEM = PLANT_ART.stem;
+const TRUNK = PLANT_ART.trunk;
+const SOIL = PLANT_ART.soil;
+const SEED = PLANT_ART.seed;
+const SEED_HIGHLIGHT = PLANT_ART.seedHighlight;
 
 /** 색을 검정(음수)·흰색(양수) 쪽으로 섞는다. 툰 그늘·밝은 면용. */
 function shade(hex: string, amount: number): string {
@@ -164,7 +165,7 @@ function StageArt({ stage, ripe }: { stage: PlantStage; ripe: boolean }) {
   }
 }
 
-const RAIN = "#6F9FCC";
+const RAIN = PLANT_ART.rain;
 /** 빗줄기 자리 (위 끝 x, y, 길이) — 식물 뒤 하늘에 고르게. 약한 비는 앞의 몇 개만. */
 const RAIN_DROPS: ReadonlyArray<readonly [number, number, number]> = [
   [12, 8, 8],

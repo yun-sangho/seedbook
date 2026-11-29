@@ -70,26 +70,22 @@
 /* 정원 홈: 정원 창 하늘 배경. 앱 색 모드(SEED `data-seed-user-color-scheme`)를 따라 다크 모드에서는
    앱 배경과 이어지는 어두운 밤하늘로 바꾼다 (3D 캔버스는 투명이라 이 배경이 비친다). */
 .garden-sky {
+  /* seed-ignore: 정원 하늘 그림 색 (SEED 에 하늘 그라데이션 토큰 없음) */
   background: linear-gradient(180deg, #eaf6ff 0%, #f6fbef 100%);
 }
-[data-seed-user-color-scheme="dark"] {
-  /* 식물 아바타(`PlantAvatar`) 원형 배경: 밝은 연두 대신 정원 밤하늘과 이어지는 어두운 초록. */
-  --plant-avatar-bg: #243328;
-}
 [data-seed-user-color-scheme="dark"] .garden-sky {
+  /* seed-ignore: 정원 밤하늘 그림 색 (SEED 에 하늘 그라데이션 토큰 없음) */
   background: linear-gradient(180deg, #1b2230 0%, #1e2620 100%);
 }
 
-/* 소개 페이지 색: 브랜드 마크(새싹을 새긴 금화)의 민트 바탕·잎 초록. 다크 모드는 정원 밤하늘에 맞춘 어두운 초록. */
+/* 소개 페이지 색: 브랜드 마크(새싹을 새긴 금화)의 민트 바탕·잎 초록. 다크 모드는 정원 밤하늘에 맞춘 어두운 초록.
+   값은 SEED 브랜드 토큰(`seed-brand.css`) — 민트 바탕은 라이트 bg-brand-weak-pressed, 다크 bg-brand-weak. */
 .landing-mint {
-  background-color: #e2f4df;
+  background-color: var(--seed-color-bg-brand-weak-pressed);
 }
 .landing-leaf {
-  color: #2f8a40;
+  color: var(--seed-color-fg-brand);
 }
 [data-seed-user-color-scheme="dark"] .landing-mint {
-  background-color: #1f2b22;
-}
-[data-seed-user-color-scheme="dark"] .landing-leaf {
-  color: #7cc870;
+  background-color: var(--seed-color-bg-brand-weak);
 }
