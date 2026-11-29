@@ -1,4 +1,4 @@
-import { deriveRecordId, GOAL_STAGE_COUNT, goal as goalRecord } from "@seedbook/domain";
+import { GOAL_STAGE_COUNT, goalIdFor } from "@seedbook/domain";
 import { INITIAL_PLANT_PROGRESS, MAX_PLANT_STAGE } from "../types/constants";
 import type {
   GoalItem,
@@ -16,7 +16,7 @@ import type {
 
 /** 목표 id = uuidv5(포트폴리오 id, "goal:<seq>") — 두 기기가 같은 목표를 만들어도 한 줄로 수렴한다. */
 export function goalIdOf(portfolioId: string, seq: number): string {
-  return deriveRecordId(goalRecord, { parentId: portfolioId, fields: { seq } });
+  return goalIdFor(portfolioId, seq);
 }
 
 /** 진행 중 목표 (없으면 null). */

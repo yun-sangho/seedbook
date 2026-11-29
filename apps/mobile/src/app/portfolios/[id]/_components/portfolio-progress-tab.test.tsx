@@ -16,7 +16,6 @@ function plant(partial: Partial<PortfolioPlantView> = {}): PortfolioPlantView {
     color: "#111",
     kind: "tree",
     season: 1,
-    plantName: "",
     wish: "",
     wishHistory: [],
     value: 8_000_000,
@@ -62,12 +61,6 @@ describe("PortfolioProgressTab", () => {
   it("uses the fern stage names", () => {
     renderTab({ plantView: plant({ kind: "fern", stage: 2 }) });
     expect(screen.getByText("어린 잎")).toBeTruthy();
-  });
-
-  it("names only the stage, not a plant name given earlier", () => {
-    renderTab({ plantView: plant({ plantName: "균형나무" }) });
-    expect(screen.getByText("새싹")).toBeTruthy();
-    expect(screen.queryByText(/균형나무/)).toBeNull();
   });
 
   it("names wilting and rain once", () => {

@@ -1,6 +1,6 @@
 import { PLANT_STAGES, type PlantStage } from "@mobile/features/garden/plant-3d/plant-options";
 import { kstDay } from "@mobile/features/garden/utils/basket";
-import { kindForPortfolio, plantStageLabel } from "@mobile/features/garden/utils/garden-home";
+import { plantStageLabel, shownPlantKind } from "@mobile/features/garden/utils/garden-home";
 import { GOAL_STAGE_COUNT, MAX_PLANT_STAGE } from "@seedbook/domain";
 import type {
   GoalItem,
@@ -50,7 +50,7 @@ function stepLabel(kind: PlantKind, index: number): string {
 }
 
 function seasonGoal(portfolioId: string, goal: GoalItem): SeasonGoal {
-  const kind = goal.plantKind ?? kindForPortfolio(portfolioId);
+  const kind = shownPlantKind(goal.plantKind, portfolioId);
   const reached = goal.stages.filter(
     (s): s is { amount: number; reachedAt: string } => s.reachedAt !== null
   );

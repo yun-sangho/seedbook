@@ -22,18 +22,12 @@
         },
         "currentValue": {
           "kind": "money",
-          "normalize": [
-            "finiteOrZero",
-            "trunc"
-          ],
+          "normalize": ["finiteOrZero", "trunc"],
           "nullable": false
         },
         "initialInvestment": {
           "kind": "money",
-          "normalize": [
-            "finiteOrZero",
-            "trunc"
-          ],
+          "normalize": ["finiteOrZero", "trunc"],
           "nullable": false
         },
         "note": {
@@ -62,10 +56,7 @@
       "fields": {
         "currentValue": {
           "kind": "money",
-          "normalize": [
-            "finiteOrZero",
-            "trunc"
-          ],
+          "normalize": ["finiteOrZero", "trunc"],
           "nullable": false
         },
         "date": {
@@ -74,10 +65,7 @@
         },
         "initialInvestment": {
           "kind": "money",
-          "normalize": [
-            "finiteOrZero",
-            "trunc"
-          ],
+          "normalize": ["finiteOrZero", "trunc"],
           "nullable": false
         }
       },
@@ -110,9 +98,7 @@
         },
         "targetPercent": {
           "kind": "decimal",
-          "normalize": [
-            "finiteOrZero"
-          ],
+          "normalize": ["finiteOrZero"],
           "nullable": false
         },
         "ticker": {
@@ -135,10 +121,7 @@
       "fields": {
         "amount": {
           "kind": "money",
-          "normalize": [
-            "finiteOrZero",
-            "trunc"
-          ],
+          "normalize": ["finiteOrZero", "trunc"],
           "nullable": false
         },
         "label": {
@@ -173,10 +156,7 @@
           "kind": "enum",
           "nullable": true,
           "open": true,
-          "values": [
-            "tree",
-            "fern"
-          ]
+          "values": ["tree", "fern"]
         },
         "seq": {
           "kind": "int",
@@ -257,9 +237,7 @@
         },
         "quantity": {
           "kind": "decimal",
-          "normalize": [
-            "finiteOrZero"
-          ],
+          "normalize": ["finiteOrZero"],
           "nullable": false
         },
         "ticker": {
@@ -291,10 +269,7 @@
           "kind": "enum",
           "nullable": false,
           "open": true,
-          "values": [
-            "relative",
-            "absolute"
-          ]
+          "values": ["relative", "absolute"]
         },
         "driftSince": {
           "default": {
@@ -309,10 +284,7 @@
           },
           "kind": "decimal",
           "min": 0,
-          "normalize": [
-            "finiteOrZero",
-            "clamp"
-          ],
+          "normalize": ["finiteOrZero", "clamp"],
           "nullable": false
         },
         "name": {
@@ -346,10 +318,7 @@
         },
         "cashDelta": {
           "kind": "money",
-          "normalize": [
-            "finiteOrZero",
-            "round"
-          ],
+          "normalize": ["finiteOrZero", "round"],
           "nullable": false
         },
         "completedAt": {
@@ -453,10 +422,7 @@
           "kind": "enum",
           "nullable": false,
           "open": true,
-          "values": [
-            "매수",
-            "매도"
-          ]
+          "values": ["매수", "매도"]
         },
         "allocationId": {
           "kind": "text",
@@ -464,9 +430,7 @@
         },
         "amount": {
           "kind": "decimal",
-          "normalize": [
-            "finiteOrZero"
-          ],
+          "normalize": ["finiteOrZero"],
           "nullable": false
         },
         "done": {
@@ -478,9 +442,7 @@
             "value": null
           },
           "kind": "decimal",
-          "normalize": [
-            "finiteOrNull"
-          ],
+          "normalize": ["finiteOrNull"],
           "nullable": true
         },
         "executedQuantity": {
@@ -488,9 +450,7 @@
             "value": null
           },
           "kind": "decimal",
-          "normalize": [
-            "finiteOrNull"
-          ],
+          "normalize": ["finiteOrNull"],
           "nullable": true
         },
         "filledAmount": {
@@ -498,9 +458,7 @@
             "value": null
           },
           "kind": "decimal",
-          "normalize": [
-            "finiteOrNull"
-          ],
+          "normalize": ["finiteOrNull"],
           "nullable": true
         },
         "filledQuantity": {
@@ -508,9 +466,7 @@
             "value": null
           },
           "kind": "decimal",
-          "normalize": [
-            "finiteOrNull"
-          ],
+          "normalize": ["finiteOrNull"],
           "nullable": true
         },
         "market": {
@@ -526,9 +482,7 @@
             "value": null
           },
           "kind": "decimal",
-          "normalize": [
-            "finiteOrNull"
-          ],
+          "normalize": ["finiteOrNull"],
           "nullable": true
         },
         "orderedQuantity": {
@@ -536,16 +490,12 @@
             "value": null
           },
           "kind": "decimal",
-          "normalize": [
-            "finiteOrNull"
-          ],
+          "normalize": ["finiteOrNull"],
           "nullable": true
         },
         "price": {
           "kind": "decimal",
-          "normalize": [
-            "finiteOrNull"
-          ],
+          "normalize": ["finiteOrNull"],
           "nullable": true
         },
         "priceAsOf": {
@@ -562,16 +512,11 @@
           "kind": "enum",
           "nullable": true,
           "open": true,
-          "values": [
-            "realtime",
-            "close"
-          ]
+          "values": ["realtime", "close"]
         },
         "quantity": {
           "kind": "decimal",
-          "normalize": [
-            "finiteOrNull"
-          ],
+          "normalize": ["finiteOrNull"],
           "nullable": true
         },
         "ticker": {
@@ -601,10 +546,7 @@
           "kind": "enum",
           "nullable": false,
           "open": true,
-          "values": [
-            "evalDesc",
-            "evalAsc"
-          ]
+          "values": ["evalDesc", "evalAsc"]
         },
         "holdingsSortOption": {
           "default": {
@@ -613,14 +555,7 @@
           "kind": "enum",
           "nullable": false,
           "open": true,
-          "values": [
-            "evalDesc",
-            "evalAsc",
-            "priceDesc",
-            "priceAsc",
-            "nameAsc",
-            "nameDesc"
-          ]
+          "values": ["evalDesc", "evalAsc", "priceDesc", "priceAsc", "nameAsc", "nameDesc"]
         },
         "portfolioStockSortOption": {
           "default": {
@@ -629,13 +564,7 @@
           "kind": "enum",
           "nullable": false,
           "open": true,
-          "values": [
-            "driftDesc",
-            "evalDesc",
-            "evalAsc",
-            "nameAsc",
-            "nameDesc"
-          ]
+          "values": ["driftDesc", "evalDesc", "evalAsc", "nameAsc", "nameDesc"]
         },
         "rebalancingCollapsedSections": {
           "default": {
@@ -645,11 +574,7 @@
           "list": true,
           "nullable": false,
           "open": true,
-          "values": [
-            "pending",
-            "ordered",
-            "filled"
-          ]
+          "values": ["pending", "ordered", "filled"]
         },
         "rebalancingTaskSort": {
           "default": {
@@ -658,12 +583,7 @@
           "kind": "enum",
           "nullable": false,
           "open": true,
-          "values": [
-            "nameDesc",
-            "nameAsc",
-            "evalDesc",
-            "evalAsc"
-          ]
+          "values": ["nameDesc", "nameAsc", "evalDesc", "evalAsc"]
         }
       },
       "key": {

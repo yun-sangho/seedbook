@@ -7,8 +7,18 @@ import {
   notificationAskKey,
 } from "./notification-asks";
 
-const seed = { goalAmount: null, growthStage: 0, stageGoals: [], allocations: [] };
-const withGoal = { ...seed, goalAmount: 10_000_000 };
+const seed = { goals: [], allocations: [] };
+const goal = (endedAt: string | null) => ({
+  id: "g1",
+  seq: 1,
+  stages: [{ amount: 10_000_000, reachedAt: null }],
+  startValue: null,
+  startedAt: null,
+  endedAt,
+  plantKind: null,
+  wishes: [],
+});
+const withGoal = { ...seed, goals: [goal(null)] };
 const withWeights = { ...seed, allocations: [{ targetPercent: 60 }] };
 const noneAsked = new Set<never>();
 
@@ -25,13 +35,9 @@ describe("dueNotificationAsk", () => {
     );
   });
 
-  it("treats stage goals and a grown plant as a set goal", () => {
-    const staged = { ...seed, stageGoals: [{ amount: 1 }] };
-    const grown = { ...seed, growthStage: 2 };
-    expect(dueNotificationAsk({ portfolios: [staged], sessionCount: 0, asked: noneAsked })).toBe(
-      "goal"
-    );
-    expect(dueNotificationAsk({ portfolios: [grown], sessionCount: 0, asked: noneAsked })).toBe(
+  it("treats a harvested goal as a set goal", () => {
+    const harvested = { ...seed, goals: [goal("2026-06-01T00:00:00.000Z")] };
+    expect(dueNotificationAsk({ portfolios: [harvested], sessionCount: 0, asked: noneAsked })).toBe(
       "goal"
     );
   });

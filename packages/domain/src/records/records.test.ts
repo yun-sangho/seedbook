@@ -11,7 +11,6 @@ import {
   accountRecord,
   GOAL_STAGE_COUNT,
   goal,
-  portfolio,
   RECORDS,
   rebalancingTask,
   recordTypesAt,

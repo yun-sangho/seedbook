@@ -138,7 +138,6 @@ describe("PlantSeasonSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "심기" }));
     expect(onSave).toHaveBeenCalledWith({
       plantKind: "fern",
-      plantName: "",
       wish: "부모님과 제주 여행",
       goalAmount: 1_100_000,
     });

@@ -4,7 +4,12 @@ import {
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
 import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
-import type { PortfolioAllocation, PortfolioItem } from "@mobile/features/portfolio/types/types";
+import type {
+  PlantProgress,
+  PortfolioAllocation,
+  PortfolioItem,
+} from "@mobile/features/portfolio/types/types";
+import { withProgress } from "@mobile/features/portfolio/utils/goal-progress";
 import { portfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
 import { describe, expect, it } from "vitest";
@@ -18,10 +23,14 @@ import {
   grownSince,
   kindForPortfolio,
   plantConditionLabel,
+  plantKindOf,
   plantStageLabel,
-  plantTitle,
   potForPortfolio,
+  shownPlantKind,
 } from "./garden-home";
+
+/** 목표 id 는 포트폴리오 id 로 만든다 (UUID). */
+const P = "0b5e4e8c-5f3a-4c7e-9a51-6f0f2d1e8a11";
 
 function holding(ticker: string, quantity: number): StockHolding {
   return { id: ticker, market: "KOSPI", ticker, name: ticker, currency: "KRW", quantity, memo: "" };
@@ -47,21 +56,31 @@ function allocation(ticker: string, targetPercent: number): PortfolioAllocation 
   return { id: ticker, market: "KOSPI", ticker, name: ticker, currency: "KRW", targetPercent };
 }
 
-function portfolio(partial: Partial<PortfolioItem> = {}): PortfolioItem {
-  return {
-    id: "p",
+/** `plant` = 진행 중 목표를 식물 진행 모양으로 (`withProgress` 가 목표로 옮긴다). */
+function portfolio(
+  partial: Partial<PortfolioItem> = {},
+  plant: Partial<PlantProgress> = {}
+): PortfolioItem {
+  const base: PortfolioItem = {
+    id: P,
     name: "안정형",
     color: "#111",
     allocations: [allocation("A", 50), allocation("B", 50)],
     accountIds: [],
     driftMode: "absolute",
     driftThresholdPercent: 5,
-    ...INITIAL_PLANT_PROGRESS,
+    goals: [],
+    driftSince: null,
     note: "",
     createdAt: "",
     updatedAt: "",
     ...partial,
   };
+  return withProgress(
+    base,
+    { ...INITIAL_PLANT_PROGRESS, driftSince: base.driftSince, ...plant },
+    "2026-11-01T00:00:00.000Z"
+  );
 }
 
 const price = (close: number): StockPricePoint => ({
@@ -83,7 +102,7 @@ function _session(partial: Partial<RebalancingSession>): RebalancingSession {
     id: "s",
     accountId: "skewed",
     accountName: "skewed",
-    portfolioId: "p",
+    portfolioId: P,
     portfolioName: "안정형",
     cashDelta: 0,
     tasks: [],
@@ -120,20 +139,55 @@ describe("kindForPortfolio", () => {
   });
 });
 
+describe("plantKindOf", () => {
+  const goal = (seq: number, plantKind: "tree" | "fern" | null, endedAt: string | null) => ({
+    id: `g${seq}`,
+    seq,
+    stages: [{ amount: 100, reachedAt: null }],
+    startValue: null,
+    startedAt: null,
+    endedAt,
+    plantKind,
+    wishes: [],
+  });
+
+  it("uses the kind chosen for the goal in progress", () => {
+    const goals = [goal(1, "tree", "2026-06-01T00:00:00.000Z"), goal(2, "fern", null)];
+
+    expect(plantKindOf({ id: P, goals })).toBe("fern");
+  });
+
+  it("uses the latest goal's kind when no goal is in progress", () => {
+    const goals = [
+      goal(1, "tree", "2026-06-01T00:00:00.000Z"),
+      goal(2, "fern", "2026-09-01T00:00:00.000Z"),
+    ];
+
+    expect(plantKindOf({ id: P, goals })).toBe("fern");
+  });
+
+  it("falls back to the portfolio's own kind when none was chosen", () => {
+    expect(plantKindOf({ id: P, goals: [] })).toBe(kindForPortfolio(P));
+    expect(plantKindOf({ id: P, goals: [goal(1, null, null)] })).toBe(kindForPortfolio(P));
+  });
+});
+
 const NOW = "2026-11-27T06:30:00.000Z";
 
 describe("gardenPlantOptions", () => {
   it("maps stage, rain, wilt, rebalancing and a stable pot", () => {
-    const p = portfolio({
-      accountIds: ["skewed"],
-      growthStage: 2,
-      goalAmount: null,
-      goalHistory: [
-        { amount: 50_000, reachedAt: "x" },
-        { amount: 110_000, reachedAt: "y" },
-      ],
-      driftSince: "2026-11-12T15:00:00.000Z", // 14일째
-    });
+    const p = portfolio(
+      { accountIds: ["skewed"] },
+      {
+        growthStage: 2,
+        goalAmount: null,
+        goalHistory: [
+          { amount: 50_000, reachedAt: "x" },
+          { amount: 110_000, reachedAt: "y" },
+        ],
+        driftSince: "2026-11-12T15:00:00.000Z", // 14일째
+      }
+    );
     const plant = portfolioPlantView(p, [skewed], prices, NOW);
 
     expect(gardenPlantOptions(plant)).toEqual({
@@ -144,19 +198,22 @@ describe("gardenPlantOptions", () => {
       ripe: false,
       empty: false,
       needsRebalance: true,
-      pot: potForPortfolio("p"),
+      pot: potForPortfolio(P),
       seed: expect.any(Number),
-      kind: kindForPortfolio("p"),
+      kind: kindForPortfolio(P),
     });
   });
 
   it("bears fruit when the fruit goal is reached", () => {
-    const p = portfolio({
-      growthStage: 4,
-      goalHistory: [1, 2, 3, 4].map((amount) => ({ amount, reachedAt: "x" })),
-      fruitGoal: { amount: 5, reachedAt: "y" },
-      plantKind: "fern",
-    });
+    const p = portfolio(
+      {},
+      {
+        growthStage: 4,
+        goalHistory: [1, 2, 3, 4].map((amount) => ({ amount, reachedAt: "x" })),
+        fruitGoal: { amount: 5, reachedAt: "y" },
+        plantKind: "fern",
+      }
+    );
 
     expect(gardenPlantOptions(portfolioPlantView(p, [], prices, NOW))).toMatchObject({
       stage: "bloom",
@@ -226,17 +283,16 @@ describe("gardenRows", () => {
   });
 
   it("maps each plant to a list row", () => {
-    const p = portfolio({ accountIds: ["skewed"], goalAmount: 500_000 });
+    const p = portfolio({ accountIds: ["skewed"] }, { goalAmount: 500_000 });
     const plant = portfolioPlantView(p, [skewed], prices, NOW);
 
     expect(gardenRows([plant], [p], [skewed])).toEqual([
       {
-        portfolioId: "p",
+        portfolioId: P,
         name: "안정형",
-        plantName: "",
         stage: 0,
-        pot: potForPortfolio("p"),
-        kind: kindForPortfolio("p"),
+        pot: potForPortfolio(P),
+        kind: kindForPortfolio(P),
         value: 100_000,
         needsRebalance: true,
         wilt: 0,
@@ -262,7 +318,7 @@ describe("gardenRows", () => {
   });
 
   it("floors the goal progress", () => {
-    const p = portfolio({ accountIds: ["balanced"], goalAmount: 300_000 });
+    const p = portfolio({ accountIds: ["balanced"] }, { goalAmount: 300_000 });
     const plant = portfolioPlantView(p, [balanced], prices, NOW);
 
     expect(gardenRows([plant], [p], [balanced])[0]?.goalPercent).toBe(33);
@@ -301,23 +357,6 @@ describe("gardenRows", () => {
     const plant = portfolioPlantView(p, [], prices, NOW);
 
     expect(gardenRows([plant], [p], [])[0]?.name).toBe("이름 없는 포트폴리오");
-  });
-
-  it("carries the plant name", () => {
-    const p = portfolio({ plantName: "몽글이" });
-    const plant = portfolioPlantView(p, [], prices, NOW);
-
-    expect(gardenRows([plant], [p], [])[0]?.plantName).toBe("몽글이");
-  });
-});
-
-describe("plantTitle", () => {
-  it("puts the plant name before the portfolio name", () => {
-    expect(plantTitle("몽글이", "연금")).toBe("몽글이 · 연금");
-  });
-
-  it("is the portfolio name for a plant without a name", () => {
-    expect(plantTitle("", "연금")).toBe("연금");
   });
 });
 
@@ -400,5 +439,16 @@ describe("grownSince", () => {
 
   it("does not celebrate a newly added portfolio", () => {
     expect(grownSince(new Map(), [plant("new", 0)])).toEqual([]);
+  });
+});
+
+describe("shownPlantKind", () => {
+  it("draws a kind this app knows as it is", () => {
+    expect(shownPlantKind("fern", "p")).toBe("fern");
+  });
+
+  it("falls back to the portfolio's kind for an unknown or unset kind", () => {
+    expect(shownPlantKind("cactus", "p")).toBe(kindForPortfolio("p"));
+    expect(shownPlantKind(null, "p")).toBe(kindForPortfolio("p"));
   });
 });

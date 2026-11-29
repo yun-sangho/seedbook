@@ -39,12 +39,26 @@ vi.mock("@mobile/lib/native/notifications", () => ({
 let serverSettings: NotificationSettings;
 const puts: NotificationSettings[] = [];
 
-const portfolio = (changes: Record<string, unknown>) =>
+/** 목표 금액을 주면 그 목표 하나가 진행 중인 포트폴리오. */
+const portfolio = ({ goalAmount, ...changes }: { goalAmount?: number } & Record<string, unknown>) =>
   ({
     id: "p1",
-    goalAmount: null,
-    growthStage: 0,
-    stageGoals: [],
+    goals:
+      goalAmount === undefined
+        ? []
+        : [
+            {
+              id: "g1",
+              seq: 1,
+              stages: [{ amount: goalAmount, reachedAt: null }],
+              startValue: null,
+              startedAt: null,
+              endedAt: null,
+              plantKind: null,
+              wishes: [],
+            },
+          ],
+    driftSince: null,
     allocations: [],
     ...changes,
   }) as never;

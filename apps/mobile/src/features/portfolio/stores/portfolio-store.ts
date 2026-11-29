@@ -303,6 +303,9 @@ export const usePortfolioStore = create<PortfolioState>()(
 
       setPlantWish: (portfolioId, wish) => {
         if (wishError(wish)) return false;
+        // 소원은 진행 중 목표에 둔다 — 빈 화분은 씨앗 심기에서 적는다.
+        const portfolio = get().portfolios.find((p) => p.id === portfolioId);
+        if (!portfolio || openGoalOf(portfolio) === null) return false;
         const now = nowIso();
         set((state) => ({
           portfolios: state.portfolios.map((p) => {

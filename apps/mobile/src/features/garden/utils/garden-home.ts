@@ -43,12 +43,22 @@ export function kindForPortfolio(portfolioId: string): PlantKind {
 }
 
 /**
+ * 화면에 그릴 식물 종류 — 고른 종류가 이 앱이 그릴 수 있는 것이면 그것, 아니면(고르지 않았거나 새 앱이 더한
+ * 종류) 포트폴리오마다 정해진 종류 (`kindForPortfolio`).
+ */
+export function shownPlantKind(kind: string | null, portfolioId: string): PlantKind {
+  return kind !== null && (PLANT_KINDS as readonly string[]).includes(kind)
+    ? (kind as PlantKind)
+    : kindForPortfolio(portfolioId);
+}
+
+/**
  * 포트폴리오 식물의 종류 — 진행 중 목표(없으면 가장 최근 목표)를 심을 때 고른 종류, 고르지 않았으면
  * `kindForPortfolio`.
  */
 export function plantKindOf(portfolio: Pick<PortfolioItem, "id" | "goals">): PlantKind {
   const goal = openGoalOf(portfolio) ?? portfolio.goals.at(-1) ?? null;
-  return goal?.plantKind ?? kindForPortfolio(portfolio.id);
+  return shownPlantKind(goal?.plantKind ?? null, portfolio.id);
 }
 
 /** 3D 식물 옵션. */

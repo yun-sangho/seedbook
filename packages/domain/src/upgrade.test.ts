@@ -132,7 +132,8 @@ describe("upgradeRecords 3 → 4 (goals)", () => {
       3
     );
     const [g] = byType(out, "goal");
-    expect((g?.values.stages as { reachedAt: string | null }[]).map((s) => s.reachedAt)).toEqual([
+    const stages = (g?.values.stages ?? []) as { reachedAt: string | null }[];
+    expect(stages.map((s) => s.reachedAt)).toEqual([
       at("01-01"),
       at("02-01"),
       at("03-01"),
@@ -232,5 +233,30 @@ describe("upgradeRecords 3 → 4 (goals)", () => {
   it("upgrades files from before goals existed too", () => {
     const out = upgradeRecords([portfolio({ goalAmount: 100, growthStage: 0 })], 1);
     expect(byType(out, "goal")[0]?.values.stages).toEqual([{ amount: 100, reachedAt: null }]);
+  });
+});
+
+describe("upgradeRecords — device-only portfolios", () => {
+  it("gives a goal id to a portfolio whose id is not a UUID", () => {
+    const out = upgradeRecords(
+      [
+        {
+          type: "portfolio",
+          id: "local-1",
+          parentId: null,
+          values: {
+            name: "기기",
+            color: "#000",
+            goalAmount: 100,
+            stageGoals: [100],
+            growthStage: 0,
+          },
+        },
+      ],
+      3
+    );
+    const [g] = out.filter((r) => r.type === "goal");
+    expect(g?.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-/);
+    expect(g?.parentId).toBe("local-1");
   });
 });

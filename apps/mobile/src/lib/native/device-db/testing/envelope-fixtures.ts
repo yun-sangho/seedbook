@@ -1,3 +1,5 @@
+import { deriveRecordId, goal } from "@seedbook/domain";
+
 /** 기기 저장소 테스트용 store envelope (`{ state, version }`) — 지금 화면 store 의 모양. */
 
 export const ACCOUNT_A = "11111111-1111-4111-8111-111111111111";
@@ -8,6 +10,9 @@ export const CASH_A = "44444444-4444-4444-8444-444444444444";
 export const PORTFOLIO = "55555555-5555-4555-8555-555555555555";
 export const ALLOCATION = "66666666-6666-4666-8666-666666666666";
 export const SESSION = "77777777-7777-4777-8777-777777777777";
+/** 포트폴리오의 첫 목표 — id 는 포트폴리오·순번으로 정해진다. */
+export const GOAL = deriveRecordId(goal, { parentId: PORTFOLIO, fields: { seq: 1 } });
+export const WISH = "88888888-8888-4888-8888-888888888888";
 
 export function envelope(state: Record<string, unknown>, version: number): string {
   return JSON.stringify({ state, version });
@@ -54,6 +59,24 @@ export const investmentState = () => ({
   ],
 });
 
+/** 진행 중 목표 — 첫 단계(새싹)를 이뤘다. */
+export const goalItem = (extra: Record<string, unknown> = {}) => ({
+  id: GOAL,
+  seq: 1,
+  stages: [
+    { amount: 5_000_000, reachedAt: "2026-09-01T00:00:00.000Z" },
+    { amount: 10_000_000, reachedAt: null },
+  ],
+  startValue: 1_000_000,
+  startedAt: "2026-08-01T00:00:00.000Z",
+  endedAt: null,
+  plantKind: "tree",
+  wishes: [
+    { id: WISH, text: "제주 여행", writtenAt: "2026-08-01T00:00:00.000Z", doneAt: null },
+  ] as unknown[],
+  ...extra,
+});
+
 export const portfolioItem = (extra: Record<string, unknown> = {}) => ({
   id: PORTFOLIO,
   name: "안정형",
@@ -62,9 +85,8 @@ export const portfolioItem = (extra: Record<string, unknown> = {}) => ({
   accountIds: [ACCOUNT_A],
   driftMode: "relative",
   driftThresholdPercent: 5,
-  goalAmount: 10_000_000,
-  growthStage: 1,
-  goalHistory: [{ amount: 5_000_000, reachedAt: "2026-09-01T00:00:00.000Z" }],
+  driftSince: null,
+  goals: [goalItem()],
   allocations: [
     {
       id: ALLOCATION,

@@ -1,5 +1,4 @@
-import { deriveRecordId } from "./define-record";
-import { GOAL_STAGE_COUNT, goal } from "./records/goal";
+import { GOAL_STAGE_COUNT, goalIdFor } from "./records/goal";
 import { uuidv5 } from "./uuid-v5";
 import { SCHEMA_VERSION } from "./version";
 
@@ -109,7 +108,7 @@ function goalRecord(
 ): UpgradeRecord {
   return {
     type: "goal",
-    id: deriveRecordId(goal, { parentId: portfolioId, fields: { seq } }),
+    id: goalIdFor(portfolioId, seq),
     parentId: portfolioId,
     values: { seq, ...values },
   };

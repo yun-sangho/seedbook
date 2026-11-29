@@ -3,7 +3,7 @@ import { currentWishOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { numberToKorean } from "@mobile/utils/number-format";
 import { kstDateString } from "@seedbook/domain/kst";
 import type { PlantKind } from "../plant-3d/plant-options";
-import { kindForPortfolio } from "./garden-home";
+import { shownPlantKind } from "./garden-home";
 
 /** 바구니(수확 기록)의 카드 하나. */
 export interface BasketCard {
@@ -45,7 +45,7 @@ export function basketCards(
       return {
         id: goal.id,
         portfolioId: portfolio.id,
-        kind: goal.plantKind ?? kindForPortfolio(portfolio.id),
+        kind: shownPlantKind(goal.plantKind, portfolio.id),
         wish: wish?.text || "하고 싶은 일 없이 수확했어요",
         source: portfolio.name || "이름 없는 포트폴리오",
         period: `${kstDay(start)} ~ ${kstDay(goal.endedAt)}`,

@@ -1,12 +1,17 @@
 import {
+  ALLOCATION,
   envelope,
+  GOAL,
+  goalItem,
   PORTFOLIO,
   portfolioItem,
+  WISH,
 } from "@mobile/lib/native/device-db/testing/envelope-fixtures";
-import type { PulledRecord, SyncOp } from "@seedbook/domain";
+import { deriveRecordId, goal, type PulledRecord, type SyncOp } from "@seedbook/domain";
 import { describe, expect, it } from "vitest";
 import { createSyncEngine } from "./engine";
 import { mergeLocalIntoCloud } from "./mode-switch";
+import type { LocalRecord } from "./records";
 import { composeStore, PORTFOLIO_STORE } from "./store-records";
 import { memoryDevice } from "./testing";
 
@@ -30,148 +35,124 @@ function server(records: PulledRecord[]) {
   return { pushed, fetchFn };
 }
 
-const PLANT_DEFAULTS = {
-  season: 1,
-  plantKind: null,
-  wish: "",
-  fruitGoal: null,
-  driftSince: null,
-};
-
-const serverPortfolio = (fields: Record<string, unknown>): PulledRecord => {
-  const { id, allocations, accountIds, createdAt, updatedAt, ...rest } = portfolioItem();
+/** 기기 레코드를 서버가 가진 레코드로 (같은 필드·정렬 키, `fields` 로 고친다). */
+function asServer(record: LocalRecord, fields: Record<string, unknown> = {}): PulledRecord {
   return {
-    type: "portfolio",
-    id,
-    parentId: null,
+    type: record.type,
+    id: record.id,
+    parentId: record.parentId,
     version: 1,
     changeSeq: "1",
     deletedAt: null,
-    sortKey: "a0",
-    // 서버는 생성 때 기본값을 채운다.
-    fields: { ...PLANT_DEFAULTS, ...rest, ...fields },
+    sortKey: record.sortKey,
+    fields: { ...record.fields, ...fields },
   };
+}
+
+/** 이 포트폴리오(목표·소원 포함)를 저장한 기기와 그 기기 레코드. */
+async function deviceWith(portfolio: Record<string, unknown>) {
+  const device = memoryDevice({ cloud: false });
+  await device.layer.saveStore(PORTFOLIO_STORE, envelope({ portfolios: [portfolio] }, 3));
+  const records = await device.layer.loadRecords();
+  const record = (type: string, id: string) => records.get(`${type}:${id}`) as LocalRecord;
+  return { device, record };
+}
+
+const composedPortfolio = async (device: ReturnType<typeof memoryDevice>) => {
+  const [portfolio] = composeStore(PORTFOLIO_STORE, await device.layer.loadRecords())
+    .portfolios as Array<{ name: string; goals: Array<Record<string, unknown>> }>;
+  return portfolio;
 };
 
 describe("mergeLocalIntoCloud", () => {
-  it("keeps the plant that grew further on the server and sends the rest of the local edits", async () => {
-    const device = memoryDevice({ cloud: false });
-    await device.layer.saveStore(
-      PORTFOLIO_STORE,
-      envelope({ portfolios: [portfolioItem({ name: "로컬 이름", accountIds: [] })] }, 3)
+  it("sends only the local edits of a portfolio and goal the server already has", async () => {
+    const { device, record } = await deviceWith(
+      portfolioItem({ name: "로컬 이름", accountIds: [] })
     );
-    const grown = { growthStage: 3, goalAmount: null, goalHistory: [] };
-    const { pushed, fetchFn } = server([serverPortfolio(grown)]);
-    const engine = createSyncEngine({ layer: device.layer, fetchFn, client: "test" });
-
-    await mergeLocalIntoCloud(engine, device.layer);
-
-    const portfolioOps = pushed.filter((op) => op.id === PORTFOLIO);
-    expect(portfolioOps).toEqual([
-      expect.objectContaining({ op: "patch", fields: { name: "로컬 이름" } }),
+    const { pushed, fetchFn } = server([
+      asServer(record("portfolio", PORTFOLIO), { name: "서버 이름" }),
+      asServer(record("allocation", ALLOCATION)),
+      asServer(record("goal", GOAL)),
+      asServer(record("wish", WISH)),
     ]);
-    const [portfolio] = composeStore(PORTFOLIO_STORE, await device.layer.loadRecords())
-      .portfolios as Array<Record<string, unknown>>;
-    expect(portfolio).toMatchObject({ name: "로컬 이름", growthStage: 3 });
-  });
-
-  it("sends the local plant when it grew further on this device", async () => {
-    const device = memoryDevice({ cloud: false });
-    await device.layer.saveStore(
-      PORTFOLIO_STORE,
-      envelope({ portfolios: [portfolioItem({ accountIds: [] })] }, 3)
-    );
-    const { pushed, fetchFn } = server([serverPortfolio({ growthStage: 0, goalHistory: [] })]);
     const engine = createSyncEngine({ layer: device.layer, fetchFn, client: "test" });
 
     await mergeLocalIntoCloud(engine, device.layer);
 
-    expect(pushed.find((op) => op.id === PORTFOLIO)?.fields).toMatchObject({ growthStage: 1 });
+    expect(pushed).toEqual([
+      expect.objectContaining({ id: PORTFOLIO, op: "patch", fields: { name: "로컬 이름" } }),
+    ]);
   });
 
-  const FOUR_GOALS = [1, 2, 3, 4].map((n) => ({
-    amount: n * 1_000_000,
-    reachedAt: "2026-09-01T00:00:00.000Z",
-  }));
-
-  it("keeps the server's later season even when this device's plant is at a higher stage", async () => {
-    const device = memoryDevice({ cloud: false });
-    await device.layer.saveStore(
-      PORTFOLIO_STORE,
-      envelope(
-        {
-          portfolios: [
-            portfolioItem({
-              accountIds: [],
-              growthStage: 4,
-              goalHistory: FOUR_GOALS,
-              goalAmount: null,
-            }),
-          ],
-        },
-        3
-      )
+  it("merges the same goal per field — the harvest made on this device wins its field", async () => {
+    const harvestedAt = "2026-11-20T00:00:00.000Z";
+    const { device, record } = await deviceWith(
+      portfolioItem({ accountIds: [], goals: [goalItem({ endedAt: harvestedAt })] })
     );
-    const nextSeason = {
-      season: 2,
-      plantKind: "fern",
-      wish: "여행",
-      growthStage: 0,
-      goalAmount: null,
-      goalHistory: [],
-      fruitGoal: null,
-    };
-    const { pushed, fetchFn } = server([serverPortfolio(nextSeason)]);
+    const { pushed, fetchFn } = server([
+      asServer(record("portfolio", PORTFOLIO)),
+      asServer(record("allocation", ALLOCATION)),
+      asServer(record("goal", GOAL), { endedAt: null }),
+      asServer(record("wish", WISH)),
+    ]);
     const engine = createSyncEngine({ layer: device.layer, fetchFn, client: "test" });
 
     await mergeLocalIntoCloud(engine, device.layer);
 
-    expect(pushed.filter((op) => op.id === PORTFOLIO)).toEqual([]);
-    const [portfolio] = composeStore(PORTFOLIO_STORE, await device.layer.loadRecords())
-      .portfolios as Array<Record<string, unknown>>;
-    expect(portfolio).toMatchObject(nextSeason);
+    expect(pushed).toEqual([
+      expect.objectContaining({ id: GOAL, op: "patch", fields: { endedAt: harvestedAt } }),
+    ]);
+    expect((await composedPortfolio(device))?.goals[0]).toMatchObject({ endedAt: harvestedAt });
   });
 
-  it("sends the local ripe fruit over the same stage on the server", async () => {
-    const device = memoryDevice({ cloud: false });
-    const fruitGoal = { amount: 9_000_000, reachedAt: "2026-11-01T00:00:00.000Z" };
-    await device.layer.saveStore(
-      PORTFOLIO_STORE,
-      envelope(
-        {
-          portfolios: [
-            portfolioItem({
-              accountIds: [],
-              growthStage: 4,
-              goalHistory: FOUR_GOALS,
-              goalAmount: null,
-              fruitGoal,
-            }),
-          ],
-        },
-        3
-      )
-    );
-    const flowers = { growthStage: 4, goalHistory: FOUR_GOALS, goalAmount: 9_000_000 };
-    const { pushed, fetchFn } = server([serverPortfolio(flowers)]);
+  it("creates the goals and wishes only this device has", async () => {
+    const { device, record } = await deviceWith(portfolioItem({ accountIds: [] }));
+    const { pushed, fetchFn } = server([
+      asServer(record("portfolio", PORTFOLIO)),
+      asServer(record("allocation", ALLOCATION)),
+    ]);
     const engine = createSyncEngine({ layer: device.layer, fetchFn, client: "test" });
 
     await mergeLocalIntoCloud(engine, device.layer);
 
-    expect(pushed.find((op) => op.id === PORTFOLIO)?.fields).toMatchObject({
-      fruitGoal,
-      goalAmount: null,
-    });
+    expect(pushed.map((op) => [op.type, op.op])).toEqual([
+      ["goal", "create"],
+      ["wish", "create"],
+    ]);
   });
 
-  it("sends the local drift day apart from the plant", async () => {
-    const device = memoryDevice({ cloud: false });
+  it("keeps a goal and wish only the server has", async () => {
+    const { device, record } = await deviceWith(portfolioItem({ accountIds: [] }));
+    const nextGoal = deriveRecordId(goal, { parentId: PORTFOLIO, fields: { seq: 2 } });
+    const serverGoal = asServer(record("goal", GOAL), { seq: 2, plantKind: "fern" });
+    const { pushed, fetchFn } = server([
+      asServer(record("portfolio", PORTFOLIO)),
+      asServer(record("allocation", ALLOCATION)),
+      asServer(record("goal", GOAL)),
+      asServer(record("wish", WISH)),
+      { ...serverGoal, id: nextGoal, sortKey: "a1" },
+    ]);
+    const engine = createSyncEngine({ layer: device.layer, fetchFn, client: "test" });
+
+    await mergeLocalIntoCloud(engine, device.layer);
+
+    expect(pushed).toEqual([]);
+    const portfolio = await composedPortfolio(device);
+    expect(portfolio?.goals.map((g) => [g.id, g.plantKind])).toEqual([
+      [GOAL, "tree"],
+      [nextGoal, "fern"],
+    ]);
+  });
+
+  it("sends the local drift day apart from the goals", async () => {
     const driftSince = "2026-11-20T15:00:00.000Z";
-    await device.layer.saveStore(
-      PORTFOLIO_STORE,
-      envelope({ portfolios: [portfolioItem({ accountIds: [], driftSince })] }, 3)
-    );
-    const { pushed, fetchFn } = server([serverPortfolio({ growthStage: 3, goalHistory: [] })]);
+    const { device, record } = await deviceWith(portfolioItem({ accountIds: [], driftSince }));
+    const { pushed, fetchFn } = server([
+      asServer(record("portfolio", PORTFOLIO), { driftSince: null }),
+      asServer(record("allocation", ALLOCATION)),
+      asServer(record("goal", GOAL), { endedAt: "2026-11-01T00:00:00.000Z" }),
+      asServer(record("wish", WISH)),
+    ]);
     const engine = createSyncEngine({ layer: device.layer, fetchFn, client: "test" });
 
     await mergeLocalIntoCloud(engine, device.layer);

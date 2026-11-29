@@ -1,4 +1,4 @@
-import { GOAL_STAGE_COUNT, PLANT_KINDS } from "@seedbook/domain";
+import { GOAL_STAGE_COUNT } from "@seedbook/domain";
 import type { GoalItem, GoalStage, PlantKind, WishItem } from "../types/types";
 
 /**
@@ -46,9 +46,11 @@ function readGoal(value: unknown): GoalItem | null {
         : null,
     startedAt: timestampOrNull(value.startedAt),
     endedAt: timestampOrNull(value.endedAt),
-    plantKind: (PLANT_KINDS as readonly unknown[]).includes(value.plantKind)
-      ? (value.plantKind as PlantKind)
-      : null,
+    // open enum — 새 앱이 더한 종류도 그대로 둔다 (지우면 그 값을 덮어쓴다). 그리지 못하는 종류는 화면이 고른다.
+    plantKind:
+      typeof value.plantKind === "string" && value.plantKind !== ""
+        ? (value.plantKind as PlantKind)
+        : null,
     wishes: (Array.isArray(value.wishes) ? value.wishes : [])
       .map(readWish)
       .filter((w): w is WishItem => w !== null),

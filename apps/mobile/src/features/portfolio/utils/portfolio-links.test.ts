@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { INITIAL_PLANT_PROGRESS } from "../types/constants";
 import type { PortfolioItem } from "../types/types";
 import {
   accountPortfolioMap,
@@ -16,7 +15,8 @@ function portfolio(partial: Partial<PortfolioItem> & Pick<PortfolioItem, "id">):
     accountIds: [],
     driftMode: "absolute",
     driftThresholdPercent: 5,
-    ...INITIAL_PLANT_PROGRESS,
+    goals: [],
+    driftSince: null,
     note: "",
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",

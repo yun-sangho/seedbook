@@ -3,6 +3,7 @@ import { BottomActionSlotContext } from "@mobile/components/mobile/bottom-action
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
 import type { PlantStage, PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { withProgress } from "@mobile/features/portfolio/utils/goal-progress";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProfileEditor } from "./profile-menu";
@@ -20,7 +21,8 @@ vi.mock("@mobile/lib/auth-client", () => ({
 const STABLE = "11111111-1111-4111-8111-111111111111";
 
 function portfolio(id: string, name: string, growthStage: PlantStage): PortfolioItem {
-  return {
+  const createdAt = "2026-11-01T00:00:00.000Z";
+  const base: PortfolioItem = {
     id,
     name,
     color: "#111",
@@ -28,14 +30,27 @@ function portfolio(id: string, name: string, growthStage: PlantStage): Portfolio
     accountIds: [],
     driftMode: "absolute",
     driftThresholdPercent: 5,
-    ...INITIAL_PLANT_PROGRESS,
-    growthStage,
-    // 단계 이름이 종류(나무·고사리)를 따르므로 나무로 고정한다.
-    plantKind: "tree",
+    goals: [],
+    driftSince: null,
     note: "",
-    createdAt: "2026-11-01T00:00:00.000Z",
-    updatedAt: "2026-11-01T00:00:00.000Z",
+    createdAt,
+    updatedAt: createdAt,
   };
+  return withProgress(
+    base,
+    {
+      ...INITIAL_PLANT_PROGRESS,
+      growthStage,
+      goalHistory: Array.from({ length: growthStage }, (_, i) => ({
+        amount: (i + 1) * 10_000,
+        reachedAt: createdAt,
+      })),
+      goalAmount: (growthStage + 1) * 10_000,
+      // 단계 이름이 종류(나무·고사리)를 따르므로 나무로 고정한다.
+      plantKind: "tree",
+    },
+    createdAt
+  );
 }
 
 /** 화면(DetailScreen)처럼 하단 고정 슬롯을 두고 그린다 — 저장 버튼이 그 슬롯에 들어간다. */

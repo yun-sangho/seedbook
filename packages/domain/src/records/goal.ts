@@ -1,5 +1,6 @@
 import { defineRecord } from "../define-record";
-import { f, shape } from "../fields";
+import { f, shape, UUID_PATTERN } from "../fields";
+import { uuidv5 } from "../uuid-v5";
 
 /** 식물 종류. `tree` 는 나무, `fern` 은 보스턴고사리 (둘 다 4단계 꽃 → 열매). 값 추가는 확장 (open enum). */
 export const PLANT_KINDS = ["tree", "fern"] as const;
@@ -46,3 +47,19 @@ export const goal = defineRecord({
     plantKind: f.enum(PLANT_KINDS, { nullable: true, default: null }),
   },
 });
+
+/**
+ * 기기 안에서만 쓰던(UUID 가 아닌) 포트폴리오 id 의 목표 id namespace. 그 포트폴리오는 동기화되지 않지만 목표는
+ * 레코드 키가 UUID 여야 한다 (예전 수확 기록 id 와 같은 namespace).
+ */
+const DEVICE_PORTFOLIO_GOAL_NAMESPACE = "3f0d6f0e-6c1b-4b8e-9a43-5e2a7c9d1b60";
+
+/**
+ * 목표 id — uuidv5(포트폴리오 id, "goal:<seq>") (정의의 derived 키와 같다). 포트폴리오 id 가 UUID 가 아니면(기기
+ * 전용 옛 포트폴리오) 고정 namespace 로 만든다.
+ */
+export function goalIdFor(portfolioId: string, seq: number): string {
+  return UUID_PATTERN.test(portfolioId)
+    ? uuidv5(portfolioId, `goal:${seq}`)
+    : uuidv5(DEVICE_PORTFOLIO_GOAL_NAMESPACE, `${portfolioId}:goal:${seq}`);
+}

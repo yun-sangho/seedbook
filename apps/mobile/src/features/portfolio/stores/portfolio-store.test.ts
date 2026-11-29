@@ -1,5 +1,3 @@
-import { useHarvestStore } from "@mobile/features/garden/stores/harvest-store";
-import { harvestId } from "@seedbook/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_DRIFT_MODE,
@@ -7,7 +5,13 @@ import {
   LEGACY_DRIFT_MODE,
 } from "../types/constants";
 import type { PortfolioItem } from "../types/types";
+import { goalIdOf, openGoalOf, progressOf } from "../utils/goal-progress";
 import { usePortfolioStore } from "./portfolio-store";
+
+const portfolioById = (id: string) =>
+  usePortfolioStore.getState().portfolios.find((p) => p.id === id) as PortfolioItem;
+/** 지금 식물 (진행 중 목표를 식물 진행 모양으로). */
+const plantOf = (id: string) => progressOf(portfolioById(id));
 
 const localStorageMock = {
   getItem: vi.fn(),
@@ -21,7 +25,6 @@ vi.stubGlobal("localStorage", localStorageMock);
 describe("Portfolio Store", () => {
   beforeEach(() => {
     usePortfolioStore.getState().resetStore();
-    useHarvestStore.setState({ harvests: [] });
     vi.clearAllMocks();
   });
 
@@ -135,23 +138,41 @@ describe("Portfolio Store", () => {
 
       onRehydrate(state);
 
-      expect(state.portfolios[0]).toMatchObject({
-        goalAmount: null,
-        growthStage: 0,
-        goalHistory: [],
-      });
+      expect(state.portfolios[0]).toMatchObject({ goals: [], driftSince: null });
+    });
+
+    it("drops broken goals saved on the device", () => {
+      // biome-ignore lint/suspicious/noExplicitAny: 테스트 대역 — 전역·store 내부 API 에 접근한다.
+      const persistApi = (usePortfolioStore as any).persist;
+      const onRehydrate = persistApi.getOptions().onRehydrateStorage() as (state: unknown) => void;
+      const goal = {
+        id: "g1",
+        seq: 1,
+        stages: [{ amount: 100, reachedAt: null }],
+        startValue: null,
+        startedAt: null,
+        endedAt: null,
+        plantKind: "tree",
+        wishes: [],
+      };
+      const state = {
+        portfolios: [
+          { id: "old", name: "old", goals: [goal, { id: "broken" }] } as unknown as PortfolioItem,
+        ],
+      };
+
+      onRehydrate(state);
+
+      expect(state.portfolios[0]!.goals).toEqual([goal]);
     });
   });
 
   describe("plant", () => {
     it("starts a new portfolio as a seed without a goal", () => {
-      usePortfolioStore.getState().addPortfolio();
+      const id = usePortfolioStore.getState().addPortfolio();
 
-      expect(usePortfolioStore.getState().portfolios[0]).toMatchObject({
-        goalAmount: null,
-        growthStage: 0,
-        goalHistory: [],
-      });
+      expect(portfolioById(id).goals).toEqual([]);
+      expect(plantOf(id)).toMatchObject({ goalAmount: null, growthStage: 0, goalHistory: [] });
     });
 
     const NOW = "2026-11-27T06:30:00.000Z";
@@ -166,23 +187,32 @@ describe("Portfolio Store", () => {
       const id = usePortfolioStore.getState().addPortfolio();
 
       expect(usePortfolioStore.getState().setPlantGoal(id, 1_000_000, complete(0))).toBe(true);
-      expect(usePortfolioStore.getState().portfolios[0]).toMatchObject({
+      expect(plantOf(id)).toMatchObject({
         goalAmount: 100_000,
         stageGoals: [100_000, 250_000, 450_000, 700_000, 1_000_000],
       });
+      expect(openGoalOf(portfolioById(id))).toMatchObject({
+        id: goalIdOf(id, 1),
+        seq: 1,
+        stages: [100_000, 250_000, 450_000, 700_000, 1_000_000].map((amount) => ({
+          amount,
+          reachedAt: null,
+        })),
+        startValue: 0,
+        startedAt: expect.any(String),
+        endedAt: null,
+      });
 
       usePortfolioStore.getState().setPlantGoal(id, null, complete(0));
-      expect(usePortfolioStore.getState().portfolios[0]).toMatchObject({
-        goalAmount: null,
-        stageGoals: [],
-      });
+      expect(portfolioById(id).goals).toEqual([]);
+      expect(plantOf(id)).toMatchObject({ goalAmount: null, stageGoals: [] });
     });
 
     it("refuses a goal that breaks the goal rules", () => {
       const id = usePortfolioStore.getState().addPortfolio();
 
       expect(usePortfolioStore.getState().setPlantGoal(id, 0, complete(0))).toBe(false);
-      expect(usePortfolioStore.getState().portfolios[0]!.goalAmount).toBeNull();
+      expect(portfolioById(id).goals).toEqual([]);
     });
 
     it("refuses a goal less than 10% above the value", () => {
@@ -221,15 +251,11 @@ describe("Portfolio Store", () => {
         NOW
       );
 
-      const byId = new Map(usePortfolioStore.getState().portfolios.map((p) => [p.id, p]));
-      expect(byId.get(reachedId)).toMatchObject({ growthStage: 1, goalAmount: 250_000 });
-      expect(byId.get(reachedId)!.goalHistory.map((g) => g.amount)).toEqual([100_000]);
-      expect(byId.get(shortId)).toMatchObject({ growthStage: 0, goalAmount: 100_000 });
-      expect(byId.get(driftingId)).toMatchObject({
-        growthStage: 0,
-        goalAmount: 100_000,
-        driftSince: "2026-11-26T15:00:00.000Z",
-      });
+      expect(plantOf(reachedId)).toMatchObject({ growthStage: 1, goalAmount: 250_000 });
+      expect(plantOf(reachedId).goalHistory).toEqual([{ amount: 100_000, reachedAt: NOW }]);
+      expect(plantOf(shortId)).toMatchObject({ growthStage: 0, goalAmount: 100_000 });
+      expect(plantOf(driftingId)).toMatchObject({ growthStage: 0, goalAmount: 100_000 });
+      expect(portfolioById(driftingId).driftSince).toBe("2026-11-26T15:00:00.000Z");
     });
 
     it("leaves the state untouched when nothing changes", () => {
@@ -244,102 +270,123 @@ describe("Portfolio Store", () => {
   });
 
   describe("plant seasons", () => {
+    const complete = (value: number) => ({ value, pricesComplete: true });
     const reached = (amount: number) => ({ amount, reachedAt: "2026-11-01T00:00:00.000Z" });
+    /** 진행 중 목표의 다섯 단계를 모두 이룬 것으로 (열매가 열림). */
     const ripen = (id: string) => {
       usePortfolioStore.setState((state) => ({
         portfolios: state.portfolios.map((p) =>
           p.id === id
             ? {
                 ...p,
-                growthStage: 4 as const,
-                goalHistory: [1, 2, 3, 4].map(reached),
-                fruitGoal: reached(5),
-                wish: "제주 여행",
+                goals: p.goals.map((g) =>
+                  g.endedAt === null ? { ...g, stages: [1, 2, 3, 4, 5].map(reached) } : g
+                ),
               }
             : p
         ),
       }));
     };
+    const plantSeed = (id: string, wish = "제주 여행") =>
+      usePortfolioStore
+        .getState()
+        .plantSeed(id, { plantKind: "fern", wish, goalAmount: 1_000_000 }, complete(0));
 
-    it("starts a new portfolio in the first season with no wish", () => {
-      usePortfolioStore.getState().addPortfolio();
-
-      expect(usePortfolioStore.getState().portfolios[0]).toMatchObject({
-        season: 1,
-        plantKind: null,
-        wish: "",
-        fruitGoal: null,
-        driftSince: null,
-      });
-    });
-
-    it("plants a seed with a kind, a name and a wish", () => {
+    it("starts a new portfolio with no goal and no wish", () => {
       const id = usePortfolioStore.getState().addPortfolio();
 
-      const ok = usePortfolioStore
-        .getState()
-        .startPlantSeason(id, { plantKind: "fern", plantName: "몽글이", wish: "제주 여행" });
+      expect(portfolioById(id)).toMatchObject({ goals: [], driftSince: null });
+      expect(plantOf(id)).toMatchObject({ season: 1, plantKind: null, wish: "", fruitGoal: null });
+    });
 
-      expect(ok).toBe(true);
-      expect(usePortfolioStore.getState().portfolios[0]).toMatchObject({
+    it("plants a seed: a new goal with its kind, wish and stage goals", () => {
+      const id = usePortfolioStore.getState().addPortfolio();
+
+      expect(plantSeed(id)).toBe(true);
+
+      const goal = openGoalOf(portfolioById(id));
+      expect(goal).toMatchObject({
+        id: goalIdOf(id, 1),
+        seq: 1,
         plantKind: "fern",
-        plantName: "몽글이",
-        wish: "제주 여행",
-        wishHistory: [{ wish: "제주 여행", at: expect.any(String) }],
+        startValue: 0,
+        startedAt: expect.any(String),
+        endedAt: null,
+        wishes: [{ id: expect.any(String), text: "제주 여행", writtenAt: goal?.startedAt }],
       });
+      expect(goal?.stages.map((stage) => stage.amount)).toEqual([
+        100_000, 250_000, 450_000, 700_000, 1_000_000,
+      ]);
     });
 
-    it("refuses a plant name over the limit", () => {
+    it("refuses a seed whose goal breaks the goal rules", () => {
       const id = usePortfolioStore.getState().addPortfolio();
 
       const ok = usePortfolioStore
         .getState()
-        .startPlantSeason(id, { plantKind: "fern", plantName: "가".repeat(21), wish: "" });
+        .plantSeed(id, { plantKind: "fern", wish: "", goalAmount: 1_050_000 }, complete(1_000_000));
 
       expect(ok).toBe(false);
-      expect(usePortfolioStore.getState().portfolios[0]!.plantKind).toBeNull();
+      expect(portfolioById(id).goals).toEqual([]);
+    });
+
+    it("refuses a seed with a wish over 100 characters", () => {
+      const id = usePortfolioStore.getState().addPortfolio();
+
+      expect(plantSeed(id, "가".repeat(101))).toBe(false);
+      expect(portfolioById(id).goals).toEqual([]);
     });
 
     it("refuses a wish over 100 characters", () => {
       const id = usePortfolioStore.getState().addPortfolio();
+      plantSeed(id);
 
       expect(usePortfolioStore.getState().setPlantWish(id, "가".repeat(101))).toBe(false);
       expect(usePortfolioStore.getState().setPlantWish(id, "  여행  ")).toBe(true);
-      expect(usePortfolioStore.getState().portfolios[0]!.wish).toBe("여행");
+      expect(plantOf(id).wish).toBe("여행");
     });
 
-    it("keeps each changed wish in the history", () => {
+    it("refuses a wish when no goal is in progress (an empty pot has nowhere to keep it)", () => {
       const id = usePortfolioStore.getState().addPortfolio();
-      usePortfolioStore
-        .getState()
-        .startPlantSeason(id, { plantKind: "tree", plantName: "", wish: "제주 여행" });
+
+      expect(usePortfolioStore.getState().setPlantWish(id, "여행")).toBe(false);
+      expect(portfolioById(id).goals).toEqual([]);
+    });
+
+    it("keeps each changed wish as its own row on the goal", () => {
+      const id = usePortfolioStore.getState().addPortfolio();
+      plantSeed(id);
 
       usePortfolioStore.getState().setPlantWish(id, "가족 여행");
 
-      expect(
-        usePortfolioStore.getState().portfolios[0]!.wishHistory.map((entry) => entry.wish)
-      ).toEqual(["제주 여행", "가족 여행"]);
+      expect(openGoalOf(portfolioById(id))?.wishes.map((w) => w.text)).toEqual([
+        "제주 여행",
+        "가족 여행",
+      ]);
+      expect(plantOf(id).wishHistory.map((entry) => entry.wish)).toEqual([
+        "제주 여행",
+        "가족 여행",
+      ]);
     });
 
-    it("harvests a ripe plant into the basket and starts the next season", () => {
+    it("harvests a ripe plant by ending its goal, back to an empty pot", () => {
       const id = usePortfolioStore.getState().addPortfolio("안정형");
+      plantSeed(id);
       ripen(id);
 
       const harvested = usePortfolioStore.getState().harvestPlant(id);
 
-      expect(harvested).toBe(harvestId(id, 1));
-      expect(useHarvestStore.getState().harvests).toEqual([
+      expect(harvested).toBe(goalIdOf(id, 1));
+      expect(portfolioById(id).goals).toEqual([
         expect.objectContaining({
-          id: harvestId(id, 1),
-          sourceId: id,
-          sourceName: "안정형",
-          season: 1,
-          wish: "제주 여행",
-          goals: [1, 2, 3, 4, 5].map(reached),
-          doneAt: null,
+          id: goalIdOf(id, 1),
+          endedAt: expect.any(String),
+          stages: [1, 2, 3, 4, 5].map(reached),
+          wishes: [expect.objectContaining({ text: "제주 여행", doneAt: null })],
         }),
       ]);
-      expect(usePortfolioStore.getState().portfolios[0]).toMatchObject({
+      expect(openGoalOf(portfolioById(id))).toBeNull();
+      expect(plantOf(id)).toMatchObject({
         season: 2,
         growthStage: 0,
         goalHistory: [],
@@ -348,13 +395,53 @@ describe("Portfolio Store", () => {
       });
     });
 
+    it("plants the next goal after a harvest with the next sequence", () => {
+      const id = usePortfolioStore.getState().addPortfolio();
+      plantSeed(id);
+      ripen(id);
+      usePortfolioStore.getState().harvestPlant(id);
+
+      plantSeed(id, "새 소원");
+
+      expect(portfolioById(id).goals.map((g) => [g.seq, g.endedAt === null])).toEqual([
+        [1, false],
+        [2, true],
+      ]);
+      expect(openGoalOf(portfolioById(id))?.id).toBe(goalIdOf(id, 2));
+    });
+
     it("does not harvest before the fruit is ripe", () => {
       const id = usePortfolioStore.getState().addPortfolio();
+      plantSeed(id);
       const before = usePortfolioStore.getState().portfolios;
 
       expect(usePortfolioStore.getState().harvestPlant(id)).toBeNull();
       expect(usePortfolioStore.getState().portfolios).toBe(before);
-      expect(useHarvestStore.getState().harvests).toEqual([]);
+    });
+
+    it("does not harvest an empty pot", () => {
+      const id = usePortfolioStore.getState().addPortfolio();
+
+      expect(usePortfolioStore.getState().harvestPlant(id)).toBeNull();
+    });
+
+    it("marks the current wish of a goal as done, and undoes it", () => {
+      const id = usePortfolioStore.getState().addPortfolio();
+      plantSeed(id);
+      usePortfolioStore.getState().setPlantWish(id, "가족 여행");
+      const goalId = goalIdOf(id, 1);
+      const wishes = () => openGoalOf(portfolioById(id))?.wishes ?? [];
+
+      usePortfolioStore.getState().toggleWishDone(id, goalId);
+
+      expect(wishes().map((w) => [w.text, w.doneAt !== null])).toEqual([
+        ["제주 여행", false],
+        ["가족 여행", true],
+      ]);
+
+      usePortfolioStore.getState().toggleWishDone(id, goalId);
+
+      expect(wishes().every((w) => w.doneAt === null)).toBe(true);
     });
   });
 
