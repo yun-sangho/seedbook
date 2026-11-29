@@ -161,11 +161,11 @@ export function PortfolioDetailActivity({ params }: DetailActivityProps) {
   );
 }
 
-/** 포트폴리오 목표 탭 → 이룬 목표 하나. */
+/** 포트폴리오 목표 탭 → 목표 하나 (이룬 목표 또는 진행 중). */
 export function PortfolioGoalActivity({ params }: { params: { id: string; goal: string } }) {
   const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === params.id));
   return (
-    <DetailScreen title="이룬 목표" subtitle={portfolio?.name || undefined}>
+    <DetailScreen title="목표" subtitle={portfolio?.name || undefined}>
       <PortfolioGoalMobile id={params.id} goalKey={params.goal} />
     </DetailScreen>
   );

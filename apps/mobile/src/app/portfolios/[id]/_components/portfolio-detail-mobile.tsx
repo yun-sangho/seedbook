@@ -6,7 +6,6 @@ import { usePopThenRemove } from "@mobile/app/_stack/use-pop-then-remove";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { HoldingsPriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
-import { PLANT_STAGES } from "@mobile/features/garden/plant-3d/plant-options";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { summarizeAccounts } from "@mobile/features/investments/utils/summarize-accounts";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
@@ -20,7 +19,7 @@ import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-p
 import { portfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { resolvePortfolioAccounts } from "@mobile/features/portfolio/utils/resolve-portfolio-accounts";
 import { summarizePortfolioDrift } from "@mobile/features/portfolio/utils/summarize-portfolio-drift";
-import { useAchievedGoals } from "@mobile/features/portfolio/utils/use-achieved-goals";
+import { useGoalSeasons } from "@mobile/features/portfolio/utils/use-goal-seasons";
 import { useHourlyNow } from "@mobile/features/portfolio/utils/use-portfolio-plants";
 import { validateAllocations } from "@mobile/features/portfolio/utils/validate-allocations";
 import { getStorageMode } from "@mobile/lib/storage-mode";
@@ -39,7 +38,7 @@ import { AddAllocationFlow, EditAllocationSheet } from "./allocation-sheets";
 import { ImportAllocationsSheet } from "./import-allocations-sheet";
 import { PortfolioAccountsTab } from "./portfolio-accounts-tab";
 import { EditDriftThresholdSheet, PortfolioSettingsSheet } from "./portfolio-edit-sheets";
-import { type CurrentGoal, PortfolioGoalsTab } from "./portfolio-goals-tab";
+import { PortfolioGoalsTab } from "./portfolio-goals-tab";
 import {
   EditPlantGoalSheet,
   EditPlantWishSheet,
@@ -160,22 +159,8 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
     () => portfolioPlantView(portfolio, linkedAccounts, prices, now),
     [portfolio, linkedAccounts, prices, now]
   );
-  // 목표 탭: 진행 중인 목표(목표가 있을 때) + 이룬 목표 전부.
-  const achieved = useAchievedGoals(portfolio);
-  const currentGoal = useMemo<CurrentGoal | null>(
-    () =>
-      plant.goalAmount === null
-        ? null
-        : {
-            amount: plant.goalAmount,
-            stage: PLANT_STAGES[plant.stage],
-            kind: plant.kind,
-            ripe: false,
-            wish: plant.wish,
-          },
-    [plant.goalAmount, plant.stage, plant.kind, plant.wish]
-  );
-  const goalCount = achieved.length + (currentGoal ? 1 : 0);
+  // 목표 탭: 목표 하나 = 수확 주기 하나 (지금 목표 + 지난 수확).
+  const goals = useGoalSeasons(portfolio);
   const { push } = useFlow();
   const onPlantAction = (action: PlantRowAction) => {
     switch (action) {
@@ -272,7 +257,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
             <ChipTabsTrigger value="progress">진행 상황</ChipTabsTrigger>
             <ChipTabsTrigger value="stocks">종목 {portfolio.allocations.length}</ChipTabsTrigger>
             <ChipTabsTrigger value="accounts">계좌 {linkedCount}</ChipTabsTrigger>
-            <ChipTabsTrigger value="goals">목표 {goalCount}</ChipTabsTrigger>
+            <ChipTabsTrigger value="goals">목표 {goals.length}</ChipTabsTrigger>
           </ChipTabsList>
         </div>
 
@@ -302,8 +287,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
 
         <ChipTabsContent value="goals">
           <PortfolioGoalsTab
-            current={currentGoal}
-            achieved={achieved}
+            goals={goals}
             onOpenGoal={(goal) => push("PortfolioGoal", { id: portfolio.id, goal })}
           />
         </ChipTabsContent>

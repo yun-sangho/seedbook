@@ -1,19 +1,21 @@
 "use client";
 
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
+import { EmptyLine } from "@mobile/components/mobile/detail-layout";
 import { Plant3DView } from "@mobile/features/garden/components/plant-3d-view";
 import type { PlantOptions } from "@mobile/features/garden/plant-3d/plant-options";
 import { hashString, potForPortfolio } from "@mobile/features/garden/utils/garden-home";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
-import type { AchievedGoal } from "@mobile/features/portfolio/utils/achieved-goals";
-import { useAchievedGoals } from "@mobile/features/portfolio/utils/use-achieved-goals";
+import { goalPeriod, type SeasonGoal } from "@mobile/features/portfolio/utils/goal-seasons";
+import { useGoalSeasons } from "@mobile/features/portfolio/utils/use-goal-seasons";
 import { List, ListItem } from "@mobile/seed-design/ui/list";
+import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { numberToKorean } from "@mobile/utils/number-format";
 import { useFlow } from "@stackflow/react";
 
-/** 이룬 목표 하나 (`/portfolios/:id/goals/:goal`, 목표 탭에서 누르면). */
+/** 목표 하나 (`/portfolios/:id/goals/:goal`, 목표 탭에서 누르면 — 지금 목표는 `current`). */
 export function PortfolioGoalMobile({ id, goalKey }: { id: string; goalKey: string }) {
   const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === id));
   if (!portfolio) return <NotFound title="포트폴리오를 찾을 수 없어요" />;
@@ -21,9 +23,9 @@ export function PortfolioGoalMobile({ id, goalKey }: { id: string; goalKey: stri
 }
 
 function PortfolioGoalBody({ portfolio, goalKey }: { portfolio: PortfolioItem; goalKey: string }) {
-  const goal = useAchievedGoals(portfolio).find((g) => g.key === goalKey);
+  const goal = useGoalSeasons(portfolio).find((g) => g.key === goalKey);
   if (!goal) return <NotFound title="목표를 찾을 수 없어요" />;
-  return <AchievedGoalDetail goal={goal} portfolioId={portfolio.id} />;
+  return <GoalDetail goal={goal} portfolioId={portfolio.id} />;
 }
 
 function NotFound({ title }: { title: string }) {
@@ -41,16 +43,11 @@ function NotFound({ title }: { title: string }) {
 }
 
 /**
- * 이룬 목표 하나 — 그 목표를 이뤄 된 모습의 3D 식물(정원과 같은 그림, 같은 화분), 무엇이 됐는지, 이룬 날,
- * 목표 금액, 그때 적어 둔 이루면 하고 싶었던 일.
+ * 목표 하나 — 지금(지난 목표는 수확할 때) 모습의 3D 식물(정원과 같은 그림, 같은 화분), 목표 금액, 기간,
+ * 이루면 하고 싶(었던) 일, 그리고 진행 과정(이룬 단계마다 이룬 날·금액).
  */
-export function AchievedGoalDetail({
-  goal,
-  portfolioId,
-}: {
-  goal: AchievedGoal;
-  portfolioId: string;
-}) {
+export function GoalDetail({ goal, portfolioId }: { goal: SeasonGoal; portfolioId: string }) {
+  const progressId = useId();
   const options = useMemo<PlantOptions>(
     () => ({
       stage: goal.stage,
@@ -65,20 +62,17 @@ export function AchievedGoalDetail({
     }),
     [goal, portfolioId]
   );
+  const wishTitle = goal.status === "harvested" ? "이루면 하고 싶었던 일" : "이루면 하고 싶은 일";
   return (
     <div className="pb-x6">
       <div className="px-x4 pt-x4 pb-x2">
         <Plant3DView id={`${portfolioId}-${goal.key}`} options={options} />
-        <p className="t6-bold pt-x3">{goal.label}</p>
+        <p className="t7-bold pt-x3 tabular-nums">{numberToKorean(goal.amount)}</p>
+        <p className="t4-regular text-fg-neutral-subtle tabular-nums">{goalPeriod(goal)}</p>
       </div>
       <List>
-        <ListItem title="이룬 날" suffix={<span className="tabular-nums">{goal.day}</span>} />
         <ListItem
-          title="목표 금액"
-          suffix={<span className="t5-bold tabular-nums">{numberToKorean(goal.amount)}</span>}
-        />
-        <ListItem
-          title="이루면 하고 싶었던 일"
+          title={wishTitle}
           suffix={
             goal.wish ? (
               <span>{goal.wish}</span>
@@ -88,6 +82,31 @@ export function AchievedGoalDetail({
           }
         />
       </List>
+      <section aria-labelledby={progressId} className="pt-x3">
+        <ListHeader id={progressId} variant="boldSolid">
+          진행 과정
+        </ListHeader>
+        {goal.steps.length === 0 ? (
+          <EmptyLine>아직 이룬 단계가 없어요</EmptyLine>
+        ) : (
+          <List>
+            {goal.steps.map((step) => (
+              <ListItem
+                key={`${step.label}-${step.day}`}
+                title={
+                  <>
+                    {step.label}
+                    <span className="t4-regular text-fg-neutral-subtle ml-x2 tabular-nums">
+                      {step.day}
+                    </span>
+                  </>
+                }
+                suffix={<span className="t5-bold tabular-nums">{numberToKorean(step.amount)}</span>}
+              />
+            ))}
+          </List>
+        )}
+      </section>
     </div>
   );
 }
