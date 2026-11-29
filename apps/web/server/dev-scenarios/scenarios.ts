@@ -368,8 +368,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
   {
     name: "consented",
     label: "약관 동의 후 (가입 흐름 전)",
-    description:
-      "약관에만 동의했다. 닉네임 → 화분 → 종목 → 씨앗 → 저장 방식의 첫 가입 흐름이 처음부터 뜬다.",
+    description: "약관에만 동의했다. 닉네임 → 저장 방식의 첫 가입 흐름이 처음부터 뜬다.",
     consented: true,
     profile: null,
     storage: null,

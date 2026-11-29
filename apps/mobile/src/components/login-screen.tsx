@@ -8,7 +8,7 @@ import { DEV_DEFAULT_SCENARIO, DevScenarioSelect } from "@mobile/components/dev-
 import { KakaoSignInButton } from "@mobile/components/kakao-sign-in-button";
 import { LegalDocumentViewer } from "@mobile/components/legal-document-viewer";
 import { useSocialSignIn } from "@mobile/hooks/use-social-sign-in";
-import { apiFetch } from "@mobile/lib/api-client";
+import { signInToDevScenario } from "@mobile/lib/dev-login";
 import { getDeviceStorage } from "@mobile/lib/device-storage";
 import {
   lastLoginMethodLabel,
@@ -22,10 +22,8 @@ import {
   loginErrorMessage,
   resolveReturnPath,
 } from "@mobile/lib/login-flow";
-import { noteSignedInForAppLock } from "@mobile/lib/native/app-lock";
 import { canSignInWith } from "@mobile/lib/native/social-login";
 import { useHideSplash } from "@mobile/lib/native/splash";
-import { pendingSignOut } from "@mobile/lib/pending-sign-out";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Callout } from "@mobile/seed-design/ui/callout";
 
@@ -68,17 +66,7 @@ export function LoginScreen() {
   const signInWithDevBypass = async () => {
     setDevPending(true);
     setDevFailed(false);
-    void pendingSignOut.clear().catch(() => undefined);
-    const response = await apiFetch("/api/auth/dev-login", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ scenario: devScenario }),
-    }).catch(() => null);
-    if (response?.ok) {
-      noteSignedInForAppLock();
-      window.location.href = returnPath;
-      return;
-    }
+    if (await signInToDevScenario(devScenario, returnPath)) return;
     setDevPending(false);
     setDevFailed(true);
   };
