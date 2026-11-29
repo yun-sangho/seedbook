@@ -79,12 +79,12 @@ export function encodeIco(images) {
 }
 
 /**
- * 스플래시 마크 상자 크기 (보이는 화면의 짧은 변 대비). 그림 폭은 상자의 ~42% 라 짧은 변의 ~28%
+ * 스플래시 마크 상자 크기 (보이는 화면의 짧은 변 대비). 그림(동전) 폭은 상자의 64% 라 짧은 변의 ~28%
  * (390pt 폰에서 ~110pt). 로그인 화면 마크(components/brand-mark.tsx)와 비슷한 크기로 이어진다.
  */
-export const SPLASH_MARK_BOX = 0.67;
-/** 마크 그림의 세로 높이가 상자에서 차지하는 비율 (잎 끝 y≈20 ~ 씨앗 아래 y≈81, 가운데 ≈ 50). */
-const MARK_SPAN = 0.62;
+export const SPLASH_MARK_BOX = 0.44;
+/** 마크 그림의 세로 높이가 상자에서 차지하는 비율 (동전 위 y≈15 ~ 두께 아래 y≈82, 가운데 ≈ 49). */
+const MARK_SPAN = 0.67;
 /** "씨드북" 글자 크기 (짧은 변 대비, 390pt 폰에서 ~26pt) 와 마크와의 간격. */
 const SPLASH_WORDMARK_SIZE = 0.067;
 const SPLASH_WORDMARK_GAP = 0.05;
