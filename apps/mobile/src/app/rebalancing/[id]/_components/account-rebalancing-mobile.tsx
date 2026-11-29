@@ -30,22 +30,23 @@ import {
 } from "@mobile/features/portfolio/utils/drift-percent";
 import { sumCash } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { OutsideHoldingsNotice } from "@mobile/features/rebalancing/components/outside-holdings-notice";
+import { RebalancingTaskList } from "@mobile/features/rebalancing/components/rebalancing-task-list";
 import { UnpricedStocksNotice } from "@mobile/features/rebalancing/components/unpriced-stocks-notice";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import type { RebalancingTask } from "@mobile/features/rebalancing/types/types";
 import { buildRebalancingTasks } from "@mobile/features/rebalancing/utils/build-rebalancing-tasks";
+import { holdingQuantityFor } from "@mobile/features/rebalancing/utils/holding-quantity";
 import { holdingsOutsidePortfolio } from "@mobile/features/rebalancing/utils/holdings-outside-portfolio";
-import {
-  type PlannedTradeValues,
-  plannedTradeValues,
-} from "@mobile/features/rebalancing/utils/planned-trade-values";
+import { plannedTradeValues } from "@mobile/features/rebalancing/utils/planned-trade-values";
 import { findInProgressForAccount } from "@mobile/features/rebalancing/utils/rebalancing-session";
+import { sortRebalancingTasks } from "@mobile/features/rebalancing/utils/sort-rebalancing-tasks";
 import {
   findUnpricedStocks,
   type RebalancingStartBlock,
   rebalancingStartBlock,
   type UnpricedStock,
 } from "@mobile/features/rebalancing/utils/start-block";
+import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
@@ -58,7 +59,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@mobile/seed-design/ui/alert-dialog";
-import { Badge } from "@mobile/seed-design/ui/badge";
 import { List, ListItem } from "@mobile/seed-design/ui/list";
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import {
@@ -148,6 +148,12 @@ export function AccountRebalancingMobile({
   );
   // 행 금액과 총 매수·총 매도는 할 일의 수량 × 시작 시점 가격 — 진행 중 화면과 같은 기준.
   const tradeValues = useMemo(() => plannedTradeValues(tasks), [tasks]);
+  // 진행 중 단계와 같은 순서 (팔기 → 사기, 그 안에서 고른 정렬) — 미리 본 순서대로 하나씩 하게 된다.
+  const sort = usePreferencesStore((s) => s.rebalancingTaskSort);
+  const orderedTasks = useMemo(
+    () => sortRebalancingTasks(tasks, sort, (task) => holdingQuantityFor(holdings, task)),
+    [tasks, sort, holdings]
+  );
   const isEmpty = actual.totalStockValue === 0 && tradable === 0;
   // 시세를 모르면 보유해도 0원으로 계산돼 권장 매매가 크게 틀린다 — 시작을 막고 계산도 보이지 않는다.
   const priceEntries = useStockPriceStore((s) => s.entries);
@@ -239,11 +245,13 @@ export function AccountRebalancingMobile({
               <SummaryGrid
                 className="pt-0"
                 items={[
-                  { label: "총 매수", value: tradeValues.totalBuy, tone: "buy" },
+                  // 목록처럼 파는 것부터.
                   { label: "총 매도", value: tradeValues.totalSell, tone: "sell" },
+                  { label: "총 매수", value: tradeValues.totalBuy, tone: "buy" },
                 ]}
               />
-              <TradeRows tasks={tasks} values={tradeValues} colorMap={colorMap} />
+              {/* 진행 중 화면과 같은 행·순서 — 시작하면 이 목록이 그대로 할 일이 된다. */}
+              <RebalancingTaskList tasks={orderedTasks} mode="plan" />
             </section>
           )}
         </>
@@ -595,57 +603,5 @@ function SummaryGrid({
         </div>
       ))}
     </div>
-  );
-}
-
-/**
- * 권장 매매: 사고팔 종목마다 예상 수량과 금액만 보여준다 (매도 → 매수, 권장 금액 큰 순).
- * "리밸런싱 시작" 을 누르면 이 목록이 그대로 할 일이 된다. 금액은 위 합계와 같은 기준
- * (`plannedTradeValues`).
- */
-function TradeRows({
-  tasks,
-  values,
-  colorMap,
-}: {
-  tasks: RebalancingTask[];
-  values: PlannedTradeValues;
-  colorMap: Map<string, string>;
-}) {
-  if (tasks.length === 0) return null;
-  return (
-    <List>
-      {tasks.map((task) => (
-        <ListItem
-          key={task.id}
-          prefix={
-            <span
-              className="size-[10px] block rounded-full"
-              style={{
-                backgroundColor:
-                  colorMap.get(stockPriceKey(task.market, task.ticker)) ?? OTHER_HOLDING_COLOR,
-              }}
-            />
-          }
-          title={task.name || task.ticker || "(미선택)"}
-          detail={
-            task.quantity !== null && (
-              <span className="tabular-nums">약 {formatWithCommas(task.quantity)}주</span>
-            )
-          }
-          suffix={
-            <div className="flex flex-col items-end gap-x1">
-              {/* 진행 중 화면과 같은 표기·모양 */}
-              <Badge tone={task.action === "매수" ? "positive" : "critical"} variant="outline">
-                {task.action === "매수" ? "사기" : "팔기"}
-              </Badge>
-              <span className="t3-medium tabular-nums">
-                {formatWithCommas(values.byTaskId.get(task.id) ?? task.amount)}원
-              </span>
-            </div>
-          }
-        />
-      ))}
-    </List>
   );
 }
