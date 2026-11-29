@@ -78,7 +78,10 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
 
   if (!session) {
     return (
-      <div className="flex min-h-[60dvh] flex-col">
+      <div
+        // seed-ignore: 빈 화면을 세로 가운데 두는 높이 — SEED 에 화면 높이 토큰이 없고, 감싼 화면이 높이를 주지 않아 ResultSection 의 grow 만으로는 채워지지 않는다
+        className="flex min-h-[60dvh] flex-col"
+      >
         <ResultSection
           title="리밸런싱을 찾을 수 없어요"
           description="삭제되었거나 잘못된 링크일 수 있습니다."
@@ -322,7 +325,7 @@ function CashOutlook({
   return (
     <section className="px-x4 py-x4">
       <p className="t3-regular text-fg-neutral-muted">쓸 수 있는 돈</p>
-      <p className={cn("t7-bold mt-[2px] tabular-nums", cash.now < 0 && "text-fg-critical")}>
+      <p className={cn("t7-bold mt-x0_5 tabular-nums", cash.now < 0 && "text-fg-critical")}>
         {formatSignedWon(cash.now)}
       </p>
       <p className="t3-regular text-fg-neutral-subtle mt-x1 tabular-nums">

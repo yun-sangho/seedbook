@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { IconChevronRightLine, IconPlusLine } from "@karrotmarket/react-monochrome-icon";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { describePriceAsOf } from "@mobile/features/investments/utils/price-as-of";
@@ -26,11 +26,13 @@ import {
   ChipTabsRoot,
   ChipTabsTrigger,
 } from "@mobile/seed-design/ui/chip-tabs";
+import { List, ListButtonItem, ListDivider } from "@mobile/seed-design/ui/list";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { Divider, Icon } from "@seed-design/react";
 import { useFlow } from "@stackflow/react";
 
-const FALLBACK_DOT_COLOR = "#cbd5e1";
+/** 지워진 계좌의 점 색 — 계좌 색 데이터가 없을 때. */
+const FALLBACK_DOT_COLOR = "var(--seed-color-palette-gray-500)";
 
 /**
  * 하단 탭 "리밸런싱": 진행 중인 리밸런싱(할 일 목록)과 완료 기록을 탭으로 나눠 보여준다.
@@ -55,7 +57,10 @@ export function RebalancingHomeMobile() {
 
   if (sessions.length === 0) {
     return (
-      <div className="flex min-h-[60dvh] flex-col">
+      <div
+        // seed-ignore: 빈 화면을 세로 가운데 두는 높이 — SEED 에 화면 높이 토큰이 없고, 감싼 화면이 높이를 주지 않아 ResultSection 의 grow 만으로는 채워지지 않는다
+        className="flex min-h-[60dvh] flex-col"
+      >
         <ResultSection
           title="진행 중인 리밸런싱이 없어요"
           description="계좌를 골라 목표 비중과의 차이를 계산하고, 사고팔 종목을 매매 목록으로 만들어 하나씩 처리하세요."
@@ -116,28 +121,18 @@ function SessionList({
     return <p className="t4-regular text-fg-neutral-subtle px-x4 py-x6 text-center">{emptyText}</p>;
   }
   return (
-    <div className="pt-x2">
+    <List className="pt-x2">
       {sessions.map((session, index) => (
-        <SessionRow
-          key={session.id}
-          session={session}
-          withDivider={index > 0}
-          onClick={() => onOpen(session.id)}
-        />
+        <Fragment key={session.id}>
+          {index > 0 && <ListDivider inset />}
+          <SessionRow session={session} onClick={() => onOpen(session.id)} />
+        </Fragment>
       ))}
-    </div>
+    </List>
   );
 }
 
-function SessionRow({
-  session,
-  withDivider,
-  onClick,
-}: {
-  session: RebalancingSession;
-  withDivider: boolean;
-  onClick: () => void;
-}) {
+function SessionRow({ session, onClick }: { session: RebalancingSession; onClick: () => void }) {
   // 계좌가 남아 있으면 현재 이름·색을, 지워졌으면 시작할 때의 이름을 쓴다.
   const account = useInvestmentStore((s) =>
     s.investments.find((inv) => inv.id === session.accountId)
@@ -150,50 +145,52 @@ function SessionRow({
   const buyCount = total - sellCount;
 
   return (
-    <div>
-      {withDivider && <Divider inset />}
-      <button
-        type="button"
-        onClick={onClick}
-        className="active:bg-bg-layer-default-pressed flex w-full items-center gap-x3 px-x4 py-x4 text-left"
-      >
+    <ListButtonItem
+      onClick={onClick}
+      // 진행 막대가 행 너비를 채우도록 제목·설명을 늘린다 (SEED 목록 본문은 내용 너비로 줄어든다).
+      className="[&>*]:self-stretch"
+      prefix={
         <span
-          className="size-x3 shrink-0 rounded-full"
+          className="size-x3 block rounded-full"
           style={{ backgroundColor: account?.color ?? FALLBACK_DOT_COLOR }}
           aria-hidden
         />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-x2">
-            <p className="t5-bold min-w-0 truncate">
-              {account?.accountName || session.accountName || "이름 없는 계좌"}
-            </p>
-            {readyToComplete && (
-              <Badge tone="brand" variant="solid" className="shrink-0">
-                완료하기
-              </Badge>
-            )}
-            {completed && (
-              <Badge tone={stopped ? "warning" : "positive"} variant="weak" className="shrink-0">
-                {stopped ? "종료" : "완료"}
-              </Badge>
-            )}
-          </div>
-          <p className="t3-regular text-fg-neutral-subtle mt-[2px] truncate tabular-nums">
+      }
+      title={
+        <span className="flex items-center gap-x2">
+          <span className="t5-bold min-w-0 truncate">
+            {account?.accountName || session.accountName || "이름 없는 계좌"}
+          </span>
+          {readyToComplete && (
+            <Badge tone="brand" variant="solid" className="shrink-0">
+              완료하기
+            </Badge>
+          )}
+          {completed && (
+            <Badge tone={stopped ? "warning" : "positive"} variant="weak" className="shrink-0">
+              {stopped ? "종료" : "완료"}
+            </Badge>
+          )}
+        </span>
+      }
+      detail={
+        <span className="block min-w-0">
+          <span className="t3-regular text-fg-neutral-subtle block truncate tabular-nums">
             {session.portfolioName} ·{" "}
             {completed
               ? `${formatRebalancingDate(session.completedAt ?? "")} ${stopped ? "종료" : "완료"} · 매도 ${sellCount} · 매수 ${buyCount}`
               : inProgressBasisLabel(session)}
-          </p>
+          </span>
           {!completed && <RebalancingProgressBar done={done} total={total} />}
           {readyToComplete && (
-            <p className="t3-medium text-fg-brand mt-x1">
+            <span className="t3-medium text-fg-brand mt-x1 block">
               모든 매매를 마쳤어요. 눌러서 리밸런싱을 완료하세요.
-            </p>
+            </span>
           )}
-        </div>
-        <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />
-      </button>
-    </div>
+        </span>
+      }
+      suffix={<Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />}
+    />
   );
 }
 

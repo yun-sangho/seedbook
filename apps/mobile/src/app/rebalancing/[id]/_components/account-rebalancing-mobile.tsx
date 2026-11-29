@@ -65,8 +65,9 @@ import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 import { StartRebalancingSheet } from "./start-rebalancing-sheet";
 
-const OTHER_HOLDING_COLOR = "#94a3b8";
-const CASH_COLOR = "#e2e8f0";
+/** 포트폴리오 밖 종목·현금의 점 색 (종목 색은 `buildAllocationColors`). */
+const OTHER_HOLDING_COLOR = "var(--seed-color-palette-gray-600)";
+const CASH_COLOR = "var(--seed-color-palette-gray-400)";
 
 /**
  * 리밸런싱 단계. 정보가 한 화면에 몰리지 않게 둘로 나눈다.
@@ -109,7 +110,7 @@ export function AccountRebalancingMobile({
   const colorMap = useMemo(() => {
     const m = new Map<string, string>();
     portfolio.allocations.forEach((a, i) =>
-      m.set(stockPriceKey(a.market, a.ticker), colors[i] ?? "#3b82f6")
+      m.set(stockPriceKey(a.market, a.ticker), colors[i] ?? OTHER_HOLDING_COLOR)
     );
     return m;
   }, [portfolio.allocations, colors]);
@@ -202,14 +203,16 @@ export function AccountRebalancingMobile({
                   ? ["현금성 자산 전부"]
                   : [
                       `현금성 자산 ${numberToKorean(cashBalance) || formatSignedWon(cashBalance)}`,
-                      <button
+                      <ActionButton
                         key="reset"
-                        type="button"
-                        className="text-fg-neutral-muted underline underline-offset-2"
+                        variant="ghost"
+                        size="xsmall"
+                        bleed="asPadding"
+                        fontWeight="medium"
                         onClick={() => setTradableDraft(null)}
                       >
                         되돌리기
-                      </button>,
+                      </ActionButton>,
                     ]
               }
             />
@@ -492,7 +495,7 @@ function DriftRows({
       <ListItem
         key={row.allocationId}
         prefix={
-          <span className="size-[10px] block rounded-full" style={{ backgroundColor: color }} />
+          <span className="size-x2_5 block rounded-full" style={{ backgroundColor: color }} />
         }
         title={isCash ? "거래 가능 금액" : row.name || "(미선택)"}
         detail={<PercentLine row={row} />}

@@ -139,6 +139,7 @@ function StepProgress({
   const doneCount = tasks.filter((t) => t.done).length;
   return (
     <div
+      // seed-ignore: SEED 에 단계 표시(스텝 인디케이터)가 없다 — ProgressCircle 은 원형 로딩, Slider 는 값 입력이라 매매마다 한 칸·누르면 그 단계로 가는 진행 칸이 안 된다. 토큰만 써서 만든다
       role="progressbar"
       aria-label="거래 진행"
       aria-valuemin={0}
@@ -150,6 +151,7 @@ function StepProgress({
         const status = rebalancingTaskStatus(task);
         const isCurrent = task.id === currentId;
         return (
+          // seed-ignore: 진행 칸 하나 — 칸 모양(채움·옅음·두께)이 단계 상태라 ActionButton 의 모양으로는 나타낼 수 없다
           <button
             key={task.id}
             type="button"
@@ -162,7 +164,8 @@ function StepProgress({
             <span
               className={cn(
                 "block w-full rounded-full transition-[height]",
-                isCurrent ? "h-[6px]" : "h-[3px]",
+                // seed-ignore: 지금 단계가 아닌 칸의 3px 두께 — SEED 크기 토큰은 2px(x0_5) 다음이 4px(x1) 라 같은 두께가 없다
+                isCurrent ? "h-x1_5" : "h-[3px]",
                 status === "filled" && "bg-bg-brand-solid",
                 status === "ordered" && "bg-bg-brand-solid opacity-40",
                 status === "pending" &&
