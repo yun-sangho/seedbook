@@ -19,13 +19,14 @@ import { apiFetch } from "@mobile/lib/api-client";
 import { useSession } from "@mobile/lib/auth-client";
 import { scenarioOfUserId, signInToDevScenario } from "@mobile/lib/dev-login";
 import { APP_HOME } from "@mobile/lib/device";
-import { reloadApp } from "@mobile/lib/device-storage";
+import { reloadApp, restartAppAt } from "@mobile/lib/device-storage";
 import {
   currentDevNotificationState,
   type DevNotificationState,
   setDevNotificationState,
 } from "@mobile/lib/native/dev-notifications";
 import { signOutAndReload } from "@mobile/lib/sign-out";
+import { Badge } from "@mobile/seed-design/ui/badge";
 import { List, ListButtonItem, ListRadioItem } from "@mobile/seed-design/ui/list";
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { Radiomark } from "@mobile/seed-design/ui/radio-group";
@@ -36,18 +37,17 @@ import { NOTIFICATION_KINDS } from "@seedbook/domain/notifications";
  * 개발용 FAB — dev 빌드에서만 (`dev-tools.tsx` 가 운영 빌드에서 빼낸다). 로그인 화면·가입 단계·모든 화면 위에 떠
  * 있고, 끌어서 비켜 둘 수 있다. 누르면 1단계 항목이 펼쳐지고, 항목을 누르면 그 항목의 화면이 화면 전체로 열린다:
  *
- * - 시나리오: 지금 사용자·시나리오, 골라서 그 시나리오로 다시 로그인 (서버가 매번 처음 상태로 되돌린다 —
- *   `POST /api/auth/dev-login`, `lib/dev-login.ts`).
+ * - 유저 상태: 지금 계정과 상태. 고르면 어느 화면에서든 그 상태의 사용자로 바뀐다 — "로그인 전" 은 로그아웃,
+ *   그 밖의 상태는 dev 시나리오(`server/dev-scenarios/`)를 서버가 매번 처음 상태로 되돌려 그 사용자로 로그인
+ *   (`POST /api/auth/dev-login`, `lib/dev-login.ts`).
  * - 알림: 권한 흉내(`lib/native/dev-notifications.ts`, 바꾸면 앱을 다시 연다), 알림 안내 다시 받기
  *   (`notification-asks.ts`), 예시 알림 넣기(`POST /api/dev/notifications`). 계정이 필요한 것은 로그인했을 때만.
- * - 로그인: 로그아웃.
  *
  * 개발용 스위치를 더할 때는 `PAGES` 에 항목을 더한다 (설정 화면에 따로 두지 않는다).
  */
 const PAGES = [
-  { id: "scenario", title: "시나리오", Content: ScenarioPage },
+  { id: "user-state", title: "유저 상태", Content: UserStatePage },
   { id: "notifications", title: "알림", Content: NotificationPage },
-  { id: "sign-in", title: "로그인", Content: SignInPage },
 ] as const;
 
 type PageId = (typeof PAGES)[number]["id"];
@@ -239,15 +239,52 @@ function useSignedInUser(): { id: string; name: string } | null {
   return { id: user.id, name: typeof user.name === "string" ? user.name : "" };
 }
 
-function ScenarioPage() {
+/** 로그인하지 않은 상태 — 고르면 로그아웃한다 (시나리오 사용자가 아니다). */
+const SIGNED_OUT = "signed-out";
+const SIGNED_OUT_OPTION: ScenarioOption = {
+  name: SIGNED_OUT,
+  label: "로그인 전",
+  description: "로그아웃해서 로그인 화면부터 봐요.",
+};
+
+/**
+ * 유저 상태 묶음 — 찾기 쉽게 화면에서만 나눈다 (로그인 전을 뺀 목록·설명은 서버 `server/dev-scenarios/scenarios.ts`).
+ * 여기 없는 상태는 "그 밖의 상태" 로 간다.
+ */
+const SCENARIO_GROUPS: { title: string; names: readonly string[] }[] = [
+  { title: "가입", names: [SIGNED_OUT, "new-user", "consented"] },
+  {
+    title: "포트폴리오·식물",
+    names: ["empty-pot", "seed-planted", "near-goal", "drifting", "rain"],
+  },
+];
+const OTHER_GROUP = "그 밖의 상태";
+
+function groupScenarios(options: ScenarioOption[]): { title: string; options: ScenarioOption[] }[] {
+  const grouped = SCENARIO_GROUPS.map((group) => ({
+    title: group.title,
+    options: options.filter((o) => group.names.includes(o.name)),
+  }));
+  const known = new Set(SCENARIO_GROUPS.flatMap((g) => g.names));
+  grouped.push({ title: OTHER_GROUP, options: options.filter((o) => !known.has(o.name)) });
+  return grouped.filter((group) => group.options.length > 0);
+}
+
+function UserStatePage() {
   const user = useSignedInUser();
-  const options = useScenarioOptions();
+  const scenarios = useScenarioOptions();
+  const options = scenarios.length > 0 ? [SIGNED_OUT_OPTION, ...scenarios] : [SIGNED_OUT_OPTION];
   const [pending, setPending] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const current = user ? scenarioOfUserId(user.id) : null;
-  const currentLabel = options.find((o) => o.name === current)?.label ?? current;
+  const current = user ? scenarioOfUserId(user.id) : SIGNED_OUT;
+  const currentLabel = scenarios.find((o) => o.name === current)?.label ?? null;
 
-  const signIn = async (name: string) => {
+  const switchTo = async (name: string) => {
+    if (name === SIGNED_OUT) {
+      // 이미 로그아웃했으면 로그인 화면을 새로 연다 — 어느 상태에서든 고르면 그 상태로 간다.
+      await (user ? signOutAndReload() : restartAppAt(APP_HOME));
+      return;
+    }
     setPending(name);
     setFailed(false);
     if (await signInToDevScenario(name, APP_HOME)) return;
@@ -256,30 +293,89 @@ function ScenarioPage() {
   };
 
   return (
-    <div>
-      <p className="t4-regular text-fg-neutral-muted px-x4 pt-x2 pb-x3 break-keep">
-        {user
-          ? `지금: ${user.name || "이름 없음"} · ${currentLabel ?? `시나리오 아님 (${user.id})`}`
-          : "지금: 로그인 전"}
-        {" — "}어느 화면에서든 고르면 그 시나리오의 처음 상태로 다시 들어가요.
+    <div className="flex flex-col gap-x2 pt-x2">
+      <section
+        aria-label="지금 계정"
+        className="bg-bg-neutral-weak mx-x4 flex flex-col gap-x0_5 rounded-r3 px-x4 py-x3"
+      >
+        <span className="t2-medium text-fg-neutral-subtle">지금</span>
+        {user ? (
+          <>
+            <span className="t5-bold">{user.name || "이름 없음"}</span>
+            <span className="t3-regular text-fg-neutral-muted">
+              {currentLabel ?? "시나리오 아님"} · {user.id}
+            </span>
+          </>
+        ) : (
+          <span className="t5-bold">로그인 전</span>
+        )}
+      </section>
+      <p className="t3-regular text-fg-neutral-subtle px-x4 break-keep">
+        고르면 어느 화면에서든 그 상태의 사용자로 바뀌어요. 매번 처음 상태로 들어가요.
       </p>
       {failed && (
-        <p role="alert" className="t3-regular text-fg-critical px-x4 pb-x2">
-          로그인하지 못했어요 (dev 서버·DB 확인)
+        <p role="alert" className="t3-regular text-fg-critical px-x4">
+          들어가지 못했어요 (dev 서버·DB 확인)
         </p>
       )}
+      {groupScenarios(options).map((group) => (
+        <ScenarioGroup
+          key={group.title}
+          title={group.title}
+          options={group.options}
+          current={current}
+          pending={pending}
+          onPick={(name) => void switchTo(name)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function ScenarioGroup({
+  title,
+  options,
+  current,
+  pending,
+  onPick,
+}: {
+  title: string;
+  options: ScenarioOption[];
+  current: string | null;
+  pending: string | null;
+  onPick: (name: string) => void;
+}) {
+  const titleId = useId();
+  return (
+    <section aria-labelledby={titleId}>
+      <ListHeader id={titleId} variant="mediumWeak" className="pt-x3">
+        {title}
+      </ListHeader>
       <List>
         {options.map((option) => (
           <ListButtonItem
             key={option.name}
-            title={option.name === current ? `${option.label} (지금)` : option.label}
-            detail={pending === option.name ? "들어가는 중…" : option.description || undefined}
+            title={
+              <span className="flex items-center gap-x1_5">
+                {option.label}
+                {option.name === current && (
+                  <Badge tone="brand" variant="weak" size="medium">
+                    지금
+                  </Badge>
+                )}
+              </span>
+            }
+            detail={
+              <span className="line-clamp-2">
+                {pending === option.name ? "들어가는 중…" : option.description}
+              </span>
+            }
             disabled={pending !== null}
-            onClick={() => void signIn(option.name)}
+            onClick={() => onPick(option.name)}
           />
         ))}
       </List>
-    </div>
+    </section>
   );
 }
 
@@ -291,7 +387,6 @@ const PERMISSION_CHOICES: { state: DevNotificationState; title: string; detail: 
   },
   { state: "granted", title: "허용", detail: "알림을 허용한 앱" },
   { state: "denied", title: "거절", detail: "휴대폰 설정에서 알림을 막은 앱" },
-  { state: "off", title: "흉내 안 함", detail: "운영 브라우저처럼 알림 화면이 보이지 않음" },
 ];
 
 function NotificationPage() {
@@ -375,22 +470,6 @@ function NotificationPage() {
             }
             onClick={() => void addSamples()}
           />
-        </List>
-      )}
-    </div>
-  );
-}
-
-function SignInPage() {
-  const user = useSignedInUser();
-  return (
-    <div>
-      <p className="t4-regular text-fg-neutral-muted px-x4 pt-x2 pb-x3 break-keep">
-        {user ? `${user.name || "이름 없음"} (${user.id})` : "로그인하지 않았어요"}
-      </p>
-      {user && (
-        <List>
-          <ListButtonItem title="로그아웃" onClick={() => void signOutAndReload()} />
         </List>
       )}
     </div>

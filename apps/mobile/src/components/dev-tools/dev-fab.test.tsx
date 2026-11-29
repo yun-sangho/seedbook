@@ -3,8 +3,9 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import DevFab from "./dev-fab";
 
-const { reloadApp, signOutAndReload, posts, session } = vi.hoisted(() => ({
+const { reloadApp, restartAppAt, signOutAndReload, posts, session } = vi.hoisted(() => ({
   reloadApp: vi.fn(async () => undefined),
+  restartAppAt: vi.fn(async (_path: string) => undefined),
   signOutAndReload: vi.fn(async () => undefined),
   posts: [] as unknown[],
   session: {
@@ -16,6 +17,7 @@ const { reloadApp, signOutAndReload, posts, session } = vi.hoisted(() => ({
 vi.mock("@mobile/lib/device-storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@mobile/lib/device-storage")>()),
   reloadApp,
+  restartAppAt,
 }));
 vi.mock("@mobile/lib/sign-out", () => ({ signOutAndReload }));
 vi.mock("@mobile/lib/auth-client", () => ({
@@ -45,7 +47,7 @@ async function openFab() {
 }
 
 /** FAB 를 펼쳐 1단계 항목을 누르고, 열린 상세 화면을 돌려준다. */
-async function openPage(item: "시나리오" | "알림" | "로그인") {
+async function openPage(item: "유저 상태" | "알림") {
   await openFab();
   await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: item })));
   return within(screen.getByRole("dialog", { name: item }));
@@ -55,6 +57,7 @@ beforeEach(async () => {
   __resetAccountForTests();
   await activateAccount("u-1");
   reloadApp.mockClear();
+  restartAppAt.mockClear();
   signOutAndReload.mockClear();
   posts.length = 0;
   session.current = { user: { id: "dev-seed-planted-610cc88b", name: "새싹" } };
@@ -68,12 +71,11 @@ afterEach(() => {
 });
 
 describe("DevFab", () => {
-  it("expands into the three top-level items without opening anything else", async () => {
+  it("expands into the top-level items without opening anything else", async () => {
     await openFab();
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
-      "시나리오",
+      "유저 상태",
       "알림",
-      "로그인",
     ]);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -95,13 +97,26 @@ describe("DevFab", () => {
   });
 
   it("shows who is signed in and as which scenario", async () => {
-    const page = await openPage("시나리오");
-    expect(page.getByText(/지금: 새싹 · 씨앗만 심음/)).toBeInTheDocument();
-    expect(page.getByRole("button", { name: /씨앗만 심음 \(지금\)/ })).toBeInTheDocument();
+    const page = await openPage("유저 상태");
+    const current = within(page.getByRole("region", { name: "지금 계정" }));
+    expect(current.getByText("새싹")).toBeInTheDocument();
+    expect(current.getByText(/씨앗만 심음 · dev-seed-planted-610cc88b/)).toBeInTheDocument();
+    expect(page.getByRole("button", { name: /씨앗만 심음.*지금/ })).toBeInTheDocument();
+  });
+
+  it("groups the user states so sign-up states are easy to find, signed out first", async () => {
+    const page = await openPage("유저 상태");
+    const signUp = within(page.getByRole("region", { name: "가입" }));
+    expect(signUp.getAllByRole("button")[0]).toHaveAccessibleName(/^로그인 전/);
+    expect(signUp.getByRole("button", { name: /막 가입/ })).toBeInTheDocument();
+    const plants = within(page.getByRole("region", { name: "포트폴리오·식물" }));
+    expect(plants.getByRole("button", { name: /씨앗만 심음/ })).toBeInTheDocument();
+    const others = within(page.getByRole("region", { name: "그 밖의 상태" }));
+    expect(others.getByRole("button", { name: /기존 dev 사용자/ })).toBeInTheDocument();
   });
 
   it("signs in again as the picked scenario", async () => {
-    const page = await openPage("시나리오");
+    const page = await openPage("유저 상태");
     await act(async () =>
       fireEvent.click(page.getByRole("button", { name: /막 가입 \(약관 동의 전\)/ }))
     );
@@ -109,17 +124,17 @@ describe("DevFab", () => {
   });
 
   it("goes back to the first state of the scenario already in use", async () => {
-    const page = await openPage("시나리오");
-    await act(async () =>
-      fireEvent.click(page.getByRole("button", { name: /씨앗만 심음 \(지금\)/ }))
-    );
+    const page = await openPage("유저 상태");
+    await act(async () => fireEvent.click(page.getByRole("button", { name: /씨앗만 심음.*지금/ })));
     expect(posts).toEqual([{ scenario: "seed-planted" }]);
   });
 
   it("signs in to a scenario from the login screen too", async () => {
     session.current = null;
-    const page = await openPage("시나리오");
-    expect(page.getByText(/지금: 로그인 전/)).toBeInTheDocument();
+    const page = await openPage("유저 상태");
+    expect(
+      within(page.getByRole("region", { name: "지금 계정" })).getByText("로그인 전")
+    ).toBeInTheDocument();
     await act(async () => fireEvent.click(page.getByRole("button", { name: /기존 dev 사용자/ })));
     expect(posts).toEqual([{ scenario: "dev" }]);
   });
@@ -127,7 +142,8 @@ describe("DevFab", () => {
   it("picks the pretend notification permission from a radio list", async () => {
     const page = await openPage("알림");
     const permission = within(page.getByRole("radiogroup", { name: "알림 권한 흉내" }));
-    expect(permission.getAllByRole("radio")).toHaveLength(4);
+    expect(permission.getAllByRole("radio")).toHaveLength(3);
+    expect(permission.queryByRole("radio", { name: /흉내 안 함/ })).toBeNull();
     expect(permission.getByRole("radio", { name: /아직 정하지 않음/ })).toHaveProperty(
       "checked",
       true
@@ -141,18 +157,27 @@ describe("DevFab", () => {
     expect(reloadApp).toHaveBeenCalled();
   });
 
-  it("signs out", async () => {
-    const page = await openPage("로그인");
-    await act(async () => fireEvent.click(page.getByRole("button", { name: "로그아웃" })));
+  it("signs out when the signed-out state is picked", async () => {
+    const page = await openPage("유저 상태");
+    await act(async () => fireEvent.click(page.getByRole("button", { name: /^로그인 전/ })));
     expect(signOutAndReload).toHaveBeenCalled();
+    expect(posts).toEqual([]);
   });
 
-  it("keeps account-only tools off on the login screen", async () => {
+  it("opens the login screen fresh when the signed-out state is picked while signed out", async () => {
     session.current = null;
-    const signIn = await openPage("로그인");
-    expect(signIn.getByText("로그인하지 않았어요")).toBeInTheDocument();
-    expect(signIn.queryByRole("button", { name: "로그아웃" })).toBeNull();
-    await act(async () => fireEvent.click(signIn.getByRole("button", { name: "닫기" })));
+    window.history.replaceState(null, "", "/settings");
+    const page = await openPage("유저 상태");
+    await act(async () => fireEvent.click(page.getByRole("button", { name: /^로그인 전/ })));
+    expect(signOutAndReload).not.toHaveBeenCalled();
+    expect(restartAppAt).toHaveBeenCalledWith("/home");
+  });
+
+  it("marks the signed-out state as current on the login screen and keeps account-only tools off", async () => {
+    session.current = null;
+    const states = await openPage("유저 상태");
+    expect(states.getByRole("button", { name: /^로그인 전.*지금/ })).toBeInTheDocument();
+    await act(async () => fireEvent.click(states.getByRole("button", { name: "닫기" })));
 
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "개발 도구" })));
     await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "알림" })));
