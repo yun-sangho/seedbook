@@ -39,7 +39,7 @@ const OPTIONS: ReadonlyArray<{ mode: StorageMode; title: string; points: Storage
     mode: "cloud",
     title: "클라우드에 저장",
     points: [
-      { good: false, text: "자산 정보가 Seedbook 서버에 저장돼요" },
+      { good: false, text: "자산 정보가 씨드북 서버에 저장돼요" },
       { good: true, text: "내 다른 기기에서도 볼 수 있어요" },
       { good: true, text: "기기를 바꾸거나 앱을 지워도 남아요" },
       { good: true, text: "앱 알림을 받을 수 있어요" },
@@ -119,7 +119,7 @@ export function StorageChoiceScreen({ current, onDone }: StorageChoiceScreenProp
             <>
               {/* 로그인은 카카오·Apple 회원번호만 받는다 — 이름·이메일·사진은 저장하지 않는다 (`apps/web/lib/auth-privacy.ts`). */}
               <p className="t5-regular text-fg-neutral-muted break-keep">
-                Seedbook은 이름·이메일 같은 신상 정보를 저장하지 않아요. 민감한 자산 정보도 이
+                씨드북은 이름·이메일 같은 신상 정보를 저장하지 않아요. 민감한 자산 정보도 이
                 기기에만 둘 수 있어요.
               </p>
               <p className="t5-regular text-fg-neutral-muted break-keep">

@@ -186,7 +186,7 @@ describe("OnboardingGate", () => {
         "단점앱 알림을 받을 수 없어요",
       ]);
       expect(points(/클라우드에 저장/)).toEqual([
-        "단점자산 정보가 Seedbook 서버에 저장돼요",
+        "단점자산 정보가 씨드북 서버에 저장돼요",
         "장점내 다른 기기에서도 볼 수 있어요",
         "장점기기를 바꾸거나 앱을 지워도 남아요",
         "장점앱 알림을 받을 수 있어요",
@@ -194,7 +194,7 @@ describe("OnboardingGate", () => {
       expect(screen.getByText("나중에 설정에서 바꿀 수 있어요.")).toBeInTheDocument();
       expect(
         screen.getByText(
-          "Seedbook은 이름·이메일 같은 신상 정보를 저장하지 않아요. 민감한 자산 정보도 이 기기에만 둘 수 있어요."
+          "씨드북은 이름·이메일 같은 신상 정보를 저장하지 않아요. 민감한 자산 정보도 이 기기에만 둘 수 있어요."
         )
       ).toBeInTheDocument();
     });

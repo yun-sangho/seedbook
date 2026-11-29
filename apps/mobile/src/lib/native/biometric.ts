@@ -54,7 +54,7 @@ export async function verifyBiometric(reason: string): Promise<boolean> {
     const { plugin } = native;
     await plugin.verifyIdentity({
       reason,
-      title: "Seedbook 잠금 해제",
+      title: "씨드북 잠금 해제",
       negativeButtonText: "취소",
       useFallback: true,
     });
@@ -123,7 +123,7 @@ export async function createBiometricVault(): Promise<BiometricVault | null> {
         const credential = await plugin.getSecureCredentials({
           server,
           reason,
-          title: "Seedbook 로그인",
+          title: "씨드북 로그인",
           negativeButtonText: "취소",
           maxAttempts,
         });

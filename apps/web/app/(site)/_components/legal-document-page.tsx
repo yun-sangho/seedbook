@@ -12,7 +12,7 @@ import { SiteHeader } from "./site-header";
 
 export function legalDocumentMetadata(document: LegalDocumentId): Metadata {
   const title = LEGAL_DOCUMENTS.find((d) => d.id === document)?.title ?? "";
-  return { title: `${title} - Seedbook` };
+  return { title: `${title} - 씨드북` };
 }
 
 const linkClass = "text-fg-neutral underline underline-offset-4";

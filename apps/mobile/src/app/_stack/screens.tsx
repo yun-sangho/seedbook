@@ -30,7 +30,7 @@ const TABS: (TabBarItem & { key: TabKey })[] = [
 ];
 
 function tabLabel(key: TabKey): string {
-  return TABS.find((tab) => tab.key === key)?.label ?? "Seedbook";
+  return TABS.find((tab) => tab.key === key)?.label ?? "씨드북";
 }
 
 interface TabsScreenProps {
