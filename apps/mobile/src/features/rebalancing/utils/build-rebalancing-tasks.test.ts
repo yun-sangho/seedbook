@@ -48,7 +48,8 @@ describe("buildRebalancingTasks", () => {
   it("returns no tasks when every row is 유지", () => {
     const result = buildRebalancingTasks(
       summary([row({ action: "유지", gapValue: 1000 })]),
-      new Map()
+      new Map(),
+      "acc"
     );
 
     expect(result).toEqual([]);
@@ -57,22 +58,29 @@ describe("buildRebalancingTasks", () => {
   it("turns a buy row into an unfinished task with a positive rounded amount", () => {
     const result = buildRebalancingTasks(
       summary([row({ allocationId: "a", action: "매수", gapValue: 1_000_000.4 })]),
-      new Map()
+      new Map(),
+      "acc"
     );
 
     expect(result).toEqual([
       {
         id: "a",
+        accountId: "acc",
+        allocationId: "a",
         market: "KOSPI",
         ticker: "005930",
         name: "삼성전자",
-        action: "매수",
+        action: "buy",
         amount: 1_000_000,
         price: null,
         quantity: null,
         priceAsOf: null,
         priceKind: null,
-        done: false,
+        status: "pending",
+        orderedQuantity: null,
+        orderedPrice: null,
+        filledQuantity: null,
+        filledAmount: null,
       },
     ]);
   });
@@ -80,7 +88,8 @@ describe("buildRebalancingTasks", () => {
   it("stores the sell amount as a positive number", () => {
     const [task] = buildRebalancingTasks(
       summary([row({ action: "매도", gapValue: -250_000 })]),
-      new Map()
+      new Map(),
+      "acc"
     );
 
     expect(task?.amount).toBe(250_000);
@@ -89,7 +98,8 @@ describe("buildRebalancingTasks", () => {
   it("estimates the share count from the snapshot price", () => {
     const [task] = buildRebalancingTasks(
       summary([row({ action: "매수", gapValue: 1_000_000 })]),
-      new Map([["KOSPI:005930", price(70_000)]])
+      new Map([["KOSPI:005930", price(70_000)]]),
+      "acc"
     );
 
     expect(task).toMatchObject({ price: 70_000, quantity: 14 });
@@ -98,7 +108,8 @@ describe("buildRebalancingTasks", () => {
   it("records when and what kind of price the task was calculated with", () => {
     const [task] = buildRebalancingTasks(
       summary([row({ action: "매수", gapValue: 1_000_000 })]),
-      new Map([["KOSPI:005930", price(70_000)]])
+      new Map([["KOSPI:005930", price(70_000)]]),
+      "acc"
     );
 
     expect(task).toMatchObject({ priceAsOf: "2026-11-06T06:30:00.000Z", priceKind: "close" });
@@ -112,7 +123,8 @@ describe("buildRebalancingTasks", () => {
         row({ allocationId: "buy-big", action: "매수", gapValue: 900 }),
         row({ allocationId: "sell-big", action: "매도", gapValue: -500 }),
       ]),
-      new Map()
+      new Map(),
+      "acc"
     );
 
     expect(result.map((t) => t.id)).toEqual(["sell-big", "sell-small", "buy-big", "buy-small"]);
@@ -125,7 +137,7 @@ describe("buildRebalancingTasks", () => {
       row({ allocationId: ticker, ticker, action: "매수", gapValue });
     const sell = (ticker: string, gapValue: number) =>
       row({ allocationId: ticker, ticker, action: "매도", gapValue });
-    const cost = (tasks: ReturnType<typeof buildRebalancingTasks>, action: "매수" | "매도") =>
+    const cost = (tasks: ReturnType<typeof buildRebalancingTasks>, action: "buy" | "sell") =>
       tasks
         .filter((t) => t.action === action)
         .reduce((sum, t) => sum + (t.quantity ?? 0) * (t.price ?? 0), 0);
@@ -134,7 +146,8 @@ describe("buildRebalancingTasks", () => {
       // 1.6주 → 2주 = 200,000원 ≤ 200,000원
       const tasks = buildRebalancingTasks(
         summary([buy("A", 160_000)], 200_000),
-        prices({ A: 100_000 })
+        prices({ A: 100_000 }),
+        "acc"
       );
 
       expect(tasks[0]?.quantity).toBe(2);
@@ -144,7 +157,8 @@ describe("buildRebalancingTasks", () => {
       // 1.6주 → 2주 = 200,000원 > 160,000원 → 1주
       const tasks = buildRebalancingTasks(
         summary([buy("A", 160_000)], 160_000),
-        prices({ A: 100_000 })
+        prices({ A: 100_000 }),
+        "acc"
       );
 
       expect(tasks[0]?.quantity).toBe(1);
@@ -154,18 +168,20 @@ describe("buildRebalancingTasks", () => {
       // 매도 3주(300,000원) + 예수금 50,000원 = 350,000원. 매수 3.5주 → 4주 = 400,000원 → 3주
       const tasks = buildRebalancingTasks(
         summary([sell("S", -300_000), buy("B", 350_000)], 50_000),
-        prices({ S: 100_000, B: 100_000 })
+        prices({ S: 100_000, B: 100_000 }),
+        "acc"
       );
 
       expect(tasks.find((t) => t.id === "B")?.quantity).toBe(3);
-      expect(cost(tasks, "매수")).toBeLessThanOrEqual(50_000 + cost(tasks, "매도"));
+      expect(cost(tasks, "buy")).toBeLessThanOrEqual(50_000 + cost(tasks, "sell"));
     });
 
     it("pays back negative cash from sell proceeds before buying", () => {
       // 예수금 −100,000원 (미수) + 매도 2주 200,000원 = 100,000원. 매수 1.5주 → 2주 = 200,000원 → 1주
       const tasks = buildRebalancingTasks(
         summary([sell("S", -200_000), buy("B", 150_000)], -100_000),
-        prices({ S: 100_000, B: 100_000 })
+        prices({ S: 100_000, B: 100_000 }),
+        "acc"
       );
 
       expect(tasks.find((t) => t.id === "B")?.quantity).toBe(1);
@@ -174,7 +190,8 @@ describe("buildRebalancingTasks", () => {
     it("cuts every buy to 0 shares when nothing pays back negative cash", () => {
       const tasks = buildRebalancingTasks(
         summary([buy("A", 100_000), buy("B", 50_000)], -100_000),
-        prices({ A: 50_000, B: 50_000 })
+        prices({ A: 50_000, B: 50_000 }),
+        "acc"
       );
 
       expect(tasks.map((t) => t.quantity)).toEqual([0, 0]);
@@ -185,11 +202,12 @@ describe("buildRebalancingTasks", () => {
       // 매수 A 1주 (120,000원), B 1주 (120,000원) = 240,000원 → 하나를 0주로 (같으면 앞 줄)
       const tasks = buildRebalancingTasks(
         summary([sell("S", -240_000), buy("A", 120_000), buy("B", 120_000)], 0),
-        prices({ S: 100_000, A: 120_000, B: 120_000 })
+        prices({ S: 100_000, A: 120_000, B: 120_000 }),
+        "acc"
       );
 
-      expect(cost(tasks, "매수")).toBeLessThanOrEqual(cost(tasks, "매도"));
-      expect(tasks.filter((t) => t.action === "매수").map((t) => [t.id, t.quantity])).toEqual([
+      expect(cost(tasks, "buy")).toBeLessThanOrEqual(cost(tasks, "sell"));
+      expect(tasks.filter((t) => t.action === "buy").map((t) => [t.id, t.quantity])).toEqual([
         ["A", 0],
         ["B", 1],
       ]);
@@ -201,7 +219,8 @@ describe("buildRebalancingTasks", () => {
       // 합 350,000원 > 예수금 300,000원 → B 2주 = 300,000원
       const tasks = buildRebalancingTasks(
         summary([buy("A", 160_000), buy("B", 140_000)], 300_000),
-        prices({ A: 100_000, B: 50_000 })
+        prices({ A: 100_000, B: 50_000 }),
+        "acc"
       );
 
       expect(Object.fromEntries(tasks.map((t) => [t.id, t.quantity]))).toEqual({ A: 2, B: 2 });
@@ -211,7 +230,8 @@ describe("buildRebalancingTasks", () => {
       // 둘 다 1주 줄이면 똑같이 40,000원 모자란다 → 목록에서 먼저인 (금액이 큰) A 를 줄인다
       const tasks = buildRebalancingTasks(
         summary([buy("B", 60_000), buy("A", 160_000)], 230_000),
-        prices({ A: 100_000, B: 50_000 })
+        prices({ A: 100_000, B: 50_000 }),
+        "acc"
       );
 
       expect(tasks.map((t) => [t.id, t.quantity])).toEqual([
@@ -224,7 +244,8 @@ describe("buildRebalancingTasks", () => {
       // 0.6주 → 1주 = 100,000원 > 예수금 60,000원 → 0주
       const tasks = buildRebalancingTasks(
         summary([buy("A", 60_000)], 60_000),
-        prices({ A: 100_000 })
+        prices({ A: 100_000 }),
+        "acc"
       );
 
       expect(tasks).toHaveLength(1);
@@ -234,7 +255,8 @@ describe("buildRebalancingTasks", () => {
     it("leaves buys without a price alone and does not count them", () => {
       const tasks = buildRebalancingTasks(
         summary([buy("A", 160_000), buy("X", 500_000)], 160_000),
-        prices({ A: 100_000 })
+        prices({ A: 100_000 }),
+        "acc"
       );
 
       expect(Object.fromEntries(tasks.map((t) => [t.id, t.quantity]))).toEqual({ A: 1, X: null });
@@ -244,7 +266,8 @@ describe("buildRebalancingTasks", () => {
       // 10.6주 → 11주 × 123.45 = 1,357.95 > 1,308.57 → 10주
       const tasks = buildRebalancingTasks(
         summary([buy("A", 1_308.57)], 1_308.57),
-        prices({ A: 123.45 })
+        prices({ A: 123.45 }),
+        "acc"
       );
 
       expect(tasks[0]?.quantity).toBe(10);
@@ -257,15 +280,20 @@ describe("buildRebalancingTasks", () => {
           [buy("A", 333_333_333.4), buy("B", 333_333_333.3), buy("C", 333_333_333.3)],
           1_000_000_000
         ),
-        prices({ A: 777, B: 1_550, C: 9_876 })
+        prices({ A: 777, B: 1_550, C: 9_876 }),
+        "acc"
       );
 
-      expect(cost(tasks, "매수")).toBeLessThanOrEqual(1_000_000_000);
-      expect(cost(tasks, "매수")).toBeGreaterThan(1_000_000_000 - 9_876);
+      expect(cost(tasks, "buy")).toBeLessThanOrEqual(1_000_000_000);
+      expect(cost(tasks, "buy")).toBeGreaterThan(1_000_000_000 - 9_876);
     });
 
     it("does not cap the buys without a cash row (cash unknown)", () => {
-      const tasks = buildRebalancingTasks(summary([buy("A", 160_000)]), prices({ A: 100_000 }));
+      const tasks = buildRebalancingTasks(
+        summary([buy("A", 160_000)]),
+        prices({ A: 100_000 }),
+        "acc"
+      );
 
       expect(tasks[0]?.quantity).toBe(2);
     });
@@ -273,7 +301,8 @@ describe("buildRebalancingTasks", () => {
     it("leaves sells as rounded when there is nothing to buy", () => {
       const tasks = buildRebalancingTasks(
         summary([sell("S", -260_000)], 0),
-        prices({ S: 100_000 })
+        prices({ S: 100_000 }),
+        "acc"
       );
 
       expect(tasks[0]?.quantity).toBe(3);

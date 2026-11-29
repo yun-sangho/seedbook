@@ -1,4 +1,5 @@
 import { deriveRecordId, goal } from "@seedbook/domain";
+import { rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
 
 /** 기기 저장소 테스트용 store envelope (`{ state, version }`) — 지금 화면 store 의 모양. */
 
@@ -22,13 +23,9 @@ export function accountItem(id: string, name: string, extra: Record<string, unkn
   return {
     id,
     accountName: name,
-    accountType: "일반 투자 계좌",
-    currency: "KRW",
-    initialInvestment: 1_000_000,
-    currentValue: 1_200_000,
-    note: "",
+    accountKind: "general",
+    principal: 1_000_000,
     color: "#ff0000",
-    records: [] as unknown[],
     holdings: [] as unknown[],
     cashItems: [] as unknown[],
     ...extra,
@@ -40,18 +37,12 @@ export const holdingItem = (id: string, ticker: string, quantity = 10) => ({
   market: "KRX",
   ticker,
   name: `종목 ${ticker}`,
-  currency: "KRW",
   quantity,
-  memo: "",
 });
 
 export const investmentState = () => ({
   investments: [
     accountItem(ACCOUNT_A, "증권 계좌", {
-      records: [
-        { date: "2026-11-01", initialInvestment: 900_000, currentValue: 950_000 },
-        { date: "2026-10-01", initialInvestment: 800_000, currentValue: 820_000 },
-      ],
       holdings: [holdingItem(HOLDING_A, "005930"), holdingItem(HOLDING_B, "000660", 2.5)],
       cashItems: [{ id: CASH_A, label: "예수금", amount: 50_000 }],
     }),
@@ -81,7 +72,6 @@ export const portfolioItem = (extra: Record<string, unknown> = {}) => ({
   id: PORTFOLIO,
   name: "안정형",
   color: "#00ff00",
-  note: "",
   accountIds: [ACCOUNT_A],
   driftMode: "relative",
   driftThresholdPercent: 5,
@@ -93,7 +83,6 @@ export const portfolioItem = (extra: Record<string, unknown> = {}) => ({
       market: "KRX",
       ticker: "005930",
       name: "삼성전자",
-      currency: "KRW",
       targetPercent: 60,
     },
   ],
@@ -104,24 +93,27 @@ export const portfolioItem = (extra: Record<string, unknown> = {}) => ({
 
 export const portfolioState = () => ({ portfolios: [portfolioItem()] });
 
-export const taskItem = (id: string, extra: Record<string, unknown> = {}) => ({
-  id,
+/** 할 일 — id 는 리밸런싱·계좌·배분으로 정해진다. */
+export const TASK = rebalancingTaskIdFor(SESSION, ACCOUNT_A, ALLOCATION);
+
+export const taskItem = (allocationId: string, extra: Record<string, unknown> = {}) => ({
+  id: rebalancingTaskIdFor(SESSION, ACCOUNT_A, allocationId),
+  accountId: ACCOUNT_A,
+  allocationId,
   market: "KRX",
   ticker: "005930",
   name: "삼성전자",
-  action: "매수",
+  action: "buy",
   amount: 100_000,
   price: 50_000,
   quantity: 2,
   priceAsOf: "2026-11-01T06:30:00.000Z",
   priceKind: "close",
-  executedQuantity: null,
-  executedPrice: null,
+  status: "pending",
   orderedQuantity: null,
   orderedPrice: null,
   filledQuantity: null,
   filledAmount: null,
-  done: false,
   ...extra,
 });
 
@@ -129,15 +121,15 @@ export const rebalancingState = () => ({
   sessions: [
     {
       id: SESSION,
-      accountId: ACCOUNT_A,
-      accountName: "증권 계좌",
       portfolioId: PORTFOLIO,
       portfolioName: "안정형",
-      cashDelta: 10_000,
-      tasks: [taskItem(ALLOCATION, { done: true, executedQuantity: 2 })],
+      scope: "account",
+      accounts: [
+        { accountId: ACCOUNT_A, accountName: "증권 계좌", cashDelta: 10_000, result: null },
+      ],
+      tasks: [taskItem(ALLOCATION, { status: "filled", filledQuantity: 2, filledAmount: 100_000 })],
       startedAt: "2026-11-01T00:00:00.000Z",
       completedAt: null,
-      result: null,
     },
   ],
 });

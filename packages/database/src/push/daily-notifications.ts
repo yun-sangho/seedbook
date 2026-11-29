@@ -24,7 +24,7 @@ import {
   portfolioDrift,
   reachedStageCount,
 } from "@seedbook/domain/plant-goal-check";
-import { and, count, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, countDistinct, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { loadPrices } from "../account-snapshots";
 import type { Database } from "../client";
 import * as schema from "../schema";
@@ -315,7 +315,6 @@ async function judgePortfolios(
       name: p.name,
       driftMode: p.driftMode,
       driftThresholdPercent: p.driftThresholdPercent,
-      driftSince: p.driftSince,
     })
     .from(p)
     .where(and(inArray(p.userId, userIds), isNull(p.deletedAt)));
@@ -370,7 +369,6 @@ async function judgePortfolios(
         driftSince: s.driftSince,
         lastOkOn: s.lastOkOn,
         notifiedDays: s.notifiedDays,
-        bigNotified: s.bigNotified,
       })
       .from(s)
       .where(inArray(s.userId, userIds)),
@@ -412,12 +410,7 @@ async function judgePortfolios(
     const previous = stateOf.get(portfolio.id) ?? null;
     let state = previous;
     if (check.pricesComplete) {
-      state = trackDrift(
-        previous,
-        drift.state === "needs-rebalancing",
-        portfolio.driftSince ? kstDateString(portfolio.driftSince) : null,
-        date
-      );
+      state = trackDrift(previous, drift.state === "needs-rebalancing", date);
       if (state !== previous) await saveDriftState(db, portfolio.userId, portfolio.id, state);
     }
 
@@ -467,22 +460,27 @@ async function saveDriftState(
     .onConflictDoUpdate({ target: [s.userId, s.portfolioId], set: values });
 }
 
-/** 끝나지 않은 리밸런싱과 남은(체결 안 된) 할 일 수. */
+/**
+ * 끝나지 않은 리밸런싱과 남은(체결 안 된) 할 일 수. 이름은 걸린 계좌의 이름 (여럿이면 가나다 순 첫 계좌, 지금 앱은
+ * 하나만 만든다).
+ */
 async function openRebalancings(db: Database, userIds: string[]) {
   if (userIds.length === 0) return [];
   const r = schema.rebalancing;
+  const ra = schema.rebalancingAccount;
   const t = schema.rebalancingTask;
   return db
     .select({
       id: r.id,
       userId: r.userId,
-      accountName: r.accountName,
+      accountName: sql<string | null>`min(${ra.accountName})`,
       portfolioName: r.portfolioName,
       startedAt: r.startedAt,
-      remaining: count(t.id),
+      remaining: countDistinct(t.id),
     })
     .from(r)
-    .leftJoin(t, and(eq(t.rebalancingId, r.id), isNull(t.deletedAt), eq(t.done, false)))
+    .leftJoin(ra, and(eq(ra.rebalancingId, r.id), isNull(ra.deletedAt)))
+    .leftJoin(t, and(eq(t.rebalancingId, r.id), isNull(t.deletedAt), ne(t.status, "filled")))
     .where(and(inArray(r.userId, userIds), isNull(r.deletedAt), isNull(r.completedAt)))
     .groupBy(r.id);
 }

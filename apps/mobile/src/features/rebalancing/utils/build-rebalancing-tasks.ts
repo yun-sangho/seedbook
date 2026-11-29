@@ -6,12 +6,14 @@ import type { RebalancingSummary } from "@mobile/features/portfolio/utils/comput
 import type { RebalancingTask, RebalancingTaskAction } from "../types/types";
 
 /** 매도로 예수금을 먼저 만든 뒤 매수한다. */
-const ACTION_ORDER: Record<RebalancingTaskAction, number> = { 매도: 0, 매수: 1 };
+const ACTION_ORDER: Record<RebalancingTaskAction, number> = { sell: 0, buy: 1 };
 
 /**
  * 리밸런싱 계산 결과(`computeRebalancingGap`)를 할 일 목록으로 스냅샷한다.
  *
  * - "유지" 행과 예수금 행은 할 일이 아니다.
+ * - 할 일 id 는 아직 리밸런싱이 없어 배분 id 를 임시로 쓴다. 시작할 때 스토어가 레코드 id
+ *   (`rebalancingTaskIdFor`) 로 바꾼다.
  * - 매도 → 매수 순, 같은 종류 안에서는 금액이 큰 순.
  * - 시세가 있으면 예상 수량을 함께 적는다 (반올림, 실제 주문은 사용자가 조정).
  * - 예수금 행이 있으면, 반올림한 매수 금액이 쓸 수 있는 돈(거래 가능 금액 + 매도 대금)을 넘으면 매수 수량을 줄인다
@@ -19,7 +21,8 @@ const ACTION_ORDER: Record<RebalancingTaskAction, number> = { 매도: 0, 매수:
  */
 export function buildRebalancingTasks(
   summary: RebalancingSummary,
-  prices: Map<string, StockPricePoint>
+  prices: Map<string, StockPricePoint>,
+  accountId: string
 ): RebalancingTask[] {
   const tasks: RebalancingTask[] = [];
   for (const row of summary.rows) {
@@ -29,16 +32,22 @@ export function buildRebalancingTasks(
     const price = point?.close ?? null;
     tasks.push({
       id: row.allocationId,
+      accountId,
+      allocationId: row.allocationId,
       market: row.market,
       ticker: row.ticker,
       name: row.name,
-      action: row.action,
+      action: row.action === "매도" ? "sell" : "buy",
       amount,
       price,
       quantity: price && price > 0 ? Math.round(amount / price) : null,
       priceAsOf: point?.asOf ?? null,
       priceKind: point?.kind ?? null,
-      done: false,
+      status: "pending",
+      orderedQuantity: null,
+      orderedPrice: null,
+      filledQuantity: null,
+      filledAmount: null,
     });
   }
 
@@ -64,7 +73,7 @@ const taskCost = (task: RebalancingTask): number => (task.quantity ?? 0) * (task
 function fitBuysToCash(tasks: RebalancingTask[], cash: number): RebalancingTask[] {
   let available = cash;
   for (const task of tasks) {
-    available += task.action === "매도" ? taskCost(task) : -taskCost(task);
+    available += task.action === "sell" ? taskCost(task) : -taskCost(task);
   }
   if (available >= 0) return tasks;
 
@@ -73,7 +82,7 @@ function fitBuysToCash(tasks: RebalancingTask[], cash: number): RebalancingTask[
     let pick = -1;
     let pickShortfall = Number.POSITIVE_INFINITY;
     fitted.forEach((task, index) => {
-      if (task.action !== "매수" || !task.quantity || !task.price) return;
+      if (task.action !== "buy" || !task.quantity || !task.price) return;
       const shortfall = task.amount - (task.quantity - 1) * task.price;
       if (shortfall < pickShortfall) {
         pick = index;

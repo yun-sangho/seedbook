@@ -1,9 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  DEFAULT_DRIFT_MODE,
-  DEFAULT_DRIFT_THRESHOLD_PERCENT,
-  LEGACY_DRIFT_MODE,
-} from "../types/constants";
+import { DEFAULT_DRIFT_MODE, DEFAULT_DRIFT_THRESHOLD_PERCENT } from "../types/constants";
 import type { PortfolioItem } from "../types/types";
 import { goalIdOf, openGoalOf, progressOf } from "../utils/goal-progress";
 import { usePortfolioStore } from "./portfolio-store";
@@ -116,7 +112,7 @@ describe("Portfolio Store", () => {
   });
 
   describe("rehydrate", () => {
-    it("keeps portfolios saved before drift modes existed on the %p difference", () => {
+    it("measures drift of portfolios saved without a drift mode relative to the target", () => {
       // biome-ignore lint/suspicious/noExplicitAny: 테스트 대역 — 전역·store 내부 API 에 접근한다.
       const persistApi = (usePortfolioStore as any).persist;
       const onRehydrate = persistApi.getOptions().onRehydrateStorage() as (state: unknown) => void;
@@ -126,8 +122,7 @@ describe("Portfolio Store", () => {
 
       onRehydrate(state);
 
-      expect(state.portfolios[0]!.driftMode).toBe(LEGACY_DRIFT_MODE);
-      expect(LEGACY_DRIFT_MODE).toBe("absolute");
+      expect(state.portfolios[0]!.driftMode).toBe(DEFAULT_DRIFT_MODE);
     });
 
     it("makes portfolios saved before plants existed a seed without a goal", () => {
@@ -565,8 +560,8 @@ describe("Portfolio Store", () => {
   describe("updatePortfolio", () => {
     it("updates a single field", () => {
       const id = usePortfolioStore.getState().addPortfolio();
-      usePortfolioStore.getState().updatePortfolio(id, "note", "리밸런싱 규칙: 분기마다");
-      expect(usePortfolioStore.getState().portfolios[0]!.note).toBe("리밸런싱 규칙: 분기마다");
+      usePortfolioStore.getState().updatePortfolio(id, "color", "#123456");
+      expect(usePortfolioStore.getState().portfolios[0]!.color).toBe("#123456");
     });
 
     it("touches updatedAt on update", () => {
@@ -603,14 +598,12 @@ describe("Portfolio Store", () => {
         market: "KOSPI",
         ticker: "005930",
         name: "삼성전자",
-        currency: "KRW",
         targetPercent: 60,
       });
       expect(usePortfolioStore.getState().portfolios[0]!.allocations[0]!).toMatchObject({
         market: "KOSPI",
         ticker: "005930",
         name: "삼성전자",
-        currency: "KRW",
         targetPercent: 60,
       });
     });

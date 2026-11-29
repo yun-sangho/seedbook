@@ -96,6 +96,7 @@ async function setup({
     driftMode: "absolute",
     driftThresholdPercent: 5,
     driftSince,
+    changeSeq: 1,
   });
   // 진행 중 목표 — 단계 목표(없으면 지금 목표 하나), 앞에서부터 `growthStage` 개를 이뤘다.
   const amounts = stageGoals.length > 0 ? stageGoals : goalAmount !== null ? [goalAmount] : [];
@@ -111,6 +112,7 @@ async function setup({
         reachedAt: i < growthStage ? "2026-01-01T00:00:00.000Z" : null,
       })),
       startedAt: new Date("2026-01-01T00:00:00.000Z"),
+      changeSeq: 1,
     });
   }
   await db.insert(schema.portfolioAllocation).values({
@@ -120,20 +122,18 @@ async function setup({
     market: MARKET,
     ticker: TICKER,
     name: TICKER,
-    currency: "KRW",
     targetPercent,
+    changeSeq: 1,
   });
   const accountId = randomUUID();
   await db.insert(schema.investmentAccount).values({
     id: accountId,
     userId,
     accountName: "계좌",
-    accountType: "일반",
-    currency: "KRW",
-    initialInvestment: 0n,
-    currentValue: 0n,
+    accountKind: "general",
     color: "#000",
     portfolioId,
+    changeSeq: 1,
   });
   await db.insert(schema.stockHolding).values({
     id: randomUUID(),
@@ -142,13 +142,18 @@ async function setup({
     market: MARKET,
     ticker: TICKER,
     name: TICKER,
-    currency: "KRW",
     quantity,
+    changeSeq: 1,
   });
   const cashId = randomUUID();
-  await db
-    .insert(schema.cashItem)
-    .values({ id: cashId, accountId, userId, label: "예수금", amount: BigInt(cash) });
+  await db.insert(schema.cashItem).values({
+    id: cashId,
+    accountId,
+    userId,
+    label: "예수금",
+    amount: BigInt(cash),
+    changeSeq: 1,
+  });
   return { userId, token, portfolioId, goalId, cashId, accountId };
 }
 
@@ -281,7 +286,9 @@ describe("sendDailyNotifications: allocation drift", () => {
   });
 
   it("ignores the old 'n-th day' and 'big drift' choices: one alert on the first day", async () => {
-    const { token } = await setup({ ...DRIFTING, settings: { driftDays: 7, driftBig: true } });
+    // 옛 앱이 보내는 값 — 설정 모양에는 없고, 저장해도 쓰지 않는다.
+    const legacy = { driftDays: 7, driftBig: true } as Partial<NotificationSettings>;
+    const { token } = await setup({ ...DRIFTING, settings: legacy });
     const { sender, sent } = fakeSender();
     await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
 
@@ -313,14 +320,17 @@ describe("sendDailyNotifications: allocation drift", () => {
     ]);
   });
 
-  it("counts from the day the app first saw the drift", async () => {
-    const { token } = await setup({
+  it("counts from the day the server first saw the drift, not the app's old drift date", async () => {
+    const { userId, portfolioId, token } = await setup({
       ...DRIFTING,
-      driftSince: new Date("2026-11-19T15:00:00.000Z"), // 2026-11-20 00:00 KST
+      driftSince: new Date("2026-11-19T15:00:00.000Z"), // 2026-11-20 00:00 KST (옛 앱 기록)
     });
     const { sender, sent } = fakeSender();
     await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
-    expect(sentTo(sent, token).map((m) => m.body)).toEqual([expect.stringContaining("7일째")]);
+    expect(sentTo(sent, token).map((m) => m.body)).toEqual([
+      "포트폴리오가 기준을 벗어났어요. 가장 많이 벗어난 것: 예수금 비중 16.7% (목표 0%)",
+    ]);
+    expect(await driftState(userId, portfolioId)).toMatchObject({ driftSince: DAY });
   });
 
   it("starts over after the allocation is back in range", async () => {
@@ -336,15 +346,15 @@ describe("sendDailyNotifications: allocation drift", () => {
   });
 
   it("skips muted portfolios, turned-off drift and old app devices", async () => {
-    const muted = await setup({ ...DRIFTING, settings: { driftDays: 0 } });
+    const muted = await setup(DRIFTING);
     await writeNotificationSettings(
       db,
       muted.userId,
-      { ...DEFAULT_NOTIFICATION_SETTINGS, driftDays: 0, mutedPortfolioIds: [muted.portfolioId] },
+      { ...DEFAULT_NOTIFICATION_SETTINGS, mutedPortfolioIds: [muted.portfolioId] },
       AFTER_CLOSE
     );
-    const off = await setup({ ...DRIFTING, settings: { driftDays: 0, drift: false } });
-    const oldApp = await setup({ ...DRIFTING, kinds: ["goal"], settings: { driftDays: 0 } });
+    const off = await setup({ ...DRIFTING, settings: { drift: false } });
+    const oldApp = await setup({ ...DRIFTING, kinds: ["goal"] });
     const { sender, sent } = fakeSender();
     await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
     const tokens = [muted.token, off.token, oldApp.token];
@@ -364,14 +374,21 @@ async function addRebalancing(
   await db.insert(schema.rebalancing).values({
     id,
     userId,
-    accountId: "acc",
-    accountName: "ISA",
     portfolioId: "p",
     portfolioName: "연금",
-    cashDelta: 0n,
     startedAt,
     completedAt,
     updatedAt: startedAt,
+    changeSeq: 1,
+  });
+  await db.insert(schema.rebalancingAccount).values({
+    id: randomUUID(),
+    rebalancingId: id,
+    userId,
+    accountId: "acc",
+    accountName: "ISA",
+    cashDelta: 0n,
+    changeSeq: 1,
   });
   if (done.length > 0) {
     await db.insert(schema.rebalancingTask).values(
@@ -379,13 +396,15 @@ async function addRebalancing(
         id: randomUUID(),
         userId,
         rebalancingId: id,
+        accountId: "acc",
         allocationId: `al-${i}`,
         market: MARKET,
         ticker: TICKER,
         name: TICKER,
-        action: "매수" as const,
+        action: "buy" as const,
         amount: 1,
-        done: isDone,
+        status: isDone ? "filled" : "pending",
+        changeSeq: 1,
       }))
     );
   }

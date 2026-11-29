@@ -14,16 +14,22 @@ import { plannedTradeValues } from "./planned-trade-values";
 function task(overrides: Partial<RebalancingTask>): RebalancingTask {
   return {
     id: "a",
+    accountId: "acc",
+    allocationId: "a",
     market: "KOSPI",
     ticker: "005930",
     name: "삼성전자",
-    action: "매수",
+    action: "buy",
     amount: 0,
     price: null,
     quantity: null,
     priceAsOf: null,
     priceKind: null,
-    done: false,
+    status: "pending",
+    orderedQuantity: null,
+    orderedPrice: null,
+    filledQuantity: null,
+    filledAmount: null,
     ...overrides,
   };
 }
@@ -31,8 +37,8 @@ function task(overrides: Partial<RebalancingTask>): RebalancingTask {
 describe("plannedTradeValues", () => {
   it("values each trade at its quantity times the start price", () => {
     const result = plannedTradeValues([
-      task({ id: "s", action: "매도", amount: 290_000, quantity: 3, price: 100_000 }),
-      task({ id: "b", action: "매수", amount: 510_000, quantity: 5, price: 100_000 }),
+      task({ id: "s", action: "sell", amount: 290_000, quantity: 3, price: 100_000 }),
+      task({ id: "b", action: "buy", amount: 510_000, quantity: 5, price: 100_000 }),
     ]);
 
     expect(result.byTaskId).toEqual(
@@ -45,9 +51,9 @@ describe("plannedTradeValues", () => {
 
   it("totals buys and sells from the same per-trade values", () => {
     const result = plannedTradeValues([
-      task({ id: "s", action: "매도", amount: 290_000, quantity: 3, price: 100_000 }),
-      task({ id: "b1", action: "매수", amount: 510_000, quantity: 5, price: 100_000 }),
-      task({ id: "b2", action: "매수", amount: 140_000, quantity: 2, price: 70_000 }),
+      task({ id: "s", action: "sell", amount: 290_000, quantity: 3, price: 100_000 }),
+      task({ id: "b1", action: "buy", amount: 510_000, quantity: 5, price: 100_000 }),
+      task({ id: "b2", action: "buy", amount: 140_000, quantity: 2, price: 70_000 }),
     ]);
 
     expect(result.totalSell).toBe(300_000);
@@ -56,7 +62,7 @@ describe("plannedTradeValues", () => {
 
   it("values a buy taken down to 0 shares at 0원", () => {
     const result = plannedTradeValues([
-      task({ id: "b", action: "매수", amount: 40_000, quantity: 0, price: 100_000 }),
+      task({ id: "b", action: "buy", amount: 40_000, quantity: 0, price: 100_000 }),
     ]);
 
     expect(result.byTaskId.get("b")).toBe(0);
@@ -65,8 +71,8 @@ describe("plannedTradeValues", () => {
 
   it("rounds fractional won prices per trade so the rows add up to the total", () => {
     const result = plannedTradeValues([
-      task({ id: "b1", action: "매수", amount: 0, quantity: 3, price: 1000.4 }),
-      task({ id: "b2", action: "매수", amount: 0, quantity: 1, price: 1000.4 }),
+      task({ id: "b1", action: "buy", amount: 0, quantity: 3, price: 1000.4 }),
+      task({ id: "b2", action: "buy", amount: 0, quantity: 1, price: 1000.4 }),
     ]);
 
     expect(result.byTaskId.get("b1")).toBe(3001);
@@ -76,8 +82,8 @@ describe("plannedTradeValues", () => {
 
   it("uses the suggested amount for every trade when any trade has no price", () => {
     const result = plannedTradeValues([
-      task({ id: "s", action: "매도", amount: 290_000, quantity: 3, price: 100_000 }),
-      task({ id: "b", action: "매수", amount: 510_000, quantity: null, price: null }),
+      task({ id: "s", action: "sell", amount: 290_000, quantity: 3, price: 100_000 }),
+      task({ id: "b", action: "buy", amount: 510_000, quantity: null, price: null }),
     ]);
 
     expect(result.byTaskId).toEqual(
@@ -148,7 +154,7 @@ describe("plannedTradeValues with buildRebalancingTasks", () => {
       [stockPriceKey("KOSPI", "K"), price(20_000)],
     ]);
 
-    const result = plannedTradeValues(buildRebalancingTasks(summary, prices));
+    const result = plannedTradeValues(buildRebalancingTasks(summary, prices, "acc"));
 
     expect(result.totalBuy).toBe(100_000);
   });

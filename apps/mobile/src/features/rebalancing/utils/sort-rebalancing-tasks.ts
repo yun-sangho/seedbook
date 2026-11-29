@@ -17,7 +17,7 @@ export function isRebalancingTaskSort(value: unknown): value is RebalancingTaskS
 }
 
 /** 매도를 먼저 해야 매수할 예수금이 생긴다 — 어떤 정렬이든 매도가 매수보다 먼저. */
-const ACTION_RANK: Record<RebalancingTask["action"], number> = { 매도: 0, 매수: 1 };
+const ACTION_RANK: Record<RebalancingTask["action"], number> = { sell: 0, buy: 1 };
 
 /**
  * 매도 → 매수로 묶고 그 안에서 옵션대로 정렬한다. 값이 같으면 원래 순서를 지킨다.

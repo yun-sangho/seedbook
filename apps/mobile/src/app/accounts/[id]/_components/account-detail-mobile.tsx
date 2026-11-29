@@ -1,11 +1,9 @@
 "use client";
 
-import { type CSSProperties, Fragment, useCallback, useMemo, useState } from "react";
+import { type CSSProperties, Fragment, useMemo, useState } from "react";
 import { IconChevronDownSmallLine, IconPlusLine } from "@karrotmarket/react-monochrome-icon";
 import { usePopThenRemove } from "@mobile/app/_stack/use-pop-then-remove";
-import { ConfirmDialog } from "@mobile/components/mobile/confirm-dialog";
 import {
-  AddButton,
   EditHint,
   EmptyLine,
   InlineAmount,
@@ -48,13 +46,13 @@ import { formatProfitWon } from "@mobile/utils/profit-color";
 import { Icon } from "@seed-design/react";
 import { useFlow } from "@stackflow/react";
 import {
-  AddHistorySheet,
   AddHoldingFlow,
   HOLDINGS_SORT_OPTIONS,
   SortSheet,
   sortOptionLabel,
 } from "../../_components/investment-sheets";
 import { AccountSettingsSheet, EditAmountSheet, EditHoldingSheet } from "./account-edit-sheets";
+import { AccountValueRecords } from "./account-value-records";
 
 type Editing =
   | { kind: "initial" }
@@ -62,13 +60,9 @@ type Editing =
   | { kind: "settings" }
   | { kind: "holding"; id: string }
   | { kind: "add-holding" }
-  | { kind: "add-history" }
-  | { kind: "holdings-sort" }
-  | { kind: "delete-record"; date: string };
+  | { kind: "holdings-sort" };
 
 type Tab = "holdings" | "records";
-
-const RECORDS_PREVIEW = 10;
 
 /** 계좌의 현금 항목 합계를 부르는 이름. 예수금·주문가능금액·CMA 등을 따로 구분하지 않는다. */
 const CASH_LABEL = "현금성 자산";
@@ -112,13 +106,10 @@ export function AccountDetailMobile({ id }: { id: string }) {
 function AccountDetailBody({ item }: { item: InvestmentItem }) {
   const [tab, setTab] = useState<Tab>("holdings");
   const [editing, setEditing] = useState<Editing | null>(null);
-  const [showAllRecords, setShowAllRecords] = useState(false);
 
   const updateInvestment = useInvestmentStore((s) => s.updateInvestment);
   const removeInvestment = useInvestmentStore((s) => s.removeInvestment);
   const deleteAccount = usePopThenRemove(() => removeInvestment(item.id));
-  const addHistoryRecord = useInvestmentStore((s) => s.addHistoryRecord);
-  const removeInvestmentHistoryRecord = useInvestmentStore((s) => s.removeInvestmentHistoryRecord);
   const addStockHolding = useInvestmentStore((s) => s.addStockHolding);
   const updateStockHolding = useInvestmentStore((s) => s.updateStockHolding);
   const removeStockHolding = useInvestmentStore((s) => s.removeStockHolding);
@@ -131,10 +122,6 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
 
   const linkedPortfolio = useLinkedPortfolioStatus()(item.id);
 
-  const syncCurrentValue = useCallback(
-    (value: number) => updateInvestment(item.id, "currentValue", String(value)),
-    [item.id, updateInvestment]
-  );
   const {
     cashItems,
     sortedHoldings,
@@ -144,19 +131,17 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
     stocksTotal,
     cashTotal,
     totalValue,
-    markHistoryDirty,
-  } = useAccountValuation(item, { onSyncCurrentValue: syncCurrentValue });
+  } = useAccountValuation(item);
 
   // 모바일은 현금 항목을 나누지 않고 "현금성 자산" 합계 하나로 다룬다 — 증권사 앱의 예수금과
   // 주문가능금액이 서로 다를 수 있어 둘 중 하나로 부르지 않는다. PC 에서 항목을 여러 개 만들었으면
   // 합계를 고칠 때 첫 항목 하나로 합친다.
   const [firstCash, ...otherCash] = cashItems;
 
-  // 데스크탑 카드와 같이 현재 시세 기반 합계를 보여준다. 보유/현금이 없으면 저장값
-  // (`liveAccountValue` 와 같은 규칙 — 목록·합계도 이 값을 쓴다).
-  const displayValue = totalValue > 0 ? totalValue : item.currentValue;
-  const profit = displayValue - item.initialInvestment;
-  const returnRate = calculateReturnRate(displayValue, item.initialInvestment);
+  // 현재 시세 기반 합계 (`liveAccountValue` 와 같은 규칙 — 목록·합계도 이 값을 쓴다).
+  const displayValue = totalValue;
+  const profit = displayValue - item.principal;
+  const returnRate = calculateReturnRate(displayValue, item.principal);
 
   const existingHoldingKeys = useMemo(
     () =>
@@ -167,12 +152,6 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
       ),
     [item.holdings]
   );
-
-  const sortedRecords = useMemo(
-    () => [...item.records].sort((a, b) => b.date.localeCompare(a.date)),
-    [item.records]
-  );
-  const visibleRecords = showAllRecords ? sortedRecords : sortedRecords.slice(0, RECORDS_PREVIEW);
 
   const close = () => setEditing(null);
   const sheetProps = (open: boolean) => ({
@@ -197,7 +176,6 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
         amount: Number.isFinite(amount) ? amount : 0,
       });
     }
-    markHistoryDirty();
   };
 
   return (
@@ -222,9 +200,7 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
           <div className="border-stroke-neutral-muted rounded-r3 mt-x3 border-2 flex flex-col gap-y-x3 px-x4 py-x3">
             <InlineAmount
               label="투자원금"
-              value={
-                item.initialInvestment ? `${formatWithCommas(item.initialInvestment)}원` : "입력"
-              }
+              value={item.principal ? `${formatWithCommas(item.principal)}원` : "입력"}
               onEdit={() => setEditing({ kind: "initial" })}
             />
             <InlineAmount
@@ -332,47 +308,7 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
         </ChipTabsContent>
 
         <ChipTabsContent value="records">
-          <TabToolbar meta={sortedRecords.length > 0 ? `${sortedRecords.length}건` : undefined}>
-            <AddButton onClick={() => setEditing({ kind: "add-history" })}>추가</AddButton>
-          </TabToolbar>
-          {sortedRecords.length === 0 ? (
-            <EmptyLine>기록이 없습니다.</EmptyLine>
-          ) : (
-            <List>
-              {visibleRecords.map((r, index) => {
-                // 최신 기록은 현재 값과 연동되므로 삭제를 막는다 (데스크탑과 동일).
-                const deletable = index !== 0;
-                return (
-                  <ListButtonItem
-                    key={r.date}
-                    title={new Date(r.date).toLocaleDateString("ko-KR")}
-                    detail={`원금 ${numberToKorean(r.initialInvestment) || "0원"}`}
-                    suffix={
-                      <span className="t4-medium tabular-nums">
-                        {numberToKorean(r.currentValue) || "0원"}
-                      </span>
-                    }
-                    disabled={!deletable}
-                    onClick={() => setEditing({ kind: "delete-record", date: r.date })}
-                  />
-                );
-              })}
-            </List>
-          )}
-          {sortedRecords.length > RECORDS_PREVIEW && (
-            <div className="px-x4 pt-x1">
-              <ActionButton
-                variant="neutralWeak"
-                size="small"
-                className="w-full"
-                onClick={() => setShowAllRecords((v) => !v)}
-              >
-                {showAllRecords
-                  ? "접기"
-                  : `기록 ${sortedRecords.length - RECORDS_PREVIEW}건 더 보기`}
-              </ActionButton>
-            </div>
-          )}
+          <AccountValueRecords accountId={item.id} />
         </ChipTabsContent>
       </ChipTabsRoot>
 
@@ -399,8 +335,8 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
         key={`initial-${editing?.kind === "initial"}`}
         {...sheetProps(editing?.kind === "initial")}
         title="투자원금"
-        value={item.initialInvestment}
-        onSave={(value) => updateInvestment(item.id, "initialInvestment", value)}
+        value={item.principal}
+        onSave={(value) => updateInvestment(item.id, "principal", value)}
       />
       <EditAmountSheet
         key={`cash-${editing?.kind === "cash"}`}
@@ -423,11 +359,9 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
           price={holdingPrice(editingHolding.market, editingHolding.ticker)}
           onSave={(quantity) => {
             updateStockHolding(item.id, editingHolding.id, "quantity", quantity);
-            markHistoryDirty();
           }}
           onDelete={() => {
             removeStockHolding(item.id, editingHolding.id);
-            markHistoryDirty();
           }}
         />
       )}
@@ -447,30 +381,8 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
             market: stock.market,
             ticker: stock.ticker,
             name: stock.name,
-            currency: stock.currency,
             quantity,
           });
-          markHistoryDirty();
-        }}
-      />
-      <AddHistorySheet
-        {...sheetProps(editing?.kind === "add-history")}
-        onAdd={(date, initial, current) => addHistoryRecord(item.id, date, initial, current)}
-      />
-      <ConfirmDialog
-        open={editing?.kind === "delete-record"}
-        onOpenChange={(next) => !next && close()}
-        title="이 기록을 삭제할까요?"
-        description={
-          editing?.kind === "delete-record"
-            ? new Date(editing.date).toLocaleDateString("ko-KR")
-            : undefined
-        }
-        onConfirm={() => {
-          if (editing?.kind === "delete-record") {
-            removeInvestmentHistoryRecord(item.id, editing.date);
-          }
-          close();
         }}
       />
     </div>

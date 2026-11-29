@@ -96,20 +96,31 @@ function isBackupRecord(value: unknown): value is BackupRecord {
  */
 const BACKUP_STEPS: Record<number, (records: BackupRecord[]) => BackupRecord[]> = {
   // 3 → 4: 포트폴리오 식물 필드·수확 기록 → 목표·소원 (`@seedbook/domain/upgrade`, 기기·서버와 같은 함수).
-  3: (records) => {
-    const sortKeys = new Map(records.map((r) => [`${r.type}:${r.id}`, r.sortKey]));
-    return upgradeRecords(
-      records.map((r) => ({ type: r.type, id: r.id, parentId: r.parentId, values: r.fields })),
-      3
-    ).map((r) => ({
+  3: (records) => upStep(records, 3),
+  // 4 → 5: 출시 전 데이터 구조 정리 — 계좌 종류·원금, 리밸런싱의 계좌, 할 일의 계좌·상태 (같은 함수).
+  4: (records) => upStep(records, 4),
+};
+
+/** `from` → `from + 1` 단계 하나 (레코드 모양만 바꾸고 목록 순서는 이어받는다). */
+function upStep(records: BackupRecord[], from: number): BackupRecord[] {
+  return upgradeRecords(
+    records.map((r) => ({
       type: r.type,
       id: r.id,
       parentId: r.parentId,
-      sortKey: sortKeys.get(`${r.type}:${r.id}`) ?? null,
-      fields: r.values,
-    }));
-  },
-};
+      sortKey: r.sortKey,
+      values: r.fields,
+    })),
+    from,
+    from + 1
+  ).map((r) => ({
+    type: r.type,
+    id: r.id,
+    parentId: r.parentId,
+    sortKey: r.sortKey ?? null,
+    fields: r.values,
+  }));
+}
 
 /** 파일을 읽는다. 레코드 형식이면 앱 버전까지 올린 레코드. */
 export function parseBackupFile(raw: unknown): ParsedBackupFile {

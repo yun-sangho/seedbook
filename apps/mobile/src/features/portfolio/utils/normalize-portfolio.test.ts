@@ -12,7 +12,6 @@ const item: PortfolioItem = {
       market: "KOSPI",
       ticker: "005930",
       name: "삼성전자",
-      currency: "KRW",
       targetPercent: 50,
     },
   ],
@@ -45,7 +44,6 @@ const item: PortfolioItem = {
     },
   ],
   driftSince: "2026-11-20T15:00:00.000Z",
-  note: "",
   createdAt: "2026-10-01T00:00:00.000Z",
   updatedAt: "2026-11-01T00:00:00.000Z",
 };

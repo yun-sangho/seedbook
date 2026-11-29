@@ -39,7 +39,9 @@ const rows = (userId: string) =>
 const userExists = async (id: string) =>
   (await db.select().from(schema.user).where(eq(schema.user.id, id))).length === 1;
 const addPortfolio = (userId: string) =>
-  db.insert(schema.portfolio).values({ id: randomUUID(), userId, name: "p", color: "#000000" });
+  db
+    .insert(schema.portfolio)
+    .values({ id: randomUUID(), userId, name: "p", color: "#000000", changeSeq: 1 });
 
 describe("recording consent (real Postgres)", () => {
   it("is missing until the user agrees", async () => {

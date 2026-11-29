@@ -1,23 +1,36 @@
 import type {
   RebalancingResult,
   RebalancingSession,
+  RebalancingSessionAccount,
   RebalancingTask,
   RebalancingTaskStatus,
 } from "../types/types";
 
-/** 대기 / 주문 (주문 수량·가격을 기록했고 아직 체결 전) / 체결. */
+/** 대기 / 주문 (주문 수량·가격을 기록했고 아직 체결 전) / 체결 — 저장된 상태 그대로. */
 export function rebalancingTaskStatus(task: RebalancingTask): RebalancingTaskStatus {
-  if (task.done) return "filled";
-  if (isNumber(task.orderedQuantity) && isNumber(task.orderedPrice)) return "ordered";
-  return "pending";
+  return task.status;
 }
+
+const isFilled = (task: RebalancingTask): boolean => task.status === "filled";
 
 const isNumber = (value: number | null | undefined): value is number =>
   value !== null && value !== undefined;
 
+/** 리밸런싱에 걸린 계좌 — 지금 앱은 계좌 하나만 건다. 없으면 null. */
+export function sessionAccount(session: RebalancingSession): RebalancingSessionAccount | null {
+  return session.accounts[0] ?? null;
+}
+
+/** 리밸런싱에 걸린 계좌 id (`sessionAccount`). 없으면 null. */
+export function sessionAccountId(session: RebalancingSession): string | null {
+  return sessionAccount(session)?.accountId ?? null;
+}
+
 /**
- * 할 일 하나의 완료 여부를 뒤집는다. 체결을 취소하면 주문을 기록했었으면 주문 상태로, 아니면
- * 대기로 돌아간다 (`rebalancingTaskStatus`). 모두 체크해도 바로 완료되지 않는다 —
+ * 할 일 하나의 체결 여부를 뒤집는다. 대기·주문 중이면 체결로 (기록한 체결 값은 그대로 — 없으면 권장
+ * 수량·시작 가격대로 거래한 것으로 본다). 체결을 취소하면 주문을 기록했었으면 주문 중으로 (부분 체결
+ * 기록 — 주문 수량보다 적게 체결된 것 — 은 남기고, 아니면 지운다), 아니면 체결 값을 지우고 대기로
+ * 돌아간다. 모두 체크해도 바로 완료되지 않는다 —
  * 사용자가 "리밸런싱 완료하기"(`completeRebalancing`)를 눌러야 기록으로 넘어간다
  * (다 체크하지 않아도 완료할 수 있다).
  * 완료된 리밸런싱은 (계좌에 반영됐을 수 있으므로) 더 이상 바꾸지 않는다.
@@ -30,8 +43,28 @@ export function toggleRebalancingTask(
   if (!session.tasks.some((t) => t.id === taskId)) return session;
   return {
     ...session,
-    tasks: session.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t)),
+    tasks: session.tasks.map((t) => (t.id === taskId ? toggledTask(t) : t)),
   };
+}
+
+function toggledTask(task: RebalancingTask): RebalancingTask {
+  return isFilled(task) ? unfilledTask(task) : { ...task, status: "filled" };
+}
+
+/**
+ * 체결을 취소한 할 일. 주문을 기록했었으면 주문 중으로 (주문 수량보다 적게 체결된 부분 체결 기록은
+ * 남기고 아니면 지운다), 아니면 체결 값을 지우고 대기로. 체결 전이면 그대로.
+ */
+export function unfilledTask(task: RebalancingTask): RebalancingTask {
+  if (!isFilled(task)) return task;
+  const { orderedQuantity, orderedPrice, filledQuantity } = task;
+  if (isNumber(orderedQuantity) && isNumber(orderedPrice)) {
+    const partial = isNumber(filledQuantity) && filledQuantity < orderedQuantity;
+    return partial
+      ? { ...task, status: "ordered" }
+      : { ...task, status: "ordered", filledQuantity: null, filledAmount: null };
+  }
+  return { ...task, status: "pending", filledQuantity: null, filledAmount: null };
 }
 
 /**
@@ -44,7 +77,7 @@ export function canCompleteRebalancing(session: RebalancingSession): boolean {
 
 /**
  * 진행 중인 리밸런싱을 완료 기록으로 넘긴다. 이미 완료됐으면 그대로 돌려준다.
- * 계좌에 반영했으면 반영 후 구성(`result`)을 함께 남긴다.
+ * 계좌에 반영했으면 반영 후 구성(`result`)을 그 계좌(`sessionAccount`) 에 함께 남긴다.
  */
 export function completeRebalancing(
   session: RebalancingSession,
@@ -52,7 +85,12 @@ export function completeRebalancing(
   result: RebalancingResult | null = null
 ): RebalancingSession {
   if (!canCompleteRebalancing(session)) return session;
-  return { ...session, completedAt: nowIso, result };
+  const accountId = sessionAccountId(session);
+  return {
+    ...session,
+    completedAt: nowIso,
+    accounts: session.accounts.map((a) => (a.accountId === accountId ? { ...a, result } : a)),
+  };
 }
 
 export function isRebalancingCompleted(session: RebalancingSession): boolean {
@@ -61,12 +99,12 @@ export function isRebalancingCompleted(session: RebalancingSession): boolean {
 
 /** 매매를 다 하지 않고 끝낸(종료한) 리밸런싱. */
 export function isRebalancingStopped(session: RebalancingSession): boolean {
-  return isRebalancingCompleted(session) && session.tasks.some((t) => !t.done);
+  return isRebalancingCompleted(session) && session.tasks.some((t) => !isFilled(t));
 }
 
 export function rebalancingProgress(session: RebalancingSession): { done: number; total: number } {
   return {
-    done: session.tasks.filter((t) => t.done).length,
+    done: session.tasks.filter(isFilled).length,
     total: session.tasks.length,
   };
 }
@@ -76,7 +114,9 @@ export function findInProgressForAccount(
   sessions: RebalancingSession[],
   accountId: string
 ): RebalancingSession | undefined {
-  return sessions.find((s) => s.accountId === accountId && !isRebalancingCompleted(s));
+  return sessions.find(
+    (s) => !isRebalancingCompleted(s) && s.accounts.some((a) => a.accountId === accountId)
+  );
 }
 
 /**
@@ -88,12 +128,16 @@ export function visibleRebalancingTasks(
   showAll: boolean
 ): RebalancingTask[] {
   if (showAll || isRebalancingCompleted(session)) return session.tasks;
-  return session.tasks.filter((t) => !t.done);
+  return session.tasks.filter((t) => !isFilled(t));
 }
 
 /** 진행 중인 리밸런싱이 있는 계좌 id. 이런 계좌는 새 리밸런싱을 시작할 수 없다. */
 export function inProgressAccountIds(sessions: RebalancingSession[]): Set<string> {
-  return new Set(sessions.filter((s) => !isRebalancingCompleted(s)).map((s) => s.accountId));
+  return new Set(
+    sessions
+      .filter((s) => !isRebalancingCompleted(s))
+      .flatMap((s) => s.accounts.map((a) => a.accountId))
+  );
 }
 
 /** 화면의 매매 그룹 — 상태별로 나눈다. */
@@ -130,7 +174,12 @@ export function orderRebalancingTaskWith(
 ): RebalancingSession {
   const target = session.tasks.find((t) => t.id === taskId);
   if (target && orderedQuantity <= filledQuantityOf(target)) return session;
-  return updateUnfilledTask(session, taskId, (t) => ({ ...t, orderedQuantity, orderedPrice }));
+  return updateUnfilledTask(session, taskId, (t) => ({
+    ...t,
+    status: "ordered",
+    orderedQuantity,
+    orderedPrice,
+  }));
 }
 
 /**
@@ -144,14 +193,14 @@ export function cancelRebalancingTaskOrder(
   return updateUnfilledTask(session, taskId, (t) =>
     isPartiallyFilled(t)
       ? finishFill(t, filledQuantityOf(t), t.filledAmount ?? 0)
-      : { ...t, orderedQuantity: null, orderedPrice: null }
+      : { ...t, status: "pending", orderedQuantity: null, orderedPrice: null }
   );
 }
 
 /**
  * 주문의 체결을 기록한다 (주문 중인 할 일만). 이번 체결과 앞선 부분 체결을 합쳐 주문 수량에 못
- * 미치면 부분 체결로 쌓고 잔량은 주문 중으로 둔다. 주문 수량을 채우면(넘어도) 합친 수량과 평균가로
- * 체결을 마친다 — 앞선 부분 체결 기록은 남겨 두어 체결을 취소하면 부분 체결 상태로 돌아간다.
+ * 미치면 부분 체결로 쌓고 잔량은 주문 중으로 둔다. 주문 수량을 채우면(넘어도) 합친 수량·금액으로
+ * 체결을 마친다 (체결을 취소하면 주문 중으로 돌아가고 체결 기록은 지운다 — `toggleRebalancingTask`).
  */
 export function fillRebalancingTaskOrder(
   session: RebalancingSession,
@@ -169,9 +218,9 @@ export function fillRebalancingTaskOrder(
   });
 }
 
-/** 합친 수량·금액으로 체결을 마친다. 체결 가격은 평균가 (금액 ÷ 수량). */
+/** 합친 수량·금액으로 체결을 마친다 (체결 가격은 평균가 = 금액 ÷ 수량). 주문 기록은 남긴다. */
 function finishFill(task: RebalancingTask, quantity: number, amount: number): RebalancingTask {
-  return { ...task, done: true, executedQuantity: quantity, executedPrice: amount / quantity };
+  return { ...task, status: "filled", filledQuantity: quantity, filledAmount: amount };
 }
 
 /** 부분 체결로 지금까지 체결된 수량 (주). 부분 체결이 없었으면 0. */
@@ -197,14 +246,15 @@ function updateUnfilledTask(
 ): RebalancingSession {
   if (isRebalancingCompleted(session)) return session;
   const target = session.tasks.find((t) => t.id === taskId);
-  if (!target || target.done) return session;
+  if (!target || isFilled(target)) return session;
   return { ...session, tasks: session.tasks.map((t) => (t.id === taskId ? update(t) : t)) };
 }
 
 /**
- * 할 일을 실제로 사고판 수량·가격과 함께 완료로 기록한다. 이미 완료한 할 일이면 기록한 값을
- * 바꾼다. 권장 수량(`quantity`)과 시작 시점 가격(`price`)은 그대로 두어 비교할 수 있게 한다.
- * 가격을 주지 않으면 이미 기록한 가격(없으면 기록하지 않음)을 유지한다.
+ * 할 일을 실제로 사고판 수량·가격과 함께 체결로 기록한다 (`filledQuantity` = 수량, `filledAmount` =
+ * 수량 × 가격). 이미 체결한 할 일이면 기록한 값을 바꾼다. 권장 수량(`quantity`)과 시작 시점
+ * 가격(`price`)은 그대로 두어 비교할 수 있게 한다. 가격을 주지 않으면 이미 기록한 체결 평균가를 쓰고,
+ * 기록한 가격이 없으면 금액을 비워 둔다 (시작 시점 가격으로 본다).
  */
 export function completeRebalancingTaskWith(
   session: RebalancingSession,
@@ -216,17 +266,24 @@ export function completeRebalancingTaskWith(
   if (!session.tasks.some((t) => t.id === taskId)) return session;
   return {
     ...session,
-    tasks: session.tasks.map((t) =>
-      t.id === taskId
-        ? {
-            ...t,
-            done: true,
-            executedQuantity,
-            ...(executedPrice !== undefined ? { executedPrice } : {}),
-          }
-        : t
-    ),
+    tasks: session.tasks.map((t) => {
+      if (t.id !== taskId) return t;
+      const price = executedPrice ?? recordedFillPrice(t);
+      return {
+        ...t,
+        status: "filled",
+        filledQuantity: executedQuantity,
+        filledAmount: price === null ? null : executedQuantity * price,
+      };
+    }),
   };
+}
+
+/** 기록한 체결 평균가 (금액 ÷ 수량). 기록한 수량·금액이 없거나 수량이 0 이면 null. */
+function recordedFillPrice(task: RebalancingTask): number | null {
+  const { filledQuantity, filledAmount } = task;
+  if (!isNumber(filledQuantity) || !isNumber(filledAmount) || filledQuantity === 0) return null;
+  return filledAmount / filledQuantity;
 }
 
 /**
@@ -234,8 +291,8 @@ export function completeRebalancingTaskWith(
  * 수량 없이 체크했으면 권장 수량.
  */
 export function executedQuantityOf(task: RebalancingTask): number | null {
-  if (!task.done) return isPartiallyFilled(task) ? filledQuantityOf(task) : null;
-  return task.executedQuantity ?? task.quantity;
+  if (!isFilled(task)) return isPartiallyFilled(task) ? filledQuantityOf(task) : null;
+  return task.filledQuantity ?? task.quantity;
 }
 
 /**
@@ -243,10 +300,10 @@ export function executedQuantityOf(task: RebalancingTask): number | null {
  * null, 가격 없이 체크했으면 시작 시점 가격.
  */
 export function executedPriceOf(task: RebalancingTask): number | null {
-  if (!task.done) {
+  if (!isFilled(task)) {
     return isPartiallyFilled(task) ? (task.filledAmount ?? 0) / filledQuantityOf(task) : null;
   }
-  return task.executedPrice ?? task.price;
+  return recordedFillPrice(task) ?? task.price;
 }
 
 /** 종목을 이번 리밸런싱에서 사고판 가격 — 그 종목의 완료한 매매가 없으면 null. */

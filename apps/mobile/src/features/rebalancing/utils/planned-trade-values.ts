@@ -28,7 +28,7 @@ export function plannedTradeValues(tasks: RebalancingTask[]): PlannedTradeValues
       ? Math.round((task.quantity ?? 0) * (task.price ?? 0))
       : Math.round(task.amount);
     byTaskId.set(task.id, value);
-    if (task.action === "매수") totalBuy += value;
+    if (task.action === "buy") totalBuy += value;
     else totalSell += value;
   }
   return { byTaskId, totalBuy, totalSell };

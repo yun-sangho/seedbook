@@ -56,24 +56,25 @@ describe("Investment Store", () => {
   });
 
   describe("Investment Management", () => {
-    it("should add investment with type", () => {
+    it("should add investment with kind", () => {
       const { addInvestmentWithType } = useInvestmentStore.getState();
 
-      addInvestmentWithType("증권계좌");
+      addInvestmentWithType("general");
 
       const state = useInvestmentStore.getState();
       expect(state.investments[0]!).toMatchObject({
-        accountName: "증권계좌 1",
-        accountType: "증권계좌",
+        accountName: "일반 투자 계좌 1",
+        accountKind: "general",
+        principal: 0,
       });
     });
 
     it("should remove an investment", () => {
       const { addInvestmentWithType, removeInvestment } = useInvestmentStore.getState();
 
-      addInvestmentWithType("증권계좌");
+      addInvestmentWithType("general");
       const firstId = useInvestmentStore.getState().investments[0]!.id;
-      addInvestmentWithType("예금계좌");
+      addInvestmentWithType("isa");
       const secondId = useInvestmentStore.getState().investments[0]!.id;
 
       let state = useInvestmentStore.getState();
@@ -93,7 +94,7 @@ describe("Investment Store", () => {
 
     beforeEach(() => {
       const { addInvestmentWithType } = useInvestmentStore.getState();
-      addInvestmentWithType("증권계좌");
+      addInvestmentWithType("general");
       investmentId = useInvestmentStore.getState().investments[0]!.id;
     });
 
@@ -106,222 +107,20 @@ describe("Investment Store", () => {
       expect(state.investments[0]!.accountName).toBe("새로운 계좌명");
     });
 
-    it("should create record when updating currentValue", () => {
+    it("parses a numeric string for principal", () => {
       const { updateInvestment } = useInvestmentStore.getState();
 
-      updateInvestment(investmentId, "currentValue", "1000000");
+      updateInvestment(investmentId, "principal", "1,000,000");
 
-      const state = useInvestmentStore.getState();
-      const investment = state.investments[0]!;
-      expect(investment.currentValue).toBe(1000000);
-      expect(investment.records).toHaveLength(1);
-      expect(investment.records[0]!).toMatchObject({
-        date: "2024-01-15",
-        initialInvestment: 0,
-        currentValue: 1000000,
-      });
+      expect(useInvestmentStore.getState().investments[0]!.principal).toBe(1000000);
     });
 
-    it("should create record when updating initialInvestment", () => {
+    it("keeps a number principal as it is", () => {
       const { updateInvestment } = useInvestmentStore.getState();
 
-      updateInvestment(investmentId, "initialInvestment", "500000");
+      updateInvestment(investmentId, "principal", 500000);
 
-      const state = useInvestmentStore.getState();
-      const investment = state.investments[0]!;
-      expect(investment.initialInvestment).toBe(500000);
-      expect(investment.records).toHaveLength(1);
-      expect(investment.records[0]!).toMatchObject({
-        date: "2024-01-15",
-        initialInvestment: 500000,
-        currentValue: 0,
-      });
-    });
-
-    it("should replace record if same date exists", () => {
-      const { updateInvestment } = useInvestmentStore.getState();
-
-      // First update
-      updateInvestment(investmentId, "currentValue", "1000000");
-
-      // Second update on same day
-      updateInvestment(investmentId, "currentValue", "1200000");
-
-      const state = useInvestmentStore.getState();
-      const investment = state.investments[0]!;
-      expect(investment.records).toHaveLength(1);
-      expect(investment.records[0]!.currentValue).toBe(1200000);
-    });
-  });
-
-  describe("History Record Management", () => {
-    let investmentId: string;
-
-    beforeEach(() => {
-      const { addInvestmentWithType } = useInvestmentStore.getState();
-      addInvestmentWithType("증권계좌");
-      investmentId = useInvestmentStore.getState().investments[0]!.id;
-    });
-
-    it("should add history record", () => {
-      const { addHistoryRecord } = useInvestmentStore.getState();
-
-      addHistoryRecord(investmentId, "2024-01-10", 500000, 600000);
-
-      const state = useInvestmentStore.getState();
-      const investment = state.investments[0]!;
-      expect(investment.records).toHaveLength(1);
-      expect(investment.records[0]!).toMatchObject({
-        date: "2024-01-10",
-        initialInvestment: 500000,
-        currentValue: 600000,
-      });
-    });
-
-    it("should replace existing record with same date", () => {
-      const { addHistoryRecord } = useInvestmentStore.getState();
-
-      // Add first record
-      addHistoryRecord(investmentId, "2024-01-10", 500000, 600000);
-
-      // Add second record with same date (should replace)
-      addHistoryRecord(investmentId, "2024-01-10", 700000, 800000);
-
-      const state = useInvestmentStore.getState();
-      const investment = state.investments[0]!;
-      expect(investment.records).toHaveLength(1);
-      expect(investment.records[0]!).toMatchObject({
-        date: "2024-01-10",
-        initialInvestment: 700000,
-        currentValue: 800000,
-      });
-    });
-
-    it("should sort records by date (latest first)", () => {
-      const { addHistoryRecord } = useInvestmentStore.getState();
-
-      addHistoryRecord(investmentId, "2024-01-10", 500000, 600000);
-      addHistoryRecord(investmentId, "2024-01-05", 400000, 450000);
-      addHistoryRecord(investmentId, "2024-01-15", 600000, 700000);
-
-      const state = useInvestmentStore.getState();
-      const dates = state.investments[0]!.records.map((r) => r.date);
-      expect(dates).toEqual(["2024-01-15", "2024-01-10", "2024-01-05"]);
-    });
-
-    it("should add investment record with defaults", () => {
-      const { addInvestmentRecord } = useInvestmentStore.getState();
-
-      addInvestmentRecord(investmentId);
-
-      const state = useInvestmentStore.getState();
-      const investment = state.investments[0]!;
-      expect(investment.records).toHaveLength(1);
-      expect(investment.records[0]!).toMatchObject({
-        date: "2024-01-15",
-        initialInvestment: 0,
-        currentValue: 0,
-      });
-    });
-
-    it("should add investment record using last record's initialInvestment as default", () => {
-      const { addHistoryRecord, addInvestmentRecord } = useInvestmentStore.getState();
-
-      // Add existing record with initialInvestment
-      addHistoryRecord(investmentId, "2024-01-10", 500000, 600000);
-
-      // Add new record without specifying initialInvestment
-      addInvestmentRecord(investmentId, { currentValue: 700000 });
-
-      const state = useInvestmentStore.getState();
-      const investment = state.investments[0]!;
-      expect(investment.records).toHaveLength(2);
-
-      // New record should inherit initialInvestment from last record
-      const newRecord = investment.records[0]!; // Newest record is first
-      expect(newRecord).toMatchObject({
-        date: "2024-01-15",
-        initialInvestment: 500000, // Inherited from last record
-        currentValue: 700000,
-      });
-    });
-
-    it("should add investment record with custom values", () => {
-      const { addInvestmentRecord } = useInvestmentStore.getState();
-
-      addInvestmentRecord(investmentId, {
-        initialInvestment: 1000000,
-        currentValue: 1200000,
-      });
-
-      const state = useInvestmentStore.getState();
-      const investment = state.investments[0]!;
-      expect(investment.records[0]!).toMatchObject({
-        date: "2024-01-15",
-        initialInvestment: 1000000,
-        currentValue: 1200000,
-      });
-    });
-
-    it("should update investment record", () => {
-      const { addInvestmentRecord, updateInvestmentRecord } = useInvestmentStore.getState();
-
-      addInvestmentRecord(investmentId);
-      updateInvestmentRecord(investmentId, 0, "currentValue", "1500000");
-
-      const state = useInvestmentStore.getState();
-      const investment = state.investments[0]!;
-      expect(investment.records[0]!.currentValue).toBe(1500000);
-    });
-
-    it("should remove investment record but keep at least one", () => {
-      const { addInvestmentRecord, removeInvestmentRecord } = useInvestmentStore.getState();
-
-      addInvestmentRecord(investmentId);
-      addInvestmentRecord(investmentId);
-
-      let state = useInvestmentStore.getState();
-      const investment = state.investments[0]!;
-      expect(investment.records).toHaveLength(2);
-
-      removeInvestmentRecord(investmentId, 0);
-
-      state = useInvestmentStore.getState();
-      expect(state.investments[0]!.records).toHaveLength(1);
-
-      // Try to remove the last record - should not be removed
-      removeInvestmentRecord(investmentId, 0);
-
-      state = useInvestmentStore.getState();
-      expect(state.investments[0]!.records).toHaveLength(1);
-    });
-
-    it("should remove history record by date (except latest)", () => {
-      const { addHistoryRecord, removeInvestmentHistoryRecord } = useInvestmentStore.getState();
-
-      addHistoryRecord(investmentId, "2024-01-10", 500000, 600000);
-      addHistoryRecord(investmentId, "2024-01-15", 600000, 700000);
-      addHistoryRecord(investmentId, "2024-01-05", 400000, 450000);
-
-      let state = useInvestmentStore.getState();
-      const investment = state.investments[0]!;
-      expect(investment.records).toHaveLength(3);
-
-      // Try to remove latest record (should not be removed)
-      removeInvestmentHistoryRecord(investmentId, "2024-01-15");
-
-      state = useInvestmentStore.getState();
-      expect(state.investments[0]!.records).toHaveLength(3);
-
-      // Remove non-latest record (should be removed)
-      removeInvestmentHistoryRecord(investmentId, "2024-01-10");
-
-      state = useInvestmentStore.getState();
-      expect(state.investments[0]!.records).toHaveLength(2);
-      expect(state.investments[0]!.records.map((r) => r.date)).toEqual([
-        "2024-01-15",
-        "2024-01-05",
-      ]);
+      expect(useInvestmentStore.getState().investments[0]!.principal).toBe(500000);
     });
   });
 
@@ -330,7 +129,7 @@ describe("Investment Store", () => {
       const { addInvestmentWithType, resetStore } = useInvestmentStore.getState();
 
       // Add some data
-      addInvestmentWithType("증권계좌");
+      addInvestmentWithType("general");
       // Verify data was added
       let state = useInvestmentStore.getState();
       expect(state.investments).toHaveLength(1);
@@ -347,61 +146,15 @@ describe("Investment Store", () => {
   describe("Replace Investment", () => {
     it("replaces only the account with the same id", () => {
       const store = useInvestmentStore.getState();
-      const first = store.addInvestmentWithType("ISA");
-      const second = store.addInvestmentWithType("연금저축");
+      const first = store.addInvestmentWithType("isa");
+      const second = store.addInvestmentWithType("pension");
       const original = useInvestmentStore.getState().investments.find((i) => i.id === first)!;
 
       useInvestmentStore.getState().replaceInvestment({ ...original, accountName: "바뀐 이름" });
 
       const after = useInvestmentStore.getState().investments;
       expect(after.find((i) => i.id === first)?.accountName).toBe("바뀐 이름");
-      expect(after.find((i) => i.id === second)?.accountType).toBe("연금저축");
-    });
-  });
-
-  describe("Complex Scenarios", () => {
-    it("should handle multiple investments with different histories", () => {
-      const { addInvestmentWithType, addHistoryRecord } = useInvestmentStore.getState();
-
-      // Add two investments
-      addInvestmentWithType("증권계좌");
-      const idA = useInvestmentStore.getState().investments[0]!.id;
-      addInvestmentWithType("예금계좌");
-      const idB = useInvestmentStore.getState().investments[0]!.id;
-
-      // Add history to first investment
-      addHistoryRecord(idA, "2024-01-10", 500000, 600000);
-      addHistoryRecord(idA, "2024-01-15", 600000, 700000);
-
-      // Add history to second investment
-      addHistoryRecord(idB, "2024-01-12", 1000000, 1100000);
-
-      const state = useInvestmentStore.getState();
-      expect(state.investments).toHaveLength(2);
-      expect(state.investments[1]!.records).toHaveLength(2); // First investment (index 1 due to prepend)
-      expect(state.investments[0]!.records).toHaveLength(1); // Second investment (index 0 due to prepend)
-    });
-
-    it("should handle concurrent updates on same investment", () => {
-      const { addInvestmentWithType, updateInvestment } = useInvestmentStore.getState();
-
-      addInvestmentWithType("증권계좌");
-      const id = useInvestmentStore.getState().investments[0]!.id;
-
-      // Update both initial investment and current value
-      updateInvestment(id, "initialInvestment", "500000");
-      updateInvestment(id, "currentValue", "600000");
-
-      const state = useInvestmentStore.getState();
-      const investment = state.investments[0]!;
-      expect(investment.initialInvestment).toBe(500000);
-      expect(investment.currentValue).toBe(600000);
-      // Should have one record with both values (same date replacement)
-      expect(investment.records).toHaveLength(1);
-      expect(investment.records[0]!).toMatchObject({
-        initialInvestment: 500000,
-        currentValue: 600000,
-      });
+      expect(after.find((i) => i.id === second)?.accountKind).toBe("pension");
     });
   });
 
@@ -410,11 +163,11 @@ describe("Investment Store", () => {
 
     beforeEach(() => {
       const { addInvestmentWithType } = useInvestmentStore.getState();
-      addInvestmentWithType("증권계좌");
+      addInvestmentWithType("general");
       investmentId = useInvestmentStore.getState().investments[0]!.id;
     });
 
-    it("adds a blank holding with empty market/ticker/currency", () => {
+    it("adds a blank holding with empty market/ticker/name", () => {
       const { addStockHolding } = useInvestmentStore.getState();
 
       addStockHolding(investmentId);
@@ -426,21 +179,18 @@ describe("Investment Store", () => {
         market: "",
         ticker: "",
         name: "",
-        currency: "",
         quantity: 0,
-        memo: "",
       });
       expect(typeof holdings[0]!.id).toBe("string");
     });
 
-    it("addStockHolding with initial data populates market/ticker/name/currency/quantity", () => {
+    it("addStockHolding with initial data populates market/ticker/name/quantity", () => {
       const { addStockHolding } = useInvestmentStore.getState();
 
       addStockHolding(investmentId, {
         market: "KOSPI",
         ticker: "005930",
         name: "삼성전자",
-        currency: "KRW",
         quantity: 15,
       });
 
@@ -450,9 +200,7 @@ describe("Investment Store", () => {
         market: "KOSPI",
         ticker: "005930",
         name: "삼성전자",
-        currency: "KRW",
         quantity: 15,
-        memo: "",
       });
       expect(typeof holdings[0]!.id).toBe("string");
     });
@@ -464,14 +212,12 @@ describe("Investment Store", () => {
         market: "KOSPI",
         ticker: "005930",
         name: "삼성전자",
-        currency: "KRW",
         quantity: 10,
       });
       addStockHolding(investmentId, {
         market: "KOSPI",
         ticker: "000660",
         name: "SK하이닉스",
-        currency: "KRW",
         quantity: 5,
       });
 
@@ -490,14 +236,12 @@ describe("Investment Store", () => {
         market: "KOSPI",
         ticker: "005930",
         name: "삼성전자",
-        currency: "KRW",
         quantity: 1,
       });
       addStockHolding(investmentId, {
         market: "KOSPI",
         ticker: "000660",
         name: "SK하이닉스",
-        currency: "KRW",
         quantity: 1,
       });
       const firstHoldingId = useInvestmentStore
@@ -517,7 +261,7 @@ describe("Investment Store", () => {
 
     beforeEach(() => {
       const { addInvestmentWithType } = useInvestmentStore.getState();
-      addInvestmentWithType("증권계좌");
+      addInvestmentWithType("general");
       investmentId = useInvestmentStore.getState().investments[0]!.id;
       // 새 계좌의 기본 예수금은 "Default cash item" 에서 검증한다. 여기선
       // addCashItem/update/remove 를 단독으로 보기 위해 빈 목록에서 시작한다.
@@ -639,7 +383,7 @@ describe("Investment Store", () => {
     it("should assign a color when adding a new investment", () => {
       const { addInvestmentWithType } = useInvestmentStore.getState();
 
-      addInvestmentWithType("증권계좌");
+      addInvestmentWithType("general");
 
       const state = useInvestmentStore.getState();
       expect(state.investments[0]!.color).toBeDefined();
@@ -650,9 +394,9 @@ describe("Investment Store", () => {
     it("should assign different colors to multiple investments", () => {
       const { addInvestmentWithType } = useInvestmentStore.getState();
 
-      addInvestmentWithType("증권계좌");
-      addInvestmentWithType("예금계좌");
-      addInvestmentWithType("연금계좌");
+      addInvestmentWithType("general");
+      addInvestmentWithType("isa");
+      addInvestmentWithType("pension");
 
       const state = useInvestmentStore.getState();
       const colors = state.investments.map((inv) => inv.color);
@@ -666,7 +410,7 @@ describe("Investment Store", () => {
     it("should update investment color", () => {
       const { addInvestmentWithType, updateInvestment } = useInvestmentStore.getState();
 
-      addInvestmentWithType("증권계좌");
+      addInvestmentWithType("general");
       const id = useInvestmentStore.getState().investments[0]!.id;
       const initialColor = useInvestmentStore.getState().investments[0]!.color;
 
@@ -680,7 +424,7 @@ describe("Investment Store", () => {
     it("should assign colors when adding investments with type", () => {
       const { addInvestmentWithType } = useInvestmentStore.getState();
 
-      addInvestmentWithType("증권계좌");
+      addInvestmentWithType("general");
 
       const state = useInvestmentStore.getState();
       expect(state.investments[0]!.color).toBeDefined();
@@ -689,7 +433,7 @@ describe("Investment Store", () => {
   });
   describe("Default cash item (예수금)", () => {
     it("creates a new account with one 예수금 cash item of 0원", () => {
-      useInvestmentStore.getState().addInvestmentWithType("ISA 계좌");
+      useInvestmentStore.getState().addInvestmentWithType("isa");
 
       const { cashItems } = useInvestmentStore.getState().investments[0]!;
       expect(cashItems).toHaveLength(1);
@@ -697,15 +441,13 @@ describe("Investment Store", () => {
     });
 
     it("returns the new account id and seeds the given holdings", () => {
-      const id = useInvestmentStore.getState().addInvestmentWithType("ISA 계좌", {
-        holdings: [
-          { market: "KOSPI", ticker: "005930", name: "삼성전자", currency: "KRW", quantity: 0 },
-        ],
+      const id = useInvestmentStore.getState().addInvestmentWithType("isa", {
+        holdings: [{ market: "KOSPI", ticker: "005930", name: "삼성전자", quantity: 0 }],
       });
 
       const created = useInvestmentStore.getState().investments.find((inv) => inv.id === id)!;
       expect(created.holdings).toHaveLength(1);
-      expect(created.holdings[0]).toMatchObject({ ticker: "005930", quantity: 0, memo: "" });
+      expect(created.holdings[0]).toMatchObject({ ticker: "005930", quantity: 0 });
       expect(typeof created.holdings[0]!.id).toBe("string");
       expect(created.cashItems).toHaveLength(1);
     });

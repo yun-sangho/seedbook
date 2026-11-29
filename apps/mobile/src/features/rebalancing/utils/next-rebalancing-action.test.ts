@@ -11,6 +11,8 @@ function task(
 ): RebalancingTask {
   return {
     id,
+    accountId: "acc",
+    allocationId: id,
     market: "KOSPI",
     ticker: id,
     name: id,
@@ -20,19 +22,24 @@ function task(
     quantity,
     priceAsOf: null,
     priceKind: null,
-    done: false,
+    status: "pending",
+    orderedQuantity: null,
+    orderedPrice: null,
+    filledQuantity: null,
+    filledAmount: null,
     ...overrides,
   };
 }
 
-const ordered = (quantity: number, price: number) => ({
+const ordered = (quantity: number, price: number): Partial<RebalancingTask> => ({
+  status: "ordered",
   orderedQuantity: quantity,
   orderedPrice: price,
 });
 
 describe("nextRebalancingAction", () => {
   it("asks to sell first while a sell has not been ordered", () => {
-    const tasks = [task("buy", "매수", 10, 1000), task("sell", "매도", 5, 2000)];
+    const tasks = [task("buy", "buy", 10, 1000), task("sell", "sell", 5, 2000)];
 
     expect(nextRebalancingAction(tasks, 100_000)).toEqual({
       kind: "sell",
@@ -42,7 +49,7 @@ describe("nextRebalancingAction", () => {
   });
 
   it("asks to buy once every sell is ordered and the cash covers the buy", () => {
-    const tasks = [task("sell", "매도", 5, 2000, ordered(5, 2000)), task("buy", "매수", 10, 1000)];
+    const tasks = [task("sell", "sell", 5, 2000, ordered(5, 2000)), task("buy", "buy", 10, 1000)];
 
     expect(nextRebalancingAction(tasks, 10_000)).toEqual({
       kind: "buy",
@@ -54,7 +61,7 @@ describe("nextRebalancingAction", () => {
   });
 
   it("waits for sale proceeds when a buy needs more cash and a sell is still unfilled", () => {
-    const tasks = [task("sell", "매도", 5, 2000, ordered(5, 2000)), task("buy", "매수", 10, 1000)];
+    const tasks = [task("sell", "sell", 5, 2000, ordered(5, 2000)), task("buy", "buy", 10, 1000)];
 
     expect(nextRebalancingAction(tasks, 4_000)).toEqual({
       kind: "wait",
@@ -65,7 +72,10 @@ describe("nextRebalancingAction", () => {
   });
 
   it("asks to buy with the shortfall when no sell can bring in more cash", () => {
-    const tasks = [task("sell", "매도", 5, 2000, { done: true }), task("buy", "매수", 10, 1000)];
+    const tasks = [
+      task("sell", "sell", 5, 2000, { status: "filled" }),
+      task("buy", "buy", 10, 1000),
+    ];
 
     expect(nextRebalancingAction(tasks, 4_000)).toEqual({
       kind: "buy",
@@ -78,8 +88,8 @@ describe("nextRebalancingAction", () => {
 
   it("waits for fills when every remaining trade is ordered", () => {
     const tasks = [
-      task("sell", "매도", 5, 2000, { done: true }),
-      task("buy", "매수", 10, 1000, ordered(10, 1000)),
+      task("sell", "sell", 5, 2000, { status: "filled" }),
+      task("buy", "buy", 10, 1000, ordered(10, 1000)),
     ];
 
     expect(nextRebalancingAction(tasks, 0)).toEqual({
@@ -91,19 +101,19 @@ describe("nextRebalancingAction", () => {
   });
 
   it("is done when every trade is filled", () => {
-    const tasks = [task("sell", "매도", 5, 2000, { done: true })];
+    const tasks = [task("sell", "sell", 5, 2000, { status: "filled" })];
 
     expect(nextRebalancingAction(tasks, 0)).toEqual({ kind: "done" });
   });
 
   it("does not block a buy when the cash is unknown", () => {
-    const tasks = [task("buy", "매수", 10, 1000)];
+    const tasks = [task("buy", "buy", 10, 1000)];
 
     expect(nextRebalancingAction(tasks, null)).toMatchObject({ kind: "buy", shortfall: 0 });
   });
 
   it("uses the recommended amount for a trade without a price", () => {
-    const tasks = [task("sell", "매도", 0, 0, { price: null, quantity: null, amount: 7_000 })];
+    const tasks = [task("sell", "sell", 0, 0, { price: null, quantity: null, amount: 7_000 })];
 
     expect(nextRebalancingAction(tasks, 0)).toMatchObject({ kind: "sell", amount: 7_000 });
   });

@@ -3,6 +3,7 @@ import {
   isRebalancingCompleted,
   rebalancingProgress,
   rebalancingTaskStatus,
+  sessionAccount,
 } from "./rebalancing-session";
 
 export interface InProgressBanner {
@@ -26,8 +27,12 @@ export function inProgressBanner(
   const [first] = active;
   if (!first) return null;
 
-  const nameOf = (s: RebalancingSession) =>
-    accountNames.get(s.accountId) || s.accountName || "이름 없는 계좌";
+  const nameOf = (s: RebalancingSession) => {
+    const account = sessionAccount(s);
+    return (
+      (account && (accountNames.get(account.accountId) || account.accountName)) || "이름 없는 계좌"
+    );
+  };
   const readyCount = active.filter(isReadyToComplete).length;
   const readyToComplete = readyCount === active.length;
 

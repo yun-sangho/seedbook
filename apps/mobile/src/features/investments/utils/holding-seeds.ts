@@ -5,11 +5,10 @@ export interface HoldingSeed {
   market: string;
   ticker: string;
   name: string;
-  currency: string;
   quantity: number;
 }
 
-type StockLike = Pick<HoldingSeed, "market" | "ticker" | "name" | "currency">;
+type StockLike = Pick<HoldingSeed, "market" | "ticker" | "name">;
 
 /**
  * 기존 계좌의 보유 종목이나 포트폴리오의 목표 종목으로부터 새 계좌의 종목
@@ -28,7 +27,6 @@ export function toHoldingSeeds(stocks: StockLike[]): HoldingSeed[] {
       market: s.market,
       ticker: s.ticker,
       name: s.name,
-      currency: s.currency,
       quantity: 0,
     });
   }

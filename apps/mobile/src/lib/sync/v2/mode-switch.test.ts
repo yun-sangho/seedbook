@@ -144,11 +144,11 @@ describe("mergeLocalIntoCloud", () => {
     ]);
   });
 
-  it("sends the local drift day apart from the goals", async () => {
+  it("keeps the drift day on this device without sending it", async () => {
     const driftSince = "2026-11-20T15:00:00.000Z";
     const { device, record } = await deviceWith(portfolioItem({ accountIds: [], driftSince }));
     const { pushed, fetchFn } = server([
-      asServer(record("portfolio", PORTFOLIO), { driftSince: null }),
+      asServer(record("portfolio", PORTFOLIO), { driftSince: undefined }),
       asServer(record("allocation", ALLOCATION)),
       asServer(record("goal", GOAL), { endedAt: "2026-11-01T00:00:00.000Z" }),
       asServer(record("wish", WISH)),
@@ -157,6 +157,7 @@ describe("mergeLocalIntoCloud", () => {
 
     await mergeLocalIntoCloud(engine, device.layer);
 
-    expect(pushed.find((op) => op.id === PORTFOLIO)?.fields).toEqual({ driftSince });
+    expect(pushed.some((op) => "driftSince" in (op.fields ?? {}))).toBe(false);
+    expect(await composedPortfolio(device)).toMatchObject({ driftSince });
   });
 });

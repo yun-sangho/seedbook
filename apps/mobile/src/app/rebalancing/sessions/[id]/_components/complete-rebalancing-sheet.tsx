@@ -6,7 +6,7 @@ import { stockPriceKey, useStockPrices } from "@mobile/features/investments/util
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { sumCash } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
-import type { RebalancingSession, RebalancingTask } from "@mobile/features/rebalancing/types/types";
+import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
 import {
   applyRebalancingToAccount,
   type CashChange,
@@ -18,6 +18,7 @@ import {
   executedPriceOf,
   isPartiallyFilled,
   rebalancingTaskStatus,
+  sessionAccountId,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
@@ -32,7 +33,6 @@ import { Checkbox } from "@mobile/seed-design/ui/checkbox";
 import { formatSignedWon, formatWithCommas } from "@mobile/utils/number-format";
 
 /** 포트폴리오에서 통화를 찾지 못한 새 보유 종목의 통화 — 지금은 국내 주식만 다룬다. */
-const FALLBACK_CURRENCY = "KRW";
 
 /**
  * 리밸런싱을 완료하는 확인 시트. 반영되는 종목별 수량 변화(전 → 후, 증감)와 예수금 변화만
@@ -53,7 +53,7 @@ export function CompleteRebalancingSheet({
   onCompleted?: () => void;
 }) {
   const account = useInvestmentStore((s) =>
-    s.investments.find((inv) => inv.id === session.accountId)
+    s.investments.find((inv) => inv.id === sessionAccountId(session))
   );
   const replaceInvestment = useInvestmentStore((s) => s.replaceInvestment);
   const portfolio = usePortfolioStore((s) =>
@@ -65,16 +65,14 @@ export function CompleteRebalancingSheet({
   // 미리보기와 실제 반영에 같은 계산을 쓴다.
   const preview = useMemo(() => {
     if (!account) return null;
-    const currencyFor = (task: RebalancingTask) =>
-      portfolio?.allocations.find((a) => a.id === task.id)?.currency || FALLBACK_CURRENCY;
-    return applyRebalancingToAccount(account, session, currencyFor);
-  }, [account, portfolio, session]);
+    return applyRebalancingToAccount(account, session);
+  }, [account, session]);
 
   // 결과 비중의 가격: 이번에 매매한 종목은 실제 체결 가격, 나머지는 지금 시세.
   const { prices: livePrices } = useStockPrices(preview?.account.holdings ?? []);
 
   const canApply = preview !== null;
-  const uncheckedCount = session.tasks.filter((t) => !t.done).length;
+  const uncheckedCount = session.tasks.filter((t) => rebalancingTaskStatus(t) !== "filled").length;
   const orderedCount = session.tasks.filter((t) => rebalancingTaskStatus(t) === "ordered").length;
   const partialCount = session.tasks.filter(isPartiallyFilled).length;
   // 남은 매매가 있으면 "완료"가 아니라 "종료"다.

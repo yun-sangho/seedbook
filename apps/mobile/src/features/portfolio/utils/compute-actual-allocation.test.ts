@@ -9,9 +9,7 @@ function makeHolding(overrides: Partial<StockHolding> = {}): StockHolding {
     market: overrides.market ?? "KOSPI",
     ticker: overrides.ticker ?? "005930",
     name: overrides.name ?? "삼성전자",
-    currency: overrides.currency ?? "KRW",
     quantity: overrides.quantity ?? 0,
-    memo: overrides.memo ?? "",
   };
 }
 
@@ -19,14 +17,10 @@ function makeInvestment(holdings: StockHolding[]): InvestmentItem {
   return {
     id: crypto.randomUUID(),
     accountName: "테스트 계좌",
-    accountType: "증권계좌",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "general",
+    principal: 0,
     holdings,
     cashItems: [],
-    note: "",
     color: "#3b82f6",
   };
 }

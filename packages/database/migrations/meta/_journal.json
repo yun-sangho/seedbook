@@ -239,6 +239,13 @@
       "when": 1795974756968,
       "tag": "0033_same_madrox",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795978269866,
+      "tag": "0034_fancy_eternals",
+      "breakpoints": true
     }
   ]
 }

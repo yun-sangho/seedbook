@@ -1,19 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { InvestmentItem } from "../types/types";
+import type { ValuedAccount } from "../types/types";
 import { sortAccounts } from "./sort-accounts";
 
-function account(id: string, currentValue: number): InvestmentItem {
+function account(id: string, value: number): ValuedAccount {
   return {
     id,
     accountName: id,
-    accountType: "ISA 계좌",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue,
-    records: [],
+    accountKind: "isa",
+    principal: 0,
+    value,
     holdings: [],
     cashItems: [],
-    note: "",
     color: "#000",
   };
 }

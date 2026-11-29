@@ -1,21 +1,17 @@
 "use client";
 
 import { createHybridStorage } from "@mobile/lib/hybrid-storage";
-import { CurrencyType } from "@mobile/types/account.consts";
 import { getNextColor as getNextColorUtil } from "@mobile/utils/color-selection";
 import { parseNumericString } from "@mobile/utils/number-format";
+import type { AccountKind } from "@seedbook/domain";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { ACCOUNT_COLORS, COLOR_FAMILIES, DEFAULT_ACCOUNT_COLOR } from "../types/constants";
-import type { CashItem, InvestmentItem, InvestmentRecord, StockHolding } from "../types/types";
+import type { CashItem, InvestmentItem, StockHolding } from "../types/types";
+import { defaultAccountName } from "../utils/account-kind";
 import type { HoldingSeed } from "../utils/holding-seeds";
 
 export type { HoldingsSortOption } from "../types/holdings-sort";
-
-// 현재 날짜를 YYYY-MM-DD 형식으로 반환하는 헬퍼 함수
-const getCurrentDate = (): string => {
-  return new Date().toISOString().split("T")[0] || "";
-};
 
 export const DEFAULT_CASH_LABEL = "예수금";
 
@@ -38,23 +34,12 @@ interface InvestmentState {
   investments: InvestmentItem[];
 
   /** 새 계좌를 맨 앞에 추가하고 id 를 돌려준다. `holdings` 로 시작 종목을 넣을 수 있다. */
-  addInvestmentWithType: (accountType: string, options?: { holdings?: HoldingSeed[] }) => string;
+  addInvestmentWithType: (kind: AccountKind, options?: { holdings?: HoldingSeed[] }) => string;
   removeInvestment: (id: string) => void;
-  updateInvestment: (id: string, field: keyof InvestmentItem, value: string | number) => void;
-  addInvestmentRecord: (id: string, record?: Partial<InvestmentRecord>) => void;
-  updateInvestmentRecord: (
+  updateInvestment: (
     id: string,
-    recordIndex: number,
-    field: keyof InvestmentRecord,
+    field: "accountName" | "color" | "principal",
     value: string | number
-  ) => void;
-  removeInvestmentRecord: (id: string, recordIndex: number) => void;
-  removeInvestmentHistoryRecord: (id: string, date: string) => void;
-  addHistoryRecord: (
-    id: string,
-    date: string,
-    initialInvestment: number,
-    currentValue: number
   ) => void;
   addStockHolding: (
     investmentId: string,
@@ -62,7 +47,6 @@ interface InvestmentState {
       market: string;
       ticker: string;
       name: string;
-      currency: string;
       quantity: number;
     }
   ) => void;
@@ -92,7 +76,7 @@ export const useInvestmentStore = create<InvestmentState>()(
     (set, get) => ({
       investments: [],
 
-      addInvestmentWithType: (accountType, options) => {
+      addInvestmentWithType: (kind, options) => {
         const { investments } = get();
         const newId = crypto.randomUUID();
         const newColor = getNextColor(investments);
@@ -101,20 +85,15 @@ export const useInvestmentStore = create<InvestmentState>()(
           investments: [
             {
               id: newId,
-              accountName: `${accountType} ${investments.length + 1}`,
-              accountType: accountType,
-              currency: CurrencyType.KRW,
-              initialInvestment: 0,
-              currentValue: 0,
-              records: [],
+              accountName: defaultAccountName(kind, investments.length + 1),
+              accountKind: kind,
+              principal: 0,
               holdings: (options?.holdings ?? []).map((seed) => ({
                 ...seed,
                 id: crypto.randomUUID(),
-                memo: "",
               })),
               // 모든 계좌는 예수금 항목 하나를 기본으로 가진다.
               cashItems: [createDefaultCashItem()],
-              note: "",
               color: newColor,
             },
             ...investments,
@@ -130,207 +109,16 @@ export const useInvestmentStore = create<InvestmentState>()(
       },
 
       updateInvestment: (id, field, value) => {
-        set((state) => {
-          const updatedInvestments = state.investments.map((item) => {
+        set((state) => ({
+          investments: state.investments.map((item) => {
             if (item.id !== id) return item;
-
-            // 숫자 필드 처리
-            let processedValue = value;
-            if (field === "initialInvestment" || field === "currentValue") {
-              processedValue = typeof value === "string" ? parseNumericString(value) : value;
+            if (field === "principal") {
+              const principal = typeof value === "string" ? parseNumericString(value) : value;
+              return { ...item, principal };
             }
-
-            const updatedItem = { ...item, [field]: processedValue };
-
-            // 투자원금 또는 평가금액이 변경되었을 때 기록 추가
-            if (
-              (field === "currentValue" && processedValue !== item.currentValue) ||
-              (field === "initialInvestment" && processedValue !== item.initialInvestment)
-            ) {
-              const currentDate = getCurrentDate();
-              const newRecord: InvestmentRecord = {
-                date: currentDate,
-                initialInvestment:
-                  field === "initialInvestment"
-                    ? (processedValue as number)
-                    : item.initialInvestment,
-                currentValue:
-                  field === "currentValue" ? (processedValue as number) : item.currentValue,
-              };
-
-              // 같은 날짜의 기록이 있으면 교체, 없으면 추가
-              const existingRecordIndex = item.records.findIndex(
-                (record) => record.date === currentDate
-              );
-              if (existingRecordIndex >= 0) {
-                // 같은 날짜 기록 교체
-                updatedItem.records = [
-                  ...item.records.slice(0, existingRecordIndex),
-                  newRecord,
-                  ...item.records.slice(existingRecordIndex + 1),
-                ];
-              } else {
-                // 새 기록 추가 (최신순 정렬)
-                updatedItem.records = [newRecord, ...item.records];
-              }
-            }
-
-            return updatedItem;
-          });
-
-          return { investments: updatedInvestments };
-        });
-      },
-
-      addInvestmentRecord: (id, record = {}) => {
-        set((state) => {
-          const updatedInvestments = state.investments.map((item) => {
-            if (item.id !== id) return item;
-
-            // 기본값 설정: 마지막 기록의 투자원금을 가져오거나 0으로 설정
-            const lastRecord = item.records[item.records.length - 1];
-            const defaultRecord: InvestmentRecord = {
-              date: getCurrentDate(),
-              initialInvestment: lastRecord?.initialInvestment || 0,
-              currentValue: 0,
-              ...record,
-            };
-
-            return {
-              ...item,
-              records: [defaultRecord, ...item.records],
-            };
-          });
-
-          return {
-            investments: updatedInvestments,
-          };
-        });
-      },
-
-      updateInvestmentRecord: (id, recordIndex, field, value) => {
-        set((state) => {
-          const updatedInvestments = state.investments.map((item) => {
-            if (item.id !== id) return item;
-
-            const updatedRecords = item.records.map((record, index) => {
-              if (index !== recordIndex) return record;
-
-              let processedValue = value;
-
-              // 숫자 필드 처리
-              if (
-                (field === "initialInvestment" || field === "currentValue") &&
-                typeof value === "string"
-              ) {
-                processedValue = value ? parseNumericString(value) : 0;
-              }
-
-              return { ...record, [field]: processedValue };
-            });
-
-            return {
-              ...item,
-              records: updatedRecords,
-            };
-          });
-
-          return {
-            investments: updatedInvestments,
-          };
-        });
-      },
-
-      removeInvestmentRecord: (id, recordIndex) => {
-        set((state) => {
-          const updatedInvestments = state.investments.map((item) => {
-            if (item.id !== id) return item;
-
-            // 최소 1개의 기록은 유지
-            if (item.records.length <= 1) return item;
-
-            const updatedRecords = item.records.filter((_, index) => index !== recordIndex);
-
-            return {
-              ...item,
-              records: updatedRecords,
-            };
-          });
-
-          return {
-            investments: updatedInvestments,
-          };
-        });
-      },
-
-      removeInvestmentHistoryRecord: (id, date) => {
-        set((state) => {
-          const updatedInvestments = state.investments.map((item) => {
-            if (item.id !== id) return item;
-
-            // 해당 날짜의 기록을 삭제 (최신 기록이 아닌 경우만)
-            const sortedRecords = item.records.sort(
-              (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-            );
-
-            // 최신 기록 (첫 번째)는 삭제하지 않음
-            const latestRecord = sortedRecords[0];
-            if (latestRecord && latestRecord.date === date) {
-              return item;
-            }
-
-            const updatedRecords = item.records.filter((record) => record.date !== date);
-
-            return {
-              ...item,
-              records: updatedRecords,
-            };
-          });
-
-          return {
-            investments: updatedInvestments,
-          };
-        });
-      },
-
-      addHistoryRecord: (id, date, initialInvestment, currentValue) => {
-        set((state) => {
-          const updatedInvestments = state.investments.map((item) => {
-            if (item.id !== id) return item;
-
-            // 새로운 히스토리 레코드 생성
-            const newRecord: InvestmentRecord = {
-              date,
-              initialInvestment,
-              currentValue,
-            };
-
-            // 기존 레코드에서 같은 날짜가 있는지 확인
-            const existingRecordIndex = item.records.findIndex((record) => record.date === date);
-
-            let updatedRecords: InvestmentRecord[];
-            if (existingRecordIndex !== -1) {
-              // 같은 날짜가 있으면 덮어쓰기
-              updatedRecords = [...item.records];
-              updatedRecords[existingRecordIndex] = newRecord;
-            } else {
-              // 새로운 날짜면 추가
-              updatedRecords = [...item.records, newRecord];
-            }
-
-            // 날짜순으로 정렬 (최신순)
-            updatedRecords.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
-            return {
-              ...item,
-              records: updatedRecords,
-            };
-          });
-
-          return {
-            investments: updatedInvestments,
-          };
-        });
+            return { ...item, [field]: String(value) };
+          }),
+        }));
       },
 
       addStockHolding: (investmentId, initial) => {
@@ -342,9 +130,7 @@ export const useInvestmentStore = create<InvestmentState>()(
               market: initial?.market ?? "",
               ticker: initial?.ticker ?? "",
               name: initial?.name ?? "",
-              currency: initial?.currency ?? "",
               quantity: initial?.quantity ?? 0,
-              memo: "",
             };
             return { ...item, holdings: [...item.holdings, newHolding] };
           });

@@ -1,4 +1,5 @@
 import { goalIdOf } from "@mobile/features/portfolio/utils/goal-progress";
+import { rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
 import type { BackupSections } from "./data-backup";
 
 // 바꾸면 같은 백업을 다시 가져올 때 전과 다른 id 가 나와 중복된다.
@@ -44,8 +45,8 @@ export async function reassignIds(
       ...(rebalancingSessions ?? []).filter(changes),
     ].map((row) => row.id)
   );
-  // 할 일 id 는 포트폴리오 비중(allocation) id 다. 시작한 뒤 포트폴리오에서 빠진 종목의 비중은
-  // 파일의 포트폴리오에 없으므로 여기에 없고, 그대로 둔다 (서버의 기본 키가 아니다).
+  // 할 일의 비중(allocation) id 는 시작한 뒤 포트폴리오에서 빠진 종목이면 파일의 포트폴리오에 없어
+  // 여기에 없고, 그대로 둔다 (기록일 뿐 참조가 아니다).
   const newIds = new Map(
     await Promise.all(
       [...oldIds].map(async (id) => [id, await deriveUuid(`${userId}:${id}`)] as const)
@@ -78,12 +79,33 @@ export async function reassignIds(
     }));
   }
   if (rebalancingSessions) {
-    data.rebalancingSessions = rebalancingSessions.map((s) => ({
-      ...withNewId(s),
-      accountId: idOf(s.accountId),
-      portfolioId: idOf(s.portfolioId),
-      ...(s.tasks && { tasks: s.tasks.map(withNewId) }),
-    }));
+    data.rebalancingSessions = rebalancingSessions.map((s) => {
+      const sessionId = idOf(s.id);
+      return {
+        ...s,
+        id: sessionId,
+        portfolioId: idOf(s.portfolioId),
+        ...(s.accounts && {
+          accounts: s.accounts.map((a) => ({ ...a, accountId: idOf(a.accountId) })),
+        }),
+        // 할 일 id 는 리밸런싱 id · 계좌 id · 비중 id 로 정해진다 (결정적 키) — 셋 중 하나라도 바뀌면
+        // 새 id 로 다시 만든다.
+        ...(s.tasks && {
+          tasks: s.tasks.map((t) => {
+            const accountId = idOf(t.accountId);
+            const allocationId = idOf(t.allocationId);
+            const unchanged =
+              sessionId === s.id && accountId === t.accountId && allocationId === t.allocationId;
+            return {
+              ...t,
+              id: unchanged ? t.id : rebalancingTaskIdFor(sessionId, accountId, allocationId),
+              accountId,
+              allocationId,
+            };
+          }),
+        }),
+      };
+    });
   }
   return { data, newIds };
 }

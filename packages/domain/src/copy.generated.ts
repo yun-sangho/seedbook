@@ -5,6 +5,19 @@
 import { type CopyOptions, type CopyValue, copyText, registerBundledCopy } from "@seedbook/domain/copy-runtime";
 
 registerBundledCopy("ko", {
+  accounts_kind_foreign: "해외 투자 계좌",
+  accounts_kind_general: "일반 투자 계좌",
+  accounts_kind_irp: "IRP 계좌",
+  accounts_kind_isa: "ISA 계좌",
+  accounts_kind_other: "기타 계좌",
+  accounts_kind_pension: "연금저축 계좌",
+  accounts_new_default_name: "{kind} {n}",
+  accounts_records_count: "{count}건",
+  accounts_records_empty: "아직 기록이 없어요.",
+  accounts_records_fold: "접기",
+  accounts_records_load_failed: "기록을 불러오지 못했어요.",
+  accounts_records_more: "기록 {count}건 더 보기",
+  accounts_records_note: "평일 장 마감 뒤 그날 종가로 하루에 한 번 기록돼요.",
   common_biometric_enroll_reason: "생체 인증 로그인을 켭니다",
   common_biometric_enroll_title: "생체 인증 로그인 켜기",
   common_biometric_protection_reason: "앱 잠금과 로그인을 켭니다",
@@ -263,6 +276,45 @@ registerBundledCopy("ko", {
 
 /** 문구 — `m.<키>(매개변수)`. 지금 언어의 지금 문구(서버) → 사본 순으로 찾는다. */
 export const m = {
+  /** 해외 투자 계좌 */
+  accounts_kind_foreign: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_kind_foreign", inputs, options),
+  /** 일반 투자 계좌 */
+  accounts_kind_general: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_kind_general", inputs, options),
+  /** IRP 계좌 */
+  accounts_kind_irp: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_kind_irp", inputs, options),
+  /** ISA 계좌 */
+  accounts_kind_isa: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_kind_isa", inputs, options),
+  /** 기타 계좌 */
+  accounts_kind_other: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_kind_other", inputs, options),
+  /** 연금저축 계좌 */
+  accounts_kind_pension: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_kind_pension", inputs, options),
+  /** {kind} {n} */
+  accounts_new_default_name: (inputs: { kind: CopyValue; n: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_new_default_name", inputs, options),
+  /** {count}건 */
+  accounts_records_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_records_count", inputs, options),
+  /** 아직 기록이 없어요. */
+  accounts_records_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_empty", inputs, options),
+  /** 접기 */
+  accounts_records_fold: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_fold", inputs, options),
+  /** 기록을 불러오지 못했어요. */
+  accounts_records_load_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_load_failed", inputs, options),
+  /** 기록 {count}건 더 보기 */
+  accounts_records_more: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_records_more", inputs, options),
+  /** 평일 장 마감 뒤 그날 종가로 하루에 한 번 기록돼요. */
+  accounts_records_note: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_note", inputs, options),
   /** 생체 인증 로그인을 켭니다 */
   common_biometric_enroll_reason: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_biometric_enroll_reason", inputs, options),

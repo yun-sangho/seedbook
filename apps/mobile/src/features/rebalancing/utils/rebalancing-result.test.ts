@@ -9,9 +9,7 @@ function holding(ticker: string, quantity: number): StockHolding {
     market: "KOSPI",
     ticker,
     name: `종목 ${ticker}`,
-    currency: "KRW",
     quantity,
-    memo: "",
   };
 }
 
@@ -19,14 +17,10 @@ function account(holdings: StockHolding[], cash = 0): InvestmentItem {
   return {
     id: "acc",
     accountName: "연금",
-    accountType: "연금저축",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "isa",
+    principal: 0,
     holdings,
     cashItems: cash > 0 ? [{ id: "c", label: "예수금", amount: cash }] : [],
-    note: "",
     color: "#000",
   };
 }
@@ -37,7 +31,6 @@ function allocation(ticker: string, targetPercent: number): PortfolioAllocation 
     market: "KOSPI",
     ticker,
     name: `목표 ${ticker}`,
-    currency: "KRW",
     targetPercent,
   };
 }

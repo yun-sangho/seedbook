@@ -1,3 +1,4 @@
+import { UUID_PATTERN } from "./fields";
 import { GOAL_STAGE_COUNT, goalIdFor } from "./records/goal";
 import { uuidv5 } from "./uuid-v5";
 import { SCHEMA_VERSION } from "./version";
@@ -14,6 +15,8 @@ export interface UpgradeRecord {
   id: string;
   parentId: string | null;
   values: Record<string, unknown>;
+  /** 목록 순서 (넘기면 id 가 바뀌는 레코드도 그대로 이어받는다). */
+  sortKey?: string | null;
 }
 
 type UpStep = (records: UpgradeRecord[]) => UpgradeRecord[];
@@ -21,12 +24,20 @@ type UpStep = (records: UpgradeRecord[]) => UpgradeRecord[];
 /** `from` 버전 레코드를 `from + 1` 로. 확장만 있던 버전은 단계가 없다. */
 const UP_STEPS: Partial<Record<number, UpStep>> = {
   3: goalsFromPlants,
+  4: tidyV5,
 };
 
-/** `fromVersion` 레코드를 지금 버전(`SCHEMA_VERSION`) 모양으로. 이미 지금 버전이면 같은 배열을 돌려준다. */
-export function upgradeRecords(records: UpgradeRecord[], fromVersion: number): UpgradeRecord[] {
+/**
+ * `fromVersion` 레코드를 `toVersion` (기본 지금 버전 `SCHEMA_VERSION`) 모양으로. 바뀌는 것이 없으면 같은 배열을
+ * 돌려준다.
+ */
+export function upgradeRecords(
+  records: UpgradeRecord[],
+  fromVersion: number,
+  toVersion: number = SCHEMA_VERSION
+): UpgradeRecord[] {
   let next = records;
-  for (let v = fromVersion; v < SCHEMA_VERSION; v++) {
+  for (let v = fromVersion; v < toVersion; v++) {
     const step = UP_STEPS[v];
     if (step) next = step(next);
   }
@@ -207,6 +218,185 @@ function goalsFromPlants(records: UpgradeRecord[]): UpgradeRecord[] {
       plantKind: text(v.plantKind),
     });
     out.push(g, ...wishRecords(g.id, wishes, null));
+  }
+  return out;
+}
+
+// ─── 4 → 5: 출시 전 데이터 구조 정리 ─────────────────────────────────────────────
+//
+// 이 단계는 이미 v5 모양인 레코드를 다시 받아도 그대로 둔다 (기기에는 옛 필드가 남아 있을 수 있다 — 정의 밖
+// 필드도 보관한다). 그래서 기기·백업·서버가 어디서 몇 번 돌려도 같은 결과다.
+
+/** v4 계좌 종류 (화면 문구를 값으로 저장했다) → v5 코드값. 모르는 값은 `other`. */
+const ACCOUNT_KIND_OF_TYPE: Record<string, string> = {
+  // copy-ignore: v4 에 저장된 값 (옛 데이터를 읽는다)
+  "일반 투자 계좌": "general",
+  // copy-ignore: v4 에 저장된 값
+  "ISA 계좌": "isa",
+  // copy-ignore: v4 에 저장된 값
+  "IRP 계좌": "irp",
+  // copy-ignore: v4 에 저장된 값
+  "연금저축 계좌": "pension",
+  // copy-ignore: v4 에 저장된 값
+  "해외 투자 계좌": "foreign",
+};
+
+/** v4 매매 (화면 문구) → v5 코드값. */
+const TASK_ACTION_OF: Record<string, string> = {
+  // copy-ignore: v4 에 저장된 값
+  매수: "buy",
+  // copy-ignore: v4 에 저장된 값
+  매도: "sell",
+};
+
+/** v5 에서 지운 필드 (레코드 타입별). */
+const REMOVED_FIELDS: Record<string, readonly string[]> = {
+  account: ["accountType", "currency", "initialInvestment", "currentValue", "note"],
+  holding: ["currency", "memo"],
+  allocation: ["currency"],
+  portfolio: ["note", "driftSince"],
+  rebalancing: ["accountId", "accountName", "cashDelta", "result"],
+  rebalancingTask: ["executedQuantity", "executedPrice", "done"],
+};
+
+/** v5 에서 지운 레코드 타입 — 계좌 금액 기록 (일별 평가는 계좌 기록 하나로). */
+const REMOVED_TYPES = new Set(["accountRecord"]);
+
+/** 부모 id 가 UUID 가 아니면 (기기 안에서만 쓰던 옛 id) 동기화되지 않는 기기 id 를 만든다. */
+function childIdOf(parentId: string, name: string): string {
+  return UUID_PATTERN.test(parentId) ? uuidv5(parentId, name) : `${parentId}:${name}`;
+}
+
+/** 리밸런싱에 걸린 계좌 레코드 id — uuidv5(rebalancingId, accountId) (정의의 derived 키와 같다). */
+export function rebalancingAccountIdFor(rebalancingId: string, accountId: string): string {
+  return childIdOf(rebalancingId, accountId);
+}
+
+/** 리밸런싱 할 일 id — uuidv5(rebalancingId, "<accountId>:<allocationId>") (정의의 derived 키와 같다). */
+export function rebalancingTaskIdFor(
+  rebalancingId: string,
+  accountId: string,
+  allocationId: string
+): string {
+  return childIdOf(rebalancingId, `${accountId}:${allocationId}`);
+}
+
+const num = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
+function withoutRemoved(type: string, values: Record<string, unknown>) {
+  const next = { ...values };
+  for (const field of REMOVED_FIELDS[type] ?? []) delete next[field];
+  return next;
+}
+
+function tidyAccount(values: Record<string, unknown>): Record<string, unknown> {
+  const next = withoutRemoved("account", values);
+  if (!("accountKind" in values)) {
+    const type = text(values.accountType);
+    next.accountKind = (type !== null && ACCOUNT_KIND_OF_TYPE[type]) || "other";
+  }
+  if (!("principal" in values)) {
+    const principal = num(values.initialInvestment);
+    next.principal = principal === null ? 0 : Math.trunc(principal);
+  }
+  return next;
+}
+
+/**
+ * v4 할 일 상태 짐작 (`done` + 주문 값) → `status`. 체결한 할 일의 `executed*` (실제로 사고판 수량·가격) 은
+ * `filled*` (누적 수량·금액) 로 옮긴다. 값 없이 체크했으면 비워 둔다 (권장 수량·시작 가격대로 거래한 것).
+ */
+function tidyTaskStatus(values: Record<string, unknown>): Record<string, unknown> {
+  const next = withoutRemoved("rebalancingTask", values);
+  if ("status" in values) return next;
+  const ordered = num(values.orderedQuantity) !== null && num(values.orderedPrice) !== null;
+  if (values.done !== true) {
+    next.status = ordered ? "ordered" : "pending";
+    return next;
+  }
+  next.status = "filled";
+  const executedQuantity = num(values.executedQuantity);
+  const executedPrice = num(values.executedPrice);
+  if (executedQuantity !== null) {
+    next.filledQuantity = executedQuantity;
+    next.filledAmount = executedPrice === null ? null : executedQuantity * executedPrice;
+  } else if (executedPrice !== null && num(values.quantity) !== null) {
+    const quantity = num(values.quantity) as number;
+    next.filledQuantity = quantity;
+    next.filledAmount = quantity * executedPrice;
+  } else {
+    next.filledQuantity = null;
+    next.filledAmount = null;
+  }
+  return next;
+}
+
+function tidyV5(records: UpgradeRecord[]): UpgradeRecord[] {
+  // v4 리밸런싱의 계좌 (할 일의 새 키와 `accountId` 를 정한다). 이미 v5 면 (`scope` 가 있다) 없다.
+  const v4Rebalancings = new Map<string, Record<string, unknown>>();
+  for (const r of records) {
+    if (r.type === "rebalancing" && !("scope" in r.values)) v4Rebalancings.set(r.id, r.values);
+  }
+
+  const out: UpgradeRecord[] = [];
+  for (const r of records) {
+    if (REMOVED_TYPES.has(r.type)) continue;
+    switch (r.type) {
+      case "account":
+        out.push({ ...r, values: tidyAccount(r.values) });
+        break;
+      case "holding":
+      case "allocation":
+      case "portfolio":
+        out.push({ ...r, values: withoutRemoved(r.type, r.values) });
+        break;
+      case "rebalancing": {
+        const old = v4Rebalancings.get(r.id);
+        if (!old) {
+          out.push(r);
+          break;
+        }
+        out.push({ ...r, values: { ...withoutRemoved("rebalancing", old), scope: "account" } });
+        const accountId = text(old.accountId) ?? "";
+        out.push({
+          type: "rebalancingAccount",
+          id: rebalancingAccountIdFor(r.id, accountId),
+          parentId: r.id,
+          sortKey: null,
+          values: {
+            accountId,
+            accountName: text(old.accountName) ?? "",
+            cashDelta: Math.round(num(old.cashDelta) ?? 0),
+            result: old.result ?? null,
+          },
+        });
+        break;
+      }
+      case "rebalancingTask": {
+        if ("accountId" in r.values) {
+          out.push({ ...r, values: tidyTaskStatus(r.values) });
+          break;
+        }
+        // 부모 리밸런싱이 없으면 (함께 지운 것) 옮기지 않는다.
+        const parent = r.parentId === null ? undefined : v4Rebalancings.get(r.parentId);
+        if (!parent || r.parentId === null) break;
+        const accountId = text(parent.accountId) ?? "";
+        const allocationId = text(r.values.allocationId) ?? "";
+        out.push({
+          ...r,
+          id: rebalancingTaskIdFor(r.parentId, accountId, allocationId),
+          values: {
+            ...tidyTaskStatus(r.values),
+            accountId,
+            action: TASK_ACTION_OF[text(r.values.action) ?? ""] ?? r.values.action,
+          },
+        });
+        break;
+      }
+      default:
+        out.push(r);
+    }
   }
   return out;
 }

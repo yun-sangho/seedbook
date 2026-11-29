@@ -27,9 +27,7 @@ function investment(
       market,
       ticker,
       name: ticker,
-      currency: "KRW",
       quantity,
-      memo: "",
     })),
     cashItems: cash.map((amount, i) => ({ id: `${id}-c${i}`, label: "예수금", amount })),
   };

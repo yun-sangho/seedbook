@@ -1,19 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { InvestmentItem } from "../types/types";
+import type { ValuedAccount } from "../types/types";
 import { summarizeAccounts } from "./summarize-accounts";
 
-function account(initialInvestment: number, currentValue: number): InvestmentItem {
+function account(principal: number, value: number): ValuedAccount {
   return {
     id: crypto.randomUUID(),
     accountName: "계좌",
-    accountType: "ISA",
-    currency: "KRW",
-    initialInvestment,
-    currentValue,
-    records: [],
+    accountKind: "isa",
+    principal,
+    value,
     holdings: [],
     cashItems: [],
-    note: "",
     color: "#000",
   };
 }

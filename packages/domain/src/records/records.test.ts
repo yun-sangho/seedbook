@@ -8,10 +8,11 @@ import { uuidv5 } from "../uuid-v5";
 import { validateDefinitions } from "../validate-definitions";
 import { SCHEMA_VERSION } from "../version";
 import {
-  accountRecord,
   GOAL_STAGE_COUNT,
   goal,
+  holding,
   RECORDS,
+  rebalancingAccount,
   rebalancingTask,
   recordTypesAt,
   settings,
@@ -27,12 +28,12 @@ describe("record definitions", () => {
       "account",
       "holding",
       "cash",
-      "accountRecord",
       "portfolio",
       "allocation",
       "goal",
       "wish",
       "rebalancing",
+      "rebalancingAccount",
       "rebalancingTask",
       "settings",
     ]);
@@ -55,30 +56,17 @@ describe("record definitions", () => {
     );
 
     expect(required).toEqual({
-      account: [
-        "accountName",
-        "accountType",
-        "currency",
-        "initialInvestment",
-        "currentValue",
-        "color",
-      ],
-      holding: ["market", "ticker", "name", "currency", "quantity"],
+      account: ["accountName", "color"],
+      holding: ["market", "ticker", "name", "quantity"],
       cash: ["label", "amount"],
-      accountRecord: ["date", "initialInvestment", "currentValue"],
       portfolio: ["name", "color"],
-      allocation: ["market", "ticker", "name", "currency", "targetPercent"],
+      allocation: ["market", "ticker", "name", "targetPercent"],
       goal: ["seq", "stages"],
       wish: ["text"],
-      rebalancing: [
-        "accountId",
-        "accountName",
-        "portfolioId",
-        "portfolioName",
-        "cashDelta",
-        "startedAt",
-      ],
+      rebalancing: ["portfolioId", "portfolioName", "startedAt"],
+      rebalancingAccount: ["accountId", "accountName", "cashDelta"],
       rebalancingTask: [
+        "accountId",
         "allocationId",
         "market",
         "ticker",
@@ -87,7 +75,6 @@ describe("record definitions", () => {
         "amount",
         "price",
         "quantity",
-        "done",
       ],
       settings: [],
     });
@@ -112,6 +99,17 @@ describe("goal", () => {
   it("starts in progress (no end) with an unknown plant kind", () => {
     const result = parsePatch(goal, { seq: 1, stages: [stage(100)] }, { op: "create" });
     expect(result.patch).toMatchObject({ endedAt: null, plantKind: null, startedAt: null });
+  });
+});
+
+describe("holding", () => {
+  it("needs a market and a ticker (no name-only items)", () => {
+    const rejected = parsePatch(
+      holding,
+      { market: "", ticker: " ", name: "삼성전자", quantity: 1 },
+      { op: "create" }
+    ).rejected.map((r) => r.field);
+    expect(rejected).toEqual(["market", "ticker"]);
   });
 });
 
@@ -147,27 +145,24 @@ describe("sampleRecord", () => {
 });
 
 describe("deriveRecordId", () => {
-  it("gives the same account record id for the same account and date", () => {
-    const a = deriveRecordId(accountRecord, {
-      parentId: ACCOUNT_ID,
-      fields: { date: "2026-11-28" },
-    });
-    const b = deriveRecordId(accountRecord, {
-      parentId: ACCOUNT_ID,
-      fields: { date: "2026-11-28" },
-    });
-
-    expect(a).toBe(b);
+  it("gives one account row per account in a rebalancing", () => {
+    const fields = { accountId: ACCOUNT_ID };
+    const a = deriveRecordId(rebalancingAccount, { parentId: REBALANCING_ID, fields });
+    expect(a).toBe(deriveRecordId(rebalancingAccount, { parentId: REBALANCING_ID, fields }));
+    expect(a).toBe(uuidv5(REBALANCING_ID, ACCOUNT_ID));
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 
-  it("gives different task ids for the same allocation in two rebalancings", () => {
-    const fields = { allocationId: "alloc-1" };
-
-    const first = deriveRecordId(rebalancingTask, { parentId: REBALANCING_ID, fields });
-    const second = deriveRecordId(rebalancingTask, { parentId: ACCOUNT_ID, fields });
-
-    expect(first).not.toBe(second);
+  it("keys a task by its account and allocation", () => {
+    const task = (accountId: string, parentId = REBALANCING_ID) =>
+      deriveRecordId(rebalancingTask, {
+        parentId,
+        fields: { accountId, allocationId: "alloc-1" },
+      });
+    expect(task(ACCOUNT_ID)).toBe(uuidv5(REBALANCING_ID, `${ACCOUNT_ID}:alloc-1`));
+    // 같은 종목을 두 계좌에서 사고팔아도, 두 리밸런싱에서 같은 종목이어도 겹치지 않는다.
+    expect(task(ACCOUNT_ID)).not.toBe(task("another-account"));
+    expect(task(ACCOUNT_ID)).not.toBe(task(ACCOUNT_ID, ACCOUNT_ID));
   });
 
   it("gives the same goal id for the same portfolio and order", () => {

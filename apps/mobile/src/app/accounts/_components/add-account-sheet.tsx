@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { IconPlusCircleLine } from "@karrotmarket/react-monochrome-icon";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
-import { ACCOUNT_TYPES } from "@mobile/features/investments/types/constants";
+import { NEW_ACCOUNT_KINDS } from "@mobile/features/investments/types/constants";
+import { accountKindLabel } from "@mobile/features/investments/utils/account-kind";
 import { type HoldingSeed, toHoldingSeeds } from "@mobile/features/investments/utils/holding-seeds";
 import { PortfolioPlantAvatar } from "@mobile/features/portfolio/components/portfolio-plant-avatar";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
@@ -14,6 +15,7 @@ import {
 } from "@mobile/seed-design/ui/bottom-sheet";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
+import type { AccountKind } from "@seedbook/domain";
 import { useFlow } from "@stackflow/react";
 
 interface AddAccountSheetProps {
@@ -37,7 +39,7 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
   const portfolios = usePortfolioStore((s) => s.portfolios);
   const toggleAccountLink = usePortfolioStore((s) => s.toggleAccountLink);
 
-  const [accountType, setAccountType] = useState<string | null>(null);
+  const [accountKind, setAccountKind] = useState<AccountKind | null>(null);
 
   const accountSources = investments
     .map((inv) => ({ inv, seeds: toHoldingSeeds(inv.holdings ?? []) }))
@@ -48,12 +50,12 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
   const hasSources = accountSources.length > 0 || portfolioSources.length > 0;
 
   const handleOpenChange = (next: boolean) => {
-    if (!next) setAccountType(null);
+    if (!next) setAccountKind(null);
     onOpenChange(next);
   };
 
-  const create = (type: string, holdings: HoldingSeed[] = [], linkPortfolioId?: string) => {
-    const id = addInvestmentWithType(type, { holdings });
+  const create = (kind: AccountKind, holdings: HoldingSeed[] = [], linkPortfolioId?: string) => {
+    const id = addInvestmentWithType(kind, { holdings });
     if (linkPortfolioId) toggleAccountLink(linkPortfolioId, id);
     handleOpenChange(false);
     push("AccountDetail", { id });
@@ -61,15 +63,15 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
 
   return (
     <BottomSheetRoot open={open} onOpenChange={handleOpenChange}>
-      {accountType === null ? (
+      {accountKind === null ? (
         <BottomSheetContent title="투자 계좌 추가" description="계좌 유형을 선택하세요" showHandle>
           <BottomSheetBody>
             <List>
-              {ACCOUNT_TYPES.map((type) => (
+              {NEW_ACCOUNT_KINDS.map((kind) => (
                 <ListButtonItem
-                  key={type}
-                  title={type}
-                  onClick={() => (hasSources ? setAccountType(type) : create(type))}
+                  key={kind}
+                  title={accountKindLabel(kind)}
+                  onClick={() => (hasSources ? setAccountKind(kind) : create(kind))}
                 />
               ))}
             </List>
@@ -78,7 +80,7 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
       ) : (
         <BottomSheetContent
           title="어떤 종목으로 시작할까요?"
-          description={`${accountType} · 수량은 추가 후 입력합니다`}
+          description={`${accountKindLabel(accountKind)} · 수량은 추가 후 입력합니다`}
           showHandle
         >
           <BottomSheetBody>
@@ -87,7 +89,7 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
                 prefix={<Icon svg={<IconPlusCircleLine />} />}
                 title="빈 계좌로 시작"
                 detail="현금성 자산만 있는 계좌"
-                onClick={() => create(accountType)}
+                onClick={() => create(accountKind)}
               />
             </List>
 
@@ -101,7 +103,7 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
                       prefix={<PortfolioPlantAvatar portfolio={portfolio} size={28} />}
                       title={portfolio.name}
                       detail={`${seeds.length}종목 · 이 포트폴리오에 자동 연결`}
-                      onClick={() => create(accountType, seeds, portfolio.id)}
+                      onClick={() => create(accountKind, seeds, portfolio.id)}
                     />
                   ))}
                 </List>
@@ -123,8 +125,8 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
                         />
                       }
                       title={inv.accountName}
-                      detail={`${seeds.length}종목 · ${inv.accountType}`}
-                      onClick={() => create(accountType, seeds)}
+                      detail={`${seeds.length}종목 · ${accountKindLabel(inv.accountKind)}`}
+                      onClick={() => create(accountKind, seeds)}
                     />
                   ))}
                 </List>

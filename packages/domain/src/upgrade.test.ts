@@ -51,7 +51,8 @@ describe("upgradeRecords 3 → 4 (goals)", () => {
           stageGoals: [],
         }),
       ],
-      3
+      3,
+      4
     );
     expect(p).toEqual(portfolio({}));
   });
@@ -59,7 +60,8 @@ describe("upgradeRecords 3 → 4 (goals)", () => {
   it("makes no goal for an empty pot", () => {
     const out = upgradeRecords(
       [portfolio({ goalAmount: null, growthStage: 0, stageGoals: [] })],
-      3
+      3,
+      4
     );
     expect(byType(out, "goal")).toEqual([]);
   });
@@ -80,7 +82,8 @@ describe("upgradeRecords 3 → 4 (goals)", () => {
           wishHistory: [{ wish: "제주", at: at("01-15") }],
         }),
       ],
-      3
+      3,
+      4
     );
     expect(byType(out, "goal")).toEqual([
       {
@@ -129,7 +132,8 @@ describe("upgradeRecords 3 → 4 (goals)", () => {
           fruitGoal: reached(5, "05-01"),
         }),
       ],
-      3
+      3,
+      4
     );
     const [g] = byType(out, "goal");
     const stages = (g?.values.stages ?? []) as { reachedAt: string | null }[];
@@ -153,7 +157,8 @@ describe("upgradeRecords 3 → 4 (goals)", () => {
           fruitGoal: null,
         }),
       ],
-      3
+      3,
+      4
     );
     expect(byType(out, "goal")[0]?.values.stages).toEqual([
       { amount: 100, reachedAt: at("02-01") },
@@ -184,7 +189,8 @@ describe("upgradeRecords 3 → 4 (goals)", () => {
         }),
         harvest({ season: 2, goals: [reached(9, "08-01")], harvestedAt: at("09-01") }),
       ],
-      3
+      3,
+      4
     );
     const goals = byType(out, "goal");
     expect(goals.map((g) => [g.id, g.values.seq, g.values.endedAt, g.values.startedAt])).toEqual([
@@ -202,7 +208,8 @@ describe("upgradeRecords 3 → 4 (goals)", () => {
   it("drops harvests whose portfolio is gone (a deleted portfolio's goals go with it)", () => {
     const out = upgradeRecords(
       [harvest({ season: 1, goals: [reached(1, "01-01")], harvestedAt: at("02-01") })],
-      3
+      3,
+      4
     );
     expect(out).toEqual([]);
   });
@@ -218,7 +225,8 @@ describe("upgradeRecords 3 → 4 (goals)", () => {
           wishHistory: [],
         }),
       ],
-      3
+      3,
+      4
     );
     expect(byType(out, "wish").map((w) => w.values)).toEqual([
       { text: "여행", writtenAt: null, doneAt: null },
@@ -227,11 +235,11 @@ describe("upgradeRecords 3 → 4 (goals)", () => {
 
   it("is a no-op for records already at the current version", () => {
     const records = [portfolio({})];
-    expect(upgradeRecords(records, 4)).toBe(records);
+    expect(upgradeRecords(records, 5)).toBe(records);
   });
 
   it("upgrades files from before goals existed too", () => {
-    const out = upgradeRecords([portfolio({ goalAmount: 100, growthStage: 0 })], 1);
+    const out = upgradeRecords([portfolio({ goalAmount: 100, growthStage: 0 })], 1, 4);
     expect(byType(out, "goal")[0]?.values.stages).toEqual([{ amount: 100, reachedAt: null }]);
   });
 });
@@ -253,10 +261,247 @@ describe("upgradeRecords — device-only portfolios", () => {
           },
         },
       ],
-      3
+      3,
+      4
     );
     const [g] = out.filter((r) => r.type === "goal");
     expect(g?.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-/);
     expect(g?.parentId).toBe("local-1");
+  });
+});
+
+// ─── 4 → 5 ──────────────────────────────────────────────────────────────────
+
+const A = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
+const R = "4f9d2c1a-7b3e-4e2f-8a6d-1c5b9e7f3a20";
+
+const v4Account = (values: Record<string, unknown> = {}): UpgradeRecord => ({
+  type: "account",
+  id: A,
+  parentId: null,
+  values: {
+    accountName: "연금",
+    accountType: "연금저축 계좌",
+    currency: "원",
+    initialInvestment: 1_000_000,
+    currentValue: 1_200_000,
+    note: "",
+    color: "#3b82f6",
+    portfolioId: P,
+    ...values,
+  },
+});
+
+const v4Rebalancing = (values: Record<string, unknown> = {}): UpgradeRecord => ({
+  type: "rebalancing",
+  id: R,
+  parentId: null,
+  sortKey: "a0",
+  values: {
+    accountId: A,
+    accountName: "연금",
+    portfolioId: P,
+    portfolioName: "안정형",
+    cashDelta: 50_000,
+    startedAt: at("11-20"),
+    completedAt: null,
+    result: null,
+    ...values,
+  },
+});
+
+const v4Task = (values: Record<string, unknown> = {}): UpgradeRecord => ({
+  type: "rebalancingTask",
+  id: uuidv5(R, "alloc-1"),
+  parentId: R,
+  sortKey: "a1",
+  values: {
+    allocationId: "alloc-1",
+    market: "KOSPI",
+    ticker: "005930",
+    name: "삼성전자",
+    action: "매수",
+    amount: 70_000,
+    price: 70_000,
+    quantity: 1,
+    priceAsOf: null,
+    priceKind: null,
+    executedQuantity: null,
+    executedPrice: null,
+    orderedQuantity: null,
+    orderedPrice: null,
+    filledQuantity: null,
+    filledAmount: null,
+    done: false,
+    ...values,
+  },
+});
+
+describe("upgradeRecords 4 → 5", () => {
+  it("turns the account type into a code and keeps the principal", () => {
+    const [account] = upgradeRecords([v4Account()], 4);
+    expect(account).toEqual({
+      type: "account",
+      id: A,
+      parentId: null,
+      values: {
+        accountName: "연금",
+        accountKind: "pension",
+        principal: 1_000_000,
+        color: "#3b82f6",
+        portfolioId: P,
+      },
+    });
+  });
+
+  it("maps every old account type and anything else to other", () => {
+    const kinds = ["일반 투자 계좌", "ISA 계좌", "IRP 계좌", "해외 투자 계좌", "주식 계좌"].map(
+      (accountType) => upgradeRecords([v4Account({ accountType })], 4)[0]?.values.accountKind
+    );
+    expect(kinds).toEqual(["general", "isa", "irp", "foreign", "other"]);
+  });
+
+  it("drops the account amount records", () => {
+    const record: UpgradeRecord = {
+      type: "accountRecord",
+      id: uuidv5(A, "2026-11-20"),
+      parentId: A,
+      values: { date: "2026-11-20", initialInvestment: 1, currentValue: 2 },
+    };
+    expect(upgradeRecords([v4Account(), record], 4).map((r) => r.type)).toEqual(["account"]);
+  });
+
+  it("drops currency, memo, note and the synced drift start", () => {
+    const out = upgradeRecords(
+      [
+        {
+          type: "holding",
+          id: "h1",
+          parentId: A,
+          values: {
+            market: "KOSPI",
+            ticker: "005930",
+            name: "삼성전자",
+            currency: "KRW",
+            quantity: 3,
+            memo: "",
+          },
+        },
+        {
+          type: "allocation",
+          id: "al1",
+          parentId: P,
+          values: {
+            market: "KOSPI",
+            ticker: "005930",
+            name: "삼성전자",
+            currency: "KRW",
+            targetPercent: 50,
+          },
+        },
+        portfolio({
+          note: "",
+          driftMode: "absolute",
+          driftThresholdPercent: 5,
+          driftSince: at("11-20"),
+        }),
+      ],
+      4
+    );
+    expect(out.map((r) => r.values)).toEqual([
+      { market: "KOSPI", ticker: "005930", name: "삼성전자", quantity: 3 },
+      { market: "KOSPI", ticker: "005930", name: "삼성전자", targetPercent: 50 },
+      { name: "안정형", color: "#000", driftMode: "absolute", driftThresholdPercent: 5 },
+    ]);
+  });
+
+  it("moves the account of a rebalancing into its own child record", () => {
+    const result = { holdings: [], cash: 10, cashPercent: 100, cashBefore: 0 };
+    const out = upgradeRecords([v4Rebalancing({ result })], 4);
+    expect(out).toEqual([
+      {
+        type: "rebalancing",
+        id: R,
+        parentId: null,
+        sortKey: "a0",
+        values: {
+          portfolioId: P,
+          portfolioName: "안정형",
+          scope: "account",
+          startedAt: at("11-20"),
+          completedAt: null,
+        },
+      },
+      {
+        type: "rebalancingAccount",
+        id: uuidv5(R, A),
+        parentId: R,
+        sortKey: null,
+        values: { accountId: A, accountName: "연금", cashDelta: 50_000, result },
+      },
+    ]);
+  });
+
+  it("re-keys a task by its account and gives it a code action and a status", () => {
+    const out = upgradeRecords([v4Rebalancing(), v4Task()], 4);
+    const task = byType(out, "rebalancingTask")[0];
+    expect(task?.id).toBe(uuidv5(R, `${A}:alloc-1`));
+    expect(task?.sortKey).toBe("a1");
+    expect(task?.values).toMatchObject({ accountId: A, action: "buy", status: "pending" });
+    expect(task?.values).not.toHaveProperty("done");
+    expect(upgradeRecords([v4Rebalancing(), v4Task({ action: "매도" })], 4)[2]?.values.action).toBe(
+      "sell"
+    );
+  });
+
+  it("reads the status the way the app guessed it", () => {
+    const status = (values: Record<string, unknown>) =>
+      upgradeRecords([v4Rebalancing(), v4Task(values)], 4)[2]?.values;
+    expect(status({ orderedQuantity: 1, orderedPrice: 70_000 })).toMatchObject({
+      status: "ordered",
+    });
+    expect(
+      status({ orderedQuantity: 2, orderedPrice: 70_000, filledQuantity: 1, filledAmount: 69_000 })
+    ).toMatchObject({ status: "ordered", filledQuantity: 1, filledAmount: 69_000 });
+    // 체결: 실제로 사고판 수량·가격을 누적 수량·금액으로.
+    expect(status({ done: true, executedQuantity: 2, executedPrice: 69_000 })).toMatchObject({
+      status: "filled",
+      filledQuantity: 2,
+      filledAmount: 138_000,
+    });
+    // 값 없이 체크: 권장 수량·시작 가격대로 (비워 둔다).
+    expect(status({ done: true })).toMatchObject({
+      status: "filled",
+      filledQuantity: null,
+      filledAmount: null,
+    });
+    // 가격만 적었으면 권장 수량으로.
+    expect(status({ done: true, executedPrice: 68_000 })).toMatchObject({
+      status: "filled",
+      filledQuantity: 1,
+      filledAmount: 68_000,
+    });
+  });
+
+  it("drops tasks whose rebalancing is gone", () => {
+    expect(upgradeRecords([v4Task()], 4)).toEqual([]);
+  });
+
+  it("leaves records already in the v5 shape alone (old fields may linger on a device)", () => {
+    const once = upgradeRecords([v4Account(), v4Rebalancing(), v4Task({ done: true })], 4);
+    // 기기는 정의 밖 필드를 남긴다 — 옛 필드가 남은 v5 레코드를 다시 올려도 같다.
+    const lingering = once.map((r) =>
+      r.type === "account"
+        ? { ...r, values: { ...r.values, accountType: "IRP 계좌" } }
+        : r.type === "rebalancing"
+          ? { ...r, values: { ...r.values, accountId: "someone-else" } }
+          : r.type === "rebalancingTask"
+            ? { ...r, values: { ...r.values, done: false } }
+            : r
+    );
+    const twice = upgradeRecords(lingering, 4);
+    expect(twice.map((r) => [r.type, r.id])).toEqual(once.map((r) => [r.type, r.id]));
+    expect(twice.find((r) => r.type === "account")?.values.accountKind).toBe("pension");
+    expect(twice.find((r) => r.type === "rebalancingTask")?.values.status).toBe("filled");
   });
 });

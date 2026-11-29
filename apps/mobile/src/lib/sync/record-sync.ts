@@ -22,6 +22,7 @@ const NO_ACCOUNT_STORE: DeviceRecordStore = {
   load: async () => new Map(),
   apply: async () => ({ quarantined: [] }),
   everStored: async () => false,
+  loadForUpgrade: async () => new Map(),
 };
 
 export function getRecordLayer(): RecordLayer {

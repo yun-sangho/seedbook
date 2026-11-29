@@ -5,16 +5,22 @@ import { summarizeRebalancingPriceAsOf } from "./rebalancing-price-as-of";
 function task(overrides: Partial<RebalancingTask> = {}): RebalancingTask {
   return {
     id: "a",
+    accountId: "acc",
+    allocationId: "a",
     market: "KOSPI",
     ticker: "005930",
     name: "삼성전자",
-    action: "매수",
+    action: "buy",
     amount: 1000,
     price: 70_000,
     quantity: 0,
     priceAsOf: "2026-11-06T06:30:00.000Z",
     priceKind: "close",
-    done: false,
+    status: "pending",
+    orderedQuantity: null,
+    orderedPrice: null,
+    filledQuantity: null,
+    filledAmount: null,
     ...overrides,
   };
 }

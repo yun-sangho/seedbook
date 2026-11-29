@@ -11,27 +11,23 @@ import { withProgress } from "./goal-progress";
 import { portfolioPlantView, portfolioRebalancingState } from "./portfolio-plant-view";
 
 function holding(ticker: string, quantity: number): StockHolding {
-  return { id: ticker, market: "KOSPI", ticker, name: ticker, currency: "KRW", quantity, memo: "" };
+  return { id: ticker, market: "KOSPI", ticker, name: ticker, quantity };
 }
 
 function account(id: string, holdings: StockHolding[], cash = 0): InvestmentItem {
   return {
     id,
     accountName: id,
-    accountType: "ISA 계좌",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "isa",
+    principal: 0,
     holdings,
     cashItems: cash !== 0 ? [{ id: `${id}-cash`, label: "예수금", amount: cash }] : [],
-    note: "",
     color: "#000",
   };
 }
 
 function allocation(ticker: string, targetPercent: number): PortfolioAllocation {
-  return { id: ticker, market: "KOSPI", ticker, name: ticker, currency: "KRW", targetPercent };
+  return { id: ticker, market: "KOSPI", ticker, name: ticker, targetPercent };
 }
 
 /** 목표 id 는 포트폴리오 id 로 만든다 (UUID). */
@@ -53,7 +49,6 @@ function portfolio(
     driftThresholdPercent: 5,
     goals: [],
     driftSince: null,
-    note: "",
     createdAt: "",
     updatedAt: "",
     ...partial,
@@ -187,16 +182,16 @@ describe("portfolioPlantView", () => {
 
   it("rains when one linked account is below its principal, even if the portfolio is up", () => {
     // 평가 100,000원씩: 하나는 원금 80,000 (+25%), 하나는 원금 110,000 (-9.1%).
-    const up = { ...balanced, id: "up", initialInvestment: 80_000 };
-    const down = { ...balanced, id: "down", initialInvestment: 110_000 };
+    const up = { ...balanced, id: "up", principal: 80_000 };
+    const down = { ...balanced, id: "down", principal: 110_000 };
     const p = portfolio({ accountIds: ["up", "down"] });
 
     expect(portfolioPlantView(p, [up, down], prices, NOW).rain).toBeGreaterThan(0);
   });
 
   it("stays dry when every linked account is at or above its principal", () => {
-    const even = { ...balanced, id: "even", initialInvestment: 100_000 };
-    const noPrincipal = { ...balanced, id: "none", initialInvestment: 0 };
+    const even = { ...balanced, id: "even", principal: 100_000 };
+    const noPrincipal = { ...balanced, id: "none", principal: 0 };
     const p = portfolio({ accountIds: ["even", "none"] });
 
     expect(portfolioPlantView(p, [even, noPrincipal], prices, NOW).rain).toBe(0);
@@ -205,7 +200,7 @@ describe("portfolioPlantView", () => {
   it("does not judge an account's loss before its prices arrive", () => {
     const unpriced = {
       ...account("unpriced", [holding("Z", 10)]),
-      initialInvestment: 1_000_000,
+      principal: 1_000_000,
     };
     const p = portfolio({ accountIds: ["unpriced"] });
 

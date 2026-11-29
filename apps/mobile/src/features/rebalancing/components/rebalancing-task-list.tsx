@@ -86,8 +86,7 @@ function RebalancingTaskRow({
   return <ListButtonItem {...content} onClick={onOpen} />;
 }
 
-// copy-ignore: 매매 종류 값(레코드 데이터)이지 화면 문구가 아니다.
-const isBuy = (task: RebalancingTask) => task.action === "매수";
+const isBuy = (task: RebalancingTask) => task.action === "buy";
 
 /** 쉬운 말 상태. 진행 중에는 아직 손대지 않은 매매에 배지를 달지 않는다. */
 const STATUS_BADGE: Record<

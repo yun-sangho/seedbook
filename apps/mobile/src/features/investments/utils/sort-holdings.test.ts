@@ -17,9 +17,7 @@ function makeHolding(overrides: Omit<Partial<StockHolding>, "id"> & { id: number
     market: overrides.market ?? "KOSPI",
     ticker: overrides.ticker ?? String(overrides.id).padStart(6, "0"),
     name: overrides.name ?? `종목${overrides.id}`,
-    currency: overrides.currency ?? "KRW",
     quantity: overrides.quantity ?? 1,
-    memo: overrides.memo ?? "",
   };
 }
 
@@ -151,9 +149,7 @@ describe("sortHoldings", () => {
         market: "",
         ticker: "",
         name: "legacy",
-        currency: "",
         quantity: 10,
-        memo: "",
       };
       const normal = makeHolding({ id: 2, ticker: "A", quantity: 5 });
       const prices = makePrices([[normal, 1000]]);

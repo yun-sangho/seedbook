@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 import { IconCheckmarkFatFill } from "@karrotmarket/react-monochrome-icon";
 import { formatMoneyDraft } from "@mobile/components/mobile/input-format";
-import { MoneyField } from "@mobile/components/mobile/money-field";
 import { StockSearchSheet } from "@mobile/features/investments/components/stock-search-sheet";
 import type { HoldingsSortOption } from "@mobile/features/investments/stores/investment-store";
 import type { Stock } from "@mobile/features/investments/types/stock";
@@ -166,72 +165,5 @@ export function AddHoldingFlow({
         </BottomSheetContent>
       </BottomSheetRoot>
     </>
-  );
-}
-
-export function AddHistorySheet({
-  open,
-  onOpenChange,
-  onAdd,
-}: SheetProps & {
-  onAdd: (date: string, initialInvestment: number, currentValue: number) => void;
-}) {
-  const today = new Date().toISOString().split("T")[0] ?? "";
-  const [date, setDate] = useState(today);
-  const [initial, setInitial] = useState("");
-  const [current, setCurrent] = useState("");
-  const [errors, setErrors] = useState<{ date?: string; current?: string }>({});
-
-  const close = () => {
-    setDate(today);
-    setInitial("");
-    setCurrent("");
-    setErrors({});
-    onOpenChange(false);
-  };
-
-  const submit = () => {
-    const next: typeof errors = {};
-    if (!date) next.date = "날짜를 선택해주세요.";
-    else if (new Date(date) > new Date()) next.date = "미래 날짜는 선택할 수 없습니다.";
-    const currentValue = parseNumericString(current);
-    if (!current || !(currentValue > 0)) next.current = "평가금액을 입력해주세요.";
-    setErrors(next);
-    if (next.date || next.current) return;
-    const initialValue = initial ? parseNumericString(initial) : 0;
-    onAdd(date, initialValue, currentValue);
-    close();
-  };
-
-  return (
-    <BottomSheetRoot open={open} onOpenChange={(next) => !next && close()}>
-      <BottomSheetContent title="기록 추가" showHandle>
-        <BottomSheetBody>
-          <div className="flex flex-col gap-x4">
-            <TextField
-              label="기준 날짜"
-              value={date}
-              onValueChange={({ value }) => setDate(value)}
-              invalid={!!errors.date}
-              errorMessage={errors.date}
-            >
-              <TextFieldInput type="date" max={today} />
-            </TextField>
-            <MoneyField label="투자원금" value={initial} onValueChange={setInitial} />
-            <MoneyField
-              label="평가금액"
-              value={current}
-              onValueChange={setCurrent}
-              errorMessage={errors.current}
-            />
-          </div>
-        </BottomSheetBody>
-        <BottomSheetFooter>
-          <ActionButton size="large" className="w-full" onClick={submit}>
-            추가하기
-          </ActionButton>
-        </BottomSheetFooter>
-      </BottomSheetContent>
-    </BottomSheetRoot>
   );
 }

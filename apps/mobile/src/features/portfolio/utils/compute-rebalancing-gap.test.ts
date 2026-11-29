@@ -9,7 +9,6 @@ function makeAllocation(overrides: Partial<PortfolioAllocation> = {}): Portfolio
     market: overrides.market ?? "KOSPI",
     ticker: overrides.ticker ?? "005930",
     name: overrides.name ?? "삼성전자",
-    currency: overrides.currency ?? "KRW",
     targetPercent: overrides.targetPercent ?? 0,
   };
 }
@@ -359,8 +358,8 @@ describe("portfolioStockValue", () => {
 
     const value = portfolioStockValue(
       [
-        { id: "a", market: "KOSPI", ticker: "AAA", name: "A", currency: "KRW", targetPercent: 50 },
-        { id: "b", market: "KOSPI", ticker: "BBB", name: "B", currency: "KRW", targetPercent: 50 },
+        { id: "a", market: "KOSPI", ticker: "AAA", name: "A", targetPercent: 50 },
+        { id: "b", market: "KOSPI", ticker: "BBB", name: "B", targetPercent: 50 },
       ],
       perStock
     );
@@ -373,8 +372,8 @@ describe("portfolioStockValue", () => {
 
     const value = portfolioStockValue(
       [
-        { id: "a", market: "KOSPI", ticker: "AAA", name: "A", currency: "KRW", targetPercent: 50 },
-        { id: "a2", market: "KOSPI", ticker: "AAA", name: "A", currency: "KRW", targetPercent: 50 },
+        { id: "a", market: "KOSPI", ticker: "AAA", name: "A", targetPercent: 50 },
+        { id: "a2", market: "KOSPI", ticker: "AAA", name: "A", targetPercent: 50 },
       ],
       perStock
     );

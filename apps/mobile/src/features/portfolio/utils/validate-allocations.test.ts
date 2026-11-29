@@ -8,7 +8,6 @@ function makeAllocation(overrides: Partial<PortfolioAllocation> = {}): Portfolio
     market: overrides.market ?? "KOSPI",
     ticker: overrides.ticker ?? "005930",
     name: overrides.name ?? "삼성전자",
-    currency: overrides.currency ?? "KRW",
     targetPercent: overrides.targetPercent ?? 0,
   };
 }

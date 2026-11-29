@@ -34,13 +34,9 @@ describe("createHybridStorage (local mode)", () => {
   const account = (extra: Record<string, unknown> = {}) => ({
     id: ACCOUNT,
     accountName: "연금",
-    accountType: "연금",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 1_000,
-    note: "",
+    accountKind: "pension",
+    principal: 1_000,
     color: "#000000",
-    records: [],
     holdings: [],
     cashItems: [],
     ...extra,
@@ -60,10 +56,10 @@ describe("createHybridStorage (local mode)", () => {
   it("local 모드에서 저장 전에 NaN 금액을 0 으로 정리한다", async () => {
     const storage = createHybridStorage("investment-storage");
     // persist 는 메모리의 NaN 을 JSON null 로 직렬화한다.
-    await storage.setItem("investment-storage", envelope(account({ currentValue: null })));
+    await storage.setItem("investment-storage", envelope(account({ principal: null })));
 
     const loaded = JSON.parse((await storage.getItem("investment-storage")) as string);
-    expect(loaded.state.investments[0].currentValue).toBe(0);
+    expect(loaded.state.investments[0].principal).toBe(0);
   });
 
   it("local 모드에서 removeItem 이 localStorage 에서 key 를 제거한다", () => {

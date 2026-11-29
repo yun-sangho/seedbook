@@ -6,16 +6,22 @@ import { RebalancingTaskList } from "./rebalancing-task-list";
 function task(overrides: Partial<RebalancingTask>): RebalancingTask {
   return {
     id: "t1",
+    accountId: "acc",
+    allocationId: "t1",
     market: "KRX",
     ticker: "069500",
     name: "KODEX 200",
-    action: "매도",
+    action: "sell",
     amount: 100_000,
     price: 20_000,
     quantity: 5,
     priceAsOf: null,
     priceKind: null,
-    done: false,
+    status: "pending",
+    orderedQuantity: null,
+    orderedPrice: null,
+    filledQuantity: null,
+    filledAmount: null,
     ...overrides,
   };
 }
@@ -26,8 +32,8 @@ describe("RebalancingTaskList", () => {
       <RebalancingTaskList
         mode="plan"
         tasks={[
-          task({ id: "s", name: "KODEX 200", action: "매도" }),
-          task({ id: "b", name: "TIGER 금", action: "매수", price: 10_000, quantity: 3 }),
+          task({ id: "s", name: "KODEX 200", action: "sell" }),
+          task({ id: "b", name: "TIGER 금", action: "buy", price: 10_000, quantity: 3 }),
         ]}
       />
     );
@@ -60,7 +66,7 @@ describe("RebalancingTaskList", () => {
     render(
       <RebalancingTaskList
         mode="progress"
-        tasks={[task({ orderedQuantity: 5, orderedPrice: 20_000 })]}
+        tasks={[task({ status: "ordered", orderedQuantity: 5, orderedPrice: 20_000 })]}
         onOpen={vi.fn()}
       />
     );

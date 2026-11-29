@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { backfillUserGoals, schema } from "@seedbook/database";
-import { deriveRecordId, goal } from "@seedbook/domain";
+import { deriveRecordId, goal, sortKeysAfter } from "@seedbook/domain";
 import { upgradeRecords } from "@seedbook/domain/upgrade";
 import { openTestDb } from "@web/test/db/test-db";
 import { eq } from "drizzle-orm";
@@ -9,7 +9,7 @@ import { afterAll, describe, expect, it } from "vitest";
 const { db, createTestUser, close } = openTestDb();
 afterAll(close);
 
-const upgrade = (records: Parameters<typeof upgradeRecords>[0]) => upgradeRecords(records, 3);
+const upgrade = (records: Parameters<typeof upgradeRecords>[0]) => upgradeRecords(records, 3, 4);
 const at = (day: string) => `2026-${day}T00:00:00.000Z`;
 
 async function seedOldPlant(userId: string) {
@@ -28,6 +28,7 @@ async function seedOldPlant(userId: string) {
     goalHistory: [{ amount: 100, reachedAt: at("08-01") }],
     wish: "여행",
     wishHistory: [{ wish: "여행", at: at("07-01") }],
+    changeSeq: 1,
   });
   await db.insert(schema.plantHarvest).values({
     id: randomUUID(),
@@ -50,7 +51,9 @@ describe("backfillUserGoals (schema v4)", () => {
     const userId = await createTestUser();
     const portfolioId = await seedOldPlant(userId);
 
-    const summary = await db.transaction((tx) => backfillUserGoals(tx, userId, upgrade));
+    const summary = await db.transaction((tx) =>
+      backfillUserGoals(tx, userId, upgrade, sortKeysAfter)
+    );
 
     expect(summary).toEqual({ goals: 2, wishes: 2 });
     const goals = await db
@@ -92,9 +95,11 @@ describe("backfillUserGoals (schema v4)", () => {
   it("is idempotent", async () => {
     const userId = await createTestUser();
     await seedOldPlant(userId);
-    await db.transaction((tx) => backfillUserGoals(tx, userId, upgrade));
+    await db.transaction((tx) => backfillUserGoals(tx, userId, upgrade, sortKeysAfter));
 
-    expect(await db.transaction((tx) => backfillUserGoals(tx, userId, upgrade))).toEqual({
+    expect(
+      await db.transaction((tx) => backfillUserGoals(tx, userId, upgrade, sortKeysAfter))
+    ).toEqual({
       goals: 0,
       wishes: 0,
     });

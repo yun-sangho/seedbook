@@ -6,14 +6,10 @@ function makeAccount(id: string, name = id): InvestmentItem {
   return {
     id,
     accountName: name,
-    accountType: "일반",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "general",
+    principal: 0,
     holdings: [],
     cashItems: [],
-    note: "",
     color: "#3b82f6",
   };
 }

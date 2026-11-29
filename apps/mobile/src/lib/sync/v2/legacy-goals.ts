@@ -20,7 +20,7 @@ export function withLegacyGoals(records: RecordMap): RecordMap {
     legacy.push({ type: r.type, id: r.id, parentId: r.parentId, values: r.fields });
   }
   if (legacy.length === 0) return records;
-  const added: LocalRecord[] = upgradeRecords(legacy, 3)
+  const added: LocalRecord[] = upgradeRecords(legacy, 3, 4)
     .filter((r) => r.type === "goal" || r.type === "wish")
     .map((r) => ({
       type: r.type,

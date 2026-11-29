@@ -136,7 +136,7 @@ function StepProgress({
   currentId: string | null;
   onSelect: (taskId: string) => void;
 }) {
-  const doneCount = tasks.filter((t) => t.done).length;
+  const doneCount = tasks.filter((t) => rebalancingTaskStatus(t) === "filled").length;
   return (
     <div
       // seed-ignore: SEED 에 단계 표시(스텝 인디케이터)가 없다 — ProgressCircle 은 원형 로딩, Slider 는 값 입력이라 매매마다 한 칸·누르면 그 단계로 가는 진행 칸이 안 된다. 토큰만 써서 만든다
@@ -214,8 +214,8 @@ function CurrentStep({
             <span
               className={cn(
                 "font-normal",
-                status === "pending" && task.action === "매도" && "text-fg-critical",
-                status === "pending" && task.action === "매수" && "text-fg-positive"
+                status === "pending" && task.action === "sell" && "text-fg-critical",
+                status === "pending" && task.action === "buy" && "text-fg-positive"
               )}
             >
               {copy.verb}
@@ -267,7 +267,7 @@ function stepCopy(
   note: string | null;
   critical?: boolean;
 } {
-  const sell = task.action === "매도";
+  const sell = task.action === "sell";
   switch (rebalancingTaskStatus(task)) {
     case "filled": {
       const quantity = executedQuantityOf(task);

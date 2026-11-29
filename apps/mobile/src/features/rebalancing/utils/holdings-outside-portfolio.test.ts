@@ -5,29 +5,25 @@ import { describe, expect, it } from "vitest";
 import { holdingsOutsidePortfolio } from "./holdings-outside-portfolio";
 
 function holding(ticker: string, quantity: number, name = ticker): StockHolding {
-  return { id: `h-${ticker}`, market: "KOSPI", ticker, name, currency: "KRW", quantity, memo: "" };
+  return { id: `h-${ticker}`, market: "KOSPI", ticker, name, quantity };
 }
 
 function account(holdings: StockHolding[]): InvestmentItem {
   return {
     id: "acc",
     accountName: "일반",
-    accountType: "일반 투자 계좌",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "isa",
+    principal: 0,
     holdings,
     cashItems: [],
-    note: "",
     color: "#000000",
   };
 }
 
 const portfolio = {
   allocations: [
-    { id: "a", market: "KOSPI", ticker: "AAA", name: "A", currency: "KRW", targetPercent: 50 },
-    { id: "b", market: "KOSPI", ticker: "BBB", name: "B", currency: "KRW", targetPercent: 50 },
+    { id: "a", market: "KOSPI", ticker: "AAA", name: "A", targetPercent: 50 },
+    { id: "b", market: "KOSPI", ticker: "BBB", name: "B", targetPercent: 50 },
   ],
 } as Pick<PortfolioItem, "allocations">;
 

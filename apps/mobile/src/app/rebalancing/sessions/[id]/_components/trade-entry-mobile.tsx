@@ -15,6 +15,8 @@ import { affordableQuantity } from "@mobile/features/rebalancing/utils/affordabl
 import { holdingQuantityFor } from "@mobile/features/rebalancing/utils/holding-quantity";
 import { summarizeRebalancingPriceAsOf } from "@mobile/features/rebalancing/utils/rebalancing-price-as-of";
 import {
+  executedPriceOf,
+  executedQuantityOf,
   filledQuantityOf,
   fillRebalancingTaskOrder,
   isPartiallyFilled,
@@ -22,6 +24,7 @@ import {
   orderRebalancingTaskWith,
   rebalancingTaskStatus,
   remainingOrderQuantity,
+  sessionAccountId,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
 import {
   buyShortfall,
@@ -136,7 +139,7 @@ export function TradeEntryForm({
   const status = rebalancingTaskStatus(task);
   const priceAsOf = summarizeRebalancingPriceAsOf([task]);
   const account = useInvestmentStore((s) =>
-    s.investments.find((inv) => inv.id === session.accountId)
+    s.investments.find((inv) => inv.id === sessionAccountId(session))
   );
   const { pop } = useFlow();
   const done = onDone ?? (() => pop());
@@ -144,12 +147,12 @@ export function TradeEntryForm({
   const partial = isPartiallyFilled(task);
   const filled = filledQuantityOf(task);
   const remaining = remainingOrderQuantity(task);
-  // 주문했으면 잔량·주문가로, 아니면 기록한 체결 값(체결을 취소해도 남아 있다)이나 권장 값으로 채운다.
+  // 주문했으면 잔량·주문가로, 체결했으면 기록한 체결 값으로, 아니면 권장 값으로 채운다.
   const [quantityDraft, setQuantityDraft] = useState(() =>
-    draftOf(status === "ordered" ? remaining : (task.executedQuantity ?? task.quantity))
+    draftOf(status === "ordered" ? remaining : (executedQuantityOf(task) ?? task.quantity))
   );
   const [priceDraft, setPriceDraft] = useState(() =>
-    draftOf(status === "ordered" ? task.orderedPrice : (task.executedPrice ?? task.price))
+    draftOf(status === "ordered" ? task.orderedPrice : (executedPriceOf(task) ?? task.price))
   );
   // 주문 정정 중 — 입력 칸이 체결 값이 아니라 주문 값을 고친다.
   const [amending, setAmending] = useState(false);
@@ -208,7 +211,7 @@ export function TradeEntryForm({
       ? affordableQuantity(cash.before, tradePrice)
       : 0;
   const held = account ? holdingQuantityFor(account.holdings ?? [], task) : null;
-  const oversold = task.action === "매도" && held !== null && quantityOk && quantity > held;
+  const oversold = task.action === "sell" && held !== null && quantityOk && quantity > held;
   const differs =
     !fillingOrder && quantityOk && task.quantity !== null && quantity !== task.quantity;
   const setPrice = (next: number) => setPriceDraft(formatWithCommas(next));
@@ -312,8 +315,8 @@ export function TradeEntryForm({
         (embedded
           ? // 고치기를 접고 결과 보기로 — 기록 취소는 결과 화면의 링크로 한다.
             dismiss("취소", () => {
-              setQuantityDraft(draftOf(task.executedQuantity ?? task.quantity));
-              setPriceDraft(draftOf(task.executedPrice ?? task.price));
+              setQuantityDraft(draftOf(executedQuantityOf(task) ?? task.quantity));
+              setPriceDraft(draftOf(executedPriceOf(task) ?? task.price));
               setEditingDone(false);
             })
           : dismiss("기록 취소", unfill))}
@@ -629,7 +632,7 @@ function quantityLabel(
   isOrderInput: boolean,
   partial: boolean
 ): string {
-  const verb = action === "매도" ? "판" : "산";
+  const verb = action === "sell" ? "판" : "산";
   if (isOrderInput) return "주문한 수량";
   return partial ? `이번에 더 ${verb} 수량` : `${verb} 수량`;
 }
@@ -646,7 +649,7 @@ function headline(task: RebalancingTask): string {
   const suffix = isPartiallyFilled(task)
     ? " 일부 거래됨"
     : STATUS_SUFFIX[rebalancingTaskStatus(task)];
-  const action = `${task.action === "매도" ? "팔기" : "사기"}${suffix}`;
+  const action = `${task.action === "sell" ? "팔기" : "사기"}${suffix}`;
   if (task.quantity === null) return action;
   const basis = task.price !== null ? ` · ${formatWithCommas(task.price)}원 기준` : "";
   return `${action} · 계산 ${formatWithCommas(task.quantity)}주${basis}`;

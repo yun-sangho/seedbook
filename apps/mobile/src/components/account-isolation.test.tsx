@@ -42,14 +42,10 @@ function account(accountName: string): InvestmentItem {
   return {
     id: IDS[accountName] as string,
     accountName,
-    accountType: "일반 투자 계좌",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "general",
+    principal: 0,
     holdings: [],
     cashItems: [],
-    note: "",
     color: "#000000",
   };
 }
@@ -68,7 +64,7 @@ async function seedBaseSlotRecords(...names: string[]) {
   );
   await store.apply(
     names.map((name) => {
-      const { id, records: _r, holdings: _h, cashItems: _c, ...fields } = account(name);
+      const { id, holdings: _h, cashItems: _c, ...fields } = account(name);
       return { op: "put" as const, type: "account", id, parentId: null, sortKey: null, fields };
     })
   );
@@ -111,7 +107,7 @@ function fakeServer() {
       return json({
         protocol: 2,
         records: [...user.accounts].map(([id, data], i) => {
-          const { id: _id, records, holdings, cashItems, ...fields } = data as InvestmentItem;
+          const { id: _id, holdings, cashItems, ...fields } = data as InvestmentItem;
           return {
             type: "account",
             id,

@@ -17,16 +17,22 @@ const cashShortfallAfterTrade = (...args: Parameters<typeof tradeCashPreview>) =
 function task(overrides: Partial<RebalancingTask> = {}): RebalancingTask {
   return {
     id: "buy",
+    accountId: "acc",
+    allocationId: "buy",
     market: "KOSPI",
     ticker: "069500",
     name: "KODEX 200",
-    action: "매수",
+    action: "buy",
     amount: 100_000,
     price: 10_000,
     quantity: 10,
     priceAsOf: null,
     priceKind: null,
-    done: false,
+    status: "pending",
+    orderedQuantity: null,
+    orderedPrice: null,
+    filledQuantity: null,
+    filledAmount: null,
     ...overrides,
   };
 }
@@ -35,14 +41,10 @@ function account(cash: number): InvestmentItem {
   return {
     id: "acc",
     accountName: "ISA",
-    accountType: "ISA 계좌",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "isa",
+    principal: 0,
     holdings: [],
     cashItems: [{ id: "c1", label: "예수금", amount: cash }],
-    note: "",
     color: "#000",
   };
 }
@@ -50,11 +52,10 @@ function account(cash: number): InvestmentItem {
 function session(tasks: RebalancingTask[], cashDelta = 0): RebalancingSession {
   return {
     id: "s",
-    accountId: "acc",
-    accountName: "ISA",
     portfolioId: "p",
     portfolioName: "안정형",
-    cashDelta,
+    scope: "account",
+    accounts: [{ accountId: "acc", accountName: "ISA", cashDelta, result: null }],
     tasks,
     startedAt: "2026-11-10T00:00:00.000Z",
     completedAt: null,
@@ -77,9 +78,9 @@ describe("cash shortfall (tradeCashPreview after < 0)", () => {
     const done = task({
       id: "done",
       ticker: "005930",
-      done: true,
-      executedQuantity: 5,
-      executedPrice: 10_000,
+      status: "filled",
+      filledQuantity: 5,
+      filledAmount: 5 * 10_000,
     });
     // 이미 50,000원 매수 → 남은 50,000원으로 10주 × 10,000원은 50,000원 모자람
     expect(
@@ -91,10 +92,10 @@ describe("cash shortfall (tradeCashPreview after < 0)", () => {
     const sold = task({
       id: "sold",
       ticker: "005930",
-      action: "매도",
-      done: true,
-      executedQuantity: 3,
-      executedPrice: 10_000,
+      action: "sell",
+      status: "filled",
+      filledQuantity: 3,
+      filledAmount: 3 * 10_000,
     });
     const withHolding = {
       ...account(50_000),
@@ -104,9 +105,7 @@ describe("cash shortfall (tradeCashPreview after < 0)", () => {
           market: "KOSPI",
           ticker: "005930",
           name: "삼성전자",
-          currency: "KRW",
           quantity: 3,
-          memo: "",
         },
       ],
     };
@@ -131,7 +130,7 @@ describe("cash shortfall (tradeCashPreview after < 0)", () => {
   });
 
   it("re-checks a done trade with the new values instead of its old ones", () => {
-    const recorded = task({ done: true, executedQuantity: 10, executedPrice: 10_000 });
+    const recorded = task({ status: "filled", filledQuantity: 10, filledAmount: 10 * 10_000 });
     expect(cashShortfallAfterTrade(account(100_000), session([recorded]), "buy", 10, 10_100)).toBe(
       1_000
     );
@@ -156,11 +155,11 @@ describe("tradeCashPreview", () => {
     const done = task({
       id: "done",
       ticker: "005930",
-      done: true,
-      executedQuantity: 2,
-      executedPrice: 10_000,
+      status: "filled",
+      filledQuantity: 2,
+      filledAmount: 2 * 10_000,
     });
-    const recorded = task({ done: true, executedQuantity: 3, executedPrice: 10_000 });
+    const recorded = task({ status: "filled", filledQuantity: 3, filledAmount: 3 * 10_000 });
 
     expect(
       tradeCashPreview(account(100_000), session([done, recorded], 5_000), "buy", 1, 10_000)
@@ -168,7 +167,7 @@ describe("tradeCashPreview", () => {
   });
 
   it("adds a sell's proceeds", () => {
-    const sell = task({ id: "sell", ticker: "005930", action: "매도" });
+    const sell = task({ id: "sell", ticker: "005930", action: "sell" });
     const withHolding = {
       ...account(0),
       holdings: [
@@ -177,9 +176,7 @@ describe("tradeCashPreview", () => {
           market: "KOSPI",
           ticker: "005930",
           name: "삼성전자",
-          currency: "KRW",
           quantity: 5,
-          memo: "",
         },
       ],
     };
@@ -196,6 +193,7 @@ describe("tradeCashPreview with buy orders waiting to fill", () => {
     task({
       id: "ordered",
       ticker: "005930",
+      status: "ordered",
       orderedQuantity: 3,
       orderedPrice: 10_000,
       ...overrides,
@@ -219,7 +217,7 @@ describe("tradeCashPreview with buy orders waiting to fill", () => {
   });
 
   it("ignores a filled task's old order values", () => {
-    const filled = orderedBuy({ done: true, executedQuantity: 3, executedPrice: 10_000 });
+    const filled = orderedBuy({ status: "filled", filledQuantity: 3, filledAmount: 3 * 10_000 });
     const preview = tradeCashPreview(account(100_000), session([filled, task()]), "buy", 1, 10_000);
     expect(preview.before).toBe(70_000);
   });
@@ -227,15 +225,13 @@ describe("tradeCashPreview with buy orders waiting to fill", () => {
 
 describe("rebalancingCashOutlook", () => {
   const sell = (overrides: Partial<RebalancingTask> = {}) =>
-    task({ id: "sell", ticker: "005930", name: "삼성전자", action: "매도", ...overrides });
+    task({ id: "sell", ticker: "005930", name: "삼성전자", action: "sell", ...overrides });
   const holding = {
     id: "h1",
     market: "KOSPI",
     ticker: "005930",
     name: "삼성전자",
-    currency: "KRW",
     quantity: 100,
-    memo: "",
   };
   const withHolding = (cash: number): InvestmentItem => ({
     ...account(cash),
@@ -248,7 +244,7 @@ describe("rebalancingCashOutlook", () => {
   });
 
   it("includes completed trades at their executed quantity and price", () => {
-    const done = sell({ done: true, executedQuantity: 3, executedPrice: 20_000 });
+    const done = sell({ status: "filled", filledQuantity: 3, filledAmount: 3 * 20_000 });
     const outlook = rebalancingCashOutlook(withHolding(0), session([done, task()]));
     expect(outlook.now).toBe(60_000);
   });
@@ -260,21 +256,21 @@ describe("rebalancingCashOutlook", () => {
   });
 
   it("can expect negative cash when the remaining buys cost more than is left", () => {
-    const done = sell({ done: true, executedQuantity: 5, executedPrice: 10_000 });
+    const done = sell({ status: "filled", filledQuantity: 5, filledAmount: 5 * 10_000 });
     const outlook = rebalancingCashOutlook(withHolding(0), session([done, task()]));
     expect(outlook.now).toBe(50_000);
     expect(outlook.expected).toBe(-50_000);
   });
 
   it("holds back buy orders waiting to fill from cash now", () => {
-    const ordered = task({ orderedQuantity: 4, orderedPrice: 10_000 });
+    const ordered = task({ status: "ordered", orderedQuantity: 4, orderedPrice: 10_000 });
     const outlook = rebalancingCashOutlook(account(100_000), session([ordered]));
     expect(outlook.now).toBe(60_000);
     expect(outlook.heldForOrders).toBe(40_000);
   });
 
   it("expects ordered trades to fill at their order quantity and price", () => {
-    const ordered = task({ orderedQuantity: 4, orderedPrice: 10_000 });
+    const ordered = task({ status: "ordered", orderedQuantity: 4, orderedPrice: 10_000 });
     const outlook = rebalancingCashOutlook(account(100_000), session([ordered]));
     expect(outlook.expected).toBe(60_000);
   });
@@ -320,7 +316,7 @@ describe("cash checks with several cash items", () => {
   });
 
   it("holds back buy orders from the total", () => {
-    const ordered = task({ orderedQuantity: 1, orderedPrice: 400 });
+    const ordered = task({ status: "ordered", orderedQuantity: 1, orderedPrice: 400 });
     expect(rebalancingCashOutlook(multi(), session([ordered])).now).toBe(600);
   });
 
@@ -332,15 +328,15 @@ describe("cash checks with several cash items", () => {
 
 describe("buyShortfall", () => {
   it("is 0 when the cash covers the buy", () => {
-    expect(buyShortfall("매수", { before: 100_000, after: 0 })).toBe(0);
+    expect(buyShortfall("buy", { before: 100_000, after: 0 })).toBe(0);
   });
 
   it("is how far the buy pushes cash below zero", () => {
-    expect(buyShortfall("매수", { before: 100_000, after: -500 })).toBe(500);
+    expect(buyShortfall("buy", { before: 100_000, after: -500 })).toBe(500);
   });
 
   it("is 0 for a sell even when cash stays negative — a sell only pays cash back", () => {
-    expect(buyShortfall("매도", { before: -80_000, after: -30_000 })).toBe(0);
+    expect(buyShortfall("sell", { before: -80_000, after: -30_000 })).toBe(0);
   });
 
   it("counts the account's cash that is already negative", () => {
@@ -348,14 +344,20 @@ describe("buyShortfall", () => {
     const preview = tradeCashPreview(account(-30_000), session([task()]), "buy", 1, 10_000);
 
     expect(preview).toEqual({ before: -30_000, after: -40_000 });
-    expect(buyShortfall("매수", preview)).toBe(40_000);
+    expect(buyShortfall("buy", preview)).toBe(40_000);
   });
 });
 
 describe("cash with a partially filled buy order", () => {
   // 10주 × 10,000원 매수 주문 중 4주가 9,900원에 체결됐다 — 잔량 6주는 주문 중.
   const partial = () =>
-    task({ orderedQuantity: 10, orderedPrice: 10_000, filledQuantity: 4, filledAmount: 39_600 });
+    task({
+      status: "ordered",
+      orderedQuantity: 10,
+      orderedPrice: 10_000,
+      filledQuantity: 4,
+      filledAmount: 39_600,
+    });
 
   it("spends the filled cash now and holds only the remainder for the order", () => {
     const outlook = rebalancingCashOutlook(account(200_000), session([partial()]));
@@ -400,7 +402,9 @@ describe("cash with a partially filled buy order", () => {
   });
 
   it("previews editing a filled task's total without counting its earlier partial fills twice", () => {
-    const s = session([{ ...partial(), done: true, executedQuantity: 10, executedPrice: 9_960 }]);
+    const s = session([
+      { ...partial(), status: "filled", filledQuantity: 10, filledAmount: 10 * 9_960 },
+    ]);
 
     expect(tradeCashPreview(account(200_000), s, "buy", 10, 10_000)).toEqual({
       before: 200_000,

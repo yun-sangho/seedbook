@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import type { InvestmentItem } from "../types/types";
 import { computeAccountValuation } from "./compute-account-valuation";
@@ -8,25 +8,16 @@ import { sortHoldings } from "./sort-holdings";
 import { useStockPrices } from "./use-stock-prices";
 
 /**
- * 투자 계좌 하나의 시세 기반 평가액 + currentValue 동기화.
- *
- * 보유주식/현금이 바뀌면 호출측이 `markHistoryDirty()` 를 부른다. 시세 로딩이
- * 끝나고 모든 종목 시세가 준비된 뒤에만 `onSyncCurrentValue(totalValue)` 를 호출해,
- * 잘못된 0 원/부분 합으로 currentValue (및 오늘자 히스토리) 를 덮어쓰지 않는다.
- *
- * 데스크탑 카드와 모바일 화면이 같은 규칙을 쓰도록 공유한다.
+ * 투자 계좌 하나의 시세 기반 평가액 (보유 종목 × 시세 + 현금). 평가금액은 저장하지 않는다 — 화면마다 이 값을
+ * 계산해 보여 준다 (목록·합계는 `liveAccountValue`, 같은 규칙).
  */
-export function useAccountValuation(
-  item: InvestmentItem,
-  { onSyncCurrentValue }: { onSyncCurrentValue: (totalValue: number) => void }
-) {
-  const [pendingHistorySync, setPendingHistorySync] = useState(false);
+export function useAccountValuation(item: InvestmentItem) {
   const holdingsSortOption = usePreferencesStore((state) => state.holdingsSortOption);
 
   const holdings = useMemo(() => item.holdings ?? [], [item.holdings]);
   const cashItems = useMemo(() => item.cashItems ?? [], [item.cashItems]);
 
-  const { prices, isLoading: pricesLoading, isFetching: pricesFetching } = useStockPrices(holdings);
+  const { prices, isLoading: pricesLoading } = useStockPrices(holdings);
 
   const valuation = useMemo(
     () => computeAccountValuation(holdings, cashItems, prices),
@@ -39,19 +30,6 @@ export function useAccountValuation(
     [holdings, prices, holdingsSortOption]
   );
 
-  const { totalValue, allHoldingsHavePrices } = valuation;
-
-  useEffect(() => {
-    if (!pendingHistorySync) return;
-    // 만료된 캐시를 갱신 중이면 새 시세가 온 뒤에 동기화한다.
-    if (pricesFetching) return;
-    if (!allHoldingsHavePrices) return;
-    onSyncCurrentValue(totalValue);
-    setPendingHistorySync(false);
-  }, [pendingHistorySync, pricesFetching, allHoldingsHavePrices, totalValue, onSyncCurrentValue]);
-
-  const markHistoryDirty = useCallback(() => setPendingHistorySync(true), []);
-
   return {
     ...valuation,
     holdings,
@@ -59,6 +37,5 @@ export function useAccountValuation(
     sortedHoldings,
     prices,
     pricesLoading,
-    markHistoryDirty,
   };
 }

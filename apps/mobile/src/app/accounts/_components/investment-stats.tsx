@@ -6,6 +6,7 @@ import { TabToolbar } from "@mobile/components/mobile/detail-layout";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import type { HoldingsSortOption } from "@mobile/features/investments/types/holdings-sort";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
+import { useAccountValueRecords } from "@mobile/features/investments/utils/account-value-records";
 import { aggregateHoldings } from "@mobile/features/investments/utils/aggregate-holdings";
 import { sortByHoldingsOption } from "@mobile/features/investments/utils/sort-holdings";
 import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
@@ -19,16 +20,20 @@ import { formatProfitKorean } from "@mobile/utils/profit-color";
 import { Icon } from "@seed-design/react";
 import { HOLDINGS_SORT_OPTIONS, SortSheet, sortOptionLabel } from "./investment-sheets";
 
-/** 홈 "월별 내역" 탭: 월말 평가금액·수익 (최신순). */
+/**
+ * 홈 "월별 내역" 탭: 계좌 하루 평가 기록(`useAccountValueRecords`)으로 각 달 말 평가금액과 직전 달 대비 변화 (최신순).
+ * 지운 계좌의 기록은 뺀다.
+ */
 export function MonthlySummaryList({ investments }: { investments: InvestmentItem[] }) {
+  const state = useAccountValueRecords();
+  const accountIds = useMemo(() => new Set(investments.map((inv) => inv.id)), [investments]);
   const monthly = useMemo(
     () =>
-      [...prepareMonthlyInvestmentSummary(investments)].sort((a, b) =>
-        b.yearMonth.localeCompare(a.yearMonth)
-      ),
-    [investments]
+      state.status === "ready" ? prepareMonthlyInvestmentSummary(state.records, accountIds) : [],
+    [state, accountIds]
   );
 
+  if (state.status === "loading") return null;
   if (monthly.length === 0) {
     return (
       <p className="t4-regular text-fg-neutral-subtle px-x4 py-x6 text-center">기록이 없습니다.</p>
@@ -41,13 +46,14 @@ export function MonthlySummaryList({ investments }: { investments: InvestmentIte
         <ListItem
           key={row.yearMonth}
           title={row.displayMonth}
-          detail={`원금 ${numberToKorean(row.initialInvestment) || "0원"}`}
           suffix={
             <div className="text-right">
-              <p className="t4-medium tabular-nums">{numberToKorean(row.currentValue) || "0원"}</p>
-              <p className={`t2-regular tabular-nums ${profitToneClass(row.profit)}`}>
-                {formatProfitKorean(row.profit)} ({formatReturnRate(row.returnRate)})
-              </p>
+              <p className="t4-medium tabular-nums">{numberToKorean(row.value) || "0원"}</p>
+              {row.change !== null && row.changeRate !== null && (
+                <p className={`t2-regular tabular-nums ${profitToneClass(row.change)}`}>
+                  {formatProfitKorean(row.change)} ({formatReturnRate(row.changeRate)})
+                </p>
+              )}
             </div>
           }
         />

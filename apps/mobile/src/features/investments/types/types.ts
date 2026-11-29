@@ -1,27 +1,15 @@
-/**
- * 투자 금액 기록 인터페이스 (히스토리용)
- */
-export interface InvestmentRecord {
-  date: string; // 기준날짜 (YYYY-MM-DD 형식)
-  initialInvestment: number; // 투자원금
-  currentValue: number; // 평가금액
-}
+import type { AccountKind } from "@seedbook/domain";
 
 /**
- * 보유 주식 인터페이스.
- *
- * `market` / `ticker` / `currency` 는 Stock 마스터(Prisma `Stock` 모델)
- * 에서 복제된 정보. 마스터 참조 무결성은 보장되지 않음 — holdings 는
- * 사용자가 직접 편집 가능한 localStorage 자료이기 때문.
+ * 보유 주식 (레코드 `holding`). `market`·`ticker` 가 종목 마스터(`Stock`)를 가리키고 `name` 은 시세를 받지 못할 때
+ * 보여 줄 이름 캐시다. 금액은 원 하나라 통화 칸이 없다.
  */
 export interface StockHolding {
   id: string; // `crypto.randomUUID()` 로 생성된 UUID
-  market: string; // "KOSPI" | "KOSDAQ" | 향후 "NASDAQ" 등. 비어있으면 레거시(이름만 있음).
-  ticker: string; // 종목 티커. 비어있으면 레거시.
+  market: string; // "KOSPI" | "KOSDAQ" | 향후 "NASDAQ" 등
+  ticker: string; // 종목 티커
   name: string; // 종목명
-  currency: string; // "KRW" | "USD". 비어있으면 레거시.
   quantity: number; // 보유 수량
-  memo: string; // 메모
 }
 
 /**
@@ -34,18 +22,20 @@ export interface CashItem {
 }
 
 /**
- * 계좌 타입 인터페이스
+ * 투자 계좌 (레코드 `account` + 하위 `holding`·`cash`). 평가금액은 저장하지 않는다 — 늘 보유 종목 × 시세 + 현금으로
+ * 계산한다 (`liveAccountValue`). 하루 평가 기록은 계좌 기록(서버 `investment_account_snapshot`, 기기 기록)이다.
  */
 export interface InvestmentItem {
   id: string; // `crypto.randomUUID()` 로 생성된 UUID
   accountName: string;
-  accountType: string;
-  currency: string;
-  initialInvestment: number; // 현재 투자원금
-  currentValue: number; // 현재 평가금액
-  records: InvestmentRecord[]; // 금액 변경 히스토리
+  accountKind: AccountKind;
+  principal: number; // 투자원금 (원)
   holdings: StockHolding[]; // 보유 주식 목록
   cashItems: CashItem[]; // 현금성 자산 목록
-  note: string;
   color: string; // 차트 표시 색상
+}
+
+/** 지금 평가금액(`value`, 원)을 붙인 계좌 — 표시용, 저장하지 않는다 (`withLiveValues`). */
+export interface ValuedAccount extends InvestmentItem {
+  value: number;
 }

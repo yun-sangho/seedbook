@@ -1,17 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_TYPES, AccountType } from "./constants";
+import { NEW_ACCOUNT_KINDS } from "./constants";
 
-describe("ACCOUNT_TYPES", () => {
-  it("does not offer the overseas account type for new accounts", () => {
-    expect(ACCOUNT_TYPES).not.toContain(AccountType.FOREIGN);
-  });
-
-  it("offers the domestic account types", () => {
-    expect(ACCOUNT_TYPES).toEqual([
-      AccountType.GENERAL,
-      AccountType.ISA,
-      AccountType.IRP,
-      AccountType.PENSION,
-    ]);
+describe("NEW_ACCOUNT_KINDS", () => {
+  it("offers the domestic account kinds and not the overseas one", () => {
+    expect(NEW_ACCOUNT_KINDS).toEqual(["general", "isa", "irp", "pension"]);
   });
 });

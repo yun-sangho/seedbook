@@ -1,6 +1,7 @@
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
+import { rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
 import { describe, expect, it } from "vitest";
 import { backupAccountTag, resolveBackupIds } from "./backup-ids";
 import type { BackupSections } from "./data-backup";
@@ -14,7 +15,12 @@ const file: BackupSections = {
     { id: "p-1", accountIds: ["acc-1", "acc-2"], allocations: [{ id: "al-1" }] },
   ] as unknown as PortfolioItem[],
   rebalancingSessions: [
-    { id: "s-1", accountId: "acc-1", portfolioId: "p-1", tasks: [{ id: "al-1" }] },
+    {
+      id: "s-1",
+      portfolioId: "p-1",
+      accounts: [{ accountId: "acc-1" }],
+      tasks: [{ id: "t-1", accountId: "acc-1", allocationId: "al-1" }],
+    },
   ] as unknown as RebalancingSession[],
 };
 
@@ -74,9 +80,13 @@ describe("resolveBackupIds", () => {
     const portfolio = data.portfolios![0]!;
     const session = data.rebalancingSessions![0]!;
     expect(portfolio.accountIds).toEqual([first!.id, second!.id]);
-    expect(session.accountId).toBe(first!.id);
+    expect(session.accounts[0]!.accountId).toBe(first!.id);
     expect(session.portfolioId).toBe(portfolio.id);
-    expect(session.tasks[0]!.id).toBe(portfolio.allocations[0]!.id);
+    expect(session.tasks[0]).toMatchObject({
+      id: rebalancingTaskIdFor(session.id, first!.id, portfolio.allocations[0]!.id),
+      accountId: first!.id,
+      allocationId: portfolio.allocations[0]!.id,
+    });
   });
 
   it("gives the same new ids when the same file is imported again", async () => {
@@ -111,7 +121,14 @@ describe("resolveBackupIds", () => {
     expect(unknown!.cashItems[0]!.id).not.toBe("c-2");
     expect(data.portfolios![0]!.accountIds).toEqual(["acc-1", unknown!.id]);
     expect(data.portfolios![0]!.allocations).toEqual(file.portfolios[0]!.allocations);
-    expect(data.rebalancingSessions![0]!.tasks).toEqual(file.rebalancingSessions[0]!.tasks);
+    // 리밸런싱은 새 id 라 할 일 id 도 새로 정해지고, 남긴 계좌·비중은 그대로 가리킨다.
+    const session = data.rebalancingSessions![0]!;
+    expect(session.id).not.toBe("s-1");
+    expect(session.tasks[0]).toMatchObject({
+      id: rebalancingTaskIdFor(session.id, "acc-1", "al-1"),
+      accountId: "acc-1",
+      allocationId: "al-1",
+    });
   });
 
   it("gives an untagged backup new ids when this account has none of its rows", async () => {

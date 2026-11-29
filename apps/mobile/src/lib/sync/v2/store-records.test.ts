@@ -12,9 +12,11 @@ import {
   portfolioItem,
   rebalancingState,
   SESSION,
+  TASK,
   WISH,
 } from "@mobile/lib/native/device-db/testing/envelope-fixtures";
-import { deriveRecordId, goal, uuidv5 } from "@seedbook/domain";
+import { deriveRecordId, goal } from "@seedbook/domain";
+import { rebalancingAccountIdFor } from "@seedbook/domain/upgrade";
 import { describe, expect, it } from "vitest";
 import { applyChangesToMap, planStoreChanges, type RecordChange } from "./changes";
 import type { RecordMap } from "./records";
@@ -50,20 +52,12 @@ describe("decompose / compose", () => {
     expect(composeStore(INVESTMENT_STORE, map)).toEqual(state);
   });
 
-  it("splits an account into account, holding, cash and history records", () => {
+  it("splits an account into account, holding and cash records", () => {
     const { map } = save(INVESTMENT_STORE, investmentsState());
     const types = [...map.values()].map((r) => r.type).sort();
 
-    expect(types).toEqual([
-      "account",
-      "account",
-      "accountRecord",
-      "accountRecord",
-      "cash",
-      "holding",
-      "holding",
-    ]);
-    expect(map.get(`accountRecord:${uuidv5(ACCOUNT_A, "2026-11-01")}`)?.parentId).toBe(ACCOUNT_A);
+    expect(types).toEqual(["account", "account", "cash", "holding", "holding"]);
+    expect(map.get(`holding:${HOLDING_A}`)?.parentId).toBe(ACCOUNT_A);
   });
 
   it("stores the account-portfolio link on the account record", () => {
@@ -111,12 +105,16 @@ describe("decompose / compose", () => {
     expect(map.get(`account:${ACCOUNT_A}`)?.fields.portfolioId).toBeNull();
   });
 
-  it("maps rebalancing task ids to allocation ids", () => {
+  it("keys rebalancing tasks by account and allocation", () => {
     const state = rebalancingState();
     const { map } = save(REBALANCING_STORE, state);
 
-    const task = map.get(`rebalancingTask:${uuidv5(SESSION, ALLOCATION)}`);
-    expect(task?.fields.allocationId).toBe(ALLOCATION);
+    const task = map.get(`rebalancingTask:${TASK}`);
+    expect(task?.parentId).toBe(SESSION);
+    expect(task?.fields).toMatchObject({ accountId: ACCOUNT_A, allocationId: ALLOCATION });
+    expect(
+      map.get(`rebalancingAccount:${rebalancingAccountIdFor(SESSION, ACCOUNT_A)}`)
+    ).toBeTruthy();
     expect(composeStore(REBALANCING_STORE, map)).toEqual(state);
   });
 

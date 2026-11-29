@@ -1,4 +1,4 @@
-import type { InvestmentItem } from "@mobile/features/investments/types/types";
+import type { ValuedAccount } from "@mobile/features/investments/types/types";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { openGoalOf } from "@mobile/features/portfolio/utils/goal-progress";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
@@ -145,12 +145,12 @@ export interface GardenRow {
   returnRate: number | null;
 }
 
-type RowAccount = Pick<InvestmentItem, "id" | "initialInvestment" | "currentValue">;
+type RowAccount = Pick<ValuedAccount, "id" | "principal" | "value">;
 
 function linkedReturnRate(accounts: readonly RowAccount[]): number | null {
-  const initial = accounts.reduce((sum, inv) => sum + (inv.initialInvestment || 0), 0);
+  const initial = accounts.reduce((sum, inv) => sum + (inv.principal || 0), 0);
   if (initial <= 0) return null;
-  const current = accounts.reduce((sum, inv) => sum + (inv.currentValue || 0), 0);
+  const current = accounts.reduce((sum, inv) => sum + (inv.value || 0), 0);
   return calculateReturnRate(current, initial);
 }
 
@@ -176,7 +176,7 @@ function gardenRow(plant: PortfolioPlantView, accounts: readonly RowAccount[]): 
 }
 
 /**
- * 정원 목록 행. 수익률은 넘겨받은 계좌 값(`initialInvestment`·`currentValue`)으로 계산하므로
+ * 정원 목록 행. 수익률은 넘겨받은 계좌 값(`principal`·`value`)으로 계산하므로
  * 지금 시세로 다시 계산한 계좌(`useLiveAccounts`)를 넘긴다.
  */
 export function gardenRows(

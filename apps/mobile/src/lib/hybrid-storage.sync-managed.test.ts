@@ -1,3 +1,4 @@
+import { rebalancingAccountIdFor } from "@seedbook/domain/upgrade";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -17,13 +18,26 @@ const sessionRecord = {
   deletedAt: null,
   sortKey: "a0",
   fields: {
-    accountId: "acc-1",
-    accountName: "연금저축",
     portfolioId: "pf-1",
     portfolioName: "안정형",
-    cashDelta: 0,
+    scope: "account",
     startedAt: "2026-11-08T00:00:00.000Z",
     completedAt: null,
+  },
+};
+
+const sessionAccountRecord = {
+  type: "rebalancingAccount",
+  id: rebalancingAccountIdFor(SESSION, ACCOUNT),
+  parentId: SESSION,
+  version: 2,
+  changeSeq: "6",
+  deletedAt: null,
+  sortKey: "a0",
+  fields: {
+    accountId: ACCOUNT,
+    accountName: "연금저축",
+    cashDelta: 0,
     result: null,
   },
 };
@@ -55,7 +69,7 @@ describe("hybrid storage for record stores in cloud mode", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("syncs once before the first read and builds the state from the pulled records", async () => {
-    fetchMock.mockResolvedValue(pullResponse([sessionRecord]));
+    fetchMock.mockResolvedValue(pullResponse([sessionRecord, sessionAccountRecord]));
     const storage = (await loadCloudStorage())("rebalancing-storage");
 
     const raw = await storage.getItem("rebalancing-storage");
@@ -67,7 +81,16 @@ describe("hybrid storage for record stores in cloud mode", () => {
       })
     );
     expect(JSON.parse(raw as string)).toEqual({
-      state: { sessions: [{ id: SESSION, ...sessionRecord.fields, tasks: [] }] },
+      state: {
+        sessions: [
+          {
+            id: SESSION,
+            ...sessionRecord.fields,
+            accounts: [sessionAccountRecord.fields],
+            tasks: [],
+          },
+        ],
+      },
       version: 0,
     });
     expect(syncState()).toMatchObject({ cursor: "c1" });
@@ -79,13 +102,9 @@ describe("hybrid storage for record stores in cloud mode", () => {
     const item = {
       id: ACCOUNT,
       accountName: "연금",
-      accountType: "연금",
-      currency: "KRW",
-      initialInvestment: 0,
-      currentValue: 0,
-      note: "",
+      accountKind: "pension",
+      principal: 0,
       color: "#000000",
-      records: [],
       holdings: [],
       cashItems: [],
     };
@@ -112,10 +131,8 @@ describe("hybrid storage for record stores in cloud mode", () => {
             {
               id: ACCOUNT,
               accountName: "연금",
-              accountType: "연금",
-              currency: "KRW",
-              initialInvestment: 0,
-              currentValue: Number.NaN,
+              accountKind: "pension",
+              principal: Number.NaN,
               color: "#000000",
             },
           ],
@@ -127,7 +144,7 @@ describe("hybrid storage for record stores in cloud mode", () => {
     expect(syncState().outbox[`account:${ACCOUNT}`]).toMatchObject({
       op: "create",
       // NaN 은 저장 전에 0 으로 정리된다.
-      fields: expect.objectContaining({ accountName: "연금", currentValue: 0 }),
+      fields: expect.objectContaining({ accountName: "연금", principal: 0 }),
     });
   });
 });

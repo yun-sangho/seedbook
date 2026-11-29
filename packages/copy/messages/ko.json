@@ -252,5 +252,18 @@
   "portfolios_detail_stocks_edit_label": "{name} 비중 수정",
   "portfolios_detail_stocks_stock": "종목",
   "rebalancing_no_portfolio_description": "포트폴리오의 계좌 탭에서 이 계좌를 연결하면 목표 비중대로 리밸런싱할 수 있어요.",
-  "portfolios_detail_rule_example_prefix": "비중 {target} →"
+  "portfolios_detail_rule_example_prefix": "비중 {target} →",
+  "accounts_kind_general": "일반 투자 계좌",
+  "accounts_kind_isa": "ISA 계좌",
+  "accounts_kind_irp": "IRP 계좌",
+  "accounts_kind_pension": "연금저축 계좌",
+  "accounts_kind_foreign": "해외 투자 계좌",
+  "accounts_kind_other": "기타 계좌",
+  "accounts_new_default_name": "{kind} {n}",
+  "accounts_records_note": "평일 장 마감 뒤 그날 종가로 하루에 한 번 기록돼요.",
+  "accounts_records_empty": "아직 기록이 없어요.",
+  "accounts_records_load_failed": "기록을 불러오지 못했어요.",
+  "accounts_records_count": "{count}건",
+  "accounts_records_more": "기록 {count}건 더 보기",
+  "accounts_records_fold": "접기"
 }

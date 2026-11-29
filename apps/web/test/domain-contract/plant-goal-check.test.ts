@@ -51,26 +51,20 @@ function randomCase(rand: () => number) {
   const accounts: InvestmentItem[] = Array.from({ length: 1 + int(3) }, (_, i) => ({
     id: `acc-${i}`,
     accountName: `계좌 ${i}`,
-    accountType: "일반",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "general",
+    principal: 0,
     holdings: Array.from({ length: int(4) }, (_, j) => ({
       id: `h-${i}-${j}`,
       market: rand() < 0.95 ? "KOSPI" : "",
       ticker: pick(TICKERS),
       name: "",
-      currency: "KRW",
       quantity: int(5) === 0 ? 0 : 1 + int(300),
-      memo: "",
     })),
     cashItems: Array.from({ length: int(3) }, (_, j) => ({
       id: `c-${i}-${j}`,
       label: "예수금",
       amount: int(10) === 0 ? -int(1_000_000) : int(5_000_000),
     })),
-    note: "",
     color: "",
   }));
 

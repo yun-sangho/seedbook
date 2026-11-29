@@ -89,11 +89,7 @@ export const MAX_MUTED_PORTFOLIOS = 200;
 export interface NotificationSettings {
   goal: boolean;
   drift: boolean;
-  /** 옛 설정 "며칠째에" — 지금은 쓰지 않는다 (벗어난 날 바로 알린다). 옛 앱이 보내므로 남겨 둔다. */
-  driftDays: number;
   driftRepeat: DriftRepeat;
-  /** 옛 설정 "크게 벗어나면 바로" — 지금은 쓰지 않는다 (벗어난 날 바로 알린다). 옛 앱이 보내므로 남겨 둔다. */
-  driftBig: boolean;
   rebalancing: boolean;
   /** 비중 이탈 알림을 끈 포트폴리오 id. */
   mutedPortfolioIds: string[];
@@ -102,15 +98,10 @@ export interface NotificationSettings {
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   goal: true,
   drift: true,
-  driftDays: 0,
   driftRepeat: "once",
-  driftBig: false,
   rebalancing: true,
   mutedPortfolioIds: [],
 };
-
-/** 옛 앱의 "며칠째에" 값 (읽기·검증에만). */
-const OLD_DRIFT_DAYS: readonly number[] = [0, 3, 7, 14];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -118,10 +109,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isPortfolioId = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= 100;
 
-/** 저장된 값을 설정으로 읽는다. 없거나 깨진 필드는 기본값 (예전 기기 설정의 `reminderHour` 등은 버린다). */
+/**
+ * 저장된 값을 설정으로 읽는다. 없거나 깨진 필드는 기본값, 모르는 필드(옛 설정 `driftDays`·`driftBig`·`reminderHour`
+ * 등)는 버린다.
+ */
 export function readNotificationSettings(value: unknown): NotificationSettings {
   const raw = isRecord(value) ? value : {};
-  const flag = (key: "goal" | "drift" | "driftBig" | "rebalancing") =>
+  const flag = (key: "goal" | "drift" | "rebalancing") =>
     typeof raw[key] === "boolean" ? (raw[key] as boolean) : DEFAULT_NOTIFICATION_SETTINGS[key];
   const muted = Array.isArray(raw.mutedPortfolioIds)
     ? [...new Set(raw.mutedPortfolioIds.filter(isPortfolioId))].slice(0, MAX_MUTED_PORTFOLIOS)
@@ -129,13 +123,9 @@ export function readNotificationSettings(value: unknown): NotificationSettings {
   return {
     goal: flag("goal"),
     drift: flag("drift"),
-    driftDays: OLD_DRIFT_DAYS.includes(raw.driftDays as number)
-      ? (raw.driftDays as number)
-      : DEFAULT_NOTIFICATION_SETTINGS.driftDays,
     driftRepeat: (DRIFT_REPEATS as readonly unknown[]).includes(raw.driftRepeat)
       ? (raw.driftRepeat as DriftRepeat)
       : DEFAULT_NOTIFICATION_SETTINGS.driftRepeat,
-    driftBig: flag("driftBig"),
     rebalancing: flag("rebalancing"),
     mutedPortfolioIds: muted,
   };
@@ -149,9 +139,7 @@ export function parseNotificationSettings(value: unknown): NotificationSettings 
   const valid =
     value.goal === read.goal &&
     value.drift === read.drift &&
-    value.driftDays === read.driftDays &&
     value.driftRepeat === read.driftRepeat &&
-    value.driftBig === read.driftBig &&
     value.rebalancing === read.rebalancing &&
     Array.isArray(ids) &&
     ids.length <= MAX_MUTED_PORTFOLIOS &&
@@ -194,40 +182,28 @@ export interface DriftTrackState {
   driftSince: string | null;
   /** 마지막으로 기준 안이라고 판정한 날. */
   lastOkOn: string | null;
-  /** 이번 이탈에서 마지막으로 알린 "며칠째". */
+  /** 이번 이탈에서 마지막으로 알린 차례 — 벗어난 지 며칠째 (`dueDriftDays`). */
   notifiedDays: number | null;
-  /** 옛 "크게 벗어남" 알림을 했는지 — 지금은 쓰지 않는다 (서버 열이 남아 있어 그대로 둔다). */
-  bigNotified: boolean;
 }
 
 /**
  * 그날(`date`) 판정으로 이탈 상태를 넘긴다 (시세가 다 온 평가에서만 부른다). 그대로면 같은 참조.
  *
- * - 벗어났는데 진행 중인 이탈이 없으면 새 이탈. 시작일은 오늘, 다만 앱이 먼저 본 이탈(`appDriftSince`, 식물의
- *   `driftSince` 의 KST 날짜)이 서버가 마지막으로 기준 안이라고 본 날보다 뒤면 그날 — 식물이 시든 정도와
- *   "며칠째" 가 어긋나지 않게.
+ * - 벗어났는데 진행 중인 이탈이 없으면 그날 시작한 새 이탈. 앱의 식물 시듦(기기 상태, 기기마다 다를 수 있다)은
+ *   보지 않는다 — 알림의 "며칠째" 는 서버가 본 날로 센다.
  * - 기준 안이면 바로 이탈을 끝낸다 (앱 `trackDriftSince` 와 같음). 다시 벗어나면 새 이탈이다.
  */
 export function trackDrift(
   previous: DriftTrackState | null,
   drifting: boolean,
-  appDriftSince: string | null,
   date: string
 ): DriftTrackState {
   if (!drifting) {
     if (previous && previous.driftSince === null && previous.lastOkOn === date) return previous;
-    return { driftSince: null, lastOkOn: date, notifiedDays: null, bigNotified: false };
+    return { driftSince: null, lastOkOn: date, notifiedDays: null };
   }
   if (previous?.driftSince) return previous;
-  const lastOk = previous?.lastOkOn ?? null;
-  const fromApp =
-    appDriftSince !== null && appDriftSince <= date && (lastOk === null || appDriftSince > lastOk);
-  return {
-    driftSince: fromApp ? appDriftSince : date,
-    lastOkOn: lastOk,
-    notifiedDays: null,
-    bigNotified: false,
-  };
+  return { driftSince: date, lastOkOn: previous?.lastOkOn ?? null, notifiedDays: null };
 }
 
 /** 비중 이탈 알림의 중복 방지 키 — 이탈(시작일)·차례마다 한 번. */

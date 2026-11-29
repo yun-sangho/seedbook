@@ -52,7 +52,7 @@ export const SEED_PLAN: Record<string, SeedPlanEntry> = {
   },
 
   investment_account: { by: "scenarios", note: "계좌 (dev·화분 시나리오 모두)" },
-  investment_record: { by: "scenarios", note: "dev: 계좌마다 어제 금액 기록" },
+  investment_record: { by: "none", reason: "v5 에서 레코드를 지웠다 (다음 PR 에서 표째 지운다)" },
   stock_holding: { by: "scenarios", note: "보유 종목 (종가로 금액을 맞춘 수량)" },
   cash_item: { by: "scenarios", note: "예수금" },
   investment_account_snapshot: { by: "scenarios", note: "dev: 30일 평일 계좌 총액 기록" },
@@ -68,6 +68,7 @@ export const SEED_PLAN: Record<string, SeedPlanEntry> = {
     reason: "v4 에서 portfolio_goal 로 옮겼다 (db:backfill:goals). 다음 PR 에서 지우는 옛 표",
   },
   rebalancing: { by: "scenarios", note: "rebalancing: 진행 중 세션" },
+  rebalancing_account: { by: "scenarios", note: "rebalancing: 세션의 계좌 (ISA)" },
   rebalancing_task: { by: "scenarios", note: "rebalancing: 체결·주문·대기 할 일" },
   user_sync_state: { by: "scenarios", note: "레코드를 쓸 때 changeSeq 번호 (reserveChangeSeqs)" },
   user_preference: { by: "scenarios", note: "저장 방식 (cloud·local), rebalancing: 화면 설정" },

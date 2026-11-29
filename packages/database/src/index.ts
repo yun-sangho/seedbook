@@ -7,4 +7,4 @@ export * from "./push/daily-notifications";
 export * from "./schema";
 export * from "./scrub-personal-info";
 export * from "./sync-state";
-export * from "./sync-v2-backfill";
+export * from "./v5-backfill";
