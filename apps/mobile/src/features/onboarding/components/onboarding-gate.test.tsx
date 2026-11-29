@@ -130,18 +130,12 @@ describe("OnboardingGate", () => {
       expect(heading()).toBe("자산 정보를 어디에 저장할까요?");
     });
 
-    it("saves the suggested nickname and a seed avatar when the nickname is skipped", async () => {
+    it("has no skip on the nickname — it starts filled with a suggested one", async () => {
       await open();
-      const suggested = (screen.getByRole("textbox", { name: /닉네임/ }) as HTMLInputElement).value;
-      fireEvent.change(screen.getByRole("textbox", { name: /닉네임/ }), {
-        target: { value: "x" },
-      });
-      await click("나중에 하기");
-      expect(updateUser).toHaveBeenCalledWith({
-        name: suggested,
-        image: expect.stringMatching(/^seed:/),
-      });
-      expect(heading()).toBe("자산 정보를 어디에 저장할까요?");
+      expect((screen.getByRole("textbox", { name: /닉네임/ }) as HTMLInputElement).value).not.toBe(
+        ""
+      );
+      expect(screen.queryByRole("button", { name: /나중에/ })).toBeNull();
     });
 
     it("tells what cloud saving gives and that it can be changed any time", async () => {
@@ -162,10 +156,12 @@ describe("OnboardingGate", () => {
       expect(puts).toEqual([{ storageMode: "cloud", onlyIfUnchosen: true }]);
     });
 
-    it("putting off the choice saves on this device and opens the app without a portfolio", async () => {
+    it("has no skip on where to save — choosing this device opens an empty home", async () => {
       session.user.image = "seed:sprout-2-mint";
       await open();
-      await click(/나중에 하기/);
+      expect(screen.queryByRole("button", { name: /나중에/ })).toBeNull();
+      fireEvent.click(screen.getByRole("radio", { name: /이 기기에만 저장/ }));
+      await click("이대로 시작하기");
       expect(puts).toEqual([{ storageMode: "local", onlyIfUnchosen: true }]);
       expect(app()).toBeInTheDocument();
       expect(window.location.pathname).toBe("/home");

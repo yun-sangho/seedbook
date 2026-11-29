@@ -41,7 +41,7 @@ export function NicknameStep({
   defaultNickname,
   onDone,
 }: {
-  /** 미리 채울 닉네임 (무작위 또는 이미 정한 이름). "나중에 하기" 도 이 값을 저장한다. */
+  /** 미리 채울 닉네임 (무작위 또는 이미 정한 이름). */
   defaultNickname: string;
   onDone: () => void;
 }) {
@@ -49,13 +49,13 @@ export function NicknameStep({
   const [nickname, setNickname] = useState(defaultNickname);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState<"next" | "later" | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const save = async (value: string, kind: "next" | "later") => {
-    setSaving(kind);
+  const save = async (value: string) => {
+    setSaving(true);
     setError(null);
     const ok = await saveProfile(value, avatar);
-    setSaving(null);
+    setSaving(false);
     if (ok) onDone();
     else setError(SAVE_FAILED);
   };
@@ -66,7 +66,7 @@ export function NicknameStep({
       setFieldError(NICKNAME_ERROR_MESSAGES[invalid]);
       return;
     }
-    void save(nickname, "next");
+    void save(nickname);
   };
 
   return (
@@ -74,9 +74,8 @@ export function NicknameStep({
       hero={<ProfilePreview avatar={avatar} name={nickname.trim() || "닉네임"} />}
       title="어떻게 불러 드릴까요?"
       description="앱에서 보이는 이름이에요. 실명은 받지 않고, 프로필에서 언제든 바꿀 수 있어요."
-      primary={{ label: "다음", onClick: next, loading: saving === "next" }}
-      onLater={() => void save(defaultNickname, "later")}
-      busy={saving !== null}
+      primary={{ label: "다음", onClick: next, loading: saving }}
+      busy={saving}
       error={error}
     >
       <div className="flex flex-col items-center gap-x4">
