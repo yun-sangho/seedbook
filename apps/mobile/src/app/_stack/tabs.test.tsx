@@ -32,6 +32,9 @@ vi.mock("../settings/_components/settings-menu-mobile", () => ({
 vi.mock("../settings/_components/storage-mode-mobile", () => ({
   StorageModeMobile: () => <p>저장 위치 화면</p>,
 }));
+vi.mock("../settings/_components/theme-settings-mobile", () => ({
+  ThemeSettingsMobile: () => <p>화면 모드 화면</p>,
+}));
 vi.mock("@mobile/features/notifications/components/notification-inbox", () => ({
   NotificationInbox: () => <p>알림함 화면</p>,
 }));
@@ -234,6 +237,7 @@ describe("settings entry points", () => {
   it.each([
     ["/settings/profile", "프로필 편집"],
     ["/settings/storage", "저장 위치 화면"],
+    ["/settings/theme", "화면 모드 화면"],
     ["/settings/data", "백업 화면"],
     ["/settings/delete-account", "탈퇴 화면"],
     ["/settings/terms", "terms 문서 현재"],

@@ -3,20 +3,19 @@
 import { useLayoutEffect } from "react";
 
 /**
- * SEED 색상 모드 속성을 <html> 에 건다. SEED CSS 는 `data-seed-color-mode` /
- * `data-seed-user-color-scheme` 조합으로 라이트/다크 토큰을 고른다.
+ * 소개 사이트(서버 렌더)의 SEED 색상 모드 속성을 <html> 에 건다. SEED CSS 는 `data-seed-color-mode` /
+ * `data-seed-user-color-scheme` 조합으로 라이트/다크 토큰을 고른다. 사이트는 시스템 색 모드만 따른다.
  *
  * 첫 SSR 페인트는 인라인 스크립트가, 그 뒤(색 모드 변경)는 layout effect 가 처리한다. 화면을
  * 벗어나면 속성을 걷어 next-themes 쪽에 영향을 주지 않는다.
+ *
+ * 앱(SPA)은 이것을 쓰지 않는다 — 설정에서 고른 화면 모드를 따르므로 `components/theme-provider.tsx` 와
+ * `public/_app/seed-color-scheme.js` 가 같은 속성을 건다.
  */
 const INLINE_SCRIPT = `(function(){try{var d=document.documentElement;var m=window.matchMedia("(prefers-color-scheme: dark)");d.setAttribute("data-seed-color-mode","system");d.setAttribute("data-seed-user-color-scheme",m.matches?"dark":"light");}catch(e){}})();`;
 
-/**
- * 시스템 색 모드를 따라 SEED 색상 모드 속성을 건다 (바뀌면 다시). 앱(SPA)은 첫 페인트를
- * `public/_app/seed-color-scheme.js` (index.html 이 먼저 불러오는 같은 내용의 스크립트) 가 맡고
- * 이 훅만 쓴다.
- */
-export function useSeedColorScheme() {
+/** 시스템 색 모드를 따라 SEED 색상 모드 속성을 건다 (바뀌면 다시). */
+function useSeedColorScheme() {
   useLayoutEffect(() => {
     const root = document.documentElement;
     const media = window.matchMedia("(prefers-color-scheme: dark)");

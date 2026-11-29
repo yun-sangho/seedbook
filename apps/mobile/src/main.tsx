@@ -9,7 +9,6 @@ import { DevTools } from "@mobile/components/dev-tools/dev-tools";
 import { HydrationGate } from "@mobile/components/hydration-gate";
 import { LiveUpdateRunner } from "@mobile/components/live-update-runner";
 import { BiometricLoginOffer } from "@mobile/components/mobile/biometric-login";
-import { useSeedColorScheme } from "@mobile/components/mobile/seed-color-scheme";
 import { SystemBackButton } from "@mobile/components/mobile/system-back-button";
 import { ThemeProvider } from "@mobile/components/theme-provider";
 import { UpdateGate } from "@mobile/components/update-gate";
@@ -24,7 +23,7 @@ import { createRoot } from "react-dom/client";
  * 앱 셸이 이 파일을 연다 (`lib/native/bundled-app.ts`).
  */
 function App() {
-  useSeedColorScheme();
+  // 화면 모드(클래스·SEED 색 모드·상태바)는 ThemeProvider 가 건다.
   return (
     <ThemeProvider>
       <SystemBackButton />
