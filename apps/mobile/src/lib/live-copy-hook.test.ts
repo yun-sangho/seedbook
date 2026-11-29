@@ -22,7 +22,9 @@ function sourceFiles(dir: string): string[] {
 /** export 한 컴포넌트의 이름과 몸 (다음 맨 앞 `}` 또는 `};` 까지). */
 function exportedComponents(source: string): { name: string; body: string }[] {
   const found: { name: string; body: string }[] = [];
-  const start = /^export (?:default )?(?:function ([A-Z]\w*)|const ([A-Z]\w*)\b[^=]*= )/gm;
+  // 함수 선언, 또는 화살표 함수를 담은 상수 (`START_AGREEMENTS = [ … ]` 같은 표는 컴포넌트가 아니다).
+  const start =
+    /^export (?:default )?(?:function ([A-Z]\w*)|const ([A-Z]\w*)\b[^=]*= (?:async )?\()/gm;
   for (const match of source.matchAll(start)) {
     const rest = source.slice(match.index);
     const end = rest.search(/^\};?$/m);
