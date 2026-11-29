@@ -37,7 +37,6 @@ import { AddAllocationFlow, EditAllocationSheet } from "./allocation-sheets";
 import { ImportAllocationsSheet } from "./import-allocations-sheet";
 import { PortfolioAccountsTab } from "./portfolio-accounts-tab";
 import { EditDriftThresholdSheet, PortfolioSettingsSheet } from "./portfolio-edit-sheets";
-import { PortfolioGoalTab } from "./portfolio-goal-tab";
 import {
   EditPlantGoalSheet,
   EditPlantWishSheet,
@@ -45,9 +44,11 @@ import {
   PlantSeasonSheet,
   plantSeasonSheetText,
 } from "./portfolio-plant-card";
+import { PortfolioPlantTab } from "./portfolio-plant-tab";
+import { PortfolioRuleSection } from "./portfolio-rule-section";
 import { PortfolioStocksTab } from "./portfolio-stocks-tab";
 
-type Tab = "goal" | "stocks" | "accounts";
+type Tab = "plant" | "stocks" | "accounts";
 
 type Editing =
   | { kind: "settings" }
@@ -85,7 +86,7 @@ export function PortfolioDetailMobile({ id }: { id: string }) {
 }
 
 function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
-  const [tab, setTab] = useState<Tab>("goal");
+  const [tab, setTab] = useState<Tab>("plant");
   const [editing, setEditing] = useState<Editing | null>(null);
   const mutedPortfolioIds = useNotificationSettingsStore((s) => s.mutedPortfolioIds);
   const updateNotifications = useNotificationSettingsStore((s) => s.update);
@@ -231,6 +232,16 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
         </div>
       </section>
 
+      {/* 가장 중요한 정보 — 탭 위에 두어 어느 탭에서도 보인다. */}
+      <PortfolioRuleSection
+        portfolio={portfolio}
+        exampleTarget={exampleTargetPercent(portfolio.allocations)}
+        summary={driftSummary}
+        linkedCount={linkedCount}
+        onEdit={() => setEditing({ kind: "drift" })}
+        onRebalance={() => switchTab("rebalancing")}
+      />
+
       <ChipTabsRoot
         value={tab}
         onValueChange={(value) => setTab(value as Tab)}
@@ -239,22 +250,14 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
       >
         <div className="pt-x3">
           <ChipTabsList>
-            <ChipTabsTrigger value="goal">목표</ChipTabsTrigger>
+            <ChipTabsTrigger value="plant">식물</ChipTabsTrigger>
             <ChipTabsTrigger value="stocks">종목 {portfolio.allocations.length}</ChipTabsTrigger>
             <ChipTabsTrigger value="accounts">계좌 {linkedCount}</ChipTabsTrigger>
           </ChipTabsList>
         </div>
 
-        <ChipTabsContent value="goal">
-          <PortfolioGoalTab
-            plant={plant}
-            portfolio={portfolio}
-            driftSummary={driftSummary}
-            linkedCount={linkedCount}
-            onPlantAction={onPlantAction}
-            onEditDrift={() => setEditing({ kind: "drift" })}
-            onRebalance={() => switchTab("rebalancing")}
-          />
+        <ChipTabsContent value="plant">
+          <PortfolioPlantTab plant={plant} onPlantAction={onPlantAction} />
         </ChipTabsContent>
 
         <ChipTabsContent value="stocks">

@@ -5,7 +5,7 @@ import { driftRuleExample } from "@mobile/features/portfolio/utils/drift-percent
 import { cn } from "@mobile/lib/utils";
 
 /**
- * 기준을 실제 숫자로 푼 예시 한 줄 ("목표 20% → 17%~23% 밖이면 기준 벗어남").
+ * 기준을 실제 숫자로 푼 예시 한 줄 ("비중 20% → 17%~23% 밖이면 기준 벗어남").
  * `highlight` 면 허용 범위를 강조색으로 보여준다 (시트). 좁은 화면에서도 두 줄로 넘치지 않게 말줄임한다.
  * 알림 기준 시트가 쓴다.
  */
@@ -25,7 +25,7 @@ export function DriftRuleExample({
   return (
     <p className={cn("truncate tabular-nums", className)}>
       <span>
-        목표 {target} →{" "}
+        비중 {target} →{" "}
         {range === null ? (
           <span className={rangeClass}>조금만 달라도</span>
         ) : (

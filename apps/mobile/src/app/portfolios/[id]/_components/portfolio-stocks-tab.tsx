@@ -113,7 +113,7 @@ export function PortfolioStocksTab({
             <>
               {allocationCount}종목 ·{" "}
               <span className={cn("tabular-nums", totalToneClass(totalPct, allocationCount > 0))}>
-                목표 합계 {totalPct.toFixed(1)}%
+                비중 합계 {totalPct.toFixed(1)}%
               </span>
             </>
           ) : undefined
@@ -181,8 +181,8 @@ export function PortfolioStocksTab({
 }
 
 /**
- * 종목 한 줄: 이름, "목표 20% · 지금 25.9% · +5.9%p" (기준을 벗어난 차이는 강조), 평가액.
- * 연결 계좌가 없으면 목표만 보인다.
+ * 종목 한 줄: 이름, "비중 20% · 지금 25.9% · +5.9%p" (포트폴리오에 없는 보유 종목은 "포트폴리오 밖") (기준을 벗어난 차이는 강조), 평가액.
+ * 연결 계좌가 없으면 정한 비중만 보인다.
  */
 function StockRow({
   row,
@@ -196,7 +196,8 @@ function StockRow({
   onEdit: (allocationId: string) => void;
 }) {
   const name = row.name || row.ticker || "(종목 미선택)";
-  const target = row.targetPercent === null ? "목표 없음" : `목표 ${row.targetPercent}%`;
+  // 비중 쪽 말에는 "목표" 를 쓰지 않는다 (식물의 목표와 헷갈리지 않게).
+  const target = row.targetPercent === null ? "포트폴리오 밖" : `비중 ${row.targetPercent}%`;
   const breached = isDriftBreached(
     { targetPercent: row.targetPercent ?? 0, actualPercent: row.percent },
     portfolio
@@ -249,7 +250,7 @@ function StockRow({
       suffix={suffix}
       alignItems="center"
       rootProps={{ style: ROW_STYLE }}
-      aria-label={`${row.name || "종목"} 목표 비중 수정`}
+      aria-label={`${row.name || "종목"} 비중 수정`}
       onClick={() => onEdit(allocationId)}
     />
   );

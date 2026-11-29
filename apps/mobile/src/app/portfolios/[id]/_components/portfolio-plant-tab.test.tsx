@@ -1,9 +1,7 @@
-import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
-import type { PortfolioDriftSummary } from "@mobile/features/portfolio/utils/summarize-portfolio-drift";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { PortfolioGoalTab } from "./portfolio-goal-tab";
+import { PortfolioPlantTab } from "./portfolio-plant-tab";
 
 function plant(partial: Partial<PortfolioPlantView> = {}): PortfolioPlantView {
   return {
@@ -35,40 +33,20 @@ function plant(partial: Partial<PortfolioPlantView> = {}): PortfolioPlantView {
   };
 }
 
-const rule = { driftMode: "absolute", driftThresholdPercent: 15 } as PortfolioItem;
-
 function renderTab({
   plantView = plant(),
-  summary = { breachedCount: 0, okCount: 1 },
-  linkedCount = 1,
   onPlantAction = vi.fn(),
-  onEditDrift = vi.fn(),
-  onRebalance = vi.fn(),
 }: {
   plantView?: PortfolioPlantView;
-  summary?: PortfolioDriftSummary;
-  linkedCount?: number;
   onPlantAction?: () => void;
-  onEditDrift?: () => void;
-  onRebalance?: () => void;
 } = {}) {
-  return render(
-    <PortfolioGoalTab
-      plant={plantView}
-      portfolio={rule}
-      driftSummary={summary}
-      linkedCount={linkedCount}
-      onPlantAction={onPlantAction}
-      onEditDrift={onEditDrift}
-      onRebalance={onRebalance}
-    />
-  );
+  return render(<PortfolioPlantTab plant={plantView} onPlantAction={onPlantAction} />);
 }
 
 /** 그 제목 행의 글자 전체 (제목 + 옆 값). */
 const rowText = (title: string) => screen.getByText(title).closest("li")?.textContent;
 
-describe("PortfolioGoalTab — plant", () => {
+describe("PortfolioPlantTab", () => {
   it("shows the stage name and fills the bar toward the goal", () => {
     renderTab();
     expect(screen.getByText("새싹")).toBeTruthy();
@@ -118,7 +96,6 @@ describe("PortfolioGoalTab — plant", () => {
   it("says the amount is reached when only the weights hold the plant back", () => {
     renderTab({
       plantView: plant({ goalState: "blocked-by-drift", drifting: true, remainingToNextStage: 0 }),
-      summary: { breachedCount: 1, okCount: 0 },
     });
     expect(screen.getByText("비중을 맞추면 자라요")).toBeTruthy();
     expect(rowText("목표까지")).toBe("목표까지닿았어요");
@@ -202,35 +179,5 @@ describe("PortfolioGoalTab — plant", () => {
   it("invites a wish on a plant without one", () => {
     renderTab();
     expect(screen.getByText("아직 적지 않았어요")).toBeTruthy();
-  });
-});
-
-describe("PortfolioGoalTab — rule", () => {
-  it("shows the rule and opens it to change", () => {
-    const onEditDrift = vi.fn();
-    renderTab({ onEditDrift });
-    expect(screen.getByText("목표 ±15%p")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /기준.*목표 ±15%p/ }));
-    expect(onEditDrift).toHaveBeenCalled();
-  });
-
-  it("says the portfolio is within the rule", () => {
-    renderTab({ summary: { breachedCount: 0, okCount: 2 }, linkedCount: 2 });
-    expect(screen.getByText("기준 안")).toBeTruthy();
-    expect(screen.queryByText(/기준을 벗어났어요/)).toBeNull();
-  });
-
-  it("counts the accounts outside the rule and opens rebalancing", () => {
-    const onRebalance = vi.fn();
-    renderTab({ summary: { breachedCount: 1, okCount: 1 }, linkedCount: 2, onRebalance });
-    expect(screen.getByText("기준 벗어남")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /계좌 2개 중 1개가 기준을 벗어났어요/ }));
-    expect(onRebalance).toHaveBeenCalled();
-  });
-
-  it("shows no status without linked accounts", () => {
-    renderTab({ summary: { breachedCount: 0, okCount: 0 }, linkedCount: 0 });
-    expect(screen.queryByText("기준 안")).toBeNull();
-    expect(screen.queryByText("기준 벗어남")).toBeNull();
   });
 });
