@@ -122,7 +122,6 @@ function ProfilePreview({ avatar, name }: { avatar: SeedAvatarVariant; name: str
     >
       <CoinAvatar rim={coinRimOf(avatar)} size={72} />
       <span className="t6-bold text-fg-neutral max-w-full truncate">{name}</span>
-      <figcaption className="t3-regular text-fg-neutral-subtle">앱에서 이렇게 보여요</figcaption>
     </figure>
   );
 }

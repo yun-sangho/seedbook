@@ -101,6 +101,7 @@ describe("OnboardingGate", () => {
     it("previews the profile as the app shows it, with a coin avatar — not a pot", async () => {
       await open();
       const preview = screen.getByRole("figure", { name: "프로필 미리보기" });
+      expect(within(preview).queryByText("앱에서 이렇게 보여요")).toBeNull();
       const nickname = (screen.getByRole("textbox", { name: /닉네임/ }) as HTMLInputElement).value;
       expect(preview).toHaveTextContent(nickname);
       expect(within(preview).getByRole("img", { name: /동 동전/ })).toBeInTheDocument();
