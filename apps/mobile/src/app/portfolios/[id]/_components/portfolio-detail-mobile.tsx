@@ -23,6 +23,7 @@ import { summarizePortfolioDrift } from "@mobile/features/portfolio/utils/summar
 import { useGoalSeasons } from "@mobile/features/portfolio/utils/use-goal-seasons";
 import { useHourlyNow } from "@mobile/features/portfolio/utils/use-portfolio-plants";
 import { validateAllocations } from "@mobile/features/portfolio/utils/validate-allocations";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { getStorageMode } from "@mobile/lib/storage-mode";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
@@ -34,6 +35,7 @@ import {
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { formatReturnRate, formatWithCommas, numberToKorean } from "@mobile/utils/number-format";
 import { formatProfitWon } from "@mobile/utils/profit-color";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 import { AddAllocationFlow, EditAllocationSheet } from "./allocation-sheets";
 import { ImportAllocationsSheet } from "./import-allocations-sheet";
@@ -92,6 +94,7 @@ export function PortfolioDetailMobile({ id }: { id: string }) {
 }
 
 function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
+  useCopyVersion();
   const [tab, setTab] = useState<Tab>("progress");
   const [editing, setEditing] = useState<Editing | null>(null);
   const mutedPortfolioIds = useNotificationSettingsStore((s) => s.mutedPortfolioIds);
@@ -236,7 +239,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
               </>
             ) : (
               <p className="t3-regular text-fg-neutral-subtle mt-x1">
-                연결된 계좌가 없어요. 계좌 탭에서 연결하세요.
+                {m.portfolios_detail_no_linked_account_hint()}
               </p>
             )}
           </div>
@@ -260,10 +263,16 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
       >
         <div className="pt-x3">
           <ChipTabsList>
-            <ChipTabsTrigger value="progress">진행 상황</ChipTabsTrigger>
-            <ChipTabsTrigger value="stocks">종목 {portfolio.allocations.length}</ChipTabsTrigger>
-            <ChipTabsTrigger value="accounts">계좌 {linkedCount}</ChipTabsTrigger>
-            <ChipTabsTrigger value="goals">목표 {goals.length}</ChipTabsTrigger>
+            <ChipTabsTrigger value="progress">{m.portfolios_detail_tab_progress()}</ChipTabsTrigger>
+            <ChipTabsTrigger value="stocks">
+              {m.portfolios_detail_tab_stocks({ count: portfolio.allocations.length })}
+            </ChipTabsTrigger>
+            <ChipTabsTrigger value="accounts">
+              {m.portfolios_detail_tab_accounts({ count: linkedCount })}
+            </ChipTabsTrigger>
+            <ChipTabsTrigger value="goals">
+              {m.portfolios_detail_tab_goals({ count: goals.length })}
+            </ChipTabsTrigger>
           </ChipTabsList>
         </div>
 

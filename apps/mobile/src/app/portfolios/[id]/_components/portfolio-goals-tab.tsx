@@ -3,9 +3,11 @@
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { EmptyLine } from "@mobile/components/mobile/detail-layout";
 import { goalPeriod, type SeasonGoal } from "@mobile/features/portfolio/utils/goal-seasons";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { numberToKorean } from "@mobile/utils/number-format";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 /**
  * 포트폴리오 상세 "목표" 탭 — 목표 목록. 목표 하나는 수확 주기 하나(새싹 ~ 열매 수확)이고 금액은 그 최종
@@ -20,7 +22,8 @@ export function PortfolioGoalsTab({
   /** 목표 페이지(`/portfolios/:id/goals/:goal`)를 연다. */
   onOpenGoal: (goalKey: string) => void;
 }) {
-  if (goals.length === 0) return <EmptyLine>아직 정한 목표가 없어요</EmptyLine>;
+  useCopyVersion();
+  if (goals.length === 0) return <EmptyLine>{m.portfolios_goals_empty()}</EmptyLine>;
   return (
     <List>
       {goals.map((goal) => (

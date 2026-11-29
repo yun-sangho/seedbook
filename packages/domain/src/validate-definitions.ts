@@ -32,6 +32,7 @@ export function validateDefinitions(records: readonly RecordDefinition[]): strin
       const keySpec = definition.fields[definition.key.name]?.spec;
       if (!keySpec || keySpec.nullable || !["text", "date", "int"].includes(keySpec.kind)) {
         errors.push(
+          // copy-ignore: 레코드 정의 검증 오류 — 개발자만 본다
           `${type}: 키 필드 ${definition.key.name} 는 null 이 아닌 text·date·int 여야 한다`
         );
       }

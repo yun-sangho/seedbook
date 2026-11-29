@@ -9,34 +9,38 @@ import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-s
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { goalPeriod, type SeasonGoal } from "@mobile/features/portfolio/utils/goal-seasons";
 import { useGoalSeasons } from "@mobile/features/portfolio/utils/use-goal-seasons";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { List, ListItem } from "@mobile/seed-design/ui/list";
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { numberToKorean } from "@mobile/utils/number-format";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
 /** 목표 하나 (`/portfolios/:id/goals/:goal`, 목표 탭에서 누르면 — 지금 목표는 `current`). */
 export function PortfolioGoalMobile({ id, goalKey }: { id: string; goalKey: string }) {
+  useCopyVersion();
   const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === id));
-  if (!portfolio) return <NotFound title="포트폴리오를 찾을 수 없어요" />;
+  if (!portfolio) return <NotFound title={m.portfolios_detail_not_found_title()} />;
   return <PortfolioGoalBody portfolio={portfolio} goalKey={goalKey} />;
 }
 
 function PortfolioGoalBody({ portfolio, goalKey }: { portfolio: PortfolioItem; goalKey: string }) {
   const goal = useGoalSeasons(portfolio).find((g) => g.key === goalKey);
-  if (!goal) return <NotFound title="목표를 찾을 수 없어요" />;
+  if (!goal) return <NotFound title={m.portfolios_goal_not_found_title()} />;
   return <GoalDetail goal={goal} portfolioId={portfolio.id} />;
 }
 
 function NotFound({ title }: { title: string }) {
+  useCopyVersion();
   const { pop } = useFlow();
   return (
     // seed-ignore: 빈 화면을 세로 가운데 두는 높이 — SEED 에 화면 높이 토큰이 없다 (포트폴리오 상세와 같다)
     <div className="flex min-h-[60dvh] flex-col">
       <ResultSection
         title={title}
-        description="삭제되었거나 잘못된 링크일 수 있습니다."
-        primaryActionProps={{ children: "돌아가기", onClick: () => pop() }}
+        description={m.common_not_found_description()}
+        primaryActionProps={{ children: m.common_go_back(), onClick: () => pop() }}
       />
     </div>
   );
@@ -47,6 +51,7 @@ function NotFound({ title }: { title: string }) {
  * 이루면 하고 싶(었던) 일, 그리고 달성 기록(이룬 단계마다 이룬 날·금액, 최근 것부터).
  */
 export function GoalDetail({ goal, portfolioId }: { goal: SeasonGoal; portfolioId: string }) {
+  useCopyVersion();
   const recordsId = useId();
   const options = useMemo<PlantOptions>(
     () => ({
@@ -62,7 +67,8 @@ export function GoalDetail({ goal, portfolioId }: { goal: SeasonGoal; portfolioI
     }),
     [goal, portfolioId]
   );
-  const wishTitle = goal.status === "harvested" ? "이루면 하고 싶었던 일" : "이루면 하고 싶은 일";
+  const wishTitle =
+    goal.status === "harvested" ? m.portfolios_goal_wish_past() : m.portfolios_goal_wish();
   return (
     <div className="pb-x6">
       <div className="px-x4 pt-x4 pb-x2">
@@ -72,14 +78,14 @@ export function GoalDetail({ goal, portfolioId }: { goal: SeasonGoal; portfolioI
       </div>
       <List>
         {/* 소원은 길 수 있어(최대 100자) 옆 칸이 아니라 제목 아래(detail)에 — SEED List 가이드. */}
-        <ListItem title={wishTitle} detail={goal.wish || "적지 않았어요"} />
+        <ListItem title={wishTitle} detail={goal.wish || m.portfolios_goal_wish_none()} />
       </List>
       <section aria-labelledby={recordsId} className="pt-x3">
         <ListHeader id={recordsId} variant="boldSolid">
-          달성 기록
+          {m.portfolios_goal_records()}
         </ListHeader>
         {goal.steps.length === 0 ? (
-          <EmptyLine>아직 이룬 단계가 없어요</EmptyLine>
+          <EmptyLine>{m.portfolios_goal_records_empty()}</EmptyLine>
         ) : (
           <List>
             {/* 최근에 이룬 것부터 (날짜 내림차순). */}

@@ -13,6 +13,7 @@ import {
   otherLinkedPortfolio,
   sortLinkedElsewhereLast,
 } from "@mobile/features/portfolio/utils/portfolio-links";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Badge } from "@mobile/seed-design/ui/badge";
@@ -25,6 +26,7 @@ import { Checkmark } from "@mobile/seed-design/ui/checkbox";
 import { List, ListButtonItem, ListCheckItem, ListDivider } from "@mobile/seed-design/ui/list";
 import { numberToKorean } from "@mobile/utils/number-format";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 import { type AccountMove, MoveAccountSheet } from "./move-account-sheet";
 
@@ -41,6 +43,7 @@ export function PortfolioAccountsTab({
   linkedAccounts: InvestmentItem[];
   accountStatuses: Map<string, LinkedPortfolioStatus | null>;
 }) {
+  useCopyVersion();
   const { push } = useFlow();
   const investments = useInvestmentStore((s) => s.investments);
   const [linking, setLinking] = useState(false);
@@ -48,13 +51,13 @@ export function PortfolioAccountsTab({
   const toggleAccountLink = usePortfolioStore((s) => s.toggleAccountLink);
 
   if (investments.length === 0) {
-    return <EmptyLine>투자 계좌를 먼저 추가한 뒤 연결할 수 있습니다.</EmptyLine>;
+    return <EmptyLine>{m.portfolios_detail_accounts_need_account()}</EmptyLine>;
   }
 
   return (
     <div>
       {linkedAccounts.length === 0 ? (
-        <EmptyLine>연결된 계좌가 없어요. 연결한 계좌를 이 비중으로 리밸런싱해요.</EmptyLine>
+        <EmptyLine>{m.portfolios_detail_accounts_empty()}</EmptyLine>
       ) : (
         <List>
           {linkedAccounts.map((inv, index) => (
@@ -70,10 +73,17 @@ export function PortfolioAccountsTab({
                     aria-hidden
                   />
                 }
-                title={<span className="t5-bold">{inv.accountName || "이름 없는 계좌"}</span>}
+                title={
+                  <span className="t5-bold">
+                    {inv.accountName || m.portfolios_detail_accounts_unnamed()}
+                  </span>
+                }
                 detail={
                   <span className="tabular-nums">
-                    {inv.accountType} · {numberToKorean(inv.currentValue) || "0원"}
+                    {m.portfolios_detail_accounts_value_line({
+                      type: inv.accountType,
+                      value: numberToKorean(inv.currentValue) || m.common_zero_won(),
+                    })}
                   </span>
                 }
                 suffix={
@@ -91,7 +101,7 @@ export function PortfolioAccountsTab({
       <div className="flex justify-center pt-x2">
         <ActionButton variant="ghost" size="medium" onClick={() => setLinking(true)}>
           <Icon svg={<IconPencilLine />} />
-          계좌 연결·해제
+          {m.portfolios_detail_accounts_link_action()}
         </ActionButton>
       </div>
 
@@ -136,6 +146,7 @@ function LinkAccountsSheet({
   onToggle: (accountId: string) => void;
   onMove: (move: AccountMove) => void;
 }) {
+  useCopyVersion();
   const portfolios = usePortfolioStore((s) => s.portfolios);
   const portfolioByAccount = useMemo(() => accountPortfolioMap(portfolios), [portfolios]);
   const accounts = useMemo(
@@ -146,10 +157,10 @@ function LinkAccountsSheet({
 
   return (
     <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
-      <BottomSheetContent title="계좌 연결" showHandle>
+      <BottomSheetContent title={m.portfolios_detail_accounts_link_title()} showHandle>
         <BottomSheetBody>
           <p className="t4-regular text-fg-neutral-subtle pb-x2">
-            체크한 계좌를 이 포트폴리오의 비중으로 리밸런싱해요.
+            {m.portfolios_detail_accounts_link_description()}
           </p>
           <List as="fieldset">
             {accounts.map((inv) => {
@@ -157,8 +168,14 @@ function LinkAccountsSheet({
               return (
                 <ListCheckItem
                   key={inv.id}
-                  title={inv.accountName || "이름 없는 계좌"}
-                  detail={other ? `${other.name || "다른 포트폴리오"}에 연결됨` : undefined}
+                  title={inv.accountName || m.portfolios_detail_accounts_unnamed()}
+                  detail={
+                    other
+                      ? m.portfolios_detail_accounts_linked_elsewhere({
+                          portfolio: other.name || m.portfolios_detail_accounts_other_portfolio(),
+                        })
+                      : undefined
+                  }
                   // 다른 포트폴리오에 연결된 계좌는 흐리게 — 체크하면 이동 확인 시트가 뜬다.
                   className={cn(other && "opacity-50")}
                   prefix={
@@ -179,8 +196,9 @@ function LinkAccountsSheet({
                     if (other) {
                       onMove({
                         accountId: inv.id,
-                        accountName: inv.accountName || "이름 없는 계좌",
-                        fromPortfolioName: other.name || "다른 포트폴리오",
+                        accountName: inv.accountName || m.portfolios_detail_accounts_unnamed(),
+                        fromPortfolioName:
+                          other.name || m.portfolios_detail_accounts_other_portfolio(),
                       });
                       return;
                     }
@@ -198,23 +216,24 @@ function LinkAccountsSheet({
 
 /** 계좌의 기준 안/기준 벗어남. 판정은 계좌 단위 (보유 + 예수금, 목표 비중 대비). */
 function RebalancingBadge({ status }: { status: LinkedPortfolioStatus | null }) {
+  useCopyVersion();
   if (status?.state === "needs-rebalancing") {
     return (
       <Badge tone="warning" variant="solid" className="shrink-0">
-        기준 벗어남
+        {m.rebalancing_status_outside()}
       </Badge>
     );
   }
   if (status?.state === "ok") {
     return (
       <Badge tone="positive" variant="weak" className="shrink-0">
-        기준 안
+        {m.rebalancing_status_within()}
       </Badge>
     );
   }
   return (
     <Badge tone="neutral" variant="weak" className="shrink-0">
-      판단 불가
+      {m.rebalancing_status_unknown()}
     </Badge>
   );
 }

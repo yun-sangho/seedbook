@@ -1,3 +1,4 @@
+import { m } from "@seedbook/domain/copy";
 import type { DriftMode, PortfolioItem } from "../types/types";
 
 /**
@@ -50,7 +51,9 @@ export function describeDriftRule(rule: DriftRuleInput): string {
  */
 export function describeDriftRuleShort(rule: DriftRuleInput): string {
   const threshold = formatPercentNumber(rule.driftThresholdPercent);
-  return rule.driftMode === "relative" ? `비중의 ±${threshold}%` : `비중 ±${threshold}%p`;
+  return rule.driftMode === "relative"
+    ? m.portfolios_detail_rule_relative_short({ threshold })
+    : m.portfolios_detail_rule_absolute_short({ threshold });
 }
 
 /**

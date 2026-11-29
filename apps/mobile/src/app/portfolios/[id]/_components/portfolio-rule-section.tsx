@@ -4,9 +4,11 @@ import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { describeDriftRuleShort } from "@mobile/features/portfolio/utils/drift-percent";
 import type { PortfolioDriftSummary } from "@mobile/features/portfolio/utils/summarize-portfolio-drift";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 /**
  * 포트폴리오 상세에서 가장 중요한 정보 — 이 포트폴리오의 리밸런싱 기준. 탭 위에 두어 어느 탭에서도 보인다.
@@ -27,6 +29,7 @@ export function PortfolioRuleSection({
   onEdit: () => void;
   onRebalance: () => void;
 }) {
+  useCopyVersion();
   const breached = linkedCount > 0 && summary.breachedCount > 0;
   // 판단할 수 없는 계좌(보유·시세 없음)가 있으면 "모든 계좌" 라고 하지 않는다.
   const allWithin =
@@ -35,7 +38,7 @@ export function PortfolioRuleSection({
     <section>
       <List>
         <ListButtonItem
-          title={<span className="t5-bold">리밸런싱 기준</span>}
+          title={<span className="t5-bold">{m.portfolios_detail_rule_title()}</span>}
           suffix={
             <span className="flex items-center gap-x2">
               <span className="t5-bold tabular-nums">{describeDriftRuleShort(portfolio)}</span>
@@ -47,7 +50,7 @@ export function PortfolioRuleSection({
       </List>
       {allWithin && (
         <div className="px-x4 pb-x1">
-          <Callout tone="positive" description="모든 계좌가 기준에 맞아요." />
+          <Callout tone="positive" description={m.portfolios_detail_rule_all_within()} />
         </div>
       )}
       {breached && (
@@ -55,8 +58,8 @@ export function PortfolioRuleSection({
           {/* 누르면 화면이 바뀌므로 어디로 가는지 링크 글자로 알린다 (Callout 의 Link Text). */}
           <Callout
             tone="warning"
-            description="기준을 벗어난 계좌가 있어요."
-            linkProps={{ children: "리밸런싱 하러 가기", onClick: onRebalance }}
+            description={m.portfolios_detail_rule_some_outside()}
+            linkProps={{ children: m.portfolios_detail_rule_go_rebalance(), onClick: onRebalance }}
           />
         </div>
       )}

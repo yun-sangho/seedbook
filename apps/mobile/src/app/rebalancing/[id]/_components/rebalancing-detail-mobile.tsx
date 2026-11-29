@@ -3,7 +3,9 @@
 import { tabParams } from "@mobile/app/_stack/tabs";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 import { AccountRebalancingMobile, type RebalancingStep } from "./account-rebalancing-mobile";
 
@@ -17,6 +19,7 @@ export function RebalancingDetailMobile({
   id: string;
   step?: RebalancingStep;
 }) {
+  useCopyVersion();
   const account = useInvestmentStore((s) => s.investments.find((inv) => inv.id === id));
   // 한 계좌는 하나의 포트폴리오에만 연결된다 (`portfolio-links.ts`).
   const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.accountIds.includes(id)));
@@ -48,7 +51,7 @@ export function RebalancingDetailMobile({
       >
         <ResultSection
           title="연결된 포트폴리오가 없어요"
-          description="포트폴리오의 계좌 탭에서 이 계좌를 연결하면 목표 비중대로 리밸런싱할 수 있어요."
+          description={m.rebalancing_no_portfolio_description()}
           primaryActionProps={{
             children: "포트폴리오로 이동",
             onClick: () => push("Tabs", tabParams("portfolios")),

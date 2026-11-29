@@ -10,11 +10,13 @@ import {
   plantStageLabel,
 } from "@mobile/features/garden/utils/garden-home";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { numberToKorean } from "@mobile/utils/number-format";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import type { PlantRowAction } from "./portfolio-plant-card";
 
 const chevron = <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />;
@@ -29,12 +31,12 @@ function plantButton(plant: PortfolioPlantView): { label: string; action: PlantR
     case "needs-goal":
       // 목표가 없는 씨앗은 아직 심지 않은 것 — 종류·목표·소원을 함께 정한다.
       return plant.stage === 0
-        ? { label: "씨앗 심기", action: "season" }
-        : { label: "목표 정하기", action: "goal" };
+        ? { label: m.portfolios_detail_plant_action_plant_seed(), action: "season" }
+        : { label: m.portfolios_detail_plant_action_set_goal(), action: "goal" };
     case "needs-fruit-goal":
-      return { label: "열매 목표 정하기", action: "goal" };
+      return { label: m.portfolios_detail_plant_action_set_fruit_goal(), action: "goal" };
     case "ripe":
-      return { label: "수확하기", action: "harvest" };
+      return { label: m.portfolios_detail_plant_action_harvest(), action: "harvest" };
     case "set":
     case "blocked-by-drift":
       return null;
@@ -54,6 +56,7 @@ export function PortfolioProgressTab({
   plant: PortfolioPlantView;
   onPlantAction: (action: PlantRowAction) => void;
 }) {
+  useCopyVersion();
   return (
     <div className="pb-x4">
       <Plant3D plant={plant} />
@@ -84,7 +87,7 @@ function PlantSummary({
   const condition = plantConditionLabel(plant);
   const button = plantButton(plant);
   const title = plant.ripe
-    ? "열매가 열렸어요"
+    ? m.portfolios_detail_plant_ripe()
     : plantStageLabel(plant.kind, plant.stage, plant.empty);
   const showPercent = plant.goalState === "set" && plant.goalPercent !== null;
   const remaining = remainingText(plant);
@@ -113,7 +116,7 @@ function PlantSummary({
             goalPercent={plant.goalPercent}
             wilt={plant.wilt}
             rain={plant.rain}
-            ariaLabel="식물 목표 도달"
+            ariaLabel={m.portfolios_detail_plant_goal_bar_label()}
           />
           {remaining && (
             <p className="t4-regular text-fg-neutral-muted mt-x2 tabular-nums">{remaining}</p>
@@ -143,8 +146,14 @@ function remainingText(plant: PortfolioPlantView): string | null {
   if (goalAmount === null || finalGoalAmount === null || remainingToNextStage === null) return null;
   if (remainingToNextStage <= 0) return null;
   const to =
-    goalAmount < finalGoalAmount ? `다음 단계 ${numberToKorean(goalAmount)}까지` : "목표까지";
-  return `${to} ${numberToKorean(remainingToNextStage) || "1만원 미만"} 남았어요`;
+    goalAmount < finalGoalAmount
+      ? m.portfolios_detail_plant_to_next_stage({ amount: numberToKorean(goalAmount) })
+      : m.portfolios_detail_plant_to_goal();
+  return m.portfolios_detail_plant_remaining({
+    target: to,
+    amount:
+      numberToKorean(remainingToNextStage) || m.portfolios_detail_plant_remaining_under_unit(),
+  });
 }
 
 /**
@@ -164,7 +173,7 @@ function PlantGoalList({
     <List>
       {finalGoalAmount !== null && (
         <ListButtonItem
-          title="목표 금액"
+          title={m.portfolios_goal_amount()}
           suffix={
             <span className="flex items-center gap-x1">
               <span className="t5-bold tabular-nums">{numberToKorean(finalGoalAmount)}</span>
@@ -175,13 +184,13 @@ function PlantGoalList({
         />
       )}
       <ListButtonItem
-        title="이루면 하고 싶은 일"
+        title={m.portfolios_goal_wish()}
         suffix={
           <span className="flex min-w-0 items-center gap-x1">
             <span
               className={cn("t5-regular min-w-0 truncate", !plant.wish && "text-fg-neutral-subtle")}
             >
-              {plant.wish || "아직 적지 않았어요"}
+              {plant.wish || m.portfolios_goal_wish_empty()}
             </span>
             {chevron}
           </span>

@@ -2,7 +2,9 @@
 
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { driftRuleExample } from "@mobile/features/portfolio/utils/drift-percent";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
+import { m } from "@seedbook/domain/copy";
 
 /**
  * 기준을 실제 숫자로 푼 예시 한 줄 ("비중 20% → 17%~23% 밖이면 기준 벗어남").
@@ -20,12 +22,13 @@ export function DriftRuleExample({
   highlight?: boolean;
   className?: string;
 }) {
+  useCopyVersion();
   const { target, range } = driftRuleExample(rule, targetPercent);
   const rangeClass = highlight ? "text-fg-brand font-bold" : undefined;
   return (
     <p className={cn("truncate tabular-nums", className)}>
       <span>
-        비중 {target} →{" "}
+        {m.portfolios_detail_rule_example_prefix({ target })}{" "}
         {range === null ? (
           <span className={rangeClass}>조금만 달라도</span>
         ) : (

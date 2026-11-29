@@ -2,6 +2,7 @@ import { PLANT_STAGES, type PlantStage } from "@mobile/features/garden/plant-3d/
 import { kstDay } from "@mobile/features/garden/utils/basket";
 import { plantStageLabel, shownPlantKind } from "@mobile/features/garden/utils/garden-home";
 import { GOAL_STAGE_COUNT, MAX_PLANT_STAGE } from "@seedbook/domain";
+import { m } from "@seedbook/domain/copy";
 import type {
   GoalItem,
   PlantKind,
@@ -44,8 +45,8 @@ export interface SeasonGoal {
 
 /** n 번째(0부터) 단계를 이뤄 된 것 — 단계 이름(4단계는 "꽃"), 다섯 번째는 열매. */
 function stepLabel(kind: PlantKind, index: number): string {
-  if (index >= GOAL_STAGE_COUNT - 1) return "열매";
-  if (index === MAX_PLANT_STAGE - 1) return "꽃";
+  if (index >= GOAL_STAGE_COUNT - 1) return m.portfolios_goal_step_fruit();
+  if (index === MAX_PLANT_STAGE - 1) return m.portfolios_goal_step_flower();
   return plantStageLabel(kind, (index + 1) as PlantStageNumber);
 }
 
@@ -85,6 +86,10 @@ export function goalSeasons(portfolio: Pick<PortfolioItem, "id" | "goals">): Sea
 
 /** 목표의 기간 — "2026.09.01 ~ 진행 중" / "2026.01.01 ~ 2026.06.03". 시작을 모르면 끝만. */
 export function goalPeriod(goal: Pick<SeasonGoal, "startDay" | "endDay" | "status">): string {
-  const end = goal.endDay ?? (goal.status === "ripe" ? "수확할 수 있어요" : "진행 중");
+  const end =
+    goal.endDay ??
+    (goal.status === "ripe"
+      ? m.portfolios_goal_period_ripe()
+      : m.portfolios_goal_period_in_progress());
   return goal.startDay ? `${goal.startDay} ~ ${end}` : `~ ${end}`;
 }

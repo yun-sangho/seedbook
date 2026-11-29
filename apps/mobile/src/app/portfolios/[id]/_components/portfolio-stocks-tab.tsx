@@ -28,6 +28,7 @@ import {
   stockRowDrift,
 } from "@mobile/features/portfolio/utils/sort-portfolio-stock-rows";
 import type { AllocationValidationResult } from "@mobile/features/portfolio/utils/validate-allocations";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { savePreferences } from "@mobile/lib/preferences";
 import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import { cn } from "@mobile/lib/utils";
@@ -36,13 +37,14 @@ import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem, ListDivider, ListItem } from "@mobile/seed-design/ui/list";
 import { numberToKorean } from "@mobile/utils/number-format";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
-const STOCK_SORT_OPTIONS: SortOptionList<PortfolioStockSortOption> = [
-  { value: "driftDesc", label: "기준에서 먼 순" },
-  { value: "evalDesc", label: "평가액 높은 순" },
-  { value: "evalAsc", label: "평가액 낮은 순" },
-  { value: "nameAsc", label: "이름 오름차순" },
-  { value: "nameDesc", label: "이름 내림차순" },
+const stockSortOptions = (): SortOptionList<PortfolioStockSortOption> => [
+  { value: "driftDesc", label: m.portfolios_detail_stocks_sort_drift_desc() },
+  { value: "evalDesc", label: m.portfolios_detail_stocks_sort_value_desc() },
+  { value: "evalAsc", label: m.portfolios_detail_stocks_sort_value_asc() },
+  { value: "nameAsc", label: m.portfolios_detail_stocks_sort_name_asc() },
+  { value: "nameDesc", label: m.portfolios_detail_stocks_sort_name_desc() },
 ];
 
 // 종목 행: 계좌 상세의 보유 종목 행과 같은 여백.
@@ -84,6 +86,7 @@ export function PortfolioStocksTab({
   onAdd: () => void;
   onImport: () => void;
 }) {
+  useCopyVersion();
   // 정렬은 계정 설정 — 화면을 다시 열거나 다른 기기에서도 이어진다.
   const sortOption = usePreferencesStore((s) => s.portfolioStockSortOption);
   const setSortOption = (option: PortfolioStockSortOption) =>
@@ -111,9 +114,9 @@ export function PortfolioStocksTab({
         meta={
           allocationCount > 0 ? (
             <>
-              {allocationCount}종목 ·{" "}
+              {m.portfolios_detail_stocks_summary({ count: allocationCount })}{" "}
               <span className={cn("tabular-nums", totalToneClass(totalPct, allocationCount > 0))}>
-                비중 합계 {totalPct.toFixed(1)}%
+                {m.portfolios_detail_stocks_total({ percent: totalPct.toFixed(1) })}
               </span>
             </>
           ) : undefined
@@ -126,7 +129,7 @@ export function PortfolioStocksTab({
             bleedX="asPadding"
             onClick={() => setSortOpen(true)}
           >
-            {sortOptionLabel(STOCK_SORT_OPTIONS, sortOption)}
+            {sortOptionLabel(stockSortOptions(), sortOption)}
             <Icon svg={<IconChevronDownSmallLine />} />
           </ActionButton>
         )}
@@ -140,7 +143,7 @@ export function PortfolioStocksTab({
         </div>
       )}
       {rows.length === 0 ? (
-        <EmptyLine>아직 추가된 종목이 없습니다.</EmptyLine>
+        <EmptyLine>{m.portfolios_detail_stocks_empty()}</EmptyLine>
       ) : (
         <List>
           {rows.map((row, index) => (
@@ -160,19 +163,19 @@ export function PortfolioStocksTab({
       <div className="flex justify-center gap-x2 pt-x2">
         <ActionButton variant="ghost" size="medium" onClick={onAdd}>
           <Icon svg={<IconPlusLine />} />
-          종목 추가
+          {m.portfolios_detail_stocks_add()}
         </ActionButton>
         <ActionButton variant="ghost" size="medium" onClick={onImport}>
           <Icon svg={<IconArrowDownHorizlineLine />} />
-          가져오기
+          {m.portfolios_detail_stocks_import()}
         </ActionButton>
       </div>
 
       <SortSheet
         open={sortOpen}
         onOpenChange={setSortOpen}
-        title="종목 정렬"
-        options={STOCK_SORT_OPTIONS}
+        title={m.portfolios_detail_stocks_sort_title()}
+        options={stockSortOptions()}
         value={sortOption}
         onChange={setSortOption}
       />
@@ -195,16 +198,20 @@ function StockRow({
   showActual: boolean;
   onEdit: (allocationId: string) => void;
 }) {
-  const name = row.name || row.ticker || "(종목 미선택)";
+  useCopyVersion();
+  const name = row.name || row.ticker || m.portfolios_detail_stocks_unselected();
   // 비중 쪽 말에는 "목표" 를 쓰지 않는다 (식물의 목표와 헷갈리지 않게).
-  const target = row.targetPercent === null ? "포트폴리오 밖" : `비중 ${row.targetPercent}%`;
+  const target =
+    row.targetPercent === null
+      ? m.portfolios_detail_stocks_outside()
+      : m.portfolios_detail_stocks_target({ percent: String(row.targetPercent) });
   const breached = isDriftBreached(
     { targetPercent: row.targetPercent ?? 0, actualPercent: row.percent },
     portfolio
   );
   const detailText = showActual ? (
     <>
-      {target} · 지금 {row.percent.toFixed(1)}% ·{" "}
+      {m.portfolios_detail_stocks_now({ target, percent: row.percent.toFixed(1) })}{" "}
       <span className={cn(breached && "t4-bold text-fg-warning")}>
         {formatDriftPercent(
           stockRowDrift(row, portfolio.driftMode),
@@ -218,7 +225,7 @@ function StockRow({
   const title = <span className="t5-medium">{name}</span>;
   const suffix = showActual ? (
     <span className="t5-bold text-fg-neutral tabular-nums">
-      {numberToKorean(row.value) || "0원"}
+      {numberToKorean(row.value) || m.common_zero_won()}
     </span>
   ) : undefined;
 
@@ -250,7 +257,9 @@ function StockRow({
       suffix={suffix}
       alignItems="center"
       rootProps={{ style: ROW_STYLE }}
-      aria-label={`${row.name || "종목"} 비중 수정`}
+      aria-label={m.portfolios_detail_stocks_edit_label({
+        name: row.name || m.portfolios_detail_stocks_stock(),
+      })}
       onClick={() => onEdit(allocationId)}
     />
   );
