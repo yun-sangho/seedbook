@@ -380,10 +380,8 @@ function StartRebalancingSection({
           <AlertDialogHeader>
             <AlertDialogTitle>리밸런싱을 시작할까요?</AlertDialogTitle>
             <AlertDialogDescription>
-              {/* 투자 권유가 아니라 사용자가 정한 목표 비중의 계산 결과라는 것을 시작할 때 한 번 알린다. */}
-              내가 정한 목표 비중으로 계산한 결과예요. 매매는 직접 판단해 주세요.
-              <br />
-              수수료와 세금 때문에 실제 거래 가능 금액과 차이가 있을 수 있어요.
+              {/* 짧게: 수수료·세금은 계산에 없고, 투자 권유가 아니라 매매는 사용자가 정한다는 것만 알린다. */}
+              수수료·세금은 빼고 계산했어요. 매매는 직접 판단해 주세요.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
