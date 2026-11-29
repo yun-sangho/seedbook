@@ -16,7 +16,7 @@ import { ActionButton } from "@mobile/seed-design/ui/action-button";
 function failureMessage(result: SignInResult, label: BiometryName): string | null {
   switch (result) {
     case "invalidated":
-      return "생체 정보가 바뀌었거나 오래 쓰지 않아 생체 인증 로그인이 해제됐어요. 로그인한 뒤 다시 켜 주세요.";
+      return "생체 정보가 바뀌었거나 오래 쓰지 않아 생체 인증 로그인이 해제됐어요. 로그인한 뒤 다시 등록해주세요.";
     case "unavailable":
       return `지금은 ${label}을 쓸 수 없어요. 다른 방법으로 로그인해 주세요.`;
     case "failed":
