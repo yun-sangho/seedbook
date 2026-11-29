@@ -200,7 +200,10 @@ function ApplyPreview({
           className="mt-x2"
         />
       )}
-      <ul className="divide-stroke-neutral-subtle mt-x2 max-h-[45dvh] divide-y overflow-y-auto">
+      <ul
+        // seed-ignore: 반영 목록만 스크롤해 위의 "계좌에 반영하기" 체크박스와 아래 버튼이 늘 보이게 하는 높이 — BottomSheet 는 본문 전체를 스크롤할 뿐이고 SEED 에 화면 높이 토큰이 없다
+        className="divide-stroke-neutral-subtle mt-x2 max-h-[45dvh] divide-y overflow-y-auto"
+      >
         {holdingChanges.map((change) => {
           const delta = change.after - change.before;
           const price = executedPriceOf(change.task);
@@ -256,7 +259,7 @@ function ChangeRow({
         <span className="t4-medium min-w-0 flex-1 break-keep">{label}</span>
         {aside && <span className="t4-bold shrink-0 tabular-nums">{aside}</span>}
       </div>
-      <div className="t3-regular text-fg-neutral-muted mt-[2px] flex items-baseline gap-x3 tabular-nums">
+      <div className="t3-regular text-fg-neutral-muted mt-x0_5 flex items-baseline gap-x3 tabular-nums">
         <p className="min-w-0 flex-1">
           {before} →{" "}
           <span className={cn("text-fg-neutral font-bold", afterClassName)}>{after}</span>

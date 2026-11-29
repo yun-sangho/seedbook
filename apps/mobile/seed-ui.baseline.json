@@ -23,48 +23,6 @@
   "app/portfolios/[id]/_components/portfolio-plant-card.tsx": [
     "<button>"
   ],
-  "app/rebalancing/_components/rebalancing-home-mobile.tsx": [
-    "#cbd5e1",
-    "<button>",
-    "min-h-[60dvh]",
-    "mt-[2px]"
-  ],
-  "app/rebalancing/_components/rebalancing-list-mobile.tsx": [
-    "<button>",
-    "min-h-[60dvh]",
-    "mt-[2px]"
-  ],
-  "app/rebalancing/[id]/_components/account-rebalancing-mobile.tsx": [
-    "#3b82f6",
-    "#94a3b8",
-    "#e2e8f0",
-    "<button>",
-    "size-[10px]"
-  ],
-  "app/rebalancing/[id]/_components/rebalancing-detail-mobile.tsx": [
-    "min-h-[50dvh]",
-    "min-h-[60dvh]",
-    "min-h-[60dvh]"
-  ],
-  "app/rebalancing/sessions/[id]/_components/complete-rebalancing-sheet.tsx": [
-    "max-h-[45dvh]",
-    "mt-[2px]"
-  ],
-  "app/rebalancing/sessions/[id]/_components/rebalancing-session-mobile.tsx": [
-    "min-h-[60dvh]",
-    "mt-[2px]"
-  ],
-  "app/rebalancing/sessions/[id]/_components/rebalancing-steps.tsx": [
-    "<button>",
-    "h-[3px]",
-    "h-[6px]",
-    "role=\"progressbar\" on <div>"
-  ],
-  "app/rebalancing/sessions/[id]/_components/trade-entry-mobile.tsx": [
-    "gap-[2px]",
-    "min-h-[60dvh]",
-    "min-h-[60dvh]"
-  ],
   "app/settings/_components/data-backup-mobile.tsx": [
     "<input>"
   ],
@@ -243,10 +201,6 @@
   ],
   "features/portfolio/stores/portfolio-store.ts": [
     "#3b82f6"
-  ],
-  "features/rebalancing/components/rebalancing-progress-bar.tsx": [
-    "h-[6px]",
-    "role=\"progressbar\" on <div>"
   ],
   "globals.css": [
     "#1b2230",

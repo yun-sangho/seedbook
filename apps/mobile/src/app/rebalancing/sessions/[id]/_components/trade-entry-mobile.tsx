@@ -77,7 +77,10 @@ export function TradeEntryMobile({ sessionId, taskId }: { sessionId: string; tas
 
   if (!session || !task) {
     return (
-      <div className="flex min-h-[60dvh] flex-col">
+      <div
+        // seed-ignore: 빈 화면을 세로 가운데 두는 높이 — SEED 에 화면 높이 토큰이 없고, 감싼 화면이 높이를 주지 않아 ResultSection 의 grow 만으로는 채워지지 않는다
+        className="flex min-h-[60dvh] flex-col"
+      >
         <ResultSection
           title="매매를 찾을 수 없어요"
           description="삭제되었거나 잘못된 링크일 수 있습니다."
@@ -88,7 +91,10 @@ export function TradeEntryMobile({ sessionId, taskId }: { sessionId: string; tas
   }
   if (isRebalancingCompleted(session)) {
     return (
-      <div className="flex min-h-[60dvh] flex-col">
+      <div
+        // seed-ignore: 빈 화면을 세로 가운데 두는 높이 — SEED 에 화면 높이 토큰이 없고, 감싼 화면이 높이를 주지 않아 ResultSection 의 grow 만으로는 채워지지 않는다
+        className="flex min-h-[60dvh] flex-col"
+      >
         <ResultSection
           title="끝난 리밸런싱이에요"
           description="완료하거나 종료한 리밸런싱의 매매는 고칠 수 없어요."
@@ -505,7 +511,7 @@ function OrderLine({ task, embedded }: { task: RebalancingTask; embedded: boolea
   const partial = isPartiallyFilled(task);
   if (embedded && !partial) return null;
   return (
-    <div className="flex flex-col gap-[2px]">
+    <div className="flex flex-col gap-x0_5">
       {!embedded && (
         <p className="t4-regular text-fg-neutral-muted tabular-nums">
           주문 {formatWithCommas(quantity)}주 · 1주 {formatWithCommas(task.orderedPrice ?? 0)}원
