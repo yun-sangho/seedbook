@@ -12,7 +12,8 @@
       "!packages/database/migrations",
       "!**/.claude",
       "!apps/web/public",
-      "!packages/domain/src/copy.generated.ts"
+      "!packages/domain/src/copy.generated.ts",
+      "!apps/mobile/seed-ui.baseline.json"
     ]
   },
   "formatter": {
@@ -89,6 +90,40 @@
                     "message": "앱 코드(apps/mobile/src, 앱 번들)는 웹 서버(apps/web)·DB·node 모듈을 import 하지 않는다. 서버와 같이 쓰는 순수 로직은 @seedbook/domain 에 둔다 (src/lib/client-imports-guard.test.ts)."
                   }
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/mobile/src/**",
+        "!apps/mobile/src/seed-design/**",
+        "!apps/mobile/src/components/dev-tools/**",
+        "!apps/mobile/src/features/garden/plant-3d/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noStaticElementInteractions": "error",
+            "noNoninteractiveElementInteractions": "error"
+          },
+          "correctness": {
+            "noRestrictedElements": {
+              "level": "error",
+              "options": {
+                "elements": {
+                  "select": "SEED Select·SelectBox·RadioGroup 를 쓴다 (CLAUDE.md \"UI 는 SEED Design 먼저\").",
+                  "textarea": "SEED TextField 의 TextFieldTextarea 를 쓴다 (CLAUDE.md \"UI 는 SEED Design 먼저\").",
+                  "dialog": "SEED AlertDialog·BottomSheet 를 쓴다 (CLAUDE.md \"UI 는 SEED Design 먼저\").",
+                  "details": "SEED Accordion 을 쓴다 (CLAUDE.md \"UI 는 SEED Design 먼저\").",
+                  "summary": "SEED Accordion 을 쓴다 (CLAUDE.md \"UI 는 SEED Design 먼저\").",
+                  "progress": "SEED ProgressCircle 이나 SEED 토큰으로 만든 진행 막대를 쓴다 (CLAUDE.md \"UI 는 SEED Design 먼저\").",
+                  "meter": "SEED ProgressCircle 이나 SEED 토큰으로 만든 막대를 쓴다 (CLAUDE.md \"UI 는 SEED Design 먼저\")."
+                }
               }
             }
           }

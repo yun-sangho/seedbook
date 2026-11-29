@@ -144,6 +144,15 @@ dev 의 계정·자산 데이터는 **시나리오** 로 시딩한다 (`apps/web
 
 **Portfolio links**: 한 계좌는 최대 하나의 포트폴리오에만 연결된다 (`features/portfolio/utils/portfolio-links.ts`, 서버 `investment_account.portfolioId`).
 
+## UI 는 SEED Design 먼저
+
+앱 화면(`apps/mobile/src`)의 UI 는 **SEED Design 컴포넌트·토큰으로 만든다.** 화면 작업을 시작하기 전에 `seed-design` 스킬로 컴포넌트 목록(`https://seed-design.io/react/llms.txt`)과 그 컴포넌트 문서를 확인한다. 설치된 스니펫은 `apps/mobile/src/seed-design/ui/` (없으면 seed-design CLI 로 받는다), 그 밖은 `@seed-design/react`.
+
+- **직접 만들지 않는다**: 버튼(ActionButton·ToggleButton), 리스트 행(List·ListItem — 눌러서 이동하는 행 포함), 배지(Badge), 칩·칩 탭(Chip·ChipTabs), 탭(Tabs·SegmentedControl), 체크박스·라디오·스위치(Checkbox·RadioGroup·Switch), 입력(TextField·SearchInput·Select·SelectBox), 바텀시트·다이얼로그(BottomSheet·AlertDialog), 알림 막대·안내(Snackbar·Callout·PageBanner), 로딩(Skeleton·ProgressCircle), 빈·결과 화면(ResultSection), 메뉴(Menu·SwipeableMenuSheet), 아바타(Avatar).
+- **SEED 에 없을 때만** 직접 만든다. 그때는 **PR 본문에 이유**를 적는다 — 어떤 SEED 컴포넌트를 봤고 왜 안 되는지 (예: "Callout 은 누르는 동작이 없어서"). 직접 만들어도 **SEED 토큰만** 쓴다: 색 `bg-bg-*`·`text-fg-*`·`border-stroke-*`·`*-palette-*`, 간격·크기 `x*` (`p-x4`·`gap-x2`·`size-x8`), 글자 `t1`~`t14`(`t4-bold`), 모서리 `rounded-r*`, 그림자 `shadow-s*`. hex·`rgb()`, Tailwind 기본 팔레트(`text-red-600`·`bg-white`), 숫자 간격(`p-4`), 임의값(`mt-[2px]`) 은 쓰지 않는다 (`[var(--seed-…)]`·`[env(safe-area-inset-…)]` 만 된다).
+- **예외 범위**: 3D 정원(`features/garden/plant-3d/` — three.js 재질 색), SEED 스니펫(`seed-design/`), SEED 브랜드 토큰 값(`seed-brand.css`), 개발용 FAB(`components/dev-tools/`), 소개 사이트(`apps/web/app/(site)` — 앱 코드를 가져다 쓰는 것 밖의 자체 레이아웃·그림). 그 밖에서 꼭 필요한 것(카카오·애플 로그인 버튼처럼 공급자 가이드 색, 식물 그림 색, 사용자가 고른 계좌 색 데이터, 숨긴 파일 선택 `<input type="file">`)은 그 줄이나 윗줄에 `// seed-ignore: <이유>` (JSX 안은 `{/* seed-ignore: <이유> */}`).
+- **가드 (CI)**: `apps/mobile/scripts/seed-ui-guard.test.ts` 가 원시 상호작용 요소(`<button>`·`<input>` …), 손으로 단 상호작용 역할(`role="button"`·`"tab"`·`"dialog"` …), `onClick` 을 단 비상호작용 요소, SEED 토큰이 아닌 색·간격을 파일별 **찾은 것 목록**으로 모아 기준선 `apps/mobile/seed-ui.baseline.json` 과 비교한다 (줄 번호는 보지 않는다). 기준선에 없는 것이 생기면 실패. SEED 로 옮겨 없어지면 `pnpm --filter @seedbook/mobile seed-ui:baseline` 으로 기준선을 줄인다 (새 것을 넣는 `--allow-new` 는 PR 에 이유를 적을 때만). `<select>`·`<textarea>`·`<dialog>`·`<details>`·`<progress>` 와 `<div onClick>` 은 biome (`noRestrictedElements`·`noStaticElementInteractions`·`noNoninteractiveElementInteractions`, biome.json overrides) 이 바로 막는다.
+
 ## 문구 (카탈로그)
 
 사용자에게 보이는 문구는 키로 찾는다 (`m.<키>(매개변수)`, 자체 생성기 — 라이브러리 없음). 지금은 설정 화면(`app/settings`, 설정 화면 제목)만 옮겼고 나머지 구역은 한 PR 씩 옮긴다.

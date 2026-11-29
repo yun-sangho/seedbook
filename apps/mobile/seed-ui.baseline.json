@@ -1,0 +1,337 @@
+{
+  "app/_stack/screens.tsx": [
+    "mr-[6px]",
+    "size-[10px]"
+  ],
+  "app/accounts/_components/account-summary-card.tsx": [
+    "<button>"
+  ],
+  "app/accounts/_components/add-account-sheet.tsx": [
+    "max-h-[85dvh]"
+  ],
+  "app/accounts/_components/investment-mobile.tsx": [
+    "min-h-[60dvh]"
+  ],
+  "app/accounts/[id]/_components/account-detail-mobile.tsx": [
+    "min-h-[60dvh]",
+    "mt-[2px]"
+  ],
+  "app/accounts/[id]/_components/account-edit-sheets.tsx": [
+    "<button>"
+  ],
+  "app/home/_components/garden-overview-list.tsx": [
+    "-right-[2px]",
+    "-top-[2px]",
+    "<button>",
+    "mt-[2px]",
+    "mt-[2px]"
+  ],
+  "app/home/_components/garden-sheet.tsx": [
+    "<button>",
+    "rounded-t-[20px]",
+    "shadow-[0_-4px_16px_rgba(0,0,0,0.18)]",
+    "z-[1]"
+  ],
+  "app/home/_components/home-mobile.tsx": [
+    "<button>"
+  ],
+  "app/portfolios/_components/portfolio-list-mobile.tsx": [
+    "<button>",
+    "min-h-[60dvh]"
+  ],
+  "app/portfolios/[id]/_components/import-allocations-sheet.tsx": [
+    "max-h-[55dvh]",
+    "max-h-[90dvh]",
+    "min-h-[30dvh]"
+  ],
+  "app/portfolios/[id]/_components/portfolio-detail-mobile.tsx": [
+    "min-h-[60dvh]",
+    "mt-[2px]",
+    "mt-[2px]"
+  ],
+  "app/portfolios/[id]/_components/portfolio-overview-tab.tsx": [
+    "<button>"
+  ],
+  "app/portfolios/[id]/_components/portfolio-plant-card.tsx": [
+    "<button>"
+  ],
+  "app/rebalancing/_components/rebalancing-home-mobile.tsx": [
+    "#cbd5e1",
+    "<button>",
+    "min-h-[60dvh]",
+    "mt-[2px]"
+  ],
+  "app/rebalancing/_components/rebalancing-list-mobile.tsx": [
+    "<button>",
+    "min-h-[60dvh]",
+    "mt-[2px]"
+  ],
+  "app/rebalancing/[id]/_components/account-rebalancing-mobile.tsx": [
+    "#3b82f6",
+    "#94a3b8",
+    "#e2e8f0",
+    "<button>",
+    "mt-[2px]",
+    "size-[10px]",
+    "size-[10px]"
+  ],
+  "app/rebalancing/[id]/_components/rebalancing-detail-mobile.tsx": [
+    "min-h-[50dvh]",
+    "min-h-[60dvh]",
+    "min-h-[60dvh]"
+  ],
+  "app/rebalancing/sessions/[id]/_components/complete-rebalancing-sheet.tsx": [
+    "max-h-[45dvh]",
+    "mt-[2px]"
+  ],
+  "app/rebalancing/sessions/[id]/_components/rebalancing-session-mobile.tsx": [
+    "gap-[2px]",
+    "gap-[2px]",
+    "min-h-[60dvh]",
+    "mt-[2px]"
+  ],
+  "app/rebalancing/sessions/[id]/_components/rebalancing-steps.tsx": [
+    "<button>",
+    "h-[3px]",
+    "h-[6px]",
+    "role=\"progressbar\" on <div>"
+  ],
+  "app/rebalancing/sessions/[id]/_components/trade-entry-mobile.tsx": [
+    "gap-[2px]",
+    "min-h-[60dvh]",
+    "min-h-[60dvh]"
+  ],
+  "app/settings/_components/data-backup-mobile.tsx": [
+    "<input>"
+  ],
+  "app/settings/_components/menu-card.tsx": [
+    "rounded-[20px]"
+  ],
+  "app/settings/_components/settings-menu-mobile.tsx": [
+    "<button>",
+    "rounded-[20px]"
+  ],
+  "components/brand-mark.tsx": [
+    "#33823e",
+    "#3e9f4c",
+    "#4c9453",
+    "#4e9a48",
+    "#5db565",
+    "#b9e3b5",
+    "#b9e3b5",
+    "#cca35f",
+    "#f0c070",
+    "#ffe3b0"
+  ],
+  "components/coin-avatar.tsx": [
+    "#737980",
+    "#815635",
+    "#9098a1",
+    "#957745",
+    "#a26c42",
+    "#b9c3cf",
+    "#bb9657",
+    "#d08a55",
+    "#d2d8e0",
+    "#d9dee5",
+    "#e4ebf3",
+    "#e5bfa2",
+    "#e7d2c2",
+    "#ebdeb9",
+    "#f0c070",
+    "#f7dcb0",
+    "#fbe4d3",
+    "#fff1c9"
+  ],
+  "components/consent-screen.tsx": [
+    "<button>",
+    "pb-[calc(env(safe-area-inset-bottom)+24px)]"
+  ],
+  "components/kakao-sign-in-button.tsx": [
+    "#000000",
+    "#fee500",
+    "bg-[#FEE500]",
+    "rounded-[12px]",
+    "text-black/85"
+  ],
+  "components/legal-document-view.tsx": [
+    "<button>"
+  ],
+  "components/legal-document-viewer.tsx": [
+    "<button>",
+    "grid-cols-[44px_1fr_44px]",
+    "h-[44px]",
+    "rgb(",
+    "role=\"dialog\" on <div>",
+    "z-[900]"
+  ],
+  "components/login-screen.tsx": [
+    "<button>",
+    "pb-[calc(env(safe-area-inset-bottom)+20px)]"
+  ],
+  "components/mobile/app-lock.tsx": [
+    "role=\"dialog\" on <div>",
+    "z-[1000]"
+  ],
+  "components/mobile/app-tab-bar.tsx": [
+    "<button>",
+    "max-w-[480px]"
+  ],
+  "components/mobile/linked-portfolio-chip.tsx": [
+    "<button>",
+    "pr-[6px]"
+  ],
+  "components/mobile/money-field.tsx": [
+    "<button>"
+  ],
+  "components/mobile/price-as-of-banner.tsx": [
+    "z-[1]"
+  ],
+  "components/mobile/sync-problem-banner.tsx": [
+    "<button>",
+    "z-[1]"
+  ],
+  "components/profile-setup-gate.tsx": [
+    "pb-[calc(env(safe-area-inset-bottom)+24px)]"
+  ],
+  "components/storage-choice-screen.tsx": [
+    "mt-[3px]",
+    "pb-[calc(env(safe-area-inset-bottom)+24px)]"
+  ],
+  "features/garden/components/blossom-art.tsx": [
+    "#e8664f",
+    "#f8b3cb",
+    "#ffd66b"
+  ],
+  "features/garden/components/fern-art.tsx": [
+    "#2f8a40",
+    "#3e9f4c",
+    "#3f8c3e",
+    "#5db565",
+    "#76c463",
+    "#7cc05f",
+    "#9bd38a",
+    "#a8db7e",
+    "#ddf4d2"
+  ],
+  "features/garden/components/goal-bar.tsx": [
+    "h-[6px]",
+    "role=\"progressbar\" on <span>"
+  ],
+  "features/garden/components/plant-avatar.tsx": [
+    "#2f8a40",
+    "#3e9f4c",
+    "#4e9a48",
+    "#5db565",
+    "#5e3f2a",
+    "#6f9fcc",
+    "#8b5e3c",
+    "#b9e3b5",
+    "#e2f4df",
+    "#f0c070",
+    "#ffe3b0"
+  ],
+  "features/garden/components/rebalance-mark.tsx": [
+    "border-[1.5px]",
+    "border-white",
+    "text-white"
+  ],
+  "features/investments/components/stock-search-sheet.tsx": [
+    "max-h-[90dvh]",
+    "min-h-[40dvh]"
+  ],
+  "features/investments/stores/investment-store.ts": [
+    "#3b82f6"
+  ],
+  "features/investments/types/constants.ts": [
+    "#06b6d4",
+    "#0891b2",
+    "#0e7490",
+    "#155e75",
+    "#15803d",
+    "#166534",
+    "#16a34a",
+    "#1d4ed8",
+    "#1e40af",
+    "#22c55e",
+    "#22d3ee",
+    "#2563eb",
+    "#3b82f6",
+    "#4ade80",
+    "#60a5fa",
+    "#6b21a8",
+    "#7e22ce",
+    "#854d0e",
+    "#9333ea",
+    "#991b1b",
+    "#a16207",
+    "#a855f7",
+    "#b91c1c",
+    "#c084fc",
+    "#ca8a04",
+    "#dc2626",
+    "#eab308",
+    "#ef4444",
+    "#f87171",
+    "#facc15"
+  ],
+  "features/notifications/components/notification-inbox.tsx": [
+    "<button>",
+    "<button>"
+  ],
+  "features/onboarding/components/onboarding-step-layout.tsx": [
+    "pb-[calc(env(safe-area-inset-bottom)+16px)]"
+  ],
+  "features/portfolio/components/portfolio-plant-avatar.tsx": [
+    "-right-[2px]",
+    "-top-[2px]"
+  ],
+  "features/portfolio/stores/portfolio-store.ts": [
+    "#3b82f6"
+  ],
+  "features/rebalancing/components/rebalancing-progress-bar.tsx": [
+    "h-[6px]",
+    "role=\"progressbar\" on <div>"
+  ],
+  "globals.css": [
+    "#1b2230",
+    "#1e2620",
+    "#1f2b22",
+    "#243328",
+    "#2f8a40",
+    "#7cc870",
+    "#e2f4df",
+    "#eaf6ff",
+    "#f6fbef"
+  ],
+  "lib/seed-identity/seed-avatar.ts": [
+    "#1e9c86",
+    "#3a88d8",
+    "#3e9f4c",
+    "#5c7c30",
+    "#8466db",
+    "#a8e3d7",
+    "#b5d8fa",
+    "#b9e3b5",
+    "#c6d6a4",
+    "#d3c6fa",
+    "#d99a00",
+    "#d9f3ee",
+    "#db5a94",
+    "#dceeff",
+    "#e2f4df",
+    "#e8664f",
+    "#e8eed9",
+    "#ece5ff",
+    "#f9bcd7",
+    "#ffc0b3",
+    "#ffe08a",
+    "#ffe1ee",
+    "#ffe2db",
+    "#fff1c9"
+  ],
+  "utils/profit-color.ts": [
+    "text-blue-600",
+    "text-red-600"
+  ]
+}
