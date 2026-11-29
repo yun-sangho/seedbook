@@ -42,7 +42,7 @@
   "apps/mobile/src/components/login-screen.tsx": 6,
   "apps/mobile/src/components/mobile/app-lock.tsx": 4,
   "apps/mobile/src/components/mobile/app-tab-bar.tsx": 1,
-  "apps/mobile/src/components/mobile/biometric-login.tsx": 11,
+  "apps/mobile/src/components/mobile/biometric-login.tsx": 9,
   "apps/mobile/src/components/mobile/confirm-dialog.tsx": 2,
   "apps/mobile/src/components/mobile/delete-account-dialog.tsx": 1,
   "apps/mobile/src/components/mobile/detail-layout.tsx": 3,

@@ -152,7 +152,7 @@ export function NotificationSettingsMobile() {
               canOpenPhoneSettings
                 ? {
                     children: m.settings_notifications_open_phone_settings(),
-                    onClick: () => openAppSettings(),
+                    onClick: () => void openAppSettings(),
                   }
                 : undefined
             }

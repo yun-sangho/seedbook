@@ -3,13 +3,13 @@
  * (`ing.boogie.seedbook.dev`), 운영이 아니라 이 체크아웃의 dev 서버(슬롯 web 포트, 슬롯 DB)에 붙는다.
  *
  *   pnpm --filter @seedbook/mobile dev:ios-sim          # 이 세션 전용 iOS 시뮬레이터, 창 없이 (네이티브 QA 는 이것으로)
- *   pnpm --filter @seedbook/mobile dev:ios-sim:show     # 사람이 직접 눌러야 할 때 그 시뮬레이터를 Simulator 앱에 띄운다
+ *   pnpm --filter @seedbook/mobile dev:ios-sim:show     # 사람이 직접 눌러야 할 때 그 시뮬레이터를 DeviceHub(옛 Xcode 는 Simulator) 창에 띄운다
  *   pnpm --filter @seedbook/mobile dev:ios-sim:stop     # QA 가 끝나면 그 시뮬레이터를 끈다
  *   pnpm --filter @seedbook/mobile dev:ios-device       # 연결된 아이폰 (같은 Wi-Fi)
  *   pnpm --filter @seedbook/mobile dev:android-device   # adb 로 연결된 Android 기기
  *
  * 시뮬레이터는 이름 `seedbook-<워크트리 폴더>` 로 세션마다 하나다 — 없으면 작은 기종(iPhone SE)으로 만들고, 창 없이
- * 켠다(`--window` 면 Simulator 앱에 띄운다). 세션 시뮬레이터는 동시에 2대까지 — 넘으면 켜진 세션을 알려 주고 실패한다
+ * 켠다(`--window` 면 DeviceHub — 옛 Xcode 는 Simulator 앱 — 에 띄운다). 세션 시뮬레이터는 동시에 2대까지 — 넘으면 켜진 세션을 알려 주고 실패한다
  * (`--force` 로 넘는다). 다른 세션의 시뮬레이터는 끄지 않는다. 지운 워크트리의 시뮬레이터는 `pnpm wt:gc` 가 지운다.
  * 시뮬레이터는 맥과 네트워크를 같이 써서 `http://localhost:<포트>` 로 붙는다.
  *
@@ -35,6 +35,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -46,6 +47,7 @@ import {
   createLocalOtaKeys,
   devAppApiBaseUrl,
   devAppOtaEnv,
+  deviceHubCandidates,
   findSimulator,
   localOtaPaths,
   localPublishIds,
@@ -56,6 +58,7 @@ import {
   readEnvValue,
   simulatorLimitError,
   simulatorName,
+  simulatorWindowCommands,
   teamIdFromCertificateSubject,
 } from "./dev-app-lib.mjs";
 
@@ -242,7 +245,7 @@ function simctlJson(...args) {
 /**
  * 이 세션 전용 시뮬레이터를 (없으면 만들어) 창 없이 켠다 — 설치·실행·스크린샷은 simctl 로 한다.
  * 세션 시뮬레이터가 이미 최대 대수만큼 켜져 있으면 켜지 않고 실패한다 (`force` 면 넘어서 켠다).
- * `window` 면 Simulator 앱에 띄운다 (사람이 직접 눌러야 할 때).
+ * `window` 면 DeviceHub(옛 Xcode 는 Simulator 앱) 창에 띄운다 (사람이 직접 눌러야 할 때).
  */
 function sessionSimulator({ window = false, force = false } = {}) {
   const name = simulatorName(ROOT);
@@ -262,19 +265,37 @@ function sessionSimulator({ window = false, force = false } = {}) {
     simulator = { udid, state: "Shutdown" };
   }
   if (simulator.state !== "Booted") run("xcrun", ["simctl", "boot", simulator.udid]);
-  if (window) {
-    const shown = spawnSync(
-      "open",
-      ["-b", "com.apple.iphonesimulator", "--args", "-CurrentDeviceUDID", simulator.udid],
-      { stdio: "ignore" }
-    );
-    if (shown.status !== 0)
-      log("Simulator 앱을 찾지 못해 창 없이 켜 두었다 (Xcode → Settings → Components)");
-  }
+  const shownIn = window ? showSimulatorWindow(simulator.udid) : null;
+  if (window && !shownIn)
+    log("DeviceHub·Simulator 앱을 찾지 못해 창 없이 켜 두었다 (Xcode → Settings → Components)");
   log(
-    `시뮬레이터: ${name} (${simulator.udid}, ${window ? "Simulator 창" : "창 없음 — 화면은 xcrun simctl io <이름> screenshot <파일>.png, 직접 누르려면 dev:ios-sim:show"})`
+    `시뮬레이터: ${name} (${simulator.udid}, ${shownIn ? `${shownIn} 창` : "창 없음 — 화면은 xcrun simctl io <이름> screenshot <파일>.png, 직접 누르려면 dev:ios-sim:show"})`
   );
   return simulator.udid;
+}
+
+/** 선택된 Xcode 를 먼저 보고, 없으면 /Applications 의 Xcode*.app 에서 DeviceHub.app 을 찾는다. 없으면 null. */
+function findDeviceHub() {
+  let developerDir = null;
+  try {
+    developerDir = output("xcode-select", ["-p"], { stdio: ["ignore", "pipe", "ignore"] });
+  } catch {}
+  let applications = [];
+  try {
+    applications = readdirSync("/Applications");
+  } catch {}
+  return deviceHubCandidates(developerDir, applications).find((app) => existsSync(app)) ?? null;
+}
+
+/** 시뮬레이터를 DeviceHub(Xcode 27+), 없으면 Simulator 앱 창에 띄운다. 띄운 앱 이름, 못 띄우면 null. */
+function showSimulatorWindow(udid) {
+  for (const { app, command, args } of simulatorWindowCommands({
+    deviceHub: findDeviceHub(),
+    udid,
+  })) {
+    if (spawnSync(command, args, { stdio: "ignore" }).status === 0) return app;
+  }
+  return null;
 }
 
 function stopSessionSimulator() {
