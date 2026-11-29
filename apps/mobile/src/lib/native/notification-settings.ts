@@ -50,6 +50,10 @@ export async function notificationAuthorization(
 /**
  * iOS 조용한 알림(provisional)을 받는다 — 시스템 팝업이 뜨지 않는다. 이미 정한 권한은 바꾸지 않는다. 받은 뒤의 권한을
  * 돌려준다 (쓸 수 없으면 null).
+ *
+ * 앱 흐름에 쓰기 전에: provisional 이면 `notificationPermission()` (push 플러그인 `checkPermissions`) 이 "granted" 라고
+ * 답해 알림 안내가 시스템 팝업 없이 그 종류만 켠다. 보통 허용(배너·소리)을 받으려면 `notificationAuthorization()` 으로
+ * provisional 을 가려 `requestNotificationPermission()` 을 불러야 한다 — 그때도 시스템 팝업은 뜬다 (세션 시뮬레이터 확인).
  */
 export async function requestQuietNotifications(
   load: LoadNotificationSettings = loadPlugin
