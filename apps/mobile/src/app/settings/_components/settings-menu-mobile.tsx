@@ -20,6 +20,7 @@ import { useTheme } from "@mobile/components/theme-provider";
 import { separateStorageNotice } from "@mobile/features/settings/utils/storage-notice";
 import { usePwaInstallState } from "@mobile/hooks/use-pwa-install";
 import { koreanDate, LEGAL_DOCUMENTS } from "@mobile/lib/legal-documents";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { notificationsSupported } from "@mobile/lib/native/dev-notifications";
 import { signOutAndReload } from "@mobile/lib/sign-out";
 import { getStorageMode, type StorageMode } from "@mobile/lib/storage-mode";
@@ -44,6 +45,7 @@ const STORAGE_MODE_LABEL: Record<StorageMode, () => string> = {
  * 하위 설정은 화면을 push 하고(꺾쇠), 바로 실행되는 항목(로그아웃·앱 잠금 등)은 꺾쇠가 없다.
  */
 export function SettingsMenuMobile() {
+  useCopyVersion();
   const { push } = useFlow();
   const user = useSessionUser();
   const legalNotices = useLegalNotices();

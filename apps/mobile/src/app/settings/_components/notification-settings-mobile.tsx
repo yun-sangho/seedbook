@@ -9,6 +9,7 @@ import {
 } from "@mobile/features/notifications/stores/notification-settings-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { isIosAppUserAgent } from "@mobile/lib/device";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import {
   type NotificationPermission,
   notificationPermission,
@@ -78,6 +79,7 @@ function SettingsSection({ title, children }: { title: string; children: ReactNo
  * iOS 앱에서는 휴대폰 설정으로 가는 링크를 단다. 알림은 서버가 평일 장 마감 뒤 판단해 보내고, 설정은 계정에 하나라 모든 기기에 같이 적용된다.
  */
 export function NotificationSettingsMobile() {
+  useCopyVersion();
   const { push } = useFlow();
   const settings = useNotificationSettingsStore();
   const [permission, setPermission] = usePermission();

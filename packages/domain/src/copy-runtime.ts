@@ -258,25 +258,60 @@ export interface RejectedCopy {
   reason: string;
 }
 
-/**
- * 문구를 바꿔 쓰지 않아도 되는지 — 키가 있고, 문법이 맞고, 기본 언어 문구에 없는 매개변수를 쓰지 않는다.
- * 서버가 검수 앱의 저장을 받을 때와 앱이 받은 문구를 쓸 때 같은 검사를 한다.
- */
-export function checkCopyText(key: string, text: string): string | null {
-  const base = bundled.get(BASE_COPY_LOCALE)?.[key];
-  if (base === undefined) return "모르는 키";
-  let variables: Record<string, CopyVariableKind>;
+/** 문법 오류면 그 메시지, 아니면 매개변수. */
+function variablesOrError(text: string): Record<string, CopyVariableKind> | string {
   try {
-    variables = copyVariables(text);
+    return copyVariables(text);
   } catch (error) {
     return error instanceof Error ? error.message : "문법 오류";
   }
-  const declared = copyVariables(base);
+}
+
+/** `text` 가 `base` 에 없는 매개변수를 쓰거나 종류를 바꾸면 그 이유. */
+function extraVariable(
+  declared: Record<string, CopyVariableKind>,
+  variables: Record<string, CopyVariableKind>
+): string | null {
   for (const [name, kind] of Object.entries(variables)) {
     if (!(name in declared)) return `기본 문구에 없는 매개변수 {${name}}`;
     if (kind === "plural" && declared[name] === "select") return `{${name}} 는 select 다`;
   }
   return null;
+}
+
+/**
+ * 문구를 바꿔 쓰지 않아도 되는지 — 키가 있고, 문법이 맞고, 기본 언어 문구에 없는 매개변수를 쓰지 않는다.
+ * 앱이 받은 지금 문구(서버)를 쓸 때 검사한다. 매개변수를 덜 쓰는 문구는 받는다 (코드가 넘긴 값을 안 쓸 뿐).
+ */
+export function checkCopyText(key: string, text: string): string | null {
+  const base = bundled.get(BASE_COPY_LOCALE)?.[key];
+  if (base === undefined) return "모르는 키";
+  const variables = variablesOrError(text);
+  if (typeof variables === "string") return variables;
+  return extraVariable(copyVariables(base), variables);
+}
+
+/**
+ * 카탈로그(기본 언어) 문구 자체를 고칠 때 — `checkCopyText` 보다 엄격하다. 생성된 `m.<키>()` 의 매개변수
+ * 타입이 문구에서 나오므로, 매개변수를 빼거나 종류를 바꾸면 그 키를 부르는 코드가 깨진다. 그래서
+ * `declared` (코드가 지금 넘기는 문구) 와 매개변수 이름·종류가 같아야 한다. 검수 앱의 저장이 쓴다.
+ */
+export function checkCopyEdit(declared: string, text: string): string | null {
+  const variables = variablesOrError(text);
+  if (typeof variables === "string") return variables;
+  const declaredVariables = copyVariables(declared);
+  const extra = extraVariable(declaredVariables, variables);
+  if (extra) return extra;
+  for (const [name, kind] of Object.entries(declaredVariables)) {
+    if (!(name in variables)) return `매개변수 {${name}} 가 빠졌다`;
+    if (variables[name] !== kind) return `{${name}} 의 종류가 바뀌었다`;
+  }
+  return null;
+}
+
+/** 빌드에 들어간 사본만 (서버 문구 제외). 그 언어의 사본이 없으면 null. `/api/copy` 가 내려준다. */
+export function bundledCopy(locale: string): CopyTexts | null {
+  return bundled.get(locale) ?? null;
 }
 
 /**

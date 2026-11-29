@@ -11,6 +11,7 @@ import { useSyncStatusStore } from "@mobile/features/settings/stores/sync-status
 import { separateStorageNotice } from "@mobile/features/settings/utils/storage-notice";
 import { describeSyncStop, formatSyncTime } from "@mobile/features/settings/utils/sync-problem";
 import { usePwaInstallState } from "@mobile/hooks/use-pwa-install";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { getRecordLayer, getSyncEngine } from "@mobile/lib/sync/record-sync";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
@@ -51,6 +52,7 @@ const SWITCH_COPY: Record<
  * 이 기기에만 저장 중이면 Safari·홈 화면 앱(또는 앱·브라우저)의 데이터가 따로라는 것도 알린다.
  */
 export function StorageModeMobile() {
+  useCopyVersion();
   const storage = useStorageModeSwitch();
   const { isIOS, isNativeApp } = usePwaInstallState();
   const notice = separateStorageNotice({ isIOS, isNativeApp, storageMode: storage.mode });

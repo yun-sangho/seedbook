@@ -17,6 +17,7 @@ import {
 } from "@mobile/features/settings/utils/restore-backup";
 import { getActiveAccount } from "@mobile/lib/account-storage";
 import { flushDeviceStorage, reloadApp } from "@mobile/lib/device-storage";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { fetchCloudItemIds } from "@mobile/lib/storage-migration";
 import { getRecordLayer } from "@mobile/lib/sync/record-sync";
 import { buildRecordBackup } from "@mobile/lib/sync/v2/backup";
@@ -42,6 +43,7 @@ type DataDialog =
 
 /** 설정 → 백업. 내보내기·가져오기. */
 export function DataBackupMobile() {
+  useCopyVersion();
   const [dataDialog, setDataDialog] = useState<DataDialog>({ kind: "closed" });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
