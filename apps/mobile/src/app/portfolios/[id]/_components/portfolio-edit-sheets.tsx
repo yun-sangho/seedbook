@@ -57,13 +57,13 @@ export function EditDriftThresholdSheet({
   const parsedDraft = Number.isFinite(parsed) ? parsed : 0;
   return (
     <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
-      <BottomSheetContent title="이격 경고" showHandle>
+      <BottomSheetContent title="얼마나 벗어나면 알릴까요?" showHandle>
         {/* 키보드가 올라오면 시트가 키보드 위 공간에 들어가야 한다 (iOS 는 하단 안전 영역도 남는다).
             라벨 없이 간격을 줄여 한 화면에 들어가게 한다 — 무엇을 입력하는지는 제목과 예시가 말해 준다. */}
         <BottomSheetBody>
           <div className="pb-x3">
             <SegmentedControl
-              aria-label="이격률 계산 방식"
+              aria-label="벗어남을 재는 방식"
               value={modeDraft}
               onValueChange={(next) => setModeDraft(next as DriftMode)}
             >
@@ -88,7 +88,7 @@ export function EditDriftThresholdSheet({
             onValueChange={({ value: next }) => setDraft(sanitizePercentDraft(next))}
             suffix={modeDraft === "absolute" ? "%p" : "%"}
           >
-            <TextFieldInput aria-label="이격률 경고 임계" inputMode="decimal" autoFocus />
+            <TextFieldInput aria-label="벗어남 기준" inputMode="decimal" autoFocus />
           </TextField>
           {notifyDraft !== null && (
             <List className="-mx-x4 pt-x2">

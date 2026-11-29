@@ -31,24 +31,24 @@ type DriftRuleInput = Pick<PortfolioItem, "driftMode" | "driftThresholdPercent">
 /** 소수 첫째 자리까지, 끝의 0 은 뺀다 (17 / 10.2). */
 const formatPercentNumber = (value: number) => String(Number(value.toFixed(1)));
 
-/** 이격 경고 기준을 문장으로. "목표 비중의 15% 넘게 벗어나면" / "비중이 5%p 넘게 차이 나면". */
+/** 벗어남 기준을 문장 조각으로. "목표 비중의 15% 넘게" / "목표 비중에서 5%p 넘게" (뒤에 "벗어난 …"). */
 export function describeDriftRule(rule: DriftRuleInput): string {
   const threshold = formatPercentNumber(rule.driftThresholdPercent);
   return rule.driftMode === "relative"
-    ? `목표 비중의 ${threshold}% 넘게 벗어나면`
-    : `비중이 ${threshold}%p 넘게 차이 나면`;
+    ? `목표 비중의 ${threshold}% 넘게`
+    : `목표 비중에서 ${threshold}%p 넘게`;
 }
 
-/** 이격 경고 기준을 짧게 (한 줄 요약용). "±5%p" / "목표의 ±15%". */
+/** 벗어남 기준을 짧게 (한 줄 요약용). "목표 ±5%p" / "목표의 ±15%". */
 export function describeDriftRuleShort(rule: DriftRuleInput): string {
   const threshold = formatPercentNumber(rule.driftThresholdPercent);
-  return rule.driftMode === "relative" ? `목표의 ±${threshold}%` : `±${threshold}%p`;
+  return rule.driftMode === "relative" ? `목표의 ±${threshold}%` : `목표 ±${threshold}%p`;
 }
 
 /**
- * 기준을 실제 숫자로 풀어 쓴 예시의 조각. 화면에서 "목표 20% → 17%~23% 밖이면 경고" 로 쓰고
+ * 기준을 실제 숫자로 풀어 쓴 예시의 조각. 화면에서 "목표 20% → 17%~23% 밖이면 알려요" 로 쓰고
  * 범위를 강조한다. 범위는 0% ~ 100% 안으로 자르고, 임계값이 0 이면 범위가 없다 (`null` —
- * 조금만 벗어나도 경고).
+ * 조금만 벗어나도 알린다).
  */
 export function driftRuleExample(
   rule: DriftRuleInput,
