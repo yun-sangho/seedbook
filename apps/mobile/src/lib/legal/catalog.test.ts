@@ -1,4 +1,4 @@
-import type { LegalDocumentVersion } from "@seedbook/domain/legal";
+import { LEGAL_DOCUMENT_VERSIONS, type LegalDocumentVersion } from "@seedbook/domain/legal";
 import { describe, expect, it } from "vitest";
 import {
   consentDocuments,
@@ -217,5 +217,34 @@ describe("documentPage", () => {
 
     expect(page?.shown.version).toBe("2026-11-25");
     expect(page?.state).toBe("upcoming");
+  });
+});
+
+describe("the 씨드북 rename (terms·privacy 2026-12-02)", () => {
+  const renamed = LEGAL_DOCUMENT_VERSIONS.filter((v) => v.version === "2026-12-02");
+  const agreedFirst = agreedTo(["terms", "2026-11-25"], ["privacy", "2026-11-25"]);
+
+  it("revises both documents", () => {
+    expect(renamed.map((v) => v.document).sort()).toEqual(["privacy", "terms"]);
+  });
+
+  it("keeps earlier agreements valid once in effect (no re-consent)", () => {
+    expect(hasAgreedToCurrent(LEGAL_DOCUMENT_VERSIONS, agreedFirst, "2026-12-02")).toBe(true);
+    expect(
+      consentDocuments(LEGAL_DOCUMENT_VERSIONS, agreedFirst, "2026-12-02").map((d) => d.change)
+    ).toEqual([null, null]);
+  });
+
+  it("shows no advance notice banner before it takes effect", () => {
+    expect(upcomingNotices(LEGAL_DOCUMENT_VERSIONS, "2026-11-29")).toEqual([]);
+  });
+
+  it("is the current version from its effective date", () => {
+    expect(currentVersion(LEGAL_DOCUMENT_VERSIONS, "terms", "2026-12-02")?.version).toBe(
+      "2026-12-02"
+    );
+    expect(currentVersion(LEGAL_DOCUMENT_VERSIONS, "privacy", "2026-12-02")?.version).toBe(
+      "2026-12-02"
+    );
   });
 });

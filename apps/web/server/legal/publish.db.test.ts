@@ -1,6 +1,6 @@
 import { type Database, schema } from "@seedbook/database";
 import { LegalPublishError, publishLegalDocuments } from "@seedbook/database/legal/publish";
-import type { LegalDocumentVersion } from "@seedbook/domain/legal";
+import { LEGAL_DOCUMENT_VERSIONS, type LegalDocumentVersion } from "@seedbook/domain/legal";
 import { openTestDb } from "@web/test/db/test-db";
 import { TransactionRollbackError } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
@@ -154,6 +154,20 @@ describe("publishing legal documents (real Postgres)", () => {
       const result = await publishLegalDocuments(tx, [...FIRST, minor], { now });
 
       expect(result.published).toEqual(["terms@2026-11-27"]);
+    });
+  });
+
+  it("publishes the 씨드북 rename (2026-12-02) on 2026-11-29 without --allow-short-notice", async () => {
+    await inRollback(async (tx) => {
+      const earlier = LEGAL_DOCUMENT_VERSIONS.filter((v) => v.version !== "2026-12-02");
+      await publishLegalDocuments(tx, earlier, { now: new Date("2026-11-25T03:00:00Z") });
+
+      // 2026-11-29 12:00 KST — terms 2026-11-30·privacy 2026-12-01 은 공개됐지만 아직 시행 전
+      const result = await publishLegalDocuments(tx, LEGAL_DOCUMENT_VERSIONS, {
+        now: new Date("2026-11-29T03:00:00Z"),
+      });
+
+      expect(result.published.sort()).toEqual(["privacy@2026-12-02", "terms@2026-12-02"]);
     });
   });
 
