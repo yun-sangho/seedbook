@@ -21,8 +21,8 @@ interface StoragePoint {
 }
 
 /**
- * 두 방식의 장단점 — 같은 순서(서버 · 다른 기기 · 기기 이동 · 알림)로 두어 줄마다 비교해 고르게 한다 (사용자 결정
- * 2026-11-29). 알림은 클라우드 저장일 때 앱에서만 온다 (`features/notifications`).
+ * 두 방식의 장단점 — 같은 순서(서버 · 다른 기기 · 기기 이동)로 두어 줄마다 비교해 고르게 한다 (사용자 결정
+ * 2026-11-29, 화면 글을 줄이려고 세 줄만).
  */
 const OPTIONS: ReadonlyArray<{ mode: StorageMode; title: string; points: StoragePoint[] }> = [
   {
@@ -32,7 +32,6 @@ const OPTIONS: ReadonlyArray<{ mode: StorageMode; title: string; points: Storage
       { good: true, text: "자산 정보가 이 기기 밖으로 나가지 않아요" },
       { good: false, text: "내 다른 기기에서는 볼 수 없어요" },
       { good: false, text: "기기를 이동하면 직접 자산 파일을 옮겨야 해요" },
-      { good: false, text: "앱 알림을 받을 수 없어요" },
     ],
   },
   {
@@ -42,7 +41,6 @@ const OPTIONS: ReadonlyArray<{ mode: StorageMode; title: string; points: Storage
       { good: false, text: "자산 정보가 씨드북 서버에 저장돼요" },
       { good: true, text: "내 다른 기기에서도 볼 수 있어요" },
       { good: true, text: "기기를 바꾸거나 앱을 지워도 남아요" },
-      { good: true, text: "앱 알림을 받을 수 있어요" },
     ],
   },
 ];
@@ -116,16 +114,9 @@ export function StorageChoiceScreen({ current, onDone }: StorageChoiceScreenProp
             {current === null ? "어디에 저장할까요?" : "저장 방식을 확인해 주세요"}
           </h1>
           {current === null ? (
-            <>
-              {/* 로그인은 카카오·Apple 회원번호만 받는다 — 이름·이메일·사진은 저장하지 않는다 (`apps/web/lib/auth-privacy.ts`). */}
-              <p className="t5-regular text-fg-neutral-muted break-keep">
-                씨드북은 이름·이메일 같은 신상 정보를 저장하지 않아요. 민감한 자산 정보도 이
-                기기에만 둘 수 있어요.
-              </p>
-              <p className="t5-regular text-fg-neutral-muted break-keep">
-                나중에 설정에서 바꿀 수 있어요.
-              </p>
-            </>
+            <p className="t5-regular text-fg-neutral-muted break-keep">
+              저장 방식은 언제든 설정에서 바꿀 수 있어요.
+            </p>
           ) : (
             <p className="t5-regular text-fg-neutral-muted break-keep">
               지금 방식을 그대로 쓰거나 바꿀 수 있어요. 나중에 설정에서도 바꿀 수 있어요.
