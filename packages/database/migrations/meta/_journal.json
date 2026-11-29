@@ -232,6 +232,13 @@
       "when": 1795927443482,
       "tag": "0032_melodic_sabra",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795974641097,
+      "tag": "0033_bitter_the_captain",
+      "breakpoints": true
     }
   ]
 }
