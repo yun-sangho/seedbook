@@ -176,7 +176,7 @@ export function NotificationSettingsMobile() {
         <ListSwitchItem
           suffix={<Switchmark />}
           title="기준을 벗어났을 때"
-          detail="비중이 포트폴리오 기준을 벗어난 날 알려요"
+          detail="포트폴리오가 기준을 벗어난 날 알려요"
           checked={settings.drift}
           disabled={blocked}
           // 켜면 모든 포트폴리오를 다시 받는다 (포트폴리오별로 끈 것은 켠 뒤에 다시 고른다).

@@ -4,6 +4,7 @@ import {
   describeDriftRuleShort,
   driftPercent,
   driftRuleExample,
+  driftUnit,
   exampleTargetPercent,
   formatDriftPercent,
 } from "./drift-percent";
@@ -49,6 +50,25 @@ describe("formatDriftPercent", () => {
   it("shows 0.0% without a sign when the drift rounds to zero", () => {
     expect(formatDriftPercent(-0.04)).toBe("0.0%");
     expect(formatDriftPercent(0.04)).toBe("0.0%");
+  });
+
+  it("writes %p for a difference in weight", () => {
+    expect(formatDriftPercent(20.34, "%p")).toBe("+20.3%p");
+    expect(formatDriftPercent(0.04, "%p")).toBe("0.0%p");
+  });
+});
+
+describe("driftUnit", () => {
+  it("is %p for the fixed-gap rule", () => {
+    expect(driftUnit({ targetPercent: 50 }, "absolute")).toBe("%p");
+  });
+
+  it("is % for the proportional rule", () => {
+    expect(driftUnit({ targetPercent: 50 }, "relative")).toBe("%");
+  });
+
+  it("is %p for a zero target, which driftPercent measures as a weight difference", () => {
+    expect(driftUnit({ targetPercent: 0 }, "relative")).toBe("%p");
   });
 });
 

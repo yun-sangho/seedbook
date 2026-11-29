@@ -19,11 +19,16 @@ export function driftPercent(
   return (diff / row.targetPercent) * 100;
 }
 
-/** "+6.2%" / "-3.1%" / "0.0%" — 소수 첫째 자리, 반올림해 0 이면 부호를 붙이지 않는다. */
-export function formatDriftPercent(value: number): string {
+/** 이격률의 단위 — 비중 차이로 재면 `%p`, 목표에 비례해 재면 `%`. 목표가 0 인 행은 `driftPercent` 가 차이로 잰다. */
+export function driftUnit(row: { targetPercent: number }, mode: DriftMode): "%" | "%p" {
+  return mode === "absolute" || row.targetPercent <= 0 ? "%p" : "%";
+}
+
+/** "+6.2%" / "-3.1%p" / "0.0%" — 소수 첫째 자리, 반올림해 0 이면 부호를 붙이지 않는다. */
+export function formatDriftPercent(value: number, unit: "%" | "%p" = "%"): string {
   const rounded = value.toFixed(1);
-  if (Number(rounded) === 0) return "0.0%";
-  return `${value > 0 ? "+" : ""}${rounded}%`;
+  if (Number(rounded) === 0) return `0.0${unit}`;
+  return `${value > 0 ? "+" : ""}${rounded}${unit}`;
 }
 
 type DriftRuleInput = Pick<PortfolioItem, "driftMode" | "driftThresholdPercent">;

@@ -351,8 +351,8 @@ function worstDriftLabel(drift: DriftNotice): string {
 }
 
 function driftLead(drift: DriftNotice): string {
-  if (drift.days === 0) return "비중이 기준을 벗어났어요.";
-  return `비중이 기준을 벗어난 지 ${drift.days}일째예요.`;
+  if (drift.days === 0) return "포트폴리오가 기준을 벗어났어요.";
+  return `포트폴리오가 기준을 벗어난 지 ${drift.days}일째예요.`;
 }
 
 function driftMessage(drift: DriftNotice): NotificationMessage {
