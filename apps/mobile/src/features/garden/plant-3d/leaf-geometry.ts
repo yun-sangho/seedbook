@@ -8,7 +8,7 @@ import * as THREE from "three";
  * 가운데 열이 있는 격자로 만든다.
  */
 
-/** 씨앗 아바타의 잎 윤곽(`components/seed-avatar.tsx`) 왼쪽 반 — 아래(0,0) 에서 끝(0,1) 까지. */
+/** 2D 식물 아바타의 잎 윤곽(`features/garden/components/plant-avatar.tsx` `LEAF_PATH`) 왼쪽 반 — 아래(0,0) 에서 끝(0,1) 까지. */
 const OUTLINE = new THREE.CubicBezierCurve(
   new THREE.Vector2(0, 0),
   new THREE.Vector2(-0.42, 0.22),

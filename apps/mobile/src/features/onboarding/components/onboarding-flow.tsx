@@ -46,5 +46,5 @@ export function OnboardingFlow({
   if (step === "nickname") {
     return <NicknameStep defaultNickname={defaultNickname} onDone={() => setStep("storage")} />;
   }
-  return <StorageChoiceScreen current={null} allowLater onDone={onDone} />;
+  return <StorageChoiceScreen current={null} onDone={onDone} />;
 }

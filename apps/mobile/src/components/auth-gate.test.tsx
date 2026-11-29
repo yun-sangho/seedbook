@@ -101,7 +101,7 @@ describe("AuthGate", () => {
   });
 
   describe("seed avatar and nickname step", () => {
-    const SETUP_HEADING = { name: "나를 나타낼 씨앗을 골라 주세요" };
+    const SETUP_HEADING = { name: "프로필과 닉네임을 정해 주세요" };
 
     it("asks a new sign-up to pick an avatar and nickname after consent, before the app", async () => {
       mockUseSession.mockReturnValue({

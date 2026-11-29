@@ -11,7 +11,7 @@ import { FernArt } from "./fern-art";
 /**
  * 식물 2D 아바타 (SVG). 3D 식물과 같은 색·모양 규칙(화분, 씨앗 아바타 잎 모양)으로 단계별로 그린다.
  * 3D 의 툰 셰이딩처럼 면마다 그늘·중간·밝은 면 세 단계로 칠한다.
- * 씨앗 아바타(`components/seed-avatar.tsx`)와 같은 64×64 원형.
+ * 프로필 동전(`components/coin-avatar.tsx`)과 같은 64×64 원형.
  */
 
 const LEAF_PATH = "M0 0 C-7.5 -4 -7.5 -12.5 0 -18 C7.5 -12.5 7.5 -4 0 0Z";

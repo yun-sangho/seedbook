@@ -1,40 +1,17 @@
-import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
-import { kindForPortfolio } from "@mobile/features/garden/utils/garden-home";
-import { render } from "@testing-library/react";
+import { parseSeedAvatarKey } from "@mobile/lib/seed-identity/seed-avatar";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ProfileAvatarImage } from "./profile-avatar";
 
-// clipPath id (useId) 는 렌더마다 달라 지운다.
-const withoutIds = (html: string) => html.replace(/_r_\w+_/g, "");
-
-function portfolioIdOf(kind: "tree" | "fern"): string {
-  for (let i = 0; i < 100; i++) {
-    const id = `portfolio-${i}`;
-    if (kindForPortfolio(id) === kind) return id;
-  }
-  throw new Error(`no ${kind} id`);
-}
-
 describe("ProfileAvatarImage", () => {
-  it.each(["tree", "fern"] as const)("draws the %s that the portfolio grows", (kind) => {
-    // 해시 종류와 다른 포트폴리오여도 고른 종류를 그린다.
-    const portfolioId = portfolioIdOf(kind === "tree" ? "fern" : "tree");
-    const avatar = render(
-      <ProfileAvatarImage
-        avatar={{
-          kind: "plant",
-          portfolioId,
-          color: "#000000",
-          stage: 3,
-          plantKind: kind,
-          ripe: false,
-          empty: false,
-          chosen: true,
-        }}
-        size={48}
-      />
-    ).container.querySelector("svg")?.outerHTML;
-    const expected = render(<PlantAvatar stage="tree" kind={kind} size={48} />).container.innerHTML;
-    expect(withoutIds(avatar ?? "")).toBe(withoutIds(expected));
+  it("draws a bronze coin for a saved avatar", () => {
+    render(<ProfileAvatarImage seed={parseSeedAvatarKey("seed:sprout-2-green")} size={48} />);
+    expect(screen.getByRole("img", { name: /동 동전/ })).toBeInTheDocument();
+  });
+
+  it("draws the default icon before the profile is set", () => {
+    const { container } = render(<ProfileAvatarImage seed={null} size={48} />);
+    expect(screen.queryByRole("img", { name: /동전/ })).toBeNull();
+    expect(container.querySelector("svg")).not.toBeNull();
   });
 });

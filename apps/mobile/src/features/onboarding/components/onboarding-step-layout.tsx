@@ -11,9 +11,6 @@ interface OnboardingStepLayoutProps {
   description?: ReactNode;
   children?: ReactNode;
   primary: { label: string; onClick: () => void; disabled?: boolean; loading?: boolean };
-  /** "나중에 하기". */
-  onLater?: () => void;
-  laterLabel?: string;
   busy?: boolean;
   error?: string | null;
   /** 버튼 위에 붙는 안내 (비중 합계 등). */
@@ -27,8 +24,6 @@ export function OnboardingStepLayout({
   description,
   children,
   primary,
-  onLater,
-  laterLabel = "나중에 하기",
   busy = false,
   error,
   footerNote,
@@ -65,11 +60,6 @@ export function OnboardingStepLayout({
           >
             {primary.label}
           </ActionButton>
-          {onLater && (
-            <ActionButton variant="ghost" size="medium" disabled={busy} onClick={onLater}>
-              {laterLabel}
-            </ActionButton>
-          )}
         </div>
       </div>
     </main>
