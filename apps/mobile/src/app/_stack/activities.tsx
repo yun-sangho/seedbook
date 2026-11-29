@@ -44,14 +44,24 @@ const TAB_SCREENS: Record<TabKey, ReactNode> = {
   accounts: <InvestmentMobile />,
   rebalancing: <RebalancingHomeMobile />,
   portfolios: <PortfolioListMobile />,
+  // 프로필 카드 + 앱·데이터·계정·정보. 하위 설정은 이 탭 위에 쌓인다.
+  settings: <SettingsMenuMobile />,
 };
 
 /** 정원 홈은 위쪽 정원 창을 고정하고 아래 목록만 스크롤한다. */
 const FIXED_HEIGHT_TABS: readonly TabKey[] = ["home"];
 
+/** 설정 메뉴는 카드 섹션을 회색 바탕에 얹는다. */
+const BASEMENT_TABS: readonly TabKey[] = ["settings"];
+
 export function TabsActivity({ params }: { params: TabsParams }) {
   return (
-    <TabsScreen current={tabOf(params)} screens={TAB_SCREENS} fixedHeight={FIXED_HEIGHT_TABS} />
+    <TabsScreen
+      current={tabOf(params)}
+      screens={TAB_SCREENS}
+      fixedHeight={FIXED_HEIGHT_TABS}
+      basement={BASEMENT_TABS}
+    />
   );
 }
 
@@ -145,15 +155,6 @@ export function PortfolioDetailActivity({ params }: DetailActivityProps) {
   return (
     <DetailScreen title={portfolio?.name || "포트폴리오"}>
       <PortfolioDetailMobile id={params.id} />
-    </DetailScreen>
-  );
-}
-
-/** 앱바 프로필 버튼 → 설정 메뉴 (프로필 카드 + 앱·데이터·계정·정보). */
-export function SettingsActivity() {
-  return (
-    <DetailScreen title={m.settings_menu_title()} basement>
-      <SettingsMenuMobile />
     </DetailScreen>
   );
 }

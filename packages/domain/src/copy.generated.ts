@@ -73,7 +73,6 @@ registerBundledCopy("ko", {
   settings_menu_section_info: "정보",
   settings_menu_sign_out: "로그아웃",
   settings_menu_storage_title: "저장 위치",
-  settings_menu_title: "설정",
   settings_notifications_app_only: "알림은 씨드북 앱에서 받을 수 있어요.",
   settings_notifications_blocked: "알림이 꺼져 있어요. 휴대폰 설정 → 씨드북 → 알림에서 허용해 주세요.",
   settings_notifications_blocked_in_app: "휴대폰에서 씨드북 알림이 꺼져 있어요. 켜야 아래 알림을 받을 수 있어요.",
@@ -112,6 +111,7 @@ registerBundledCopy("ko", {
   settings_storage_to_local_confirm: "이 기기로 바꾸기",
   settings_storage_to_local_description: "클라우드 데이터를 이 기기로 받아요. 이 기기의 데이터와 합쳐지고 지워지는 항목은 없어요. 같은 항목은 이 기기의 내용을 유지해요.",
   settings_storage_to_local_title: "이 기기에만 저장할까요?",
+  settings_tab_label: "내 정보",
   settings_theme_dark: "어둡게",
   settings_theme_light: "밝게",
   settings_theme_system: "기기 설정에 맞추기",
@@ -328,9 +328,6 @@ export const m = {
   /** 저장 위치 */
   settings_menu_storage_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_menu_storage_title", inputs, options),
-  /** 설정 */
-  settings_menu_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("settings_menu_title", inputs, options),
   /** 알림은 씨드북 앱에서 받을 수 있어요. */
   settings_notifications_app_only: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_notifications_app_only", inputs, options),
@@ -445,6 +442,9 @@ export const m = {
   /** 이 기기에만 저장할까요? */
   settings_storage_to_local_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_storage_to_local_title", inputs, options),
+  /** 내 정보 */
+  settings_tab_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_tab_label", inputs, options),
   /** 어둡게 */
   settings_theme_dark: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_theme_dark", inputs, options),
