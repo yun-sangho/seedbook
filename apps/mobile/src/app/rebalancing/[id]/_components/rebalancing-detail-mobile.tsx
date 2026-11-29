@@ -24,7 +24,10 @@ export function RebalancingDetailMobile({
 
   if (!account) {
     return (
-      <div className="flex min-h-[60dvh] flex-col">
+      <div
+        // seed-ignore: 빈 화면을 세로 가운데 두는 높이 — SEED 에 화면 높이 토큰이 없고, 감싼 화면이 높이를 주지 않아 ResultSection 의 grow 만으로는 채워지지 않는다
+        className="flex min-h-[60dvh] flex-col"
+      >
         <ResultSection
           title="계좌를 찾을 수 없어요"
           description="삭제되었거나 잘못된 링크일 수 있습니다."
@@ -39,7 +42,10 @@ export function RebalancingDetailMobile({
 
   if (!portfolio) {
     return (
-      <div className="flex min-h-[60dvh] flex-col">
+      <div
+        // seed-ignore: 빈 화면을 세로 가운데 두는 높이 — SEED 에 화면 높이 토큰이 없고, 감싼 화면이 높이를 주지 않아 ResultSection 의 grow 만으로는 채워지지 않는다
+        className="flex min-h-[60dvh] flex-col"
+      >
         <ResultSection
           title="연결된 포트폴리오가 없어요"
           description="포트폴리오의 적용 계좌에 이 계좌를 추가하면 목표 비중대로 리밸런싱할 수 있어요."
@@ -55,7 +61,10 @@ export function RebalancingDetailMobile({
   return (
     <div className="pb-x4">
       {portfolio.allocations.length === 0 ? (
-        <div className="flex min-h-[50dvh] flex-col">
+        <div
+          // seed-ignore: 빈 화면을 세로 가운데 두는 높이 — SEED 에 화면 높이 토큰이 없고, 감싼 화면이 높이를 주지 않아 ResultSection 의 grow 만으로는 채워지지 않는다
+          className="flex min-h-[50dvh] flex-col"
+        >
           <ResultSection
             title="목표 비중이 없어요"
             description={`"${portfolio.name}" 포트폴리오에서 목표 종목과 비중을 먼저 설정해주세요.`}

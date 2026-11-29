@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { switchTab } from "@mobile/app/_stack/stack-control";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
@@ -17,6 +17,7 @@ import {
   rebalancingProgress,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
 import { Badge } from "@mobile/seed-design/ui/badge";
+import { List, ListButtonItem, ListDivider } from "@mobile/seed-design/ui/list";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { numberToKorean } from "@mobile/utils/number-format";
 import { Divider, Icon } from "@seed-design/react";
@@ -51,7 +52,10 @@ export function RebalancingListMobile() {
 
   if (investments.length === 0) {
     return (
-      <div className="flex min-h-[60dvh] flex-col">
+      <div
+        // seed-ignore: 빈 화면을 세로 가운데 두는 높이 — SEED 에 화면 높이 토큰이 없고, 감싼 화면이 높이를 주지 않아 ResultSection 의 grow 만으로는 채워지지 않는다
+        className="flex min-h-[60dvh] flex-col"
+      >
         <ResultSection
           title="투자 계좌가 없어요"
           description="투자 계좌를 추가하고 포트폴리오에 연결하면 계좌별로 리밸런싱할 수 있어요."
@@ -81,58 +85,71 @@ export function RebalancingListMobile() {
               {group.rows.length}
             </span>
           </div>
-          {group.rows.map(({ account, status }, rowIndex) => {
-            // 한 계좌에는 리밸런싱을 하나만 진행한다 — 진행 중이면 그 리밸런싱으로 간다.
-            const inProgress = findInProgressForAccount(sessions, account.id);
-            const progress = inProgress && rebalancingProgress(inProgress);
-            const needsRebalancing = !inProgress && status?.state === "needs-rebalancing";
-            return (
-              <div key={account.id}>
-                {rowIndex > 0 && <Divider inset />}
-                <button
-                  type="button"
-                  onClick={() =>
-                    inProgress
-                      ? push("RebalancingSession", { id: inProgress.id })
-                      : push("RebalancingDetail", { id: account.id })
-                  }
-                  className="active:bg-bg-layer-default-pressed relative flex w-full items-center gap-x3 px-x4 py-x4 text-left"
-                >
-                  {needsRebalancing && (
-                    <span
-                      className="bg-bg-warning-solid absolute inset-y-x3 left-0 w-x1 rounded-r-full"
-                      aria-hidden
-                    />
-                  )}
-                  <span
-                    className="size-x3 shrink-0 rounded-full"
-                    style={{ backgroundColor: account.color }}
-                    aria-hidden
+          <List>
+            {group.rows.map(({ account, status }, rowIndex) => {
+              // 한 계좌에는 리밸런싱을 하나만 진행한다 — 진행 중이면 그 리밸런싱으로 간다.
+              const inProgress = findInProgressForAccount(sessions, account.id);
+              const progress = inProgress && rebalancingProgress(inProgress);
+              const needsRebalancing = !inProgress && status?.state === "needs-rebalancing";
+              return (
+                <Fragment key={account.id}>
+                  {rowIndex > 0 && <ListDivider inset />}
+                  <ListButtonItem
+                    // 이름이 길면 말줄임하도록 제목·설명을 행 너비로 늘린다 (SEED 목록 본문은 내용 너비로 줄어든다).
+                    className="[&>*]:self-stretch"
+                    onClick={() =>
+                      inProgress
+                        ? push("RebalancingSession", { id: inProgress.id })
+                        : push("RebalancingDetail", { id: account.id })
+                    }
+                    prefix={
+                      <>
+                        {needsRebalancing && (
+                          <span
+                            className="bg-bg-warning-solid absolute inset-y-x3 left-0 w-x1 rounded-r-full"
+                            aria-hidden
+                          />
+                        )}
+                        <span
+                          className="size-x3 block rounded-full"
+                          style={{ backgroundColor: account.color }}
+                          aria-hidden
+                        />
+                      </>
+                    }
+                    title={
+                      <span className="t5-bold block truncate">
+                        {account.accountName || "이름 없는 계좌"}
+                      </span>
+                    }
+                    detail={
+                      <span className="block">
+                        <span className="t3-regular text-fg-neutral-subtle block tabular-nums">
+                          {account.accountType} · {numberToKorean(account.currentValue) || "0원"}
+                        </span>
+                        <span className="mt-x2 flex flex-wrap gap-x1">
+                          {progress ? (
+                            <Badge tone="informative" variant="weak">
+                              리밸런싱 진행 중 {progress.done}/{progress.total}
+                            </Badge>
+                          ) : status ? (
+                            <PortfolioStatusBadge status={status} />
+                          ) : (
+                            <Badge tone="neutral" variant="weak">
+                              연결된 포트폴리오 없음
+                            </Badge>
+                          )}
+                        </span>
+                      </span>
+                    }
+                    suffix={
+                      <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />
+                    }
                   />
-                  <div className="min-w-0 flex-1">
-                    <p className="t5-bold truncate">{account.accountName || "이름 없는 계좌"}</p>
-                    <p className="t3-regular text-fg-neutral-subtle mt-[2px] tabular-nums">
-                      {account.accountType} · {numberToKorean(account.currentValue) || "0원"}
-                    </p>
-                    <div className="mt-x2 flex flex-wrap gap-x1">
-                      {progress ? (
-                        <Badge tone="informative" variant="weak">
-                          리밸런싱 진행 중 {progress.done}/{progress.total}
-                        </Badge>
-                      ) : status ? (
-                        <PortfolioStatusBadge status={status} />
-                      ) : (
-                        <Badge tone="neutral" variant="weak">
-                          연결된 포트폴리오 없음
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                  <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />
-                </button>
-              </div>
-            );
-          })}
+                </Fragment>
+              );
+            })}
+          </List>
         </section>
       ))}
     </div>
