@@ -36,14 +36,13 @@ import { useFlow } from "@stackflow/react";
 import { AddAllocationFlow, EditAllocationSheet } from "./allocation-sheets";
 import { ImportAllocationsSheet } from "./import-allocations-sheet";
 import { PortfolioAccountsTab } from "./portfolio-accounts-tab";
-import { PortfolioDriftRow } from "./portfolio-drift-card";
 import { EditDriftThresholdSheet, PortfolioSettingsSheet } from "./portfolio-edit-sheets";
+import { PortfolioGoalTab } from "./portfolio-goal-tab";
 import {
   EditPlantGoalSheet,
   EditPlantWishSheet,
   type PlantRowAction,
   PlantSeasonSheet,
-  PortfolioPlantRow,
   plantSeasonSheetText,
 } from "./portfolio-plant-card";
 import { PortfolioStocksTab } from "./portfolio-stocks-tab";
@@ -247,24 +246,15 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
         </div>
 
         <ChipTabsContent value="goal">
-          {/* 목표: 식물(단계·도달 막대·목표 금액·남은 금액·소원)과 포트폴리오 기준(기준 안/기준 벗어남). */}
-          <div className="px-x4 pt-x3">
-            <div className="border-stroke-neutral-muted rounded-r3 divide-stroke-neutral-muted divide-y border px-x4">
-              <PortfolioPlantRow plant={plant} onAction={onPlantAction} />
-              <PortfolioDriftRow
-                portfolio={portfolio}
-                summary={driftSummary}
-                linkedCount={linkedCount}
-                onEdit={() => setEditing({ kind: "drift" })}
-                // 식물 줄이 이미 "리밸런싱 보기" 를 보여주면 한 번만.
-                onRebalance={
-                  plant.goalState === "blocked-by-drift"
-                    ? undefined
-                    : () => switchTab("rebalancing")
-                }
-              />
-            </div>
-          </div>
+          <PortfolioGoalTab
+            plant={plant}
+            portfolio={portfolio}
+            driftSummary={driftSummary}
+            linkedCount={linkedCount}
+            onPlantAction={onPlantAction}
+            onEditDrift={() => setEditing({ kind: "drift" })}
+            onRebalance={() => switchTab("rebalancing")}
+          />
         </ChipTabsContent>
 
         <ChipTabsContent value="stocks">

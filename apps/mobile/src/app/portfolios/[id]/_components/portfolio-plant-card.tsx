@@ -3,11 +3,9 @@
 import { useState } from "react";
 import { formatMoneyDraft } from "@mobile/components/mobile/input-format";
 import { MoneyField } from "@mobile/components/mobile/money-field";
-import { GoalBar } from "@mobile/features/garden/components/goal-bar";
 import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
 import { PLANT_KIND_LABELS, PLANT_KINDS } from "@mobile/features/garden/plant-3d/plant-options";
 import { kstDay } from "@mobile/features/garden/utils/basket";
-import { plantConditionLabel, plantStageLabel } from "@mobile/features/garden/utils/garden-home";
 import type { PlantKind, PlantProgress } from "@mobile/features/portfolio/types/types";
 import {
   finalGoalOf,
@@ -21,7 +19,6 @@ import {
   wishHistoryNewestFirst,
 } from "@mobile/features/portfolio/utils/plant-season";
 import type { PortfolioValuation } from "@mobile/features/portfolio/utils/portfolio-plant";
-import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   BottomSheetBody,
@@ -34,145 +31,10 @@ import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { numberToKorean, parseNumericString } from "@mobile/utils/number-format";
 
 /**
- * 식물 줄에서 누를 수 있는 것 — 목표(열매 목표) 정하기, 리밸런싱 보기, 수확, 씨앗 심기(종류·이름·소원),
+ * 목표 탭의 식물 묶음에서 누를 수 있는 것 — 목표(열매 목표) 정하기, 리밸런싱 보기, 수확, 씨앗 심기(종류·이름·소원),
  * 소원 고치기(이력 보기).
  */
 export type PlantRowAction = "goal" | "rebalance" | "harvest" | "season" | "wish";
-
-/** 목표 상태별 버튼 문구와 할 일. */
-function rowButton(plant: PortfolioPlantView): { label: string; action: PlantRowAction } {
-  switch (plant.goalState) {
-    case "set":
-      return { label: "수정", action: "goal" };
-    case "needs-goal":
-      // 목표가 없는 씨앗은 아직 심지 않은 것 — 종류·이름·목표·소원을 함께 정한다.
-      return plant.stage === 0
-        ? { label: "씨앗 심기", action: "season" }
-        : { label: "목표 정하기", action: "goal" };
-    case "needs-fruit-goal":
-      return { label: "열매 목표 정하기", action: "goal" };
-    case "blocked-by-drift":
-      return { label: "리밸런싱 보기", action: "rebalance" };
-    case "ripe":
-      return { label: "수확하기", action: "harvest" };
-  }
-}
-
-/**
- * 포트폴리오 상세 목표 탭의 식물 줄: 단계 이름 + 상태(시듦·비·열매) + 목표 도달 막대(정원 목록과 같은
- * 모양) + 목표 상태에 맞는 버튼, 그 아래 목표 금액·남은 금액과 하고 싶은 일 (누르면 고치기·이력). 식물 이름이 있으면 단계 앞에
- * 둔다. 식물 그림은 상단 금액 옆 아바타가 보여준다.
- */
-export function PortfolioPlantRow({
-  plant,
-  onAction,
-}: {
-  plant: PortfolioPlantView;
-  onAction: (action: PlantRowAction) => void;
-}) {
-  const condition = plantConditionLabel(plant);
-  const button = rowButton(plant);
-  // 수확할 수 있으면 그것만 — 단계·막대·소원은 수확 뒤 다시 심으면 보인다.
-  if (plant.ripe) {
-    return (
-      <div className="flex min-h-x12 items-center gap-x3 py-x2">
-        <span className="t4-bold min-w-0 flex-1">열매가 열렸어요</span>
-        <ActionButton
-          variant="neutralSolid"
-          size="xsmall"
-          onClick={() => onAction("harvest")}
-          aria-label="식물 수확하기"
-        >
-          수확하기
-        </ActionButton>
-      </div>
-    );
-  }
-  return (
-    <div className="py-x2">
-      <div className="flex min-h-x10 items-center gap-x3">
-        <span className="t4-bold min-w-0 shrink truncate">
-          {plant.plantName && `${plant.plantName} · `}
-          {plantStageLabel(plant.kind, plant.stage, plant.empty)}
-          {condition && (
-            <span
-              className={`t3-regular ${plant.wilt > 0 && !plant.ripe ? "text-fg-warning" : ""}`}
-            >
-              {" "}
-              · {condition}
-            </span>
-          )}
-        </span>
-        <GoalBar
-          className="min-w-0 flex-1"
-          stage={plant.stage}
-          goalState={plant.goalState}
-          goalPercent={plant.goalPercent}
-          wilt={plant.wilt}
-          rain={plant.rain}
-          ariaLabel="식물 목표 도달"
-        />
-        <ActionButton
-          variant="neutralWeak"
-          size="xsmall"
-          onClick={() => onAction(button.action)}
-          aria-label={`식물 ${button.label}`}
-        >
-          {button.label}
-        </ActionButton>
-      </div>
-      <PlantGoalAmounts plant={plant} />
-      {/* 빈 화분은 씨앗 심기에서 소원을 적는다. 심은 뒤에는 언제든 고친다 (이력이 남는다). */}
-      {!plant.empty && (
-        <button
-          type="button"
-          className="t3-regular text-fg-neutral-subtle flex w-full min-w-0 items-center gap-x1 py-x1 text-left"
-          onClick={() => onAction("wish")}
-        >
-          <span className="min-w-0 truncate">
-            {plant.wish ? `🌱 이루면: ${plant.wish}` : "🌱 이루면 하고 싶은 일 적기"}
-          </span>
-          <span aria-hidden className="shrink-0">
-            ›
-          </span>
-        </button>
-      )}
-    </div>
-  );
-}
-
-/**
- * 목표 금액(이번 수확까지의 최종 목표)과 다음 단계까지 남은 금액. 다음 단계가 마지막이면 "목표까지".
- * 금액은 닿았는데 기준을 벗어나 자라지 못하면 "닿았어요". 목표가 없으면 아무것도 없다.
- */
-function PlantGoalAmounts({ plant }: { plant: PortfolioPlantView }) {
-  const { goalAmount, finalGoalAmount, remainingToNextStage } = plant;
-  if (goalAmount === null || finalGoalAmount === null || remainingToNextStage === null) return null;
-  const toNext =
-    goalAmount < finalGoalAmount ? `다음 단계 ${numberToKorean(goalAmount)}까지` : "목표까지";
-  return (
-    <div className="t3-regular py-x1 tabular-nums">
-      <AmountLine label="목표 금액" value={numberToKorean(finalGoalAmount)} />
-      <AmountLine
-        label={toNext}
-        value={
-          remainingToNextStage > 0
-            ? numberToKorean(remainingToNextStage) || "1만원 미만"
-            : "닿았어요"
-        }
-      />
-    </div>
-  );
-}
-
-function AmountLine({ label, value }: { label: string; value: string }) {
-  return (
-    <p className="flex items-center justify-between gap-x2 py-[2px]">
-      <span className="text-fg-neutral-subtle min-w-0 truncate">{label}</span>
-      <span className="t3-bold shrink-0">{value}</span>
-    </p>
-  );
-}
 
 /** 목표를 향해 어떻게 자라는지 (씨앗 심기·목표 수정 시트). */
 const GROWTH_HINT =
