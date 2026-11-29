@@ -26,7 +26,7 @@ import { createRoot } from "react-dom/client";
 function App() {
   useSeedColorScheme();
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider>
       <SystemBackButton />
       {/* 개발용 FAB — dev 빌드에서만, 로그인·가입 단계를 포함한 모든 화면 위 (운영 빌드에서는 빠진다). */}
       <DevTools />
