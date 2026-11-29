@@ -65,7 +65,7 @@ Dev 를 깔아서 한다** — 여러 세션이 한 아이폰에 번갈아 깔�
 pnpm dev                                            # 이 체크아웃의 dev 서버 (먼저)
 pnpm --filter @seedbook/mobile dev:ios-sim          # 이 세션 전용 시뮬레이터(창 없음)에 빌드·설치·실행 (QA 는 이것으로)
 xcrun simctl io seedbook-<워크트리 폴더> screenshot shot.png   # 창 없이 화면 확인
-pnpm --filter @seedbook/mobile dev:ios-sim:show     # 사람이 직접 눌러야 할 때만 Simulator 앱에 띄운다 (dev:ios-sim --window 도 같다)
+pnpm --filter @seedbook/mobile dev:ios-sim:show     # 사람이 직접 눌러야 할 때만 DeviceHub(옛 Xcode 는 Simulator) 창에 띄운다 (dev:ios-sim --window 도 같다)
 pnpm --filter @seedbook/mobile dev:ios-sim:stop     # QA 가 끝나면 시뮬레이터를 끈다
 pnpm --filter @seedbook/mobile dev:ios-device       # 연결된 아이폰 (같은 Wi-Fi, 기기에서만 볼 것이 있을 때)
 pnpm --filter @seedbook/mobile dev:android-device   # adb 로 연결된 Android 기기 (dev 빌드 타입)
