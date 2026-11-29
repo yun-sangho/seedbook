@@ -78,7 +78,7 @@ export function LoginScreen() {
       {/* 스플래시와 같은 마크·같은 자리 — 스플래시가 걷히면 마크는 그대로 있고 버튼이 아래에 나타난다. */}
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-x3 py-x8 text-center">
         {/* 그림 폭 ~110pt — 스플래시 마크와 같은 크기 (scripts/brand-icons-lib.mjs SPLASH_MARK_BOX). */}
-        <BrandMark size={180} />
+        <BrandMark size={124} />
         {/* 화면에는 이름만, 스크린리더는 무슨 화면인지 함께 읽는다. */}
         <h1 className="t9-bold" aria-label="씨드북 로그인">
           씨드북
