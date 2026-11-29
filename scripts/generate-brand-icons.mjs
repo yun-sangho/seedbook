@@ -1,5 +1,5 @@
 /**
- * 서비스 아이콘·스플래시·로고 생성기. 원본은 apps/web/brand/mark.svg (씨앗에서 싹) 하나이고,
+ * 서비스 아이콘·스플래시·로고 생성기. 원본은 apps/web/brand/mark.svg (새싹을 새긴 금화) 하나이고,
  * 웹(favicon·PWA·iOS 홈 화면·스플래시·사이트 로고)과 네이티브 앱(iOS AppIcon·LaunchScreen,
  * Android 런처·적응형·스플래시)을 모두 만든다. 마크가 바뀌면 다시 실행:
  *
@@ -32,7 +32,7 @@ const sharp = require(require.resolve("sharp", { paths: [require.resolve("next")
 
 const MARK = readFileSync(path.join(webDir, "brand/mark.svg"), "utf8");
 
-/** 앱 아이콘 타일: 그림 반지름 ~37 — PWA maskable 안전 원(40) 안. */
+/** 앱 아이콘 타일: 그림 반지름 ~37 (동전 반지름 32 + 두께) — PWA maskable 안전 원(40) 안. */
 const TILE_SCALE = 1.12;
 /** favicon(16·32): 작게 보이므로 타일을 더 채운다. */
 const FAVICON_SCALE = 1.3;
@@ -112,7 +112,7 @@ for (const size of [192, 512]) {
   );
 }
 // 사이트 헤더 로고: 투명 배경, 그림에 바짝 맞춘 viewBox.
-write(path.join(webDir, "public/logo.svg"), composeSvg(MARK, { scale: 1, viewBox: "18 18 64 64" }));
+write(path.join(webDir, "public/logo.svg"), composeSvg(MARK, { scale: 1, viewBox: "14 14 72 72" }));
 // iOS PWA 스플래시: 라이트·다크 (`-dark`, src/lib/ios-splash.ts 가 prefers-color-scheme 로 고른다).
 const screens = JSON.parse(
   readFileSync(path.join(rootDir, "apps/mobile/src/lib/ios-splash-screens.json"), "utf8")

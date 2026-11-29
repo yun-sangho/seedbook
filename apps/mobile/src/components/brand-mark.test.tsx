@@ -11,16 +11,18 @@ const markSvg = readFileSync(resolve(__dirname, "../../../web/brand/mark.svg"), 
 /** 그림 요소만 (태그·속성 순서대로) 뽑아 비교한다. 주석·title·공백·속성 표기(camelCase)는 무시한다. */
 function shapes(svg: string): string[] {
   const body = svg.replace(/<!--[\s\S]*?-->/g, "").replace(/<title>[\s\S]*?<\/title>/g, "");
-  return [...body.matchAll(/<(g|ellipse|path)\s([^>]*?)\/?>/g)].map(([, tag, attrs]) => {
-    const normalized = [...(attrs ?? "").matchAll(/([\w-]+)="([^"]*)"/g)]
-      .map(([, name, value]) => `${(name ?? "").replace(/-/g, "").toLowerCase()}=${value}`)
-      .join(" ");
-    return `${tag} ${normalized}`;
-  });
+  return [...body.matchAll(/<(g|circle|rect|ellipse|path)\s([^>]*?)\/?>/g)].map(
+    ([, tag, attrs]) => {
+      const normalized = [...(attrs ?? "").matchAll(/([\w-]+)="([^"]*)"/g)]
+        .map(([, name, value]) => `${(name ?? "").replace(/-/g, "").toLowerCase()}=${value}`)
+        .join(" ");
+      return `${tag} ${normalized}`;
+    }
+  );
 }
 
 describe("BrandMark", () => {
-  it("draws the same seed-and-sprout as the brand source mark", () => {
+  it("draws the same sprout-engraved coin as the brand source mark", () => {
     const rendered = renderToStaticMarkup(<BrandMark size={96} />);
 
     expect(shapes(rendered)).toEqual(shapes(markSvg));

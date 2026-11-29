@@ -153,7 +153,8 @@ export function GardenSheet({
   return (
     <section
       aria-label="정원 목록"
-      className="bg-bg-layer-floating absolute inset-x-0 bottom-0 z-[1] flex flex-col rounded-t-[20px] shadow-[0_-4px_16px_rgba(0,0,0,0.18)]"
+      // seed-ignore: SEED 그림자(s1~s3)는 모두 아래로 떨어져 화면 아래에 붙은 시트 위쪽에는 보이지 않는다 — 위로 올린 그림자만 직접 둔다
+      className="bg-bg-layer-floating absolute inset-x-0 bottom-0 z-1 flex flex-col rounded-t-r5 shadow-[0_-4px_16px_rgba(0,0,0,0.18)]"
       style={{
         height: shown,
         transition: dragging ? "none" : `height ${SNAP_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1)`,
@@ -173,6 +174,7 @@ export function GardenSheet({
         className="shrink-0 cursor-grab touch-none select-none"
       >
         <div className="flex justify-center">
+          {/* seed-ignore: SEED BottomSheet.Handle 은 BottomSheet(모달 Drawer) 안에서만 동작한다 — 정원 시트는 정원과 함께 보이는 비모달 시트라 손잡이 모양(bottomSheetHandle 레시피)만 쓰고 키보드용 버튼은 직접 둔다 */}
           <button
             type="button"
             aria-label={shown < top ? "목록 펼치기" : "목록 줄이기"}
