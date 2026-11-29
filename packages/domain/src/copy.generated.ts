@@ -12,6 +12,32 @@ registerBundledCopy("ko", {
   notify_repeat_daily: "매일",
   notify_repeat_every_days: "{days}일마다",
   notify_repeat_once: "반복 안 함",
+  rebalancing_plan_section_count: "{count}건",
+  rebalancing_plan_section_total: "총 {total}원",
+  rebalancing_start_agree_all: "모두 동의",
+  rebalancing_start_agree_fees: "수수료·세금 때문에 실제 거래 가능 금액이 달라질 수 있어요.",
+  rebalancing_start_agree_no_real_trades: "실제로 주식을 거래하지 않아요. 매매는 증권사에서 직접 해요.",
+  rebalancing_start_agree_not_advice: "사전에 입력한 기준으로 계산한 결과예요. 특정 종목, 매매 추천이 아니에요.",
+  rebalancing_start_agreements_label: "시작 전 동의",
+  rebalancing_start_confirm: "시작",
+  rebalancing_start_description: "아래 내용을 확인하고 동의해 주세요.",
+  rebalancing_start_title: "리밸런싱을 시작할까요?",
+  rebalancing_task_amount: "{amount}원",
+  rebalancing_task_buy: "사기",
+  rebalancing_task_ended_filled: "끝남",
+  rebalancing_task_ended_ordered: "거래 안 됨",
+  rebalancing_task_ended_pending: "안 함",
+  rebalancing_task_partially_filled: "{filled}주 거래됨 · 남은 {remaining}주",
+  rebalancing_task_planned_quantity: "계산 {quantity}주",
+  rebalancing_task_price_per_share: "주당 {price}원",
+  rebalancing_task_quantity: "{quantity}주",
+  rebalancing_task_sell: "팔기",
+  rebalancing_task_status_filled: "끝남",
+  rebalancing_task_status_ordered: "주문함",
+  rebalancing_task_status_partial: "일부 거래됨",
+  rebalancing_task_total: "총 {total}원",
+  rebalancing_task_total_and_planned: "총 {total}원 · 계산 {quantity}주",
+  rebalancing_task_unnamed: "(미선택)",
   settings_backup_check_failed: "파일을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
   settings_backup_confirm_description: "파일에 담긴 항목은 지금 데이터를 덮어써요. 필요하면 먼저 내보내기로 백업해 두세요.",
   settings_backup_confirm_title: "데이터를 가져올까요?",
@@ -145,6 +171,84 @@ export const m = {
   /** 반복 안 함 */
   notify_repeat_once: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("notify_repeat_once", inputs, options),
+  /** {count}건 */
+  rebalancing_plan_section_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_plan_section_count", inputs, options),
+  /** 총 {total}원 */
+  rebalancing_plan_section_total: (inputs: { total: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_plan_section_total", inputs, options),
+  /** 모두 동의 */
+  rebalancing_start_agree_all: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_start_agree_all", inputs, options),
+  /** 수수료·세금 때문에 실제 거래 가능 금액이 달라질 수 있어요. */
+  rebalancing_start_agree_fees: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_start_agree_fees", inputs, options),
+  /** 실제로 주식을 거래하지 않아요. 매매는 증권사에서 직접 해요. */
+  rebalancing_start_agree_no_real_trades: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_start_agree_no_real_trades", inputs, options),
+  /** 사전에 입력한 기준으로 계산한 결과예요. 특정 종목, 매매 추천이 아니에요. */
+  rebalancing_start_agree_not_advice: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_start_agree_not_advice", inputs, options),
+  /** 시작 전 동의 */
+  rebalancing_start_agreements_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_start_agreements_label", inputs, options),
+  /** 시작 */
+  rebalancing_start_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_start_confirm", inputs, options),
+  /** 아래 내용을 확인하고 동의해 주세요. */
+  rebalancing_start_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_start_description", inputs, options),
+  /** 리밸런싱을 시작할까요? */
+  rebalancing_start_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_start_title", inputs, options),
+  /** {amount}원 */
+  rebalancing_task_amount: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_task_amount", inputs, options),
+  /** 사기 */
+  rebalancing_task_buy: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_task_buy", inputs, options),
+  /** 끝남 */
+  rebalancing_task_ended_filled: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_task_ended_filled", inputs, options),
+  /** 거래 안 됨 */
+  rebalancing_task_ended_ordered: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_task_ended_ordered", inputs, options),
+  /** 안 함 */
+  rebalancing_task_ended_pending: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_task_ended_pending", inputs, options),
+  /** {filled}주 거래됨 · 남은 {remaining}주 */
+  rebalancing_task_partially_filled: (inputs: { filled: CopyValue; remaining: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_task_partially_filled", inputs, options),
+  /** 계산 {quantity}주 */
+  rebalancing_task_planned_quantity: (inputs: { quantity: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_task_planned_quantity", inputs, options),
+  /** 주당 {price}원 */
+  rebalancing_task_price_per_share: (inputs: { price: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_task_price_per_share", inputs, options),
+  /** {quantity}주 */
+  rebalancing_task_quantity: (inputs: { quantity: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_task_quantity", inputs, options),
+  /** 팔기 */
+  rebalancing_task_sell: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_task_sell", inputs, options),
+  /** 끝남 */
+  rebalancing_task_status_filled: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_task_status_filled", inputs, options),
+  /** 주문함 */
+  rebalancing_task_status_ordered: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_task_status_ordered", inputs, options),
+  /** 일부 거래됨 */
+  rebalancing_task_status_partial: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_task_status_partial", inputs, options),
+  /** 총 {total}원 */
+  rebalancing_task_total: (inputs: { total: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_task_total", inputs, options),
+  /** 총 {total}원 · 계산 {quantity}주 */
+  rebalancing_task_total_and_planned: (inputs: { total: CopyValue; quantity: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_task_total_and_planned", inputs, options),
+  /** (미선택) */
+  rebalancing_task_unnamed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_task_unnamed", inputs, options),
   /** 파일을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요. */
   settings_backup_check_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_backup_check_failed", inputs, options),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { BottomAction } from "@mobile/components/mobile/bottom-action";
 import { MoneyField } from "@mobile/components/mobile/money-field";
 import { PriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
@@ -30,35 +30,28 @@ import {
 } from "@mobile/features/portfolio/utils/drift-percent";
 import { sumCash } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { OutsideHoldingsNotice } from "@mobile/features/rebalancing/components/outside-holdings-notice";
+import { RebalancingTaskList } from "@mobile/features/rebalancing/components/rebalancing-task-list";
 import { UnpricedStocksNotice } from "@mobile/features/rebalancing/components/unpriced-stocks-notice";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import type { RebalancingTask } from "@mobile/features/rebalancing/types/types";
 import { buildRebalancingTasks } from "@mobile/features/rebalancing/utils/build-rebalancing-tasks";
+import { holdingQuantityFor } from "@mobile/features/rebalancing/utils/holding-quantity";
 import { holdingsOutsidePortfolio } from "@mobile/features/rebalancing/utils/holdings-outside-portfolio";
 import {
   type PlannedTradeValues,
   plannedTradeValues,
 } from "@mobile/features/rebalancing/utils/planned-trade-values";
 import { findInProgressForAccount } from "@mobile/features/rebalancing/utils/rebalancing-session";
+import { sortRebalancingTasks } from "@mobile/features/rebalancing/utils/sort-rebalancing-tasks";
 import {
   findUnpricedStocks,
   type RebalancingStartBlock,
   rebalancingStartBlock,
   type UnpricedStock,
 } from "@mobile/features/rebalancing/utils/start-block";
+import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
-import {
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogRoot,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@mobile/seed-design/ui/alert-dialog";
-import { Badge } from "@mobile/seed-design/ui/badge";
 import { List, ListItem } from "@mobile/seed-design/ui/list";
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import {
@@ -67,8 +60,10 @@ import {
   numberToKorean,
   parseNumericString,
 } from "@mobile/utils/number-format";
-import { Divider, ResponsivePair } from "@seed-design/react";
+import { Divider } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
+import { StartRebalancingSheet } from "./start-rebalancing-sheet";
 
 const OTHER_HOLDING_COLOR = "#94a3b8";
 const CASH_COLOR = "#e2e8f0";
@@ -148,6 +143,12 @@ export function AccountRebalancingMobile({
   );
   // 행 금액과 총 매수·총 매도는 할 일의 수량 × 시작 시점 가격 — 진행 중 화면과 같은 기준.
   const tradeValues = useMemo(() => plannedTradeValues(tasks), [tasks]);
+  // 진행 중 단계와 같은 순서 (팔기 → 사기, 그 안에서 고른 정렬) — 미리 본 순서대로 하나씩 하게 된다.
+  const sort = usePreferencesStore((s) => s.rebalancingTaskSort);
+  const orderedTasks = useMemo(
+    () => sortRebalancingTasks(tasks, sort, (task) => holdingQuantityFor(holdings, task)),
+    [tasks, sort, holdings]
+  );
   const isEmpty = actual.totalStockValue === 0 && tradable === 0;
   // 시세를 모르면 보유해도 0원으로 계산돼 권장 매매가 크게 틀린다 — 시작을 막고 계산도 보이지 않는다.
   const priceEntries = useStockPriceStore((s) => s.entries);
@@ -232,19 +233,7 @@ export function AccountRebalancingMobile({
               입력하세요.
             </p>
           ) : (
-            <section className="py-x4">
-              <div className="flex items-center gap-x2 px-x4 pb-x3">
-                <h2 className="t5-bold">계산 결과</h2>
-              </div>
-              <SummaryGrid
-                className="pt-0"
-                items={[
-                  { label: "총 매수", value: tradeValues.totalBuy, tone: "buy" },
-                  { label: "총 매도", value: tradeValues.totalSell, tone: "sell" },
-                ]}
-              />
-              <TradeRows tasks={tasks} values={tradeValues} colorMap={colorMap} />
-            </section>
+            <TradeSections tasks={orderedTasks} values={tradeValues} />
           )}
         </>
       )}
@@ -301,6 +290,7 @@ function StartRebalancingSection({
   const inProgress = useRebalancingStore((s) => findInProgressForAccount(s.sessions, account.id));
   const startRebalancing = useRebalancingStore((s) => s.startRebalancing);
   const { replace, push, pop } = useFlow();
+  const [confirming, setConfirming] = useState(false);
 
   const block = rebalancingStartBlock({ hasOutsideHoldings, unpriced, taskCount: tasks.length });
 
@@ -367,56 +357,34 @@ function StartRebalancingSection({
   return (
     <BottomAction>
       {block && <p className="t3-regular text-fg-neutral-subtle">{BLOCK_MESSAGE[block]}</p>}
-      {/* 수수료·세금은 계산하지 않는다 — 시작 전에 한 번 알린다. */}
-      <AlertDialogRoot>
-        <AlertDialogTrigger asChild>
-          <ActionButton
-            size="large"
-            className="w-full"
-            disabled={block !== null}
-            loading={block === "prices-loading"}
-          >
-            리밸런싱 시작
-          </ActionButton>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>리밸런싱을 시작할까요?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {/* 투자 권유가 아니라 사용자가 정한 목표 비중의 계산 결과라는 것을 시작할 때 한 번 알린다. */}
-              내가 정한 목표 비중으로 계산한 결과예요. 매매는 직접 판단해 주세요.
-              <br />
-              수수료와 세금 때문에 실제 거래 가능 금액과 차이가 있을 수 있어요.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <ResponsivePair gap="x2">
-              <AlertDialogAction variant="neutralWeak" size="large">
-                취소
-              </AlertDialogAction>
-              <AlertDialogAction
-                variant="neutralSolid"
-                size="large"
-                onClick={() => {
-                  const id = startRebalancing({
-                    accountId: account.id,
-                    accountName: account.accountName,
-                    portfolioId: portfolio.id,
-                    portfolioName: portfolio.name,
-                    cashDelta: summary.cashDelta,
-                    tasks,
-                  });
-                  // 현황·계산 화면은 스택에서 빼고 할 일 목록으로 바꾼다.
-                  pop({ animate: false });
-                  replace("RebalancingSession", { id });
-                }}
-              >
-                시작
-              </AlertDialogAction>
-            </ResponsivePair>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialogRoot>
+      <ActionButton
+        size="large"
+        className="w-full"
+        disabled={block !== null}
+        loading={block === "prices-loading"}
+        onClick={() => setConfirming(true)}
+      >
+        리밸런싱 시작
+      </ActionButton>
+      {/* 추천이 아니라는 것·씨드북은 매매하지 않는다는 것·수수료와 세금을 확인받고 시작한다. */}
+      <StartRebalancingSheet
+        open={confirming}
+        onOpenChange={setConfirming}
+        onStart={() => {
+          setConfirming(false);
+          const id = startRebalancing({
+            accountId: account.id,
+            accountName: account.accountName,
+            portfolioId: portfolio.id,
+            portfolioName: portfolio.name,
+            cashDelta: summary.cashDelta,
+            tasks,
+          });
+          // 현황·계산 화면은 스택에서 빼고 할 일 목록으로 바꾼다.
+          pop({ animate: false });
+          replace("RebalancingSession", { id });
+        }}
+      />
     </BottomAction>
   );
 }
@@ -570,82 +538,63 @@ function DriftRows({
   );
 }
 
-/** 숫자 요약. 배경 타일 없이 2열 그리드로만 나열한다. */
-function SummaryGrid({
-  items,
-  className,
-}: {
-  items: Array<{ label: string; value: number; tone?: "buy" | "sell" }>;
-  className?: string;
-}) {
-  return (
-    <div className={cn("grid grid-cols-2 gap-x-x4 gap-y-x3 px-x4 py-x4", className)}>
-      {items.map((item) => (
-        <div key={item.label}>
-          <p className="t3-regular text-fg-neutral-muted">{item.label}</p>
-          <p
-            className={cn(
-              "t5-bold mt-[2px] tabular-nums",
-              item.tone === "buy" && "text-fg-positive",
-              item.tone === "sell" && "text-fg-critical"
-            )}
-          >
-            {numberToKorean(item.value) || "0원"}
-          </p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /**
- * 권장 매매: 사고팔 종목마다 예상 수량과 금액만 보여준다 (매도 → 매수, 권장 금액 큰 순).
- * "리밸런싱 시작" 을 누르면 이 목록이 그대로 할 일이 된다. 금액은 위 합계와 같은 기준
- * (`plannedTradeValues`).
+ * 권장 매매를 팔기 → 사기 두 묶음으로 — 하는 순서대로, 묶음마다 건수와 총 금액을 머리에 둔다.
+ * 행은 진행 중 화면과 같고 순서도 같다 — 시작하면 이 목록이 그대로 할 일이 된다.
+ * 총 금액은 행 금액을 더한 값 (`plannedTradeValues`).
  */
-function TradeRows({
+function TradeSections({
   tasks,
   values,
-  colorMap,
 }: {
   tasks: RebalancingTask[];
   values: PlannedTradeValues;
-  colorMap: Map<string, string>;
 }) {
-  if (tasks.length === 0) return null;
+  // copy-ignore: 매매 종류 값(레코드 데이터)이지 화면 문구가 아니다.
+  const buys = tasks.filter((task) => task.action === "매수");
+  const sells = tasks.filter((task) => !buys.includes(task));
+  const sections = [
+    {
+      key: "sell",
+      label: m.rebalancing_task_sell(),
+      tasks: sells,
+      total: values.totalSell,
+      tone: "text-fg-critical",
+    },
+    {
+      key: "buy",
+      label: m.rebalancing_task_buy(),
+      tasks: buys,
+      total: values.totalBuy,
+      tone: "text-fg-positive",
+    },
+  ].filter((section) => section.tasks.length > 0);
   return (
-    <List>
-      {tasks.map((task) => (
-        <ListItem
-          key={task.id}
-          prefix={
-            <span
-              className="size-[10px] block rounded-full"
-              style={{
-                backgroundColor:
-                  colorMap.get(stockPriceKey(task.market, task.ticker)) ?? OTHER_HOLDING_COLOR,
-              }}
-            />
-          }
-          title={task.name || task.ticker || "(미선택)"}
-          detail={
-            task.quantity !== null && (
-              <span className="tabular-nums">약 {formatWithCommas(task.quantity)}주</span>
-            )
-          }
-          suffix={
-            <div className="flex flex-col items-end gap-x1">
-              {/* 진행 중 화면과 같은 표기·모양 */}
-              <Badge tone={task.action === "매수" ? "positive" : "critical"} variant="outline">
-                {task.action === "매수" ? "사기" : "팔기"}
-              </Badge>
-              <span className="t3-medium tabular-nums">
-                {formatWithCommas(values.byTaskId.get(task.id) ?? task.amount)}원
+    <>
+      {sections.map((section, i) => (
+        <Fragment key={section.key}>
+          {i > 0 && <Divider />}
+          <section className="pb-x2">
+            {/* SEED 목록 머리 — 묶음 이름·건수 왼쪽, 묶음의 총 금액 오른쪽. */}
+            <ListHeader
+              as="h2"
+              variant="boldSolid"
+              className="flex items-baseline justify-between gap-x2"
+            >
+              <span>
+                {section.label}{" "}
+                <span className="text-fg-neutral-subtle tabular-nums">
+                  {m.rebalancing_plan_section_count({ count: String(section.tasks.length) })}
+                </span>
               </span>
-            </div>
-          }
-        />
+              <span className={cn("tabular-nums", section.tone)}>
+                {m.rebalancing_plan_section_total({ total: formatWithCommas(section.total) })}
+              </span>
+            </ListHeader>
+            <RebalancingTaskList tasks={section.tasks} mode="plan" />
+          </section>
+        </Fragment>
       ))}
-    </List>
+    </>
   );
 }
