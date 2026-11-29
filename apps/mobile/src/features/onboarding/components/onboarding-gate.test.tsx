@@ -180,7 +180,7 @@ describe("OnboardingGate", () => {
           .getAllByRole("listitem")
           .map((item) => item.textContent);
       expect(points(/이 기기에만 저장/)).toEqual([
-        "장점서버로 보내지 않아요",
+        "장점자산 정보가 이 기기 밖으로 나가지 않아요",
         "단점다른 기기에서는 볼 수 없어요",
         "단점기기를 이동하면 직접 자산 파일을 옮겨야 해요",
         "단점앱 알림을 받을 수 없어요",

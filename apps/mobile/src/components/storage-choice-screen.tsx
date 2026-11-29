@@ -29,7 +29,7 @@ const OPTIONS: ReadonlyArray<{ mode: StorageMode; title: string; points: Storage
     mode: "local",
     title: "이 기기에만 저장",
     points: [
-      { good: true, text: "서버로 보내지 않아요" },
+      { good: true, text: "자산 정보가 이 기기 밖으로 나가지 않아요" },
       { good: false, text: "다른 기기에서는 볼 수 없어요" },
       { good: false, text: "기기를 이동하면 직접 자산 파일을 옮겨야 해요" },
       { good: false, text: "앱 알림을 받을 수 없어요" },
