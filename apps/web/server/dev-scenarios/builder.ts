@@ -1,0 +1,230 @@
+import {
+  account,
+  accountRecord,
+  allocation,
+  cash,
+  deriveRecordId,
+  holding,
+  parsePatch,
+  portfolio,
+  RECORDS,
+  type RecordDefinition,
+  type RecordType,
+  type RecordValues,
+  uuidv5,
+} from "@seedbook/domain";
+
+/**
+ * 시나리오 레코드를 레코드 정의(`@seedbook/domain` `RECORDS`)의 타입으로 만든다. 필드 값의 타입은 정의에서
+ * 오므로 정의가 바뀌면 시나리오가 타입 검사에서 걸린다. 값 검증·기본값 채우기·번호 매기기는 쓰는 쪽
+ * (`seed.ts` → push 와 같은 `applyOp`) 이 한다 — 여기서는 모양만 만든다.
+ */
+
+/** 시나리오 레코드 id 의 네임스페이스 (uuidv5). 바꾸지 않는다. */
+const SCENARIO_NAMESPACE = "5eedd0c5-7a1e-4c3b-9d2e-6f0a8b1c2d3e";
+
+export interface ScenarioRecord {
+  type: RecordType;
+  id: string;
+  parentId: string | null;
+  fields: Record<string, unknown>;
+}
+
+/** 시나리오가 쓰는 종목 (DB `Stock` + 마지막 종가). */
+/**
+ * 원금을 정하지 않은 계좌의 수익률. 앱은 지금 시세로 평가하므로 원금이 시드 때 평가금액과 같으면 시세가 조금만
+ * 내려도 손실(비)이 된다 — 비를 뜻하지 않은 시나리오는 이만큼 여유를 둔다.
+ */
+export const DEFAULT_RETURN_RATE = 0.08;
+
+export interface ScenarioStock {
+  market: string;
+  ticker: string;
+  name: string;
+  currency: string;
+  close: number;
+}
+
+export interface ScenarioContext {
+  userId: string;
+  now: Date;
+  stock(ticker: string): ScenarioStock;
+}
+
+type Values<D extends RecordDefinition> = Partial<RecordValues<D>>;
+
+/** 보유 종목 — 수량을 직접 주거나, 금액(원)을 주면 종가로 나눠 내림한 수량. */
+export type HoldingInput = { ticker: string } & ({ quantity: number } | { amount: number });
+
+export interface AccountInput {
+  name: string;
+  type?: string;
+  color: string;
+  note?: string;
+  portfolioId?: string | null;
+  holdings: HoldingInput[];
+  cash?: number;
+  /** 원금. `returnRate` 와 함께 쓰지 않는다. 둘 다 없으면 수익률 `DEFAULT_RETURN_RATE`. */
+  initialInvestment?: number;
+  /** 수익률 (예: -0.25). 원금 = 평가금액 / (1 + 수익률). */
+  returnRate?: number;
+  /** 금액 기록 날짜 (KST `YYYY-MM-DD`). 있으면 그날의 원금·평가금액을 하나 남긴다. */
+  recordDate?: string;
+}
+
+export interface ScenarioAccount {
+  id: string;
+  /** 평가금액 (보유 종목 × 종가 + 예수금). */
+  value: number;
+  cash: number;
+  holdingCount: number;
+}
+
+export interface AllocationInput {
+  ticker: string;
+  targetPercent: number;
+}
+
+/**
+ * 시나리오 한 개의 레코드 목록을 만든다. 하위 레코드는 부모 다음에 넣는다. 계좌는 연결할 포트폴리오보다 먼저
+ * 넣어도 된다 (금액을 알아야 식물 목표를 정한다) — 쓰는 쪽이 포트폴리오를 먼저 쓴다.
+ */
+export class ScenarioRecords {
+  readonly records: ScenarioRecord[] = [];
+
+  constructor(
+    private readonly scenario: string,
+    readonly ctx: ScenarioContext
+  ) {}
+
+  /** 시나리오 안에서 고정된 uuid. 사용자를 다시 만들어도 같은 값이다 (사용자가 다르면 행도 다르다). */
+  id(key: string): string {
+    return uuidv5(SCENARIO_NAMESPACE, `${this.scenario}:${key}`);
+  }
+
+  add<D extends RecordDefinition>(
+    definition: D,
+    input: { id?: string; parentId?: string; fields: Values<D> }
+  ): string {
+    const parentId = input.parentId ?? null;
+    const id =
+      input.id ??
+      deriveRecordId(definition, {
+        parentId: parentId ?? undefined,
+        userId: this.ctx.userId,
+        fields: input.fields as Record<string, unknown>,
+      });
+    this.records.push({
+      type: definition.type as RecordType,
+      id,
+      parentId,
+      fields: { ...input.fields },
+    });
+    return id;
+  }
+
+  /** `portfolio(key)` 가 만들 포트폴리오의 id — 계좌를 먼저 만들 때 연결에 쓴다. */
+  portfolioId(key: string): string {
+    return this.id(`portfolio:${key}`);
+  }
+
+  /** 포트폴리오 + 목표 비중 (식물 필드도 같이). */
+  portfolio(
+    key: string,
+    input: Values<typeof portfolio> & { allocations: AllocationInput[] }
+  ): { id: string; allocationIds: Record<string, string> } {
+    const { allocations, ...fields } = input;
+    const id = this.add(portfolio, { id: this.portfolioId(key), fields });
+    const allocationIds: Record<string, string> = {};
+    for (const a of allocations) {
+      const stock = this.ctx.stock(a.ticker);
+      allocationIds[a.ticker] = this.add(allocation, {
+        id: this.id(`allocation:${key}:${a.ticker}`),
+        parentId: id,
+        fields: {
+          market: stock.market,
+          ticker: stock.ticker,
+          name: stock.name,
+          currency: stock.currency,
+          targetPercent: a.targetPercent,
+        },
+      });
+    }
+    return { id, allocationIds };
+  }
+
+  /** 계좌 + 보유 종목 + 예수금 (+ 금액 기록). 평가금액은 종가로 계산한다. */
+  account(key: string, input: AccountInput): ScenarioAccount {
+    const holdings = input.holdings.map((h) => {
+      const stock = this.ctx.stock(h.ticker);
+      const quantity = "quantity" in h ? h.quantity : Math.floor(h.amount / stock.close);
+      return { stock, quantity };
+    });
+    const cashAmount = input.cash ?? 0;
+    const value = holdings.reduce((sum, h) => sum + h.quantity * h.stock.close, cashAmount);
+    const initialInvestment =
+      input.initialInvestment ??
+      Math.round(value / (1 + (input.returnRate ?? DEFAULT_RETURN_RATE)));
+
+    const id = this.add(account, {
+      id: this.id(`account:${key}`),
+      fields: {
+        accountName: input.name,
+        accountType: input.type ?? input.name,
+        currency: "원",
+        initialInvestment,
+        currentValue: value,
+        note: input.note ?? "",
+        color: input.color,
+        portfolioId: input.portfolioId ?? null,
+      },
+    });
+    for (const { stock, quantity } of holdings) {
+      this.add(holding, {
+        id: this.id(`holding:${key}:${stock.ticker}`),
+        parentId: id,
+        fields: {
+          market: stock.market,
+          ticker: stock.ticker,
+          name: stock.name,
+          currency: stock.currency,
+          quantity,
+        },
+      });
+    }
+    if (input.cash !== undefined) {
+      this.add(cash, {
+        id: this.id(`cash:${key}`),
+        parentId: id,
+        fields: { label: "예수금", amount: cashAmount },
+      });
+    }
+    if (input.recordDate) {
+      this.add(accountRecord, {
+        parentId: id,
+        fields: { date: input.recordDate, initialInvestment, currentValue: value },
+      });
+    }
+    return { id, value, cash: cashAmount, holdingCount: holdings.length };
+  }
+}
+
+const DEFINITIONS = new Map<string, RecordDefinition>(RECORDS.map((d) => [d.type, d]));
+
+/**
+ * 레코드 정의로 검증하고 기본값을 채운 레코드 (생성 op 와 같은 규칙, `parsePatch`). 정의와 어긋나는 값이 있으면
+ * 던진다 — 정의가 바뀌었는데 시나리오를 고치지 않았다.
+ */
+export function completeRecords(records: readonly ScenarioRecord[]): ScenarioRecord[] {
+  return records.map((record) => {
+    const definition = DEFINITIONS.get(record.type);
+    if (!definition) throw new Error(`[dev-scenarios] 모르는 레코드 타입: ${record.type}`);
+    const { patch, rejected } = parsePatch(definition, record.fields, { op: "create" });
+    if (rejected.length > 0) {
+      throw new Error(
+        `[dev-scenarios] ${record.type} ${record.id}: 정의와 맞지 않는 필드 ${JSON.stringify(rejected)}`
+      );
+    }
+    return { ...record, fields: patch as Record<string, unknown> };
+  });
+}

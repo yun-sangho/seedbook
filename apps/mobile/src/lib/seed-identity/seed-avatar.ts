@@ -81,3 +81,13 @@ export function pickRandom<T>(items: readonly T[], random: () => number): T {
 export function randomSeedAvatar(random: () => number = Math.random): SeedAvatarVariant {
   return pickRandom(ALL_SEED_AVATAR_VARIANTS, random);
 }
+
+/**
+ * 첫 가입 때 정하는 아바타. 화분 모양은 뺀다 — 정원에서 화분은 포트폴리오 하나라, 프로필이 화분이면
+ * 처음 온 사용자가 헷갈린다 (사용자 결정 2026-11-29).
+ */
+const SIGN_UP_AVATAR_VARIANTS = ALL_SEED_AVATAR_VARIANTS.filter((v) => v.form !== "pot");
+
+export function randomSignUpAvatar(random: () => number = Math.random): SeedAvatarVariant {
+  return pickRandom(SIGN_UP_AVATAR_VARIANTS, random);
+}

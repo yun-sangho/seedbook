@@ -3,6 +3,7 @@ import {
   ALL_SEED_AVATAR_VARIANTS,
   parseSeedAvatarKey,
   randomSeedAvatar,
+  randomSignUpAvatar,
   seedAvatarKey,
 } from "./seed-avatar";
 
@@ -42,5 +43,15 @@ describe("randomSeedAvatar", () => {
 
   it("has 72 distinct variants", () => {
     expect(new Set(ALL_SEED_AVATAR_VARIANTS.map(seedAvatarKey)).size).toBe(72);
+  });
+});
+
+describe("randomSignUpAvatar", () => {
+  it("never picks the pot form — a pot means a portfolio in the garden", () => {
+    const steps = ALL_SEED_AVATAR_VARIANTS.length;
+    const forms = new Set(
+      Array.from({ length: steps }, (_, i) => randomSignUpAvatar(() => i / steps).form)
+    );
+    expect([...forms].sort()).toEqual(["seed", "sprout"]);
   });
 });

@@ -1,0 +1,343 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type { InvestmentItem } from "@mobile/features/investments/types/types";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
+import {
+  accountLossRain,
+  driftDays,
+  plantWilt,
+} from "@mobile/features/portfolio/utils/plant-season";
+import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
+import { rebalancingTaskStatus } from "@mobile/features/rebalancing/utils/rebalancing-session";
+import { parseBackupFile } from "@mobile/lib/sync/v2/backup";
+import { type RecordMap, recordKey } from "@mobile/lib/sync/v2/records";
+import {
+  composeStore,
+  INVESTMENT_STORE,
+  PORTFOLIO_STORE,
+  REBALANCING_STORE,
+} from "@mobile/lib/sync/v2/store-records";
+import { schema } from "@seedbook/database";
+import { type PulledRecord, type PullResponse, SCHEMA_VERSION } from "@seedbook/domain";
+import { consentStatus } from "@web/server/consents/consents";
+import { loadLegalVersions } from "@web/server/legal/legal-versions";
+import { readStorageMode } from "@web/server/preferences/storage-mode";
+import { readNotificationSettingsOf } from "@web/server/push/notification-settings";
+import { handlePull } from "@web/server/sync/v2/pull";
+import { openTestDb } from "@web/test/db/test-db";
+import { eq, getTableColumns, getTableName, inArray, is, sql } from "drizzle-orm";
+import { PgTable } from "drizzle-orm/pg-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { scenarioBackup } from "./backup";
+import { DEV_SCENARIOS, type DevScenario, findScenario } from "./scenarios";
+import {
+  buildScenario,
+  findScenarioUserId,
+  resetScenario,
+  type ScenarioUser,
+  scenarioIdentity,
+  scenarioTickers,
+} from "./seed";
+import { SEED_PLAN } from "./seed-plan";
+
+/**
+ * 모든 dev 시나리오를 최신 마이그레이션 DB 에 시딩하고, 앱이 읽는 길(동기화 pull → store compose, 약관·저장 방식·
+ * 알림 설정 API 의 서버 함수)로 읽어 시나리오가 뜻한 상태인지 본다. 표·레코드 정의가 바뀌었는데 시나리오를
+ * 고치지 않으면 여기서 실패한다.
+ */
+
+const { db, close } = openTestDb();
+const now = new Date("2026-11-27T03:00:00Z"); // 금요일 12:00 KST
+
+const SEED_DATA = resolve(__dirname, "../../../../packages/database/seed-data");
+
+/** 시나리오가 쓰는 종목·종가만 fixture 에서 넣는다. */
+async function seedStocks() {
+  const tickers = new Set(DEV_SCENARIOS.flatMap((s) => scenarioTickers(s, now)));
+  const stocks = (
+    JSON.parse(readFileSync(resolve(SEED_DATA, "stocks.json"), "utf8")) as Array<
+      typeof schema.stock.$inferInsert
+    >
+  ).filter((s) => tickers.has(s.ticker));
+  const prices = (
+    JSON.parse(readFileSync(resolve(SEED_DATA, "stock-prices.json"), "utf8")) as Array<
+      Record<string, string | null>
+    >
+  ).filter((p) => tickers.has(p.stockTicker as string));
+  expect(new Set(stocks.map((s) => s.ticker))).toEqual(tickers);
+  await db
+    .insert(schema.stock)
+    .values(stocks.map((s) => ({ ...s, securityType: s.securityType ?? null, updatedAt: now })))
+    .onConflictDoNothing();
+  await db
+    .insert(schema.stockPrice)
+    .values(
+      prices.map((p) => ({
+        stockMarket: p.stockMarket as string,
+        stockTicker: p.stockTicker as string,
+        date: new Date(p.date as string),
+        open: BigInt(p.open as string),
+        high: BigInt(p.high as string),
+        low: BigInt(p.low as string),
+        close: BigInt(p.close as string),
+        volume: BigInt(p.volume as string),
+        marketCap: p.marketCap === null ? null : BigInt(p.marketCap as string),
+        change: p.change === null ? null : BigInt(p.change as string),
+      }))
+    )
+    .onConflictDoNothing();
+}
+
+async function deleteScenarioUsers() {
+  const emails = DEV_SCENARIOS.map((s) => scenarioIdentity(s.name).email);
+  await db.delete(schema.user).where(inArray(schema.user.email, emails));
+}
+
+const users = new Map<string, ScenarioUser>();
+const userOf = (name: string) => users.get(name) as ScenarioUser;
+
+beforeAll(async () => {
+  await seedStocks();
+  for (const scenario of DEV_SCENARIOS) {
+    users.set(scenario.name, await resetScenario(db, scenario.name, now));
+  }
+});
+
+afterAll(async () => {
+  await deleteScenarioUsers();
+  await close();
+});
+
+const HEADERS = { "x-seedbook-sync": "2", "x-seedbook-schema": String(SCHEMA_VERSION) };
+
+/** 앱의 동기화 pull 로 모두 받는다. */
+async function pullAll(userId: string): Promise<PulledRecord[]> {
+  const deps = { db, resolveUserId: async () => userId, log: () => {} };
+  const records: PulledRecord[] = [];
+  let cursor: string | null = null;
+  for (;;) {
+    const params = new URLSearchParams(cursor ? { cursor } : {});
+    const res = await handlePull(
+      new Request(`http://localhost/api/sync/v2/pull?${params}`, { headers: HEADERS }),
+      deps
+    );
+    expect(res.status).toBe(200);
+    const page = (await res.json()) as PullResponse;
+    records.push(...page.records);
+    cursor = page.cursor;
+    if (!page.hasMore) return records;
+  }
+}
+
+/** 기기가 pull 결과를 레코드로 받아 store 를 만드는 것과 같다. */
+async function appState(name: string) {
+  const pulled = await pullAll(userOf(name).userId);
+  const map: RecordMap = new Map(
+    pulled
+      .filter((r) => r.deletedAt === null)
+      .map((r) => [
+        recordKey(r.type, r.id),
+        { type: r.type, id: r.id, parentId: r.parentId, sortKey: r.sortKey, fields: r.fields },
+      ])
+  );
+  return {
+    pulled,
+    investments: composeStore(INVESTMENT_STORE, map).investments as InvestmentItem[],
+    portfolios: composeStore(PORTFOLIO_STORE, map).portfolios as PortfolioItem[],
+    sessions: composeStore(REBALANCING_STORE, map).sessions as RebalancingSession[],
+  };
+}
+
+const scenario = (name: string) => findScenario(name) as DevScenario;
+const storedScenarios = DEV_SCENARIOS.filter((s) => s.build && s.storage !== "local");
+
+describe.each(DEV_SCENARIOS.map((s) => [s.name, s] as const))("scenario %s", (name, s) => {
+  it("signs in with its fixed session token", async () => {
+    const session = await db.query.session.findFirst({
+      where: (t, { eq }) => eq(t.token, scenarioIdentity(name).sessionToken),
+    });
+    expect(session?.userId).toBe(userOf(name).userId);
+  });
+
+  it("has the consent state of the scenario", async () => {
+    const { versions } = await loadLegalVersions(db);
+    const status = await consentStatus(db, userOf(name).userId, versions, now);
+    expect(status.agreed).toBe(s.consented);
+  });
+
+  it("has the storage choice of the scenario", async () => {
+    const mode = await readStorageMode(db, userOf(name).userId);
+    if (s.storage === null) {
+      // 고르지 않았고 쓰던 데이터도 없다 → 앱이 첫 가입 흐름을 연다 (`OnboardingGate`).
+      expect(mode).toMatchObject({ chosen: false, inUse: false });
+    } else {
+      expect(mode).toMatchObject({ storageMode: s.storage, chosen: true });
+    }
+  });
+
+  it("has a profile only when the scenario set one", async () => {
+    const user = await db.query.user.findFirst({
+      where: (t, { eq }) => eq(t.id, userOf(name).userId),
+    });
+    expect(user?.image === null).toBe(s.profile === null);
+  });
+});
+
+describe.each(storedScenarios.map((s) => [s.name, s] as const))("%s records", (name, s) => {
+  it("pulls back exactly the records the scenario built", async () => {
+    const { pulled } = await appState(name);
+    const { records } = await buildScenario(db, s, userOf(name).userId, now);
+    const byKey = (r: { type: string; id: string }) => `${r.type}:${r.id}`;
+    expect(pulled.map(byKey).sort()).toEqual(records.map(byKey).sort());
+    for (const record of records) {
+      const got = pulled.find((p) => byKey(p) === byKey(record));
+      expect(got?.fields, byKey(record)).toEqual(record.fields);
+      expect(got?.parentId ?? null).toBe(record.parentId);
+    }
+  });
+});
+
+describe.each(storedScenarios.map((s) => [s.name] as const))("%s portfolios", (name) => {
+  it("only rains where the scenario means it (accounts start with a margin over principal)", async () => {
+    const { investments } = await appState(name);
+    const losing = investments.filter((a) => a.currentValue < a.initialInvestment);
+    expect(losing.length > 0, "accounts below principal").toBe(name === "rain");
+  });
+
+  it("give every portfolio target weights that add up to 100%", async () => {
+    const { portfolios } = await appState(name);
+    for (const p of portfolios) {
+      const total = p.allocations.reduce((sum, a) => sum + a.targetPercent, 0);
+      expect(total, p.name).toBeCloseTo(100);
+    }
+  });
+});
+
+describe("local scenario", () => {
+  it("keeps no records on the server", async () => {
+    expect(await pullAll(userOf("local").userId)).toEqual([]);
+  });
+
+  it("exports a backup file the app can import for that account", async () => {
+    const backup = await scenarioBackup(db, "local", now);
+    const parsed = parseBackupFile(JSON.parse(JSON.stringify(backup)));
+    const { records } = await buildScenario(db, scenario("local"), userOf("local").userId, now);
+    expect(parsed).toMatchObject({ kind: "records", schemaVersion: SCHEMA_VERSION });
+    expect(parsed.kind === "records" && parsed.records.length).toBe(records.length);
+  });
+});
+
+describe("scenario states as the app sees them", () => {
+  it("empty-pot has a pot without a seed", async () => {
+    const { portfolios, investments } = await appState("empty-pot");
+    expect(portfolios).toHaveLength(1);
+    expect(portfolios[0]).toMatchObject({ growthStage: 0, goalAmount: null, stageGoals: [] });
+    expect(portfolios[0]?.accountIds).toEqual([investments[0]?.id]);
+  });
+
+  it("seed-planted has a seed with a final goal 1.5x the value", async () => {
+    const { portfolios, investments } = await appState("seed-planted");
+    const value = investments[0]?.currentValue as number;
+    expect(portfolios[0]?.growthStage).toBe(0);
+    expect(portfolios[0]?.stageGoals.at(-1)).toBeGreaterThanOrEqual(value * 1.5);
+    expect(portfolios[0]?.goalAmount).toBe(portfolios[0]?.stageGoals[0]);
+  });
+
+  it("near-goal is at about 98% of the next stage goal, with an earlier harvest", async () => {
+    const { portfolios, investments, pulled } = await appState("near-goal");
+    const value = investments[0]?.currentValue as number;
+    const plant = portfolios[0] as PortfolioItem;
+    expect(plant.growthStage).toBe(2);
+    expect(plant.season).toBe(2);
+    expect(value / (plant.goalAmount as number)).toBeGreaterThan(0.95);
+    expect(value / (plant.goalAmount as number)).toBeLessThan(1);
+    expect(pulled.filter((r) => r.type === "harvest")).toHaveLength(1);
+  });
+
+  it("drifting plants wilt for 7, 14 and 28 days", async () => {
+    const { portfolios } = await appState("drifting");
+    const days = portfolios.map((p) => driftDays(p.driftSince, now.toISOString()));
+    expect(days).toEqual([7, 14, 28]);
+    expect(days.map(plantWilt)).toEqual([0.35, 0.7, 1]);
+    expect(portfolios.every((p) => p.growthStage > 0)).toBe(true);
+  });
+
+  it("drifting has changed notification settings and server drift states", async () => {
+    const { portfolios } = await appState("drifting");
+    const { settings, saved } = await readNotificationSettingsOf(db, userOf("drifting").userId);
+    expect(saved).toBe(true);
+    expect(settings).toMatchObject({ driftDays: 3, driftRepeat: "weekly", driftBig: true });
+    expect(settings.mutedPortfolioIds).toEqual([portfolios[2]?.id]);
+    const states = await db
+      .select()
+      .from(schema.driftNotificationState)
+      .where(eq(schema.driftNotificationState.userId, userOf("drifting").userId));
+    expect(states.map((r) => r.portfolioId).sort()).toEqual(portfolios.map((p) => p.id).sort());
+  });
+
+  it("rain has linked accounts below principal, raining at full strength", async () => {
+    const { investments } = await appState("rain");
+    const rates = investments.map(
+      (a) => ((a.currentValue - a.initialInvestment) / a.initialInvestment) * 100
+    );
+    expect(rates.map((r) => Math.round(r))).toEqual([-10, -25]);
+    expect(accountLossRain(Math.min(...rates))).toBe(1);
+  });
+
+  it("rebalancing has one filled, one ordered and one pending task", async () => {
+    const { sessions } = await appState("rebalancing");
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]?.completedAt).toBeNull();
+    expect(sessions[0]?.tasks.map(rebalancingTaskStatus)).toEqual(["filled", "ordered", "pending"]);
+  });
+
+  it("dev keeps the old dev-user scenario and its value history", async () => {
+    const { investments, portfolios } = await appState("dev");
+    expect(investments.map((a) => a.accountName)).toEqual([
+      "ISA 계좌",
+      "연금저축 계좌",
+      "IRP 계좌",
+      "일반 투자 계좌",
+      "일반 투자 계좌 2",
+    ]);
+    expect(portfolios.map((p) => p.name)).toEqual(["안정형", "성장형", "배당형"]);
+    const [{ n }] = (await db.execute(
+      sql`select count(*)::int as n from seedbook.investment_account_snapshot where "userId" = ${userOf("dev").userId}`
+    )) as unknown as [{ n: number }];
+    expect(n).toBeGreaterThan(0);
+  });
+});
+
+describe("seed plan", () => {
+  const tables = Object.values(schema).filter((v) => is(v, PgTable)) as PgTable[];
+
+  it.each(
+    Object.entries(SEED_PLAN)
+      .filter(([, entry]) => entry.by === "scenarios")
+      .map(([name]) => name)
+  )("scenarios write rows to %s", async (name) => {
+    const table = tables.find((t) => getTableName(t) === name) as PgTable;
+    const columns = getTableColumns(table) as Record<string, unknown>;
+    const owner = (name === "user" ? columns.id : columns.userId) as never;
+    expect(owner, `${name} has no userId column`).toBeDefined();
+    const ids = [...users.values()].map((u) => u.userId);
+    const rows = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(table)
+      .where(inArray(owner, ids));
+    expect(rows[0]?.n).toBeGreaterThan(0);
+  });
+});
+
+describe("reset", () => {
+  it("recreates the user with a new id and the same session token", async () => {
+    const before = userOf("seed-planted");
+    const after = await resetScenario(db, "seed-planted", now);
+    users.set("seed-planted", after);
+    expect(after.userId).not.toBe(before.userId);
+    expect(after.sessionToken).toBe(before.sessionToken);
+    expect(await findScenarioUserId(db, "seed-planted")).toBe(after.userId);
+    const old = await db.query.user.findFirst({ where: (t, { eq }) => eq(t.id, before.userId) });
+    expect(old).toBeUndefined();
+  });
+});

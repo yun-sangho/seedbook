@@ -1,0 +1,652 @@
+import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
+import type { PlantKind, PlantProgress } from "@mobile/features/portfolio/types/types";
+import { planStageGoals, setSeasonGoal } from "@mobile/features/portfolio/utils/plant-season";
+import type { SeedAvatarVariant } from "@mobile/lib/seed-identity/seed-avatar";
+import { harvest, harvestId, rebalancing, rebalancingTask, settings } from "@seedbook/domain";
+import { kstDateString, kstDayOfWeek, kstMidnight } from "@seedbook/domain/kst";
+import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  type NotificationSettings,
+} from "@seedbook/domain/notifications";
+import type { AccountSnapshotPayload } from "@seedbook/domain/v1/account-snapshot-record";
+import type { AllocationInput, ScenarioAccount, ScenarioContext, ScenarioRecords } from "./builder";
+
+/**
+ * dev 사용자 시나리오. 시나리오마다 사용자가 따로 있고, 로그인 화면의 "개발용 빠른 로그인" 에서 골라 들어간다
+ * (`/api/auth/dev-login`). 시드는 `seed.ts`, 명령은 `pnpm db:seed:reset [이름…]`·`pnpm db:seed:backup <이름>`.
+ *
+ * 레코드는 `builder.ts` 로 레코드 정의의 타입대로 만들고, 식물 목표는 앱의 계산(`plant-season.ts`)으로 정한다.
+ * 보유 수량은 시드할 때의 종가로 맞춘다 — 슬롯 DB 의 종가는 시드 fixture 그대로라 이격·비율이 늘 같다.
+ *
+ * 새 표·레코드 타입을 만들면 `seed-plan.ts` 에 어느 시나리오가 채우는지(또는 채우지 않는 이유)를 적는다.
+ */
+
+/** 저장 방식. `null` 은 아직 고르지 않음 (첫 가입 흐름이 묻는다). */
+export type ScenarioStorage = "cloud" | "local" | null;
+
+/** 서버가 판정해 둔 비중 이탈 상태 (`drift_notification_state`). 날짜는 KST `YYYY-MM-DD`. */
+export interface ScenarioDriftState {
+  portfolioId: string;
+  driftSince: string | null;
+  lastOkOn: string | null;
+  notifiedDays: number | null;
+  bigNotified: boolean;
+}
+
+/** 레코드 밖의 서버 상태. */
+export interface ScenarioServerState {
+  notificationSettings?: NotificationSettings;
+  driftStates?: ScenarioDriftState[];
+  /** 계좌 총액 일별 기록 (`investment_account_snapshot`, cloud 모드는 서버가 매일 쓴다). */
+  accountSnapshots?: AccountSnapshotPayload[];
+}
+
+export interface DevScenario {
+  name: string;
+  /** 빠른 로그인 목록에 보이는 이름. */
+  label: string;
+  description: string;
+  /** 약관에 동의했는지. */
+  consented: boolean;
+  /** 닉네임·씨앗 아바타를 정했는지. null 이면 가입 단계가 묻는다. */
+  profile: { nickname: string; avatar: SeedAvatarVariant } | null;
+  storage: ScenarioStorage;
+  /**
+   * 사용자의 레코드와 서버 상태. `storage` 가 `local` 이면 레코드는 서버에 쓰지 않고 백업 파일
+   * (`pnpm db:seed:backup`)로만 낸다 — local 모드의 데이터는 기기에 있다.
+   */
+  build?(b: ScenarioRecords): ScenarioServerState | undefined;
+}
+
+export const DEFAULT_SCENARIO = "dev";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WON_UNIT = 10_000;
+
+const daysAgo = (now: Date, days: number) => new Date(now.getTime() - days * DAY_MS);
+const iso = (date: Date) => date.toISOString();
+const ceilWon = (amount: number) => Math.ceil(amount / WON_UNIT) * WON_UNIT;
+
+interface PlantInput {
+  kind: PlantKind;
+  name: string;
+  wish: string;
+}
+
+/** 씨앗을 심은 식물 (최종 목표 = 지금의 1.5배, 단계 0). 앱이 씨앗을 심을 때와 같은 계산이다. */
+function plantedSeed(ctx: ScenarioContext, value: number, plant: PlantInput): PlantProgress {
+  return setSeasonGoal(
+    {
+      ...INITIAL_PLANT_PROGRESS,
+      plantKind: plant.kind,
+      plantName: plant.name,
+      wish: plant.wish,
+      wishHistory: [{ wish: plant.wish, at: iso(daysAgo(ctx.now, 1)) }],
+    },
+    ceilWon(value * 1.5),
+    value
+  );
+}
+
+/**
+ * `base` 원일 때 최종 목표 `finalGoal` 로 심어 지금 `value` 원까지 자란 식물. 단계 목표는 앱이 나누는 대로이고,
+ * 지금 금액이 넘은 단계까지 자랐다 (단계마다 열흘).
+ */
+function grownPlant(
+  ctx: ScenarioContext,
+  value: number,
+  plant: PlantInput & { base: number; finalGoal: number }
+): PlantProgress {
+  const planted = { ...INITIAL_PLANT_PROGRESS, plantKind: plant.kind };
+  const stageGoals = planStageGoals(planted, plant.finalGoal, plant.base);
+  // 열매(마지막) 목표 전까지, 지금 금액이 넘은 단계만큼 자랐다.
+  const reached = stageGoals.slice(0, -1).filter((goal) => goal <= value);
+  const growthStage = reached.length as PlantProgress["growthStage"];
+  return {
+    ...planted,
+    plantName: plant.name,
+    wish: plant.wish,
+    wishHistory: plant.wish
+      ? [{ wish: plant.wish, at: iso(daysAgo(ctx.now, 10 * (growthStage + 1))) }]
+      : [],
+    stageGoals,
+    stageBase: plant.base,
+    growthStage,
+    goalHistory: reached.map((amount, i) => ({
+      amount,
+      reachedAt: iso(daysAgo(ctx.now, 10 * (growthStage - i))),
+    })),
+    goalAmount: stageGoals[growthStage] ?? null,
+  };
+}
+
+/**
+ * 단계 2 까지 자랐고 다음 단계 목표의 `ratio` 만큼 온 식물. 단계 목표 누적 비중(10·25·45%)으로 다음 목표가
+ * `value / ratio` 가 되는 최종 목표를 고른다 (만원 올림이라 조금 다를 수 있다).
+ */
+function nearGoalPlant(
+  ctx: ScenarioContext,
+  value: number,
+  plant: PlantInput & { ratio: number }
+): PlantProgress {
+  const base = Math.round(value * 0.8);
+  const nextGoal = value / plant.ratio;
+  const finalGoal = ceilWon(base + (nextGoal - base) / 0.45);
+  return grownPlant(ctx, value, { ...plant, base, finalGoal });
+}
+
+/** 단계 2 쯤 자란 식물 (지금 금액이 출발의 1.6배, 최종 목표는 2.5배). */
+const midPlant = (ctx: ScenarioContext, value: number, plant: PlantInput) =>
+  grownPlant(ctx, value, {
+    ...plant,
+    base: Math.round(value / 1.6),
+    finalGoal: ceilWon((value / 1.6) * 2.5),
+  });
+
+/**
+ * 어제까지 `days` 일 동안의 평일 계좌 총액 기록. 지금 금액에서 거꾸로 하루 0.3% 씩 낮추고 조금 흔든다 (그래프가
+ * 보이게). 예수금은 그대로다.
+ */
+function valueHistory(
+  ctx: ScenarioContext,
+  accounts: ScenarioAccount[],
+  days: number
+): AccountSnapshotPayload[] {
+  const snapshots: AccountSnapshotPayload[] = [];
+  for (let back = days; back >= 1; back -= 1) {
+    const day = daysAgo(ctx.now, back);
+    const weekday = kstDayOfWeek(day);
+    if (weekday === 0 || weekday === 6) continue;
+    const date = kstDateString(day);
+    const factor = 1 - 0.003 * back + 0.01 * Math.sin(back);
+    for (const account of accounts) {
+      const stockValue = Math.round((account.value - account.cash) * factor);
+      snapshots.push({
+        accountId: account.id,
+        date,
+        stockValue,
+        cashValue: account.cash,
+        totalValue: stockValue + account.cash,
+        holdingCount: account.holdingCount,
+        missingPriceCount: 0,
+        oldestPriceDate: account.holdingCount > 0 ? date : null,
+      });
+    }
+  }
+  return snapshots;
+}
+
+/** 목표 비중대로 산 보유 종목 (금액 → 종가로 나눠 내림). */
+const holdingsAt = (total: number, weights: AllocationInput[]) =>
+  weights.map((a) => ({ ticker: a.ticker, amount: (total * a.targetPercent) / 100 }));
+
+const STARTER: AllocationInput[] = [
+  { ticker: "379800", targetPercent: 60 },
+  { ticker: "305080", targetPercent: 40 },
+];
+const BALANCED: AllocationInput[] = [
+  { ticker: "379800", targetPercent: 50 },
+  { ticker: "305080", targetPercent: 30 },
+  { ticker: "0072R0", targetPercent: 20 },
+];
+/** `BALANCED` 목표에서 크게 벗어난 실제 비중 (+20 / -10 / -10 %p). */
+const BALANCED_DRIFTED: AllocationInput[] = [
+  { ticker: "379800", targetPercent: 70 },
+  { ticker: "305080", targetPercent: 20 },
+  { ticker: "0072R0", targetPercent: 10 },
+];
+
+const avatar = (
+  form: SeedAvatarVariant["form"],
+  leaves: SeedAvatarVariant["leaves"],
+  color: SeedAvatarVariant["color"]
+): SeedAvatarVariant => ({ form, leaves, color });
+
+/** 첫 화분 하나 + 목표 비중대로 산 계좌 하나. 식물은 `plant(value)` 가 정한다. */
+function starterGarden(
+  b: ScenarioRecords,
+  plant: (value: number) => Partial<PlantProgress>
+): { portfolioId: string; value: number } {
+  const portfolioId = b.portfolioId("pot");
+  const { value } = b.account("isa", {
+    name: "ISA 계좌",
+    color: "#60a5fa",
+    portfolioId,
+    cash: 50_000,
+    holdings: holdingsAt(10_000_000, STARTER),
+  });
+  b.portfolio("pot", {
+    name: "첫 화분",
+    color: "#3b82f6",
+    driftMode: "relative",
+    driftThresholdPercent: 20,
+    ...plant(value),
+    allocations: STARTER,
+  });
+  return { portfolioId, value };
+}
+
+export const DEV_SCENARIOS: readonly DevScenario[] = [
+  {
+    name: "dev",
+    label: "기존 dev 사용자",
+    description:
+      "목표에 가까운 계좌·크게 벗어난 계좌·포트폴리오 밖 종목 계좌·예수금만 있는 계좌·연결 안 된 계좌·계좌 없는 포트폴리오",
+    consented: true,
+    profile: { nickname: "개발자", avatar: avatar("sprout", 2, "green") },
+    storage: "cloud",
+    build(b) {
+      const recordDate = kstDateString(daysAgo(b.ctx.now, 1));
+      const stableId = b.portfolioId("stable");
+      const growthId = b.portfolioId("growth");
+      b.portfolio("stable", {
+        name: "안정형",
+        color: "#3b82f6",
+        note: "채권·현금성 비중이 높은 배분. 비중 차이(%p)로 이격을 잰다.",
+        driftMode: "absolute",
+        driftThresholdPercent: 5,
+        allocations: [
+          { ticker: "379800", targetPercent: 20 },
+          { ticker: "305080", targetPercent: 12 },
+          { ticker: "357870", targetPercent: 20 },
+          { ticker: "365780", targetPercent: 12 },
+          { ticker: "294400", targetPercent: 10 },
+          { ticker: "283580", targetPercent: 10 },
+          { ticker: "0072R0", targetPercent: 16 },
+        ],
+      });
+      b.portfolio("growth", {
+        name: "성장형",
+        color: "#ef4444",
+        note: "미국 주식 위주. 목표 대비 비율로 이격을 잰다.",
+        driftMode: "relative",
+        driftThresholdPercent: 20,
+        allocations: [
+          { ticker: "379800", targetPercent: 35 },
+          { ticker: "133690", targetPercent: 35 },
+          { ticker: "294400", targetPercent: 20 },
+          { ticker: "0072R0", targetPercent: 10 },
+        ],
+      });
+      b.portfolio("dividend", {
+        name: "배당형",
+        color: "#16a34a",
+        note: "연결된 계좌가 없는 포트폴리오.",
+        driftMode: "absolute",
+        driftThresholdPercent: 5,
+        allocations: [
+          { ticker: "458730", targetPercent: 50 },
+          { ticker: "357870", targetPercent: 50 },
+        ],
+      });
+      const accounts = [
+        b.account("isa", {
+          name: "ISA 계좌",
+          color: "#60a5fa",
+          note: "시나리오: 목표 비중에 가까운 계좌 (안정형)",
+          portfolioId: stableId,
+          initialInvestment: 26_000_000,
+          cash: 300_000,
+          recordDate,
+          holdings: [
+            { ticker: "379800", quantity: 271 },
+            { ticker: "305080", quantity: 292 },
+            { ticker: "357870", quantity: 100 },
+            { ticker: "365780", quantity: 43 },
+            { ticker: "294400", quantity: 28 },
+            { ticker: "283580", quantity: 217 },
+            { ticker: "0072R0", quantity: 394 },
+          ],
+        }),
+        b.account("pension", {
+          name: "연금저축 계좌",
+          color: "#22c55e",
+          note: "시나리오: 목표에서 크게 벗어난 계좌 (안정형)",
+          portfolioId: stableId,
+          initialInvestment: 17_000_000,
+          cash: 500_000,
+          recordDate,
+          holdings: [
+            { ticker: "379800", quantity: 282 },
+            { ticker: "305080", quantity: 203 },
+            { ticker: "357870", quantity: 31 },
+            { ticker: "365780", quantity: 28 },
+            { ticker: "294400", quantity: 24 },
+            { ticker: "283580", quantity: 153 },
+            { ticker: "0072R0", quantity: 102 },
+          ],
+        }),
+        b.account("irp", {
+          name: "IRP 계좌",
+          color: "#a855f7",
+          note: "시나리오: 포트폴리오에 없는 종목을 보유한 계좌 (성장형)",
+          portfolioId: growthId,
+          initialInvestment: 13_000_000,
+          cash: 1_500_000,
+          recordDate,
+          holdings: [
+            { ticker: "379800", quantity: 218 },
+            { ticker: "133690", quantity: 25 },
+            { ticker: "294400", quantity: 28 },
+            { ticker: "411060", quantity: 61 },
+          ],
+        }),
+        b.account("cash-only", {
+          name: "일반 투자 계좌",
+          color: "#facc15",
+          note: "시나리오: 예수금만 있는 계좌 (성장형)",
+          portfolioId: growthId,
+          initialInvestment: 5_000_000,
+          cash: 5_000_000,
+          recordDate,
+          holdings: [],
+        }),
+        b.account("unlinked", {
+          name: "일반 투자 계좌 2",
+          color: "#f87171",
+          note: "시나리오: 포트폴리오에 연결하지 않은 계좌",
+          initialInvestment: 7_000_000,
+          cash: 800_000,
+          recordDate,
+          holdings: [
+            { ticker: "005930", quantity: 20 },
+            { ticker: "000660", quantity: 3 },
+          ],
+        }),
+      ];
+      return { accountSnapshots: valueHistory(b.ctx, accounts, 30) };
+    },
+  },
+  {
+    name: "new-user",
+    label: "막 가입 (약관 동의 전)",
+    description: "카카오로 막 가입한 계정. 약관 동의 화면부터 시작한다.",
+    consented: false,
+    profile: null,
+    storage: null,
+  },
+  {
+    name: "consented",
+    label: "약관 동의 후 (가입 흐름 전)",
+    description:
+      "약관에만 동의했다. 닉네임 → 화분 → 종목 → 씨앗 → 저장 방식의 첫 가입 흐름이 처음부터 뜬다.",
+    consented: true,
+    profile: null,
+    storage: null,
+  },
+  {
+    name: "empty-pot",
+    label: "빈 화분",
+    description: "포트폴리오(종목·비중)와 연결 계좌만 있고 씨앗(목표)은 아직 심지 않았다.",
+    consented: true,
+    profile: { nickname: "빈화분", avatar: avatar("pot", 1, "sun") },
+    storage: "cloud",
+    build(b) {
+      starterGarden(b, () => ({}));
+      return undefined;
+    },
+  },
+  {
+    name: "seed-planted",
+    label: "씨앗만 심음",
+    description: "첫 화분에 씨앗을 심었다 (최종 목표 = 지금의 1.5배, 단계 0).",
+    consented: true,
+    profile: { nickname: "새싹", avatar: avatar("seed", 1, "green") },
+    storage: "cloud",
+    build(b) {
+      starterGarden(b, (value) =>
+        plantedSeed(b.ctx, value, { kind: "tree", name: "첫 나무", wish: "내 집 마련" })
+      );
+      return undefined;
+    },
+  },
+  {
+    name: "near-goal",
+    label: "목표 도달 직전",
+    description:
+      "단계 2 식물이 다음 단계 목표의 98% 에 왔다. 지난 수확 기록이 하나 있다 (두 번째 수확 주기).",
+    consented: true,
+    profile: { nickname: "열매", avatar: avatar("sprout", 3, "coral") },
+    storage: "cloud",
+    build(b) {
+      const { portfolioId } = starterGarden(b, (value) => ({
+        ...nearGoalPlant(b.ctx, value, {
+          kind: "fern",
+          name: "두 번째 고사리",
+          wish: "가족 여행",
+          ratio: 0.98,
+        }),
+        season: 2,
+      }));
+      const harvestedAt = daysAgo(b.ctx.now, 40);
+      const goals = [3_000_000, 4_000_000, 5_000_000, 6_500_000, 8_000_000].map((amount, i) => ({
+        amount,
+        reachedAt: iso(daysAgo(harvestedAt, 10 * (4 - i))),
+      }));
+      b.add(harvest, {
+        id: harvestId(portfolioId, 1),
+        fields: {
+          sourceType: "portfolio",
+          sourceId: portfolioId,
+          sourceName: "첫 화분",
+          season: 1,
+          plantKind: "tree",
+          plantName: "첫 나무",
+          wish: "비상금 모으기",
+          wishHistory: [{ wish: "비상금 모으기", at: iso(daysAgo(harvestedAt, 60)) }],
+          goals,
+          harvestedAt: iso(harvestedAt),
+          doneAt: iso(daysAgo(harvestedAt, -1)),
+        },
+      });
+      return undefined;
+    },
+  },
+  {
+    name: "drifting",
+    label: "비중 이탈 7·14·28일째",
+    description:
+      "비중이 크게 벗어난 화분 세 개가 7·14·28일째 시든다. 알림 설정을 바꿔 두었고(3일째·매주·크게 벗어나면 바로, 28일째 화분은 끔) 서버 이탈 상태도 있다.",
+    consented: true,
+    profile: { nickname: "시든잎", avatar: avatar("sprout", 1, "olive") },
+    storage: "cloud",
+    build(b) {
+      const now = b.ctx.now;
+      const driftStates: ScenarioDriftState[] = [];
+      const ids: string[] = [];
+      for (const [i, days] of [7, 14, 28].entries()) {
+        const key = `drift-${days}`;
+        const portfolioId = b.portfolioId(key);
+        const { value } = b.account(key, {
+          name: `${days}일째 계좌`,
+          color: ["#60a5fa", "#a855f7", "#f87171"][i] ?? "#60a5fa",
+          portfolioId,
+          cash: 50_000,
+          holdings: holdingsAt(10_000_000 * (i + 1), BALANCED_DRIFTED),
+        });
+        b.portfolio(key, {
+          name: `${days}일째 이탈`,
+          color: ["#3b82f6", "#8b5cf6", "#ef4444"][i] ?? "#3b82f6",
+          driftMode: "absolute",
+          driftThresholdPercent: 5,
+          ...midPlant(b.ctx, value, { kind: i === 1 ? "fern" : "tree", name: "", wish: "" }),
+          driftSince: iso(kstMidnight(daysAgo(now, days))),
+          allocations: BALANCED,
+        });
+        ids.push(portfolioId);
+        driftStates.push({
+          portfolioId,
+          driftSince: kstDateString(daysAgo(now, days)),
+          lastOkOn: kstDateString(daysAgo(now, days + 1)),
+          notifiedDays: days,
+          bigNotified: days === 7,
+        });
+      }
+      return {
+        notificationSettings: {
+          ...DEFAULT_NOTIFICATION_SETTINGS,
+          driftDays: 3,
+          driftRepeat: "weekly",
+          driftBig: true,
+          mutedPortfolioIds: ids.slice(-1),
+        },
+        driftStates,
+      };
+    },
+  },
+  {
+    name: "rain",
+    label: "시세 하락 (비)",
+    description:
+      "한 화분에 연결한 계좌 둘이 원금보다 -10%·-25% — 비가 가장 세게 온다. 비중은 기준 안이다.",
+    consented: true,
+    profile: { nickname: "우산", avatar: avatar("seed", 2, "sky") },
+    storage: "cloud",
+    build(b) {
+      const portfolioId = b.portfolioId("pot");
+      const first = b.account("isa", {
+        name: "ISA 계좌",
+        color: "#60a5fa",
+        portfolioId,
+        cash: 50_000,
+        returnRate: -0.1,
+        holdings: holdingsAt(8_000_000, BALANCED),
+      });
+      const second = b.account("pension", {
+        name: "연금저축 계좌",
+        color: "#22c55e",
+        portfolioId,
+        cash: 50_000,
+        returnRate: -0.25,
+        holdings: holdingsAt(4_000_000, BALANCED),
+      });
+      b.portfolio("pot", {
+        name: "비 맞는 화분",
+        color: "#0ea5e9",
+        driftMode: "absolute",
+        driftThresholdPercent: 5,
+        ...midPlant(b.ctx, first.value + second.value, {
+          kind: "tree",
+          name: "우산나무",
+          wish: "",
+        }),
+        allocations: BALANCED,
+      });
+      return undefined;
+    },
+  },
+  {
+    name: "rebalancing",
+    label: "리밸런싱 진행 중",
+    description:
+      "비중이 벗어난 계좌의 리밸런싱을 이틀 전에 시작했다: 매도 1건 체결, 매수 1건 주문, 매수 1건 대기. 화면 설정(정렬)도 바꿔 두었다.",
+    consented: true,
+    profile: { nickname: "균형", avatar: avatar("pot", 2, "mint") },
+    storage: "cloud",
+    build(b) {
+      const now = b.ctx.now;
+      const portfolioId = b.portfolioId("pot");
+      const total = 20_000_000;
+      const accountName = "ISA 계좌";
+      const { id: accountId, value } = b.account("isa", {
+        name: accountName,
+        color: "#60a5fa",
+        portfolioId,
+        cash: 100_000,
+        holdings: holdingsAt(total, BALANCED_DRIFTED),
+      });
+      const portfolioName = "균형형";
+      const { allocationIds } = b.portfolio("pot", {
+        name: portfolioName,
+        color: "#14b8a6",
+        driftMode: "absolute",
+        driftThresholdPercent: 5,
+        ...midPlant(b.ctx, value, { kind: "tree", name: "균형나무", wish: "" }),
+        driftSince: iso(kstMidnight(daysAgo(now, 3))),
+        allocations: BALANCED,
+      });
+      const startedAt = iso(daysAgo(now, 2));
+      const rebalancingId = b.add(rebalancing, {
+        id: b.id("rebalancing:isa"),
+        fields: {
+          accountId,
+          accountName,
+          portfolioId,
+          portfolioName,
+          cashDelta: 0,
+          startedAt,
+          completedAt: null,
+          result: null,
+        },
+      });
+      // 목표와 실제의 차이 (BALANCED_DRIFTED − BALANCED) 만큼 사고판다.
+      const tasks = [
+        { ticker: "379800", action: "매도" as const, share: 0.2, state: "filled" },
+        { ticker: "305080", action: "매수" as const, share: 0.1, state: "ordered" },
+        { ticker: "0072R0", action: "매수" as const, share: 0.1, state: "pending" },
+      ];
+      for (const task of tasks) {
+        const stock = b.ctx.stock(task.ticker);
+        const amount = Math.round(total * task.share);
+        const quantity = Math.floor(amount / stock.close);
+        const allocationId = allocationIds[task.ticker] as string;
+        b.add(rebalancingTask, {
+          parentId: rebalancingId,
+          fields: {
+            allocationId,
+            market: stock.market,
+            ticker: stock.ticker,
+            name: stock.name,
+            action: task.action,
+            amount,
+            price: stock.close,
+            quantity,
+            priceAsOf: startedAt,
+            priceKind: "close",
+            ...(task.state === "ordered"
+              ? { orderedQuantity: quantity, orderedPrice: stock.close }
+              : {}),
+            ...(task.state === "filled"
+              ? {
+                  orderedQuantity: quantity,
+                  orderedPrice: stock.close,
+                  filledQuantity: quantity,
+                  filledAmount: quantity * stock.close,
+                  executedQuantity: quantity,
+                  executedPrice: stock.close,
+                }
+              : {}),
+            done: task.state === "filled",
+          },
+        });
+      }
+      b.add(settings, {
+        fields: {
+          holdingsSortOption: "nameAsc",
+          rebalancingTaskSort: "evalDesc",
+          rebalancingCollapsedSections: ["filled"],
+        },
+      });
+      return undefined;
+    },
+  },
+  {
+    name: "local",
+    label: "local 모드",
+    description:
+      "저장 방식으로 '이 기기에만' 을 골랐다. 서버에는 데이터가 없다 — `pnpm db:seed:backup local` 파일을 설정 > 데이터 가져오기로 넣는다.",
+    consented: true,
+    profile: { nickname: "내기기", avatar: avatar("seed", 3, "lavender") },
+    storage: "local",
+    build(b) {
+      starterGarden(b, (value) =>
+        plantedSeed(b.ctx, value, { kind: "fern", name: "기기 고사리", wish: "노트북 사기" })
+      );
+      return undefined;
+    },
+  },
+];
+
+export function findScenario(name: string): DevScenario | null {
+  return DEV_SCENARIOS.find((s) => s.name === name) ?? null;
+}
