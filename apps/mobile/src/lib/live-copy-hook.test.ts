@@ -31,7 +31,31 @@ function exportedComponents(source: string): { name: string; body: string }[] {
   return found;
 }
 
+/** 맨 위 상수(`const TABS = [ … ];`, `const LABELS = { … };`) — 파일을 읽을 때 한 번만 채워져 받은 문구가 닿지 않는다. */
+function moduleConstants(source: string): { name: string; body: string }[] {
+  const found: { name: string; body: string }[] = [];
+  const start = /^(?:export )?const ([A-Za-z_]\w*)\b[^=]*= [[{]\s*$/gm;
+  for (const match of source.matchAll(start)) {
+    const rest = source.slice(match.index);
+    const end = rest.search(/^[\]}]( as const)?;$/m);
+    found.push({ name: match[1] ?? "", body: end === -1 ? rest : rest.slice(0, end) });
+  }
+  return found;
+}
+
 describe("screens that show catalog copy", () => {
+  it("do not keep copy in module constants (filled once, live copy never reaches them)", () => {
+    const frozen: string[] = [];
+    for (const file of sourceFiles(SRC_ROOT)) {
+      const source = readFileSync(file, "utf8");
+      if (!source.includes('from "@seedbook/domain/copy"')) continue;
+      for (const { name, body } of moduleConstants(source)) {
+        if (/\bm\.\w+\(/.test(body)) frozen.push(`${relative(SRC_ROOT, file)}: ${name}`);
+      }
+    }
+    expect(frozen).toEqual([]);
+  });
+
   it("re-render when the copy changes (useCopyVersion)", () => {
     const missing: string[] = [];
     for (const file of sourceFiles(SRC_ROOT)) {

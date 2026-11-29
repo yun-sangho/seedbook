@@ -5,6 +5,7 @@ import { AppTabBar, TAB_BAR_CONTENT_INSET } from "@mobile/components/mobile/app-
 import { BottomActionSlotContext } from "@mobile/components/mobile/bottom-action";
 import { HeaderActionSlotContext } from "@mobile/components/mobile/header-action";
 import { NotificationBell } from "@mobile/features/notifications/components/notification-bell";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { notificationsSupported } from "@mobile/lib/native/dev-notifications";
 import type { TabBarItem } from "@mobile/lib/native/tab-bar";
 import {
@@ -22,19 +23,24 @@ import { useActivity, useFlow } from "@stackflow/react";
 import { switchTab } from "./stack-control";
 import { TAB_KEYS, type TabKey } from "./tabs";
 
-const TABS: (TabBarItem & { key: TabKey })[] = [
-  { key: "home", label: "홈", icon: "house" },
-  { key: "accounts", label: "계좌", icon: "linechart" },
-  { key: "rebalancing", label: "리밸런싱", icon: "arrows" },
-  { key: "portfolios", label: "포트폴리오", icon: "barchart" },
-  { key: "settings", label: m.settings_tab_label(), icon: "person" },
-];
+type Tab = TabBarItem & { key: TabKey };
+
+/** 하단 탭. 그릴 때마다 만든다 — 카탈로그 문구(`m`)는 받은 지금 문구로 바뀐다 (`lib/live-copy.ts`). */
+function tabItems(): Tab[] {
+  return [
+    { key: "home", label: "홈", icon: "house" },
+    { key: "accounts", label: "계좌", icon: "linechart" },
+    { key: "rebalancing", label: "리밸런싱", icon: "arrows" },
+    { key: "portfolios", label: "포트폴리오", icon: "barchart" },
+    { key: "settings", label: m.settings_tab_label(), icon: "person" },
+  ];
+}
 
 /** 앱바 제목. 설정 탭은 제목 없이 둔다 (맨 위 프로필 카드가 그 자리다). */
 const TITLES: Partial<Record<TabKey, string>> = { settings: "" };
 
-function tabTitle(key: TabKey): string {
-  return TITLES[key] ?? TABS.find((tab) => tab.key === key)?.label ?? "씨드북";
+function tabTitle(tabs: readonly Tab[], key: TabKey): string {
+  return TITLES[key] ?? tabs.find((tab) => tab.key === key)?.label ?? "씨드북";
 }
 
 interface TabsScreenProps {
@@ -61,6 +67,8 @@ interface TabsScreenProps {
  * 하나만 두고 그 안에서 탭마다 따로 스크롤한다.
  */
 export function TabsScreen({ current, screens, fixedHeight = [], basement = [] }: TabsScreenProps) {
+  useCopyVersion();
+  const tabs = tabItems();
   const { isRoot, isTop } = useActivity();
   const [opened, setOpened] = useState<readonly TabKey[]>([current]);
   if (!opened.includes(current)) setOpened([...opened, current]);
@@ -76,13 +84,13 @@ export function TabsScreen({ current, screens, fixedHeight = [], basement = [] }
       <AppBar>
         {isRoot ? (
           // 루트 탭: 제목 왼쪽 정렬 (SEED 의 android 배치를 제목에만 쓴다).
-          <AppBarMain title={tabTitle(current)} theme="android" />
+          <AppBarMain title={tabTitle(tabs, current)} theme="android" />
         ) : (
           <>
             <AppBarLeft>
               <AppBarBackButton />
             </AppBarLeft>
-            <AppBarMain title={tabTitle(current)} />
+            <AppBarMain title={tabTitle(tabs, current)} />
           </>
         )}
         <AppBarRight>
@@ -108,11 +116,11 @@ export function TabsScreen({ current, screens, fixedHeight = [], basement = [] }
       </AppScreenContent>
       {isRoot && (
         <AppTabBar
-          items={TABS}
+          items={tabs}
           current={current}
           active={isTop}
           onSelect={(key) => {
-            const tab = TABS.find((t) => t.key === key);
+            const tab = tabs.find((t) => t.key === key);
             if (tab) switchTab(tab.key);
           }}
         />

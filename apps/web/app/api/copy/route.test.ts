@@ -14,7 +14,7 @@ describe("GET /api/copy", () => {
     expect(response.status).toBe(200);
     expect(body.locale).toBe("ko");
     expect(body.version).toMatch(/^[0-9a-f]{16}$/);
-    expect(body.texts.settings_menu_title).toBe(m.settings_menu_title());
+    expect(body.texts.settings_tab_label).toBe(m.settings_tab_label());
   });
 
   it("defaults to the base locale", async () => {
