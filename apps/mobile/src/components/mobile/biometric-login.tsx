@@ -20,7 +20,6 @@ import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   AlertDialogAction,
   AlertDialogContent,
-  AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogRoot,
@@ -103,10 +102,6 @@ export function BiometricLoginOffer() {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>다음부터 {withRo} 열까요?</AlertDialogTitle>
-          <AlertDialogDescription>
-            앱을 열 때 {withRo} 잠금을 풀고, 로그인이 풀려도 카카오 로그인 없이 바로 들어올 수
-            있어요.
-          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <div className="flex w-full gap-x2">
