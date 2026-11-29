@@ -88,9 +88,37 @@ function isSecureStorageAvailable(): boolean {
   );
 }
 
-export const nativeSessionToken: SessionTokenStore = createSessionTokenStore(async () => {
-  if (!isSecureStorageAvailable()) return null;
-  const { registerPlugin } = await import("@capacitor/core");
-  // 플러그인 Proxy 는 `.then` 도 네이티브 호출로 바꾼다 — 객체로 감싸 thenable 로 취급되지 않게 한다.
-  return { plugin: registerPlugin<SecureStoragePlugin>(SECURE_STORAGE_PLUGIN) };
-}, isSecureStorageAvailable);
+/**
+ * 문구 검수 앱(apps/copy-studio, dev)의 화면 미리보기용 — 앱이 다른 사이트(검수 앱) 안 iframe 이라 쿠키를 받지
+ * 못하므로, 미리보기 계정(dev 시나리오 `copy-preview`)의 토큰을 그 iframe 의 저장소(`sessionStorage`)에 두고
+ * `Authorization: Bearer` 로 보낸다. 운영 빌드에서는 쓰지 않는다 (`nativeSessionToken`).
+ */
+export function createPreviewSessionTokenStore(
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem">
+): SessionTokenStore {
+  const key = `seedbook.copy-preview.${SESSION_TOKEN_KEY}`;
+  return {
+    enabled: () => true,
+    read: async () => storage.getItem(key),
+    save: async (token) => storage.setItem(key, token),
+    clear: async () => storage.removeItem(key),
+  };
+}
+
+/** dev 빌드에서 검수 앱 안 iframe 으로 떠 있는가. 운영 빌드에서는 상수 false 로 접힌다. */
+export function isCopyPreview(): boolean {
+  return (
+    process.env.NODE_ENV === "development" &&
+    typeof window !== "undefined" &&
+    window.self !== window.top
+  );
+}
+
+export const nativeSessionToken: SessionTokenStore = isCopyPreview()
+  ? createPreviewSessionTokenStore(window.sessionStorage)
+  : createSessionTokenStore(async () => {
+      if (!isSecureStorageAvailable()) return null;
+      const { registerPlugin } = await import("@capacitor/core");
+      // 플러그인 Proxy 는 `.then` 도 네이티브 호출로 바꾼다 — 객체로 감싸 thenable 로 취급되지 않게 한다.
+      return { plugin: registerPlugin<SecureStoragePlugin>(SECURE_STORAGE_PLUGIN) };
+    }, isSecureStorageAvailable);

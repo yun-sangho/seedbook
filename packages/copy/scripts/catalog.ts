@@ -174,3 +174,21 @@ export function existingLocaleFiles(): string[] {
     .filter((name) => /^copy\.[a-z]{2,3}(?:-[A-Z]{2})?\.generated\.ts$/.test(name))
     .map((name) => join(DOMAIN_SRC, name));
 }
+
+/** 생성 파일을 카탈로그에 맞춘다 — 바뀐 파일만 쓰고, 지운 언어의 파일은 지운다. 쓴(지운) 파일 목록. */
+export function writeGeneratedFiles(catalogs: Catalogs = readCatalogs()): string[] {
+  const outputs = buildOutputs(catalogs);
+  const touched: string[] = [];
+  for (const path of existingLocaleFiles()) {
+    if (!outputs.has(path)) {
+      fs.rmSync(path);
+      touched.push(path);
+    }
+  }
+  for (const [path, content] of outputs) {
+    if (fs.existsSync(path) && fs.readFileSync(path, "utf8") === content) continue;
+    fs.writeFileSync(path, content);
+    touched.push(path);
+  }
+  return touched;
+}

@@ -118,6 +118,10 @@ jobs:
       - name: Copy catalog tests
         run: pnpm --filter @seedbook/copy test
 
+      # 문구 검수 앱 (dev 전용): API 경로·목록 거르기·저장 전 검사.
+      - name: Copy studio tests
+        run: pnpm --filter @seedbook/copy-studio test
+
       - name: Unit tests
         run: pnpm --filter @seedbook/web test
 

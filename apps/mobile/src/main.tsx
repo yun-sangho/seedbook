@@ -7,6 +7,7 @@ import { MobileStack } from "@mobile/app/_stack/mobile-stack";
 import { AuthGate } from "@mobile/components/auth-gate";
 import { DevTools } from "@mobile/components/dev-tools/dev-tools";
 import { HydrationGate } from "@mobile/components/hydration-gate";
+import { LiveCopyRunner } from "@mobile/components/live-copy-runner";
 import { LiveUpdateRunner } from "@mobile/components/live-update-runner";
 import { BiometricLoginOffer } from "@mobile/components/mobile/biometric-login";
 import { SystemBackButton } from "@mobile/components/mobile/system-back-button";
@@ -27,6 +28,8 @@ function App() {
   return (
     <ThemeProvider>
       <SystemBackButton />
+      {/* 지금 문구(서버)를 받는다 — 로그인·업데이트 화면도 문구를 쓰므로 모든 게이트 밖. */}
+      <LiveCopyRunner />
       {/* 개발용 FAB — dev 빌드에서만, 로그인·가입 단계를 포함한 모든 화면 위 (운영 빌드에서는 빠진다). */}
       <DevTools />
       <UpdateGate>

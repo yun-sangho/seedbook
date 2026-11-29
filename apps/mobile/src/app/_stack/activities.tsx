@@ -9,6 +9,7 @@ import { NotificationInbox } from "@mobile/features/notifications/components/not
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { LEGAL_DOCUMENTS, type LegalDocumentId } from "@mobile/lib/legal-documents";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { m } from "@seedbook/domain/copy";
 import { type StaticActivityComponentType, useFlow, useStepFlow } from "@stackflow/react";
 import { InvestmentMobile } from "../accounts/_components/investment-mobile";
@@ -161,6 +162,7 @@ export function PortfolioDetailActivity({ params }: DetailActivityProps) {
 
 /** 설정 → 프로필 카드: 아바타·닉네임 편집. 저장하면 닫는다. */
 export function ProfileActivity() {
+  useCopyVersion();
   const { pop } = useFlow();
   return (
     <DetailScreen title={m.settings_profile_title()}>
@@ -206,6 +208,7 @@ export function PrivacyActivity({ params }: { params: { version?: string } }) {
 
 /** 설정 → 저장 위치 (이 기기 / 클라우드). */
 export function StorageModeActivity() {
+  useCopyVersion();
   return (
     <DetailScreen title={m.settings_menu_storage_title()}>
       <StorageModeMobile />
@@ -215,6 +218,7 @@ export function StorageModeActivity() {
 
 /** 설정 → 화면 모드 (기기 설정에 맞추기·밝게·어둡게). */
 export function ThemeActivity() {
+  useCopyVersion();
   return (
     <DetailScreen title={m.settings_theme_title()}>
       <ThemeSettingsMobile />
@@ -224,6 +228,7 @@ export function ThemeActivity() {
 
 /** 설정 → 백업. */
 export function DataBackupActivity() {
+  useCopyVersion();
   return (
     <DetailScreen title={m.settings_menu_backup_title()}>
       <DataBackupMobile />
@@ -233,6 +238,7 @@ export function DataBackupActivity() {
 
 /** 설정 → 알림 (알림함의 톱니바퀴도 여기로). */
 export function NotificationsActivity() {
+  useCopyVersion();
   return (
     <DetailScreen title={m.settings_notifications_title()}>
       <NotificationSettingsMobile />
@@ -242,6 +248,7 @@ export function NotificationsActivity() {
 
 /** 설정 → 탈퇴하기. */
 export function DeleteAccountActivity() {
+  useCopyVersion();
   return (
     <DetailScreen title={m.settings_menu_delete_account()}>
       <DeleteAccountMobile />
@@ -251,6 +258,7 @@ export function DeleteAccountActivity() {
 
 /** 설정 → 로그인 수단 (카카오·Apple 연결·해제). */
 export const LoginMethodsActivity: StaticActivityComponentType<"LoginMethods"> = ({ params }) => {
+  useCopyVersion();
   // 같은 화면에서 params 만 비워 주소의 결과 쿼리를 지운다 (다시 그려지지 않는다).
   const { replaceStep } = useStepFlow("LoginMethods");
   const clearReturnParams = useCallback(() => replaceStep({}), [replaceStep]);
@@ -272,6 +280,7 @@ export function NotificationInboxActivity() {
 
 /** 알림 설정 → 포트폴리오 → 알림 기준. */
 export function NotificationDriftSettingsActivity() {
+  useCopyVersion();
   return (
     <DetailScreen title={m.settings_notifications_drift_rule_title()}>
       <DriftNotificationSettingsMobile />

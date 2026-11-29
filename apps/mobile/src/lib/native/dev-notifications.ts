@@ -1,4 +1,5 @@
 import { isNativeAppUserAgent } from "@mobile/lib/device";
+import { isCopyPreview } from "./session-token";
 
 /**
  * 개발용 알림 흉내 — 개발은 브라우저로 하므로, 앱 dev 서버의 브라우저를 "알림을 받을 수 있는 앱" 처럼 보이게 한다.
@@ -43,6 +44,8 @@ export function devNotificationState({
 /** 이 브라우저의 알림 흉내 상태. */
 export function currentDevNotificationState(): DevNotificationState {
   if (typeof document === "undefined") return "off";
+  // 문구 검수 앱의 미리보기는 알림을 이미 허용한 앱처럼 보인다 (권한을 묻는 화면이 미리보기를 가리지 않게).
+  if (isCopyPreview()) return "granted";
   return devNotificationState({ cookie: document.cookie, nodeEnv: process.env.NODE_ENV ?? "" });
 }
 
