@@ -2,10 +2,8 @@
 
 import { type ReactNode, useId, useMemo } from "react";
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
-import { GardenCanvas } from "@mobile/features/garden/components/garden-canvas";
 import { GoalBar } from "@mobile/features/garden/components/goal-bar";
-import { gardenLayout } from "@mobile/features/garden/plant-3d/garden-layout";
-import type { PlantSlot } from "@mobile/features/garden/plant-3d/plant-renderer";
+import { Plant3DView } from "@mobile/features/garden/components/plant-3d-view";
 import {
   gardenPlantOptions,
   plantConditionLabel,
@@ -20,9 +18,6 @@ import { numberToKorean } from "@mobile/utils/number-format";
 import { Icon } from "@seed-design/react";
 import type { PlantRowAction } from "./portfolio-plant-card";
 
-/** 식물 하나를 그릴 때의 배치 폭 (`gardenLayout(1).width`). */
-const SINGLE_PLANT_WIDTH = gardenLayout(1).width;
-
 const chevron = <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />;
 
 /**
@@ -33,7 +28,7 @@ const chevron = <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutral
 function plantButton(plant: PortfolioPlantView): { label: string; action: PlantRowAction } | null {
   switch (plant.goalState) {
     case "needs-goal":
-      // 목표가 없는 씨앗은 아직 심지 않은 것 — 종류·이름·목표·소원을 함께 정한다.
+      // 목표가 없는 씨앗은 아직 심지 않은 것 — 종류·목표·소원을 함께 정한다.
       return plant.stage === 0
         ? { label: "씨앗 심기", action: "season" }
         : { label: "목표 정하기", action: "goal" };
@@ -86,20 +81,10 @@ export function PortfolioProgressTab({
 
 /** 지금 식물을 3D 로 크게 (정원과 같은 그림, 돌려 보기만). */
 function Plant3D({ plant }: { plant: PortfolioPlantView }) {
-  const slots = useMemo<PlantSlot[]>(
-    () => [{ id: plant.portfolioId, options: gardenPlantOptions(plant), x: 0, z: 0 }],
-    [plant]
-  );
+  const options = useMemo(() => gardenPlantOptions(plant), [plant]);
   return (
     <div className="px-x4 pb-x2">
-      <div className="garden-sky rounded-r3 relative aspect-video overflow-hidden">
-        <GardenCanvas
-          slots={slots}
-          layoutWidth={SINGLE_PLANT_WIDTH}
-          garden={false}
-          className="absolute inset-0"
-        />
-      </div>
+      <Plant3DView id={plant.portfolioId} options={options} />
     </div>
   );
 }
@@ -116,7 +101,7 @@ function PlantSummary({
   const button = plantButton(plant);
   const title = plant.ripe
     ? "열매가 열렸어요"
-    : `${plant.plantName ? `${plant.plantName} · ` : ""}${plantStageLabel(plant.kind, plant.stage, plant.empty)}`;
+    : plantStageLabel(plant.kind, plant.stage, plant.empty);
   const showPercent = plant.goalState === "set" && plant.goalPercent !== null;
   const remaining = remainingText(plant);
   return (

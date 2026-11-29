@@ -18,6 +18,7 @@ import {
   NotificationInboxActivity,
   NotificationsActivity,
   PortfolioDetailActivity,
+  PortfolioGoalActivity,
   PrivacyActivity,
   ProfileActivity,
   RebalancingDetailActivity,
@@ -54,6 +55,7 @@ declare module "@stackflow/config" {
     RebalancingSession: { id: string };
     RebalancingTrade: { id: string; taskId: string };
     PortfolioDetail: { id: string };
+    PortfolioGoal: { id: string; goal: string };
     Profile: Record<string, never>;
     StorageMode: Record<string, never>;
     Theme: Record<string, never>;
@@ -125,6 +127,17 @@ const config = defineConfig({
             activityName: "RebalancingSession" as const,
             activityParams: { id: params.id ?? "" },
           },
+        ],
+      },
+    },
+    {
+      // 포트폴리오의 이룬 목표 하나. 바로 들어와도 뒤로가기가 그 포트폴리오로 간다.
+      name: "PortfolioGoal",
+      route: {
+        path: "/portfolios/:id/goals/:goal",
+        defaultHistory: (params) => [
+          ...underTab("portfolios")(),
+          { activityName: "PortfolioDetail" as const, activityParams: { id: params.id ?? "" } },
         ],
       },
     },
@@ -210,6 +223,7 @@ export const { Stack, actions } = stackflow({
     RebalancingSession: RebalancingSessionActivity,
     RebalancingTrade: RebalancingTradeActivity,
     PortfolioDetail: PortfolioDetailActivity,
+    PortfolioGoal: PortfolioGoalActivity,
     LoginMethods: LoginMethodsActivity,
     Profile: ProfileActivity,
     StorageMode: StorageModeActivity,

@@ -64,9 +64,10 @@ describe("PortfolioProgressTab", () => {
     expect(screen.getByText("어린 잎")).toBeTruthy();
   });
 
-  it("names the plant before its stage", () => {
-    renderTab({ plantView: plant({ plantName: "몽글이" }) });
-    expect(screen.getByText("몽글이 · 새싹")).toBeTruthy();
+  it("names only the stage, not a plant name given earlier", () => {
+    renderTab({ plantView: plant({ plantName: "균형나무" }) });
+    expect(screen.getByText("새싹")).toBeTruthy();
+    expect(screen.queryByText(/균형나무/)).toBeNull();
   });
 
   it("names wilting and rain once", () => {

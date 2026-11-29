@@ -132,17 +132,27 @@ describe("PlantSeasonSheet", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "목표 금액" }), {
       target: { value: "1,100,000" },
     });
-    fireEvent.change(screen.getByLabelText("식물 이름"), { target: { value: "몽글이" } });
     fireEvent.change(screen.getByLabelText("이루면 하고 싶은 일"), {
       target: { value: "부모님과 제주 여행" },
     });
     fireEvent.click(screen.getByRole("button", { name: "심기" }));
     expect(onSave).toHaveBeenCalledWith({
       plantKind: "fern",
-      plantName: "몽글이",
+      plantName: "",
       wish: "부모님과 제주 여행",
       goalAmount: 1_100_000,
     });
+  });
+
+  it("does not ask for a plant name", () => {
+    render(
+      <PlantSeasonSheet
+        {...seedProps}
+        valuation={{ value: 1_000_000, pricesComplete: true }}
+        onSave={vi.fn()}
+      />
+    );
+    expect(screen.queryByLabelText("식물 이름")).toBeNull();
   });
 
   it("needs a goal at or above the floor", () => {

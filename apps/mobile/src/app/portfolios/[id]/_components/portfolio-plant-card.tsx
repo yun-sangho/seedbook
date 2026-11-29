@@ -12,8 +12,6 @@ import {
   NEXT_GOAL_ERROR_MESSAGES,
   nextGoalError,
   nextGoalFloor,
-  PLANT_NAME_MAX_LENGTH,
-  plantNameError,
   WISH_MAX_LENGTH,
   wishError,
   wishHistoryNewestFirst,
@@ -31,7 +29,7 @@ import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { numberToKorean, parseNumericString } from "@mobile/utils/number-format";
 
 /**
- * 목표 탭의 식물 묶음에서 누를 수 있는 것 — 목표(열매 목표) 정하기, 리밸런싱 보기, 수확, 씨앗 심기(종류·이름·소원),
+ * 진행 상황 탭의 지금 목표에서 누를 수 있는 것 — 목표(열매 목표) 정하기, 리밸런싱 보기, 수확, 씨앗 심기(종류·목표·소원),
  * 소원 고치기(이력 보기).
  */
 export type PlantRowAction = "goal" | "rebalance" | "harvest" | "season" | "wish";
@@ -174,11 +172,10 @@ export function PlantSeasonSheet({
   }) => void;
 }) {
   const [kind, setKind] = useState<PlantKind>(initialKind);
-  const [plantName, setPlantName] = useState("");
   const [wish, setWish] = useState(initialWish);
   const [goalDraft, setGoalDraft] = useState("");
   const [goalError, setGoalError] = useState<string | undefined>();
-  const invalid = wishError(wish) !== null || plantNameError(plantName) !== null;
+  const invalid = wishError(wish) !== null;
   const floor = nextGoalFloor(progress, valuation);
 
   const plant = () => {
@@ -188,7 +185,8 @@ export function PlantSeasonSheet({
       setGoalError(NEXT_GOAL_ERROR_MESSAGES[error](floor));
       return;
     }
-    onSave({ plantKind: kind, plantName: plantName.trim(), wish: wish.trim(), goalAmount });
+    // 식물 이름은 묻지 않는다 (사용자 결정 2026-11-30) — 레코드 필드는 그대로 두고 비운다.
+    onSave({ plantKind: kind, plantName: "", wish: wish.trim(), goalAmount });
     onOpenChange(false);
   };
 
@@ -213,18 +211,6 @@ export function PlantSeasonSheet({
                 </SegmentedControlItem>
               ))}
             </SegmentedControl>
-          </div>
-          <div className="pb-x3">
-            <TextField
-              label="식물 이름"
-              value={plantName}
-              onValueChange={({ value }) => setPlantName(value)}
-              description="비워 둬도 돼요"
-              maxGraphemeCount={PLANT_NAME_MAX_LENGTH}
-              invalid={plantNameError(plantName) !== null}
-            >
-              <TextFieldInput placeholder="예: 몽글이" maxLength={PLANT_NAME_MAX_LENGTH} />
-            </TextField>
           </div>
           <div className="pb-x3">
             <MoneyField

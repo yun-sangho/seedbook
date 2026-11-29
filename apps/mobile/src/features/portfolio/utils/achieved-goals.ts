@@ -6,6 +6,7 @@ import type { HarvestItem } from "./plant-season";
 
 /** 포트폴리오 상세 "목표" 탭의 "이룬 목표" 한 줄. */
 export interface AchievedGoal {
+  /** 이 포트폴리오 안에서 목표 하나를 가리키는 값 — 이룬 목표 페이지 주소(`/portfolios/:id/goals/:goal`)에 쓴다. */
   key: string;
   /** 이룬 목표 금액 (원). */
   amount: number;
@@ -73,7 +74,7 @@ export function achievedGoals(
   const { kind } = progress;
   const currentWish = (goal: Goal) => wishAt(progress.wishHistory, goal.reachedAt, progress.wish);
   progress.goalHistory.forEach((goal, index) =>
-    add(`now:${index}`, goal, {
+    add(`now-${index}`, goal, {
       ...stageGoal(kind, index),
       kind,
       ripe: false,
@@ -82,7 +83,7 @@ export function achievedGoals(
   );
   if (progress.fruitGoal) {
     const goal = progress.fruitGoal;
-    add("now:fruit", goal, {
+    add("now-fruit", goal, {
       label: "열매",
       stage: "bloom",
       kind,
@@ -96,7 +97,7 @@ export function achievedGoals(
       const look = last
         ? { label: "열매 수확", stage: "bloom" as const, ripe: true }
         : { ...stageGoal(harvest.plantKind, index), ripe: false };
-      add(`${harvest.id}:${index}`, goal, {
+      add(`${harvest.id}-${index}`, goal, {
         ...look,
         kind: harvest.plantKind,
         wish: wishAt(harvest.wishHistory, goal.reachedAt, harvest.wish),

@@ -7,7 +7,6 @@ import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { HoldingsPriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import { PLANT_STAGES } from "@mobile/features/garden/plant-3d/plant-options";
-import { potForPortfolio } from "@mobile/features/garden/utils/garden-home";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { summarizeAccounts } from "@mobile/features/investments/utils/summarize-accounts";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
@@ -58,7 +57,7 @@ type Editing =
   | { kind: "settings" }
   | { kind: "drift" }
   | { kind: "plant-goal" }
-  /** 씨앗 심기 (종류·이름·목표·소원). `harvestedWish` 가 있으면 방금 수확한 뒤 다시 심기. */
+  /** 씨앗 심기 (종류·목표·소원). `harvestedWish` 가 있으면 방금 수확한 뒤 다시 심기. */
   | { kind: "plant-season"; harvestedWish?: string }
   /** 소원 고치기·이력. */
   | { kind: "plant-wish" }
@@ -177,6 +176,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
     [plant.goalAmount, plant.stage, plant.kind, plant.wish]
   );
   const goalCount = achieved.length + (currentGoal ? 1 : 0);
+  const { push } = useFlow();
   const onPlantAction = (action: PlantRowAction) => {
     switch (action) {
       case "goal":
@@ -304,7 +304,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
           <PortfolioGoalsTab
             current={currentGoal}
             achieved={achieved}
-            pot={potForPortfolio(portfolio.id)}
+            onOpenGoal={(goal) => push("PortfolioGoal", { id: portfolio.id, goal })}
           />
         </ChipTabsContent>
       </ChipTabsRoot>

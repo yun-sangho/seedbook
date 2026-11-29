@@ -29,7 +29,7 @@ describe("achievedGoals", () => {
     );
     expect(rows).toEqual([
       expect.objectContaining({
-        key: "now:1",
+        key: "now-1",
         amount: 2_000_000,
         day: "2026.11.02",
         label: "묘목",
@@ -37,7 +37,7 @@ describe("achievedGoals", () => {
         kind: "tree",
         ripe: false,
       }),
-      expect.objectContaining({ key: "now:0", amount: 1_000_000, label: "새싹", stage: "sprout" }),
+      expect.objectContaining({ key: "now-0", amount: 1_000_000, label: "새싹", stage: "sprout" }),
     ]);
   });
 
@@ -102,7 +102,7 @@ describe("achievedGoals", () => {
     ]);
     expect(rows[0]).toEqual(
       expect.objectContaining({
-        key: "h1:4",
+        key: "h1-4",
         amount: 5,
         day: "2026.05.01",
         label: "열매 수확",
