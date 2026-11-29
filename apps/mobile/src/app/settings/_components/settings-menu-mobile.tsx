@@ -9,14 +9,15 @@ import {
   IconDocumentLine,
   IconDocumentTrayLine,
   IconKeyholeShieldLine,
+  IconMoonLine,
   IconPlusSquareLine,
   IconTrashcanLine,
 } from "@karrotmarket/react-monochrome-icon";
 import { useLegalNotices } from "@mobile/components/consent-gate";
 import { BiometricSettingItem } from "@mobile/components/mobile/biometric-login";
 import { SessionUserAvatar, useSessionUser } from "@mobile/components/mobile/profile-menu";
+import { useTheme } from "@mobile/components/theme-provider";
 import { separateStorageNotice } from "@mobile/features/settings/utils/storage-notice";
-import { useBiometryLabel } from "@mobile/hooks/use-biometry-label";
 import { usePwaInstallState } from "@mobile/hooks/use-pwa-install";
 import { koreanDate, LEGAL_DOCUMENTS } from "@mobile/lib/legal-documents";
 import { notificationsSupported } from "@mobile/lib/native/dev-notifications";
@@ -28,6 +29,7 @@ import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
 import { useFlow } from "@stackflow/react";
 import { AppVersionItem } from "./app-version-item";
 import { MenuCard } from "./menu-card";
+import { THEME_LABEL } from "./theme-settings-mobile";
 
 const chevron = <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />;
 
@@ -45,7 +47,7 @@ export function SettingsMenuMobile() {
   const user = useSessionUser();
   const legalNotices = useLegalNotices();
   const { mode: installMode, install, isIOS, isNativeApp } = usePwaInstallState();
-  const biometryLabel = useBiometryLabel();
+  const { theme } = useTheme();
   // 저장 위치는 기기 저장소에서 읽는다 (SSR 과 어긋나지 않게 마운트 뒤에).
   const [storageMode, setStorageMode] = useState<StorageMode | null>(null);
   useEffect(() => setStorageMode(getStorageMode()), []);
@@ -54,12 +56,6 @@ export function SettingsMenuMobile() {
   useEffect(() => setNotifications(notificationsSupported(window.navigator.userAgent)), []);
 
   const storageNotice = storageMode && separateStorageNotice({ isIOS, isNativeApp, storageMode });
-  const showAppSection =
-    installMode === "prompt" ||
-    installMode === "ios-manual" ||
-    biometryLabel !== null ||
-    isNativeApp ||
-    notifications;
 
   return (
     <div className="flex flex-col gap-x3 px-x4 pt-x4 pb-x8">
@@ -78,40 +74,45 @@ export function SettingsMenuMobile() {
         {chevron}
       </button>
 
-      {showAppSection && (
-        <MenuCard title="앱">
-          {installMode === "prompt" && (
-            <ListButtonItem
-              prefix={<Icon svg={<IconPlusSquareLine />} />}
-              title="홈 화면에 앱 설치"
-              detail="앱처럼 전체 화면으로 바로 열 수 있어요"
-              onClick={() => void install()}
-            />
-          )}
-          {installMode === "ios-manual" && (
-            <ListItem
-              prefix={<Icon svg={<IconPlusSquareLine />} />}
-              title="홈 화면에 앱 설치"
-              detail="Safari 하단 공유 버튼 → '홈 화면에 추가'를 눌러주세요"
-            />
-          )}
-          <BiometricSettingItem />
-          {/* 알림은 네이티브 앱에서만 받는다 (클라우드 저장일 때). */}
-          {notifications && (
-            <ListButtonItem
-              prefix={<Icon svg={<IconBellLine />} />}
-              title="알림"
-              detail={
-                storageMode === "local"
-                  ? "클라우드에 저장할 때 받을 수 있어요"
-                  : "목표 도달, 비중 이탈, 리밸런싱"
-              }
-              suffix={chevron}
-              onClick={() => push("Notifications", {})}
-            />
-          )}
-        </MenuCard>
-      )}
+      <MenuCard title="앱">
+        {installMode === "prompt" && (
+          <ListButtonItem
+            prefix={<Icon svg={<IconPlusSquareLine />} />}
+            title="홈 화면에 앱 설치"
+            detail="앱처럼 전체 화면으로 바로 열 수 있어요"
+            onClick={() => void install()}
+          />
+        )}
+        {installMode === "ios-manual" && (
+          <ListItem
+            prefix={<Icon svg={<IconPlusSquareLine />} />}
+            title="홈 화면에 앱 설치"
+            detail="Safari 하단 공유 버튼 → '홈 화면에 추가'를 눌러주세요"
+          />
+        )}
+        <BiometricSettingItem />
+        {/* 알림은 네이티브 앱에서만 받는다 (클라우드 저장일 때). */}
+        {notifications && (
+          <ListButtonItem
+            prefix={<Icon svg={<IconBellLine />} />}
+            title="알림"
+            detail={
+              storageMode === "local"
+                ? "클라우드에 저장할 때 받을 수 있어요"
+                : "목표 도달, 비중 이탈, 리밸런싱"
+            }
+            suffix={chevron}
+            onClick={() => push("Notifications", {})}
+          />
+        )}
+        <ListButtonItem
+          prefix={<Icon svg={<IconMoonLine />} />}
+          title="화면 모드"
+          detail={THEME_LABEL[theme]}
+          suffix={chevron}
+          onClick={() => push("Theme", {})}
+        />
+      </MenuCard>
 
       <MenuCard title="데이터">
         <ListButtonItem

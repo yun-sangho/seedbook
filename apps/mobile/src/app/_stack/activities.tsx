@@ -27,6 +27,7 @@ import { LoginMethodsMobile } from "../settings/_components/login-methods-mobile
 import { NotificationSettingsMobile } from "../settings/_components/notification-settings-mobile";
 import { SettingsMenuMobile } from "../settings/_components/settings-menu-mobile";
 import { StorageModeMobile } from "../settings/_components/storage-mode-mobile";
+import { ThemeSettingsMobile } from "../settings/_components/theme-settings-mobile";
 import { legalActivityOf } from "./legal-activity";
 import { DetailScreen, TabsScreen } from "./screens";
 import { type TabKey, type TabsParams, tabOf } from "./tabs";
@@ -206,6 +207,15 @@ export function StorageModeActivity() {
   return (
     <DetailScreen title="저장 위치">
       <StorageModeMobile />
+    </DetailScreen>
+  );
+}
+
+/** 설정 → 화면 모드 (기기 설정에 맞추기·밝게·어둡게). */
+export function ThemeActivity() {
+  return (
+    <DetailScreen title="화면 모드">
+      <ThemeSettingsMobile />
     </DetailScreen>
   );
 }

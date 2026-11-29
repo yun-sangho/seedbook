@@ -66,6 +66,7 @@ const APP_PAGES = [
   "/settings/login-methods",
   "/settings/profile",
   "/settings/storage",
+  "/settings/theme",
   "/settings/data",
   "/settings/notifications",
   "/settings/delete-account",

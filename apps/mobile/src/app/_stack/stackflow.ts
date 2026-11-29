@@ -29,6 +29,7 @@ import {
   StorageModeActivity,
   TabsActivity,
   TermsActivity,
+  ThemeActivity,
 } from "./activities";
 import { createAddressBarHistory } from "./address-bar-history";
 import { stackControlPlugin } from "./stack-control";
@@ -57,6 +58,7 @@ declare module "@stackflow/config" {
     Settings: Record<string, never>;
     Profile: Record<string, never>;
     StorageMode: Record<string, never>;
+    Theme: Record<string, never>;
     DataBackup: Record<string, never>;
     Notifications: Record<string, never>;
     NotificationInbox: Record<string, never>;
@@ -152,6 +154,10 @@ const config = defineConfig({
       route: { path: "/settings/storage", defaultHistory: underSettings },
     },
     {
+      name: "Theme",
+      route: { path: "/settings/theme", defaultHistory: underSettings },
+    },
+    {
       name: "DataBackup",
       route: { path: "/settings/data", defaultHistory: underSettings },
     },
@@ -216,6 +222,7 @@ export const { Stack, actions } = stackflow({
     LoginMethods: LoginMethodsActivity,
     Profile: ProfileActivity,
     StorageMode: StorageModeActivity,
+    Theme: ThemeActivity,
     DataBackup: DataBackupActivity,
     Notifications: NotificationsActivity,
     NotificationInbox: NotificationInboxActivity,
