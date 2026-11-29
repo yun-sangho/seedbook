@@ -6,7 +6,6 @@ import { usePopThenRemove } from "@mobile/app/_stack/use-pop-then-remove";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { HoldingsPriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
-import { useHarvestStore } from "@mobile/features/garden/stores/harvest-store";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { summarizeAccounts } from "@mobile/features/investments/utils/summarize-accounts";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
@@ -15,12 +14,12 @@ import { useNotificationSettingsStore } from "@mobile/features/notifications/sto
 import { PortfolioPlantAvatar } from "@mobile/features/portfolio/components/portfolio-plant-avatar";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
-import { achievedGoals } from "@mobile/features/portfolio/utils/achieved-goals";
 import { exampleTargetPercent } from "@mobile/features/portfolio/utils/drift-percent";
 import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { portfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { resolvePortfolioAccounts } from "@mobile/features/portfolio/utils/resolve-portfolio-accounts";
 import { summarizePortfolioDrift } from "@mobile/features/portfolio/utils/summarize-portfolio-drift";
+import { useAchievedGoals } from "@mobile/features/portfolio/utils/use-achieved-goals";
 import { useHourlyNow } from "@mobile/features/portfolio/utils/use-portfolio-plants";
 import { validateAllocations } from "@mobile/features/portfolio/utils/validate-allocations";
 import { getStorageMode } from "@mobile/lib/storage-mode";
@@ -159,16 +158,8 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
     () => portfolioPlantView(portfolio, linkedAccounts, prices, now),
     [portfolio, linkedAccounts, prices, now]
   );
-  // 이룬 목표 — 지금 수확 주기와, 이 포트폴리오의 지난 수확 기록.
-  const harvests = useHarvestStore((s) => s.harvests);
-  const achieved = useMemo(
-    () =>
-      achievedGoals(
-        { kind: plant.kind, goalHistory: portfolio.goalHistory, fruitGoal: portfolio.fruitGoal },
-        harvests.filter((h) => h.sourceId === portfolio.id)
-      ),
-    [plant.kind, portfolio.goalHistory, portfolio.fruitGoal, portfolio.id, harvests]
-  );
+  const achieved = useAchievedGoals(portfolio);
+  const { push } = useFlow();
   const onPlantAction = (action: PlantRowAction) => {
     switch (action) {
       case "goal":
@@ -269,7 +260,12 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
         </div>
 
         <ChipTabsContent value="goal">
-          <PortfolioGoalTab plant={plant} achieved={achieved} onPlantAction={onPlantAction} />
+          <PortfolioGoalTab
+            plant={plant}
+            achieved={achieved}
+            onPlantAction={onPlantAction}
+            onOpenAchieved={() => push("PortfolioGoals", { id: portfolio.id })}
+          />
         </ChipTabsContent>
 
         <ChipTabsContent value="stocks">
