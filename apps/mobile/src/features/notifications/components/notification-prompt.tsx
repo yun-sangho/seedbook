@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { accountStorage } from "@mobile/lib/account-storage";
 import { isNativeAppUserAgent } from "@mobile/lib/device";
 import {
@@ -19,94 +20,139 @@ import {
   AlertDialogRoot,
   AlertDialogTitle,
 } from "@mobile/seed-design/ui/alert-dialog";
+import type { NotificationKind } from "@seedbook/domain/notifications";
+import {
+  currentNotificationSettings,
+  syncNotificationSettings,
+  useNotificationSettingsStore,
+} from "../stores/notification-settings-store";
+import {
+  askDecision,
+  askedNotificationKinds,
+  dueNotificationAsk,
+  NOTIFICATION_ASK_COPY,
+  notificationAskKey,
+} from "../utils/notification-asks";
 import { NOTIFICATIONS_CHANGED_EVENT } from "./notification-runner";
 
-/** 알림을 물어봤다는 표시 (계정별 기기 저장소). 한 번만 묻는다 — 그 뒤로는 설정에서 켠다. */
-export const NOTIFICATION_PROMPTED_KEY = "seedbook.notifications.prompted";
-/** 화면이 자리 잡은 뒤에 묻는다 (심기 연출·다른 안내와 겹치지 않게). */
+/** 화면이 자리 잡은 뒤에 묻는다 (심기 연출·저장 직후 화면 전환·다른 안내와 겹치지 않게). */
 const PROMPT_DELAY_MS = 1_500;
 
-function hasPlantedSeed(): boolean {
-  return usePortfolioStore
-    .getState()
-    .portfolios.some((p) => p.goalAmount !== null || p.growthStage > 0 || p.stageGoals.length > 0);
+const markAsked = (kind: NotificationKind) => accountStorage.setItem(notificationAskKey(kind), "1");
+
+function dueAsk(): NotificationKind | null {
+  return dueNotificationAsk({
+    portfolios: usePortfolioStore.getState().portfolios,
+    sessionCount: useRebalancingStore.getState().sessions.length,
+    asked: askedNotificationKinds(accountStorage),
+  });
 }
 
 /**
- * 첫 씨앗을 심은 뒤 한 번 "목표에 닿으면 알려 드릴까요?" 를 묻고, 받기를 고르면 시스템 권한 팝업을 띄운다.
- * 네이티브 앱·클라우드 저장·권한을 아직 정하지 않았을 때만. 다른 안내(생체 인증 로그인 등)가 떠 있으면 다음
- * 기회(포트폴리오가 바뀌거나 앱을 다시 볼 때)로 미룬다.
+ * 알림 안내 (`utils/notification-asks.ts`). 알림 종류마다 그 알림이 뜻을 갖게 될 때 한 번 묻는다 — 목표를 정하면
+ * 목표 도달, 목표 비중을 정하면 비중 이탈, 처음 리밸런싱을 시작하면 할 일 남음. 네이티브 앱·클라우드 저장에서만.
+ *
+ * - "알림 받기": 권한을 아직 정하지 않았으면 시스템 권한 팝업을 띄우고(처음 한 번), 그 종류 알림을 켠다.
+ * - "나중에"(닫기 포함): 그 종류 알림만 끈다 (계정 알림 설정). 다시 묻지 않는다 — 설정에서 켤 수 있다.
+ *
+ * 한 번에 하나만 묻고, 다음 안내는 다음 기회(store 가 바뀌거나 앱을 다시 볼 때)로 미룬다. 다른 안내(생체 인증
+ * 로그인 등)가 떠 있을 때도 미룬다.
  */
 export function NotificationPrompt() {
-  const [open, setOpen] = useState(false);
+  const [ask, setAsk] = useState<NotificationKind | null>(null);
   const [busy, setBusy] = useState(false);
+  /** 안내가 떠 있다 — 닫힐 때까지 다음 안내를 고르지 않는다. */
+  const showingRef = useRef(false);
 
   useEffect(() => {
     if (!isNativeAppUserAgent(window.navigator.userAgent)) return;
     if (getStorageMode() !== "cloud") return;
 
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let checking = false;
     let done = false;
+
+    const decide = async () => {
+      const kind = dueAsk();
+      if (!kind || document.querySelector('[role="alertdialog"]')) return;
+      const permission = await notificationPermission();
+      if (permission === "unavailable") return;
+      // 다른 기기에서 바꾼 설정으로 판단한다 (끈 알림은 묻지 않는다).
+      await syncNotificationSettings();
+      if (done) return;
+      const decision = askDecision(permission, currentNotificationSettings()[kind]);
+      if (decision === "wait") return;
+      if (decision === "skip") {
+        markAsked(kind);
+        return decide();
+      }
+      showingRef.current = true;
+      setAsk(kind);
+    };
+
     const check = () => {
-      if (done || timer || accountStorage.getItem(NOTIFICATION_PROMPTED_KEY)) return;
-      if (!hasPlantedSeed()) return;
+      if (done || timer || checking || showingRef.current || !dueAsk()) return;
       timer = setTimeout(() => {
         timer = null;
-        if (document.querySelector('[role="alertdialog"]')) return;
-        void notificationPermission().then((permission) => {
-          if (done) return;
-          if (permission !== "prompt") {
-            // 이미 정했으면(설정 앱에서 바꿨거나 예전에 답했으면) 묻지 않는다.
-            if (permission !== "unavailable")
-              accountStorage.setItem(NOTIFICATION_PROMPTED_KEY, "1");
-            return;
-          }
-          done = true;
-          setOpen(true);
+        checking = true;
+        void decide().finally(() => {
+          checking = false;
         });
       }, PROMPT_DELAY_MS);
     };
 
     check();
-    const unsubscribe = usePortfolioStore.subscribe(check);
+    const unsubscribePortfolios = usePortfolioStore.subscribe(check);
+    const unsubscribeRebalancing = useRebalancingStore.subscribe(check);
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") check();
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       done = true;
-      unsubscribe();
+      unsubscribePortfolios();
+      unsubscribeRebalancing();
       document.removeEventListener("visibilitychange", onVisibilityChange);
       if (timer) clearTimeout(timer);
     };
   }, []);
 
-  const close = () => {
-    accountStorage.setItem(NOTIFICATION_PROMPTED_KEY, "1");
-    setOpen(false);
+  const finish = (kind: NotificationKind) => {
+    markAsked(kind);
+    setAsk(null);
+    showingRef.current = false;
+  };
+
+  /** "나중에"·닫기 (버튼이 대화상자를 닫으면 `onOpenChange` 로 온다). */
+  const later = () => {
+    if (!ask || busy) return;
+    useNotificationSettingsStore.getState().update({ [ask]: false });
+    finish(ask);
   };
 
   const allow = async () => {
+    if (!ask) return;
     setBusy(true);
-    await requestNotificationPermission();
+    const granted =
+      (await notificationPermission()) === "granted" || (await requestNotificationPermission());
     setBusy(false);
+    if (granted) useNotificationSettingsStore.getState().update({ [ask]: true });
     window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
-    close();
+    finish(ask);
   };
 
+  const copy = ask ? NOTIFICATION_ASK_COPY[ask] : null;
+
   return (
-    <AlertDialogRoot open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
+    <AlertDialogRoot open={ask !== null} onOpenChange={(next) => !next && later()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>목표에 닿으면 알려 드릴까요?</AlertDialogTitle>
-          <AlertDialogDescription>
-            평가금액이 다음 목표에 닿았을 때와 비중이 기준을 오래 벗어났을 때 알려 드려요. 설정에서
-            언제든 바꿀 수 있어요.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{copy?.title}</AlertDialogTitle>
+          <AlertDialogDescription>{copy?.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <div className="flex w-full gap-x2">
-            <AlertDialogAction variant="neutralWeak" size="large" flexGrow onClick={close}>
+            <AlertDialogAction variant="neutralWeak" size="large" flexGrow disabled={busy}>
               나중에
             </AlertDialogAction>
             <ActionButton
