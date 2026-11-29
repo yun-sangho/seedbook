@@ -131,7 +131,7 @@ describe("NotificationSettingsMobile", () => {
     await renderScreen();
 
     expect(screen.queryByText("휴대폰 설정 열기")).toBeNull();
-    expect(screen.getByText(/휴대폰 설정 → Seedbook → 알림/)).toBeTruthy();
+    expect(screen.getByText(/휴대폰 설정 → 씨드북 → 알림/)).toBeTruthy();
   });
 
   it("dims the switches outside the app", async () => {
@@ -139,7 +139,7 @@ describe("NotificationSettingsMobile", () => {
     await renderScreen();
 
     expect(switchOf("목표에 닿았을 때")).toHaveProperty("disabled", true);
-    expect(screen.getByText("알림은 Seedbook 앱에서 받을 수 있어요.")).toBeTruthy();
+    expect(screen.getByText("알림은 씨드북 앱에서 받을 수 있어요.")).toBeTruthy();
   });
 
   it("keeps the switches usable once allowed", async () => {
