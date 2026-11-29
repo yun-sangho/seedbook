@@ -16,6 +16,19 @@ export const PLANNED_SERVER_COLUMNS: Partial<Record<RecordType, Record<string, s
 
 /** 서버에 있지만 정의에 넣지 않는 컬럼 (레코드 → 컬럼 → 이유). */
 export const LEGACY_SERVER_COLUMNS: Partial<Record<RecordType, Record<string, string>>> = {
+  portfolio: {
+    goalAmount: "v4 에서 portfolio_goal 로 옮김 (db:backfill:goals) — 다음 PR 에서 지운다",
+    growthStage: "v4 에서 portfolio_goal 로 옮김 (db:backfill:goals) — 다음 PR 에서 지운다",
+    goalHistory: "v4 에서 portfolio_goal 로 옮김 (db:backfill:goals) — 다음 PR 에서 지운다",
+    season: "v4 에서 portfolio_goal 로 옮김 (db:backfill:goals) — 다음 PR 에서 지운다",
+    plantKind: "v4 에서 portfolio_goal 로 옮김 (db:backfill:goals) — 다음 PR 에서 지운다",
+    plantName: "v4 에서 portfolio_goal 로 옮김 (db:backfill:goals) — 다음 PR 에서 지운다",
+    wish: "v4 에서 portfolio_goal 로 옮김 (db:backfill:goals) — 다음 PR 에서 지운다",
+    wishHistory: "v4 에서 portfolio_goal 로 옮김 (db:backfill:goals) — 다음 PR 에서 지운다",
+    fruitGoal: "v4 에서 portfolio_goal 로 옮김 (db:backfill:goals) — 다음 PR 에서 지운다",
+    stageGoals: "v4 에서 portfolio_goal 로 옮김 (db:backfill:goals) — 다음 PR 에서 지운다",
+    stageBase: "v4 에서 portfolio_goal 로 옮김 (db:backfill:goals) — 다음 PR 에서 지운다",
+  },
   settings: {
     storageMode: "저장 모드는 동기화 밖 계정 상태 (사용자 결정)",
     storageModeChosenAt: "저장 모드는 동기화 밖 계정 상태 (사용자 결정)",
