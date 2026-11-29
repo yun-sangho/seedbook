@@ -85,7 +85,7 @@ export function DriftNotificationSettingsMobile() {
                 <ListSwitchItem
                   key={portfolio.id}
                   suffix={<Switchmark />}
-                  title={plantNotificationLabel(portfolio.plantName, portfolio.name)}
+                  title={plantNotificationLabel(portfolio.name)}
                   detail={m.settings_drift_portfolio_detail({
                     rule: describeDriftRuleShort(portfolio),
                   })}

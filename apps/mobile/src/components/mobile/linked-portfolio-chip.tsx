@@ -3,7 +3,6 @@
 import { IconChevronRightSmallLine } from "@karrotmarket/react-monochrome-icon";
 import { PortfolioPlantAvatar } from "@mobile/features/portfolio/components/portfolio-plant-avatar";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
-import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
 import type { LinkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { findInProgressForAccount } from "@mobile/features/rebalancing/utils/rebalancing-session";
@@ -71,7 +70,7 @@ export function LinkedPortfolioChip({
         )}
       >
         <PortfolioPlantAvatar
-          portfolio={portfolio ?? { ...INITIAL_PLANT_PROGRESS, id: status.portfolioId }}
+          portfolio={portfolio ?? { id: status.portfolioId, goals: [] }}
           size={20}
         />
         <span className="truncate">{status.name}</span>

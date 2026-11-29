@@ -15,6 +15,7 @@ import { PortfolioPlantAvatar } from "@mobile/features/portfolio/components/port
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { exampleTargetPercent } from "@mobile/features/portfolio/utils/drift-percent";
+import { progressOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { portfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { resolvePortfolioAccounts } from "@mobile/features/portfolio/utils/resolve-portfolio-accounts";
@@ -109,7 +110,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   const setDriftThreshold = usePortfolioStore((s) => s.setDriftThreshold);
   const setDriftMode = usePortfolioStore((s) => s.setDriftMode);
   const setPlantGoal = usePortfolioStore((s) => s.setPlantGoal);
-  const startPlantSeason = usePortfolioStore((s) => s.startPlantSeason);
+  const plantSeed = usePortfolioStore((s) => s.plantSeed);
   const harvestPlant = usePortfolioStore((s) => s.harvestPlant);
   const setPlantWish = usePortfolioStore((s) => s.setPlantWish);
 
@@ -165,6 +166,8 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   // 목표 탭: 목표 하나 = 수확 주기 하나 (지금 목표 + 지난 수확).
   const goals = useGoalSeasons(portfolio);
   const { push } = useFlow();
+  // 지금 식물의 진행 (진행 중 목표, 없으면 빈 화분) — 시트들이 목표 하한·소원 이력을 본다.
+  const progress = useMemo(() => progressOf(portfolio), [portfolio]);
   const onPlantAction = (action: PlantRowAction) => {
     switch (action) {
       case "goal":
@@ -180,7 +183,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
         switchTab("rebalancing");
         return;
       case "harvest": {
-        const wish = portfolio.wish;
+        const wish = progress.wish;
         if (harvestPlant(portfolio.id)) setEditing({ kind: "plant-season", harvestedWish: wish });
         return;
       }
@@ -330,7 +333,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
       <EditPlantGoalSheet
         key={`plant-goal-${editing?.kind === "plant-goal"}`}
         {...sheetProps(editing?.kind === "plant-goal")}
-        progress={portfolio}
+        progress={progress}
         valuation={plant}
         onSave={(amount) => setPlantGoal(portfolio.id, amount, plant)}
       />
@@ -341,18 +344,17 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
           editing?.kind === "plant-season" ? editing.harvestedWish : undefined
         )}
         initialKind={plant.kind}
-        initialWish={portfolio.wish}
-        progress={portfolio}
+        initialWish={progress.wish}
+        progress={progress}
         valuation={plant}
-        onSave={({ goalAmount, ...input }) => {
-          startPlantSeason(portfolio.id, input);
-          setPlantGoal(portfolio.id, goalAmount, plant);
+        onSave={(input) => {
+          plantSeed(portfolio.id, input, plant);
         }}
       />
       <EditPlantWishSheet
         key={`plant-wish-${editing?.kind === "plant-wish"}`}
         {...sheetProps(editing?.kind === "plant-wish")}
-        progress={portfolio}
+        progress={progress}
         onSave={(wish) => setPlantWish(portfolio.id, wish)}
       />
       <ImportAllocationsSheet

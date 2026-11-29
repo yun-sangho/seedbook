@@ -1,7 +1,5 @@
 "use client";
 
-import { useHarvestStore } from "@mobile/features/garden/stores/harvest-store";
-import { kindForPortfolio } from "@mobile/features/garden/utils/garden-home";
 import {
   ACCOUNT_COLORS,
   COLOR_FAMILIES,
@@ -16,22 +14,27 @@ import {
   DEFAULT_DRIFT_MODE,
   DEFAULT_DRIFT_THRESHOLD_PERCENT,
   DEFAULT_PORTFOLIO_NAME_PREFIX,
-  INITIAL_PLANT_PROGRESS,
   LEGACY_DRIFT_MODE,
 } from "../types/constants";
 import type { DriftMode, PlantKind, PortfolioAllocation, PortfolioItem } from "../types/types";
 import {
+  currentWishOf,
+  endOpenGoal,
+  openGoalOf,
+  progressOf,
+  withProgress,
+} from "../utils/goal-progress";
+import {
   changePlantWish,
   evaluatePlant,
-  harvestPlant,
   nextGoalError,
   type PlantEvaluation,
-  plantNameError,
   setSeasonGoal,
   startPlantSeason,
   wishError,
 } from "../utils/plant-season";
-import { type PortfolioValuation, readPlantProgress } from "../utils/portfolio-plant";
+import type { PortfolioValuation } from "../utils/portfolio-plant";
+import { readGoals } from "../utils/read-goals";
 
 const nowIso = () => new Date().toISOString();
 
@@ -87,18 +90,24 @@ interface PortfolioState {
    * 이탈 시작일을 기록·해제한다). 바뀐 것이 없으면 상태를 바꾸지 않는다 (동기화 대기열에도 남지 않는다).
    */
   evaluatePlants: (evaluations: ReadonlyMap<string, PlantEvaluation>, now?: string) => void;
-  /** 씨앗 심기 — 식물 종류·이름·소원. 이름·소원이 규칙(`plantNameError`·`wishError`)에 어긋나면 false. */
-  startPlantSeason: (
+  /**
+   * 씨앗 심기 — 새 목표 (식물 종류·소원·목표 금액, 시작일 = 지금). 소원·목표가 규칙(`wishError`·
+   * `nextGoalError`)에 어긋나면 바꾸지 않고 false.
+   */
+  plantSeed: (
     portfolioId: string,
-    input: { plantKind: PlantKind; plantName: string; wish: string }
+    input: { plantKind: PlantKind; wish: string; goalAmount: number },
+    valuation: Pick<PortfolioValuation, "value" | "pricesComplete">
   ) => boolean;
   /** 소원을 고친다 (언제든, 소원 이력에 남는다). 규칙에 어긋나면 false. */
   setPlantWish: (portfolioId: string, wish: string) => boolean;
   /**
-   * 열매가 열린 식물을 수확한다 — 수확 기록을 바구니(`useHarvestStore`)에 남기고 빈 화분으로
-   * 되돌린다. 수확 기록 id 를 돌려주고, 익지 않았으면 아무것도 바꾸지 않고 null.
+   * 열매가 열린 식물을 수확한다 — 진행 중 목표를 끝내(`endedAt`) 기록으로 남기고 빈 화분으로 되돌린다. 끝낸
+   * 목표 id 를 돌려주고, 익지 않았으면 아무것도 바꾸지 않고 null.
    */
   harvestPlant: (portfolioId: string) => string | null;
+  /** 목표의 지금 소원을 "했어요" 로 표시하거나 되돌린다. */
+  toggleWishDone: (portfolioId: string, goalId: string) => void;
 
   resetStore: () => void;
 }
@@ -130,7 +139,8 @@ export const usePortfolioStore = create<PortfolioState>()(
           accountIds: [],
           driftMode: DEFAULT_DRIFT_MODE,
           driftThresholdPercent: DEFAULT_DRIFT_THRESHOLD_PERCENT,
-          ...INITIAL_PLANT_PROGRESS,
+          goals: [],
+          driftSince: null,
           note: "",
           createdAt: nowIso(),
           updatedAt: nowIso(),
@@ -250,10 +260,14 @@ export const usePortfolioStore = create<PortfolioState>()(
       setPlantGoal: (portfolioId, amount, valuation) => {
         const portfolio = get().portfolios.find((p) => p.id === portfolioId);
         if (!portfolio) return false;
-        if (amount !== null && nextGoalError(portfolio, amount, valuation)) return false;
+        const progress = progressOf(portfolio);
+        if (amount !== null && nextGoalError(progress, amount, valuation)) return false;
+        const now = nowIso();
         set((state) => ({
           portfolios: state.portfolios.map((p) =>
-            p.id === portfolioId ? touch(setSeasonGoal(p, amount, valuation.value)) : p
+            p.id === portfolioId
+              ? touch(withProgress(p, setSeasonGoal(progressOf(p), amount, valuation.value), now))
+              : p
           ),
         }));
         return true;
@@ -264,18 +278,24 @@ export const usePortfolioStore = create<PortfolioState>()(
         const next = portfolios.map((p) => {
           const evaluation = evaluations.get(p.id);
           if (evaluation === undefined) return p;
-          const evaluated = evaluatePlant(p, evaluation, now);
-          return evaluated === p ? p : touch(evaluated);
+          const progress = progressOf(p);
+          const evaluated = evaluatePlant(progress, evaluation, now);
+          return evaluated === progress ? p : touch(withProgress(p, evaluated, now));
         });
         if (next.some((p, i) => p !== portfolios[i])) set({ portfolios: next });
       },
 
-      startPlantSeason: (portfolioId, input) => {
-        if (wishError(input.wish) || plantNameError(input.plantName)) return false;
+      plantSeed: (portfolioId, input, valuation) => {
+        if (wishError(input.wish)) return false;
+        const portfolio = get().portfolios.find((p) => p.id === portfolioId);
+        if (!portfolio) return false;
         const now = nowIso();
+        const seeded = startPlantSeason(progressOf(portfolio), input, now);
+        if (nextGoalError(seeded, input.goalAmount, valuation)) return false;
+        const planted = setSeasonGoal(seeded, input.goalAmount, valuation.value);
         set((state) => ({
           portfolios: state.portfolios.map((p) =>
-            p.id === portfolioId ? touch(startPlantSeason(p, input, now)) : p
+            p.id === portfolioId ? touch(withProgress(p, planted, now)) : p
           ),
         }));
         return true;
@@ -287,8 +307,9 @@ export const usePortfolioStore = create<PortfolioState>()(
         set((state) => ({
           portfolios: state.portfolios.map((p) => {
             if (p.id !== portfolioId) return p;
-            const next = changePlantWish(p, wish, now);
-            return next === p ? p : touch(next);
+            const progress = progressOf(p);
+            const next = changePlantWish(progress, wish, now);
+            return next === progress ? p : touch(withProgress(p, next, now));
           }),
         }));
         return true;
@@ -297,15 +318,38 @@ export const usePortfolioStore = create<PortfolioState>()(
       harvestPlant: (portfolioId) => {
         const portfolio = get().portfolios.find((p) => p.id === portfolioId);
         if (!portfolio) return null;
-        const result = harvestPlant(portfolio, kindForPortfolio(portfolio.id), nowIso());
-        if (!result) return null;
-        useHarvestStore.getState().addHarvest(result.harvest);
+        const open = openGoalOf(portfolio);
+        if (!open || progressOf(portfolio).fruitGoal === null) return null;
+        const now = nowIso();
         set((state) => ({
           portfolios: state.portfolios.map((p) =>
-            p.id === portfolioId ? touch(result.progress) : p
+            p.id === portfolioId ? touch(endOpenGoal(p, now)) : p
           ),
         }));
-        return result.harvest.id;
+        return open.id;
+      },
+
+      toggleWishDone: (portfolioId, goalId) => {
+        const now = nowIso();
+        set((state) => ({
+          portfolios: state.portfolios.map((p) => {
+            if (p.id !== portfolioId) return p;
+            return touch({
+              ...p,
+              goals: p.goals.map((g) => {
+                if (g.id !== goalId) return g;
+                const current = currentWishOf(g);
+                if (!current) return g;
+                return {
+                  ...g,
+                  wishes: g.wishes.map((w) =>
+                    w.id === current.id ? { ...w, doneAt: w.doneAt === null ? now : null } : w
+                  ),
+                };
+              }),
+            });
+          }),
+        }));
       },
 
       resetStore: () => {
@@ -328,8 +372,9 @@ export const usePortfolioStore = create<PortfolioState>()(
           // 계산 방식이 생기기 전 포트폴리오는 그때처럼 %p 차이로 판정한다.
           driftMode: p.driftMode ?? LEGACY_DRIFT_MODE,
           driftThresholdPercent: p.driftThresholdPercent ?? DEFAULT_DRIFT_THRESHOLD_PERCENT,
-          // 식물이 생기기 전 포트폴리오는 씨앗이다.
-          ...readPlantProgress(p),
+          // 목표가 생기기 전 포트폴리오는 빈 화분이다.
+          goals: readGoals(p.goals),
+          driftSince: p.driftSince ?? null,
           note: p.note ?? "",
           createdAt: p.createdAt ?? nowIso(),
           updatedAt: p.updatedAt ?? nowIso(),

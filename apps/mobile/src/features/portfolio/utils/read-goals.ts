@@ -1,0 +1,63 @@
+import { GOAL_STAGE_COUNT, PLANT_KINDS } from "@seedbook/domain";
+import type { GoalItem, GoalStage, PlantKind, WishItem } from "../types/types";
+
+/**
+ * 저장된 목표 목록을 레코드 정의가 받는 값으로 정리한다 (저장 전·읽을 때). 알 수 없는 줄·값은 버리거나 기본값으로.
+ */
+
+const isTimestamp = (x: unknown): x is string =>
+  typeof x === "string" && x !== "" && !Number.isNaN(Date.parse(x));
+const timestampOrNull = (x: unknown) => (isTimestamp(x) ? x : null);
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null;
+
+function readStage(value: unknown): GoalStage | null {
+  if (!isObject(value)) return null;
+  const { amount } = value;
+  if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount < 1) return null;
+  return { amount, reachedAt: timestampOrNull(value.reachedAt) };
+}
+
+function readWish(value: unknown): WishItem | null {
+  if (!isObject(value) || typeof value.id !== "string") return null;
+  return {
+    id: value.id,
+    text: typeof value.text === "string" ? value.text : "",
+    writtenAt: timestampOrNull(value.writtenAt),
+    doneAt: timestampOrNull(value.doneAt),
+  };
+}
+
+function readGoal(value: unknown): GoalItem | null {
+  if (!isObject(value) || typeof value.id !== "string") return null;
+  const seq = value.seq;
+  if (typeof seq !== "number" || !Number.isSafeInteger(seq) || seq < 1) return null;
+  const stages = (Array.isArray(value.stages) ? value.stages : [])
+    .map(readStage)
+    .filter((s): s is GoalStage => s !== null)
+    .slice(0, GOAL_STAGE_COUNT);
+  const startValue = value.startValue;
+  return {
+    id: value.id,
+    seq,
+    stages,
+    startValue:
+      typeof startValue === "number" && Number.isSafeInteger(startValue) && startValue >= 0
+        ? startValue
+        : null,
+    startedAt: timestampOrNull(value.startedAt),
+    endedAt: timestampOrNull(value.endedAt),
+    plantKind: (PLANT_KINDS as readonly unknown[]).includes(value.plantKind)
+      ? (value.plantKind as PlantKind)
+      : null,
+    wishes: (Array.isArray(value.wishes) ? value.wishes : [])
+      .map(readWish)
+      .filter((w): w is WishItem => w !== null),
+  };
+}
+
+export function readGoals(value: unknown): GoalItem[] {
+  return (Array.isArray(value) ? value : [])
+    .map(readGoal)
+    .filter((g): g is GoalItem => g !== null)
+    .sort((a, b) => a.seq - b.seq);
+}

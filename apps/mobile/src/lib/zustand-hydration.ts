@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useHarvestStore } from "@mobile/features/garden/stores/harvest-store";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
@@ -56,15 +55,8 @@ export function useAllStoresHydrated(): boolean {
   const invHydrated = useStoreHydrated(useInvestmentStore);
   const portfolioHydrated = useStoreHydrated(usePortfolioStore);
   const rebalancingHydrated = useStoreHydrated(useRebalancingStore);
-  const harvestHydrated = useStoreHydrated(useHarvestStore);
   // 화면 설정(정렬 등)도 기다린다 — 아니면 기본 정렬로 먼저 그렸다가 저장된 정렬로 바뀐다.
   const preferencesHydrated = useStoreHydrated(usePreferencesStore);
 
-  return (
-    invHydrated &&
-    portfolioHydrated &&
-    rebalancingHydrated &&
-    harvestHydrated &&
-    preferencesHydrated
-  );
+  return invHydrated && portfolioHydrated && rebalancingHydrated && preferencesHydrated;
 }

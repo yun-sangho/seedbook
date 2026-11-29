@@ -1,5 +1,6 @@
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { openGoalOf } from "@mobile/features/portfolio/utils/goal-progress";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { calculateReturnRate } from "@mobile/utils/number-format";
 import {
@@ -41,9 +42,13 @@ export function kindForPortfolio(portfolioId: string): PlantKind {
   return PLANT_KINDS[hashString(`kind:${portfolioId}`) % PLANT_KINDS.length] ?? "tree";
 }
 
-/** 포트폴리오 식물의 종류 — 씨앗을 심을 때 고른 종류, 고르지 않았으면 `kindForPortfolio`. */
-export function plantKindOf(portfolio: Pick<PortfolioItem, "id" | "plantKind">): PlantKind {
-  return portfolio.plantKind ?? kindForPortfolio(portfolio.id);
+/**
+ * 포트폴리오 식물의 종류 — 진행 중 목표(없으면 가장 최근 목표)를 심을 때 고른 종류, 고르지 않았으면
+ * `kindForPortfolio`.
+ */
+export function plantKindOf(portfolio: Pick<PortfolioItem, "id" | "goals">): PlantKind {
+  const goal = openGoalOf(portfolio) ?? portfolio.goals.at(-1) ?? null;
+  return goal?.plantKind ?? kindForPortfolio(portfolio.id);
 }
 
 /** 3D 식물 옵션. */
@@ -102,17 +107,10 @@ export function plantConditionLabel(
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-/** 식물 이름이 있으면 포트폴리오 이름 앞에 — "몽글이 · 연금". 없으면 포트폴리오 이름. */
-export function plantTitle(plantName: string, sourceName: string): string {
-  return plantName ? `${plantName} · ${sourceName}` : sourceName;
-}
-
 /** 정원 목록(포커스 풀림)의 행 하나. */
 export interface GardenRow {
   portfolioId: string;
   name: string;
-  /** 씨앗을 심을 때 정한 식물 이름 (없으면 빈 문자열). */
-  plantName: string;
   stage: PortfolioPlantView["stage"];
   pot: PotColor;
   kind: PlantKind;
@@ -151,7 +149,6 @@ function gardenRow(plant: PortfolioPlantView, accounts: readonly RowAccount[]): 
   return {
     portfolioId: plant.portfolioId,
     name: plant.name || "이름 없는 포트폴리오",
-    plantName: plant.plantName,
     stage: plant.stage,
     pot: potForPortfolio(plant.portfolioId),
     kind: plant.kind,

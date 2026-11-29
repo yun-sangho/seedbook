@@ -1,7 +1,7 @@
 import { listOf, finiteNumber as num, text } from "@mobile/lib/sync/normalize-values";
 import { LEGACY_DRIFT_MODE } from "../types/constants";
 import type { DriftMode, PortfolioItem } from "../types/types";
-import { readPlantProgress } from "./portfolio-plant";
+import { readGoals } from "./read-goals";
 
 // 방식이 없는 데이터는 방식이 생기기 전에 저장된 것 — 그때처럼 %p 차이로 판정한다.
 const driftMode = (value: unknown): DriftMode =>
@@ -30,7 +30,8 @@ export function normalizePortfolio(item: PortfolioItem): PortfolioItem {
     driftMode: driftMode(item.driftMode),
     // 정의는 음수를 받지 않는다.
     driftThresholdPercent: Math.max(0, num(item.driftThresholdPercent)),
-    ...readPlantProgress(item),
+    goals: readGoals(item.goals),
+    driftSince: typeof item.driftSince === "string" ? item.driftSince : null,
     allocations: listOf(item.allocations).map(normalizeAllocation),
   };
 }

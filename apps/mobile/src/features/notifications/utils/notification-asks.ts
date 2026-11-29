@@ -31,14 +31,12 @@ export function askedNotificationKinds(storage: {
 }
 
 interface AskPortfolio {
-  goalAmount: number | null;
-  growthStage: number;
-  stageGoals: readonly unknown[];
+  goals: readonly unknown[];
   allocations: readonly { targetPercent: number }[];
 }
 
-const hasGoal = (p: AskPortfolio) =>
-  p.goalAmount !== null || p.growthStage > 0 || p.stageGoals.length > 0;
+/** 목표를 정한 적이 있는 포트폴리오 (진행 중이든 끝났든). */
+const hasGoal = (p: AskPortfolio) => p.goals.length > 0;
 const hasWeights = (p: AskPortfolio) => p.allocations.some((a) => a.targetPercent > 0);
 
 /** 지금 물을 안내 (아직 묻지 않았고 때가 된 것 중 첫째). 없으면 null. */

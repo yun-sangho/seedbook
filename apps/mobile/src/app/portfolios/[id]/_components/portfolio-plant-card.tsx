@@ -166,7 +166,6 @@ export function PlantSeasonSheet({
   valuation: Pick<PortfolioValuation, "value" | "pricesComplete">;
   onSave: (input: {
     plantKind: PlantKind;
-    plantName: string;
     wish: string;
     goalAmount: number;
   }) => void;
@@ -185,8 +184,7 @@ export function PlantSeasonSheet({
       setGoalError(NEXT_GOAL_ERROR_MESSAGES[error](floor));
       return;
     }
-    // 식물 이름은 묻지 않는다 (사용자 결정 2026-11-30) — 레코드 필드는 그대로 두고 비운다.
-    onSave({ plantKind: kind, plantName: "", wish: wish.trim(), goalAmount });
+    onSave({ plantKind: kind, wish: wish.trim(), goalAmount });
     onOpenChange(false);
   };
 
