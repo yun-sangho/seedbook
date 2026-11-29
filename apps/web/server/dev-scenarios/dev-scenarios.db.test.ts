@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
+import {
+  type StockPricePoint,
+  stockPriceKey,
+} from "@mobile/features/investments/utils/use-stock-prices";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import {
   accountLossRain,
   driftDays,
@@ -19,6 +24,7 @@ import {
 } from "@mobile/lib/sync/v2/store-records";
 import { schema } from "@seedbook/database";
 import { type PulledRecord, type PullResponse, SCHEMA_VERSION } from "@seedbook/domain";
+import { kstDateString } from "@seedbook/domain/kst";
 import { consentStatus } from "@web/server/consents/consents";
 import { loadLegalVersions } from "@web/server/legal/legal-versions";
 import { readStorageMode } from "@web/server/preferences/storage-mode";
@@ -149,6 +155,21 @@ async function appState(name: string) {
 }
 
 const scenario = (name: string) => findScenario(name) as DevScenario;
+
+/** 종목마다 마지막 종가 — 앱이 시세로 받는 값과 같다. */
+async function latestPrices(): Promise<Map<string, StockPricePoint>> {
+  const rows = await db.select().from(schema.stockPrice).orderBy(schema.stockPrice.date);
+  const prices = new Map<string, StockPricePoint>();
+  for (const row of rows) {
+    prices.set(stockPriceKey(row.stockMarket, row.stockTicker), {
+      close: Number(row.close),
+      date: kstDateString(row.date),
+      asOf: row.date.toISOString(),
+      kind: "close",
+    });
+  }
+  return prices;
+}
 const storedScenarios = DEV_SCENARIOS.filter((s) => s.build && s.storage !== "local");
 
 describe.each(DEV_SCENARIOS.map((s) => [s.name, s] as const))("scenario %s", (name, s) => {
@@ -273,6 +294,19 @@ describe("scenario states as the app sees them", () => {
       .from(schema.driftNotificationState)
       .where(eq(schema.driftNotificationState.userId, userOf("drifting").userId));
     expect(states.map((r) => r.portfolioId).sort()).toEqual(portfolios.map((p) => p.id).sort());
+  });
+
+  it("drift-relative has one proportional pot outside its limit and one inside", async () => {
+    const { portfolios, investments } = await appState("drift-relative");
+    expect(portfolios.map((p) => [p.driftMode, p.driftThresholdPercent])).toEqual([
+      ["relative", 15],
+      ["relative", 25],
+    ]);
+    const prices = await latestPrices();
+    const states = investments.map(
+      (a) => linkedPortfolioStatus(a.id, portfolios, investments, prices)?.state
+    );
+    expect(states).toEqual(["needs-rebalancing", "ok"]);
   });
 
   it("rain has linked accounts below principal, raining at full strength", async () => {

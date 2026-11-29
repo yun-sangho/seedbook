@@ -54,8 +54,7 @@ export function DriftNotificationSettingsMobile() {
   return (
     <div className="pb-x6">
       <p className="t4-regular text-fg-neutral-muted px-x4 pt-x4">
-        포트폴리오가 기준을 벗어난 날 바로 알려요. 그 뒤에도 벗어나 있으면 고른 간격으로 다시
-        알려요.
+        기준을 벗어난 날 장이 끝나면 알려요.
       </p>
       <Section title="알림 반복">
         {(titleId) => (

@@ -84,8 +84,7 @@ export const NOTIFICATION_ASK_COPY: Record<
   },
   drift: {
     title: "포트폴리오가 기준을 벗어나면 알려 드릴까요?",
-    description:
-      "포트폴리오가 기준을 벗어난 날 알려 드려요. 계속 벗어나 있으면 다시 알릴지는 설정에서 고를 수 있어요.",
+    description: "기준을 벗어난 날 장이 끝나면 알려 드려요.",
   },
   rebalancing: {
     title: "할 일이 남으면 알려 드릴까요?",

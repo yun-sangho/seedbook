@@ -1,7 +1,7 @@
 /**
  * 식물이 다음 목표에 닿았는지 — 읽기 전용 판단 (서버 목표 도달 알림용). 앱의 성장 규칙과 같은 조건이다
  * (`apps/mobile/src/features/portfolio/utils/plant-season.ts` `reachesGoal`): 다음 목표가 있고, 시세가 다 왔고,
- * 연결 계좌 평가 합이 목표 이상이고, 비중이 기준 안 (`linked-portfolio-status.ts` 와 같은 계좌별 이격 판정).
+ * 연결 계좌 평가 합이 목표 이상이고, 포트폴리오가 기준 안 (`linked-portfolio-status.ts` 와 같은 계좌별 이격 판정).
  * 실제로 자라는 것(식물 필드를 쓰는 것)은 앱이 열릴 때 한다 — 서버는 이 결과로 알림만 보낸다.
  *
  * 앱 계산과 같은지는 `apps/web/test/domain-contract/plant-goal-check.test.ts` 가 대조한다. database 패키지가

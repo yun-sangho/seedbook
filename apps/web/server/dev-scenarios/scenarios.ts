@@ -445,7 +445,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
     name: "drifting",
     label: "비중 이탈 7·14·28일째",
     description:
-      "비중이 크게 벗어난 화분 세 개가 7·14·28일째 시든다. 알림 설정을 바꿔 두었고(3일째·매주·크게 벗어나면 바로, 28일째 화분은 끔) 서버 이탈 상태도 있다.",
+      "기준을 크게 벗어난 화분 세 개가 7·14·28일째 시든다. 알림 설정을 바꿔 두었고(3일째·매주·크게 벗어나면 바로, 28일째 화분은 끔) 서버 이탈 상태도 있다.",
     consented: true,
     profile: { nickname: "시든잎", avatar: avatar("sprout", 1, "olive") },
     storage: "cloud",
@@ -494,6 +494,52 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
     },
   },
   {
+    name: "drift-relative",
+    label: "비례 기준 (벗어남·안)",
+    description:
+      "기준을 '목표에 비례해서' 로 정한 화분 둘 — 하나는 ±15% 기준을 벗어났고(목표보다 +40%·-33%·-50%) 하나는 목표 비중대로 사 ±25% 기준 안이다 (dev 는 실시간 시세라 종가 fixture 와 달라져도 안에 머물게 여유를 둔다). 종목 줄이 % 로 보인다.",
+    consented: true,
+    profile: { nickname: "비례", avatar: avatar("sprout", 2, "sky") },
+    storage: "cloud",
+    build(b) {
+      const pots = [
+        {
+          key: "relative-off",
+          name: "비례 기준 벗어남",
+          holdings: BALANCED_DRIFTED,
+          threshold: 15,
+          color: "#f59e0b",
+        },
+        {
+          key: "relative-ok",
+          name: "비례 기준 안",
+          holdings: BALANCED,
+          threshold: 25,
+          color: "#10b981",
+        },
+      ];
+      for (const pot of pots) {
+        const portfolioId = b.portfolioId(pot.key);
+        const { value } = b.account(pot.key, {
+          name: `${pot.name} 계좌`,
+          color: pot.color,
+          portfolioId,
+          cash: 50_000,
+          holdings: holdingsAt(10_000_000, pot.holdings),
+        });
+        b.portfolio(pot.key, {
+          name: pot.name,
+          color: pot.color,
+          driftMode: "relative",
+          driftThresholdPercent: pot.threshold,
+          ...midPlant(b.ctx, value, { kind: "tree", name: "", wish: "" }),
+          allocations: BALANCED,
+        });
+      }
+      return undefined;
+    },
+  },
+  {
     name: "rain",
     label: "시세 하락 (비)",
     description:
@@ -538,7 +584,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
     name: "rebalancing",
     label: "리밸런싱 진행 중",
     description:
-      "비중이 벗어난 계좌의 리밸런싱을 이틀 전에 시작했다: 매도 1건 체결, 매수 1건 주문, 매수 1건 대기. 화면 설정(정렬)도 바꿔 두었다.",
+      "기준을 벗어난 계좌의 리밸런싱을 이틀 전에 시작했다: 매도 1건 체결, 매수 1건 주문, 매수 1건 대기. 화면 설정(정렬)도 바꿔 두었다.",
     consented: true,
     profile: { nickname: "균형", avatar: avatar("pot", 2, "mint") },
     storage: "cloud",

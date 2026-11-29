@@ -18,7 +18,7 @@ import { lastReachedGoal, type PortfolioValuation } from "./portfolio-plant";
  * - 씨앗을 심을 때 **최종 목표 하나**를 정한다. 지금 평가금액(과 마지막 달성 목표 중 큰 값)의 +10% 이상
  *   이어야 한다 (정할 때만). 최종 목표까지를 다섯 걸음(새싹·묘목·나무·꽃·열매)으로 나눈 단계 목표
  *   (`stageGoals`, `planStageGoals`)는 처음엔 좁고 갈수록 넓다 — 처음엔 빨리 자라고 목표에 가까울수록 오래 걸린다.
- * - 금액이 다음 단계 목표에 닿고 **비중이 기준 안** 이어야 자란다. 한 평가에 지난 단계를 모두 지나간다.
+ * - 금액이 다음 단계 목표에 닿고 **포트폴리오가 기준 안** 이어야 자란다. 한 평가에 지난 단계를 모두 지나간다.
  *   최종 목표를 이루면 열매가 열리고 바로 수확할 수 있다 (익어 가는 단계는 없다). 수확하면 수확 기록을 남기고
  *   빈 화분으로 돌아간다.
  * - 단계 목표가 없는 식물(이 규칙 전에 심은 식물)은 예전처럼 단계마다 목표를 정한다 — 목표를 정하면 그때부터
@@ -44,7 +44,7 @@ export const PLANT_NAME_MAX_LENGTH = 20;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** 한 평가 — 평가금액, 시세가 다 왔는지, 비중이 기준을 벗어났는지. */
+/** 한 평가 — 평가금액, 시세가 다 왔는지, 포트폴리오가 기준을 벗어났는지. */
 export interface PlantEvaluation extends Pick<PortfolioValuation, "value" | "pricesComplete"> {
   drifting: boolean;
 }
@@ -199,7 +199,7 @@ function withNextStageGoal<T extends PlantProgress>(progress: T): T {
   return next === undefined ? progress : { ...progress, goalAmount: next };
 }
 
-/** 이번 평가로 목표를 이뤘는가 — 목표가 있고, 시세가 다 왔고, 금액이 닿았고, 비중이 기준 안. */
+/** 이번 평가로 목표를 이뤘는가 — 목표가 있고, 시세가 다 왔고, 금액이 닿았고, 포트폴리오가 기준 안. */
 function reachesGoal(progress: PlantProgress, evaluation: PlantEvaluation): boolean {
   const { goalAmount } = progress;
   return (
@@ -245,7 +245,7 @@ export function advancePlant<T extends PlantProgress>(
  * 목표 상태.
  * - `needs-goal`: 목표를 정해야 한다 (씨앗이거나 방금 한 단계 자랐다)
  * - `set`: 목표를 향해 자라는 중
- * - `blocked-by-drift`: 금액은 목표에 닿았는데 비중이 기준 밖 — 비중을 맞추면 자란다
+ * - `blocked-by-drift`: 금액은 목표에 닿았는데 포트폴리오가 기준을 벗어남 — 비중을 맞추면 자란다
  * - `needs-fruit-goal`: 꽃까지 자랐다 — 열매 목표를 정한다
  * - `ripe`: 열매가 열렸다 — 바로 수확할 수 있다 (시듦·비와 상관없이)
  */
@@ -383,7 +383,7 @@ export interface PlantStatus {
   goalPercent: number | null;
   /** 목표까지 남은 금액 (원). 목표가 없으면 null. */
   remainingToNextStage: number | null;
-  /** 비중이 기준 밖이다 (연결 계좌·목표 비중이 없으면 false). */
+  /** 포트폴리오가 기준을 벗어났다 (연결 계좌·목표 비중이 없으면 false). */
   drifting: boolean;
   /** 이탈한 지 며칠 (이탈이 아니면 0). */
   driftDays: number;
