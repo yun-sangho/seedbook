@@ -52,16 +52,6 @@ import {
 import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
-import {
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogRoot,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@mobile/seed-design/ui/alert-dialog";
 import { List, ListItem } from "@mobile/seed-design/ui/list";
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import {
@@ -70,8 +60,9 @@ import {
   numberToKorean,
   parseNumericString,
 } from "@mobile/utils/number-format";
-import { Divider, ResponsivePair } from "@seed-design/react";
+import { Divider } from "@seed-design/react";
 import { useFlow } from "@stackflow/react";
+import { StartRebalancingSheet } from "./start-rebalancing-sheet";
 
 const OTHER_HOLDING_COLOR = "#94a3b8";
 const CASH_COLOR = "#e2e8f0";
@@ -298,6 +289,7 @@ function StartRebalancingSection({
   const inProgress = useRebalancingStore((s) => findInProgressForAccount(s.sessions, account.id));
   const startRebalancing = useRebalancingStore((s) => s.startRebalancing);
   const { replace, push, pop } = useFlow();
+  const [confirming, setConfirming] = useState(false);
 
   const block = rebalancingStartBlock({ hasOutsideHoldings, unpriced, taskCount: tasks.length });
 
@@ -364,54 +356,34 @@ function StartRebalancingSection({
   return (
     <BottomAction>
       {block && <p className="t3-regular text-fg-neutral-subtle">{BLOCK_MESSAGE[block]}</p>}
-      {/* 수수료·세금은 계산하지 않는다 — 시작 전에 한 번 알린다. */}
-      <AlertDialogRoot>
-        <AlertDialogTrigger asChild>
-          <ActionButton
-            size="large"
-            className="w-full"
-            disabled={block !== null}
-            loading={block === "prices-loading"}
-          >
-            리밸런싱 시작
-          </ActionButton>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>리밸런싱을 시작할까요?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {/* 짧게: 수수료·세금은 계산에 없고, 투자 권유가 아니라 매매는 사용자가 정한다는 것만 알린다. */}
-              수수료·세금은 빼고 계산했어요. 매매는 직접 판단해 주세요.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <ResponsivePair gap="x2">
-              <AlertDialogAction variant="neutralWeak" size="large">
-                취소
-              </AlertDialogAction>
-              <AlertDialogAction
-                variant="neutralSolid"
-                size="large"
-                onClick={() => {
-                  const id = startRebalancing({
-                    accountId: account.id,
-                    accountName: account.accountName,
-                    portfolioId: portfolio.id,
-                    portfolioName: portfolio.name,
-                    cashDelta: summary.cashDelta,
-                    tasks,
-                  });
-                  // 현황·계산 화면은 스택에서 빼고 할 일 목록으로 바꾼다.
-                  pop({ animate: false });
-                  replace("RebalancingSession", { id });
-                }}
-              >
-                시작
-              </AlertDialogAction>
-            </ResponsivePair>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialogRoot>
+      <ActionButton
+        size="large"
+        className="w-full"
+        disabled={block !== null}
+        loading={block === "prices-loading"}
+        onClick={() => setConfirming(true)}
+      >
+        리밸런싱 시작
+      </ActionButton>
+      {/* 추천이 아니라는 것·씨드북은 매매하지 않는다는 것·수수료와 세금을 확인받고 시작한다. */}
+      <StartRebalancingSheet
+        open={confirming}
+        onOpenChange={setConfirming}
+        onStart={() => {
+          setConfirming(false);
+          const id = startRebalancing({
+            accountId: account.id,
+            accountName: account.accountName,
+            portfolioId: portfolio.id,
+            portfolioName: portfolio.name,
+            cashDelta: summary.cashDelta,
+            tasks,
+          });
+          // 현황·계산 화면은 스택에서 빼고 할 일 목록으로 바꾼다.
+          pop({ animate: false });
+          replace("RebalancingSession", { id });
+        }}
+      />
     </BottomAction>
   );
 }
