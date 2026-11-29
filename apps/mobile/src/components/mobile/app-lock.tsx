@@ -107,7 +107,7 @@ export function AppLockOverlay() {
     >
       <Icon svg={<IconLockLine />} size="x10" />
       <div className="flex flex-col gap-x1">
-        <p className="t6-bold">Seedbook 이 잠겨 있어요</p>
+        <p className="t6-bold">씨드북이 잠겨 있어요</p>
         <p className="t4-regular text-fg-neutral-subtle">{UNLOCK_REASON}</p>
       </div>
       <ActionButton size="large" onClick={unlock}>

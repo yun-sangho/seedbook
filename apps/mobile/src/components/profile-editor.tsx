@@ -4,7 +4,7 @@ import { useState } from "react";
 import { IconArrowClockwiseCircularLine } from "@karrotmarket/react-monochrome-icon";
 import { CoinAvatar } from "@mobile/components/coin-avatar";
 import { authClient } from "@mobile/lib/auth-client";
-import { coinRimOf, otherCoinAvatar } from "@mobile/lib/seed-identity/coin-avatar";
+import { coinOf, otherCoinAvatar } from "@mobile/lib/seed-identity/coin-avatar";
 import {
   NICKNAME_ERROR_MESSAGES,
   NICKNAME_MAX_LENGTH,
@@ -92,7 +92,7 @@ export function ProfileFields({
 }) {
   return (
     <div className="flex w-full min-w-0 flex-col items-center gap-x5">
-      <CoinAvatar rim={coinRimOf(draft.avatar)} size={avatarSize} />
+      <CoinAvatar coin={coinOf(draft.avatar)} size={avatarSize} />
       <ActionButton
         variant="neutralWeak"
         size="small"

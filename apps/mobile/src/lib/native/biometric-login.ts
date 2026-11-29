@@ -89,7 +89,7 @@ export function classifyBiometricError(error: unknown): BiometricFailure {
 }
 
 const ENROLL_REASON = "생체 인증 로그인을 켭니다";
-const SIGN_IN_REASON = "Seedbook 에 로그인합니다";
+const SIGN_IN_REASON = "씨드북에 로그인합니다";
 
 export type EnrollResult = "enrolled" | "cancelled" | "reauth-required" | "failed";
 

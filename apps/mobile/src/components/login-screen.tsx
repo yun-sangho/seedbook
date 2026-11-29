@@ -4,11 +4,10 @@ import { useEffect, useState } from "react";
 import { AppleSignInActionButton } from "@mobile/components/apple-sign-in-action-button";
 import { BiometricSignInButton } from "@mobile/components/biometric-sign-in-button";
 import { BrandMark } from "@mobile/components/brand-mark";
-import { DEV_DEFAULT_SCENARIO, DevScenarioSelect } from "@mobile/components/dev-scenario-select";
 import { KakaoSignInButton } from "@mobile/components/kakao-sign-in-button";
 import { LegalDocumentViewer } from "@mobile/components/legal-document-viewer";
 import { useSocialSignIn } from "@mobile/hooks/use-social-sign-in";
-import { apiFetch } from "@mobile/lib/api-client";
+import { DEV_DEFAULT_SCENARIO, signInToDevScenario } from "@mobile/lib/dev-login";
 import { getDeviceStorage } from "@mobile/lib/device-storage";
 import {
   lastLoginMethodLabel,
@@ -22,10 +21,8 @@ import {
   loginErrorMessage,
   resolveReturnPath,
 } from "@mobile/lib/login-flow";
-import { noteSignedInForAppLock } from "@mobile/lib/native/app-lock";
 import { canSignInWith } from "@mobile/lib/native/social-login";
 import { useHideSplash } from "@mobile/lib/native/splash";
-import { pendingSignOut } from "@mobile/lib/pending-sign-out";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Callout } from "@mobile/seed-design/ui/callout";
 
@@ -55,7 +52,6 @@ export function LoginScreen() {
   const [lastLoginMethod] = useState(() => readLastLoginMethod(getDeviceStorage()));
   const [devPending, setDevPending] = useState(false);
   const [devFailed, setDevFailed] = useState(false);
-  const [devScenario, setDevScenario] = useState(DEV_DEFAULT_SCENARIO);
   const [viewing, setViewing] = useState<LegalDocumentId | null>(null);
 
   // 새로고침해도 지난 오류가 다시 나오지 않게 주소에서 지운다. history state 는
@@ -68,17 +64,7 @@ export function LoginScreen() {
   const signInWithDevBypass = async () => {
     setDevPending(true);
     setDevFailed(false);
-    void pendingSignOut.clear().catch(() => undefined);
-    const response = await apiFetch("/api/auth/dev-login", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ scenario: devScenario }),
-    }).catch(() => null);
-    if (response?.ok) {
-      noteSignedInForAppLock();
-      window.location.href = returnPath;
-      return;
-    }
+    if (await signInToDevScenario(DEV_DEFAULT_SCENARIO, returnPath)) return;
     setDevPending(false);
     setDevFailed(true);
   };
@@ -94,8 +80,8 @@ export function LoginScreen() {
         {/* 그림 폭 ~110pt — 스플래시 마크와 같은 크기 (scripts/brand-icons-lib.mjs SPLASH_MARK_BOX). */}
         <BrandMark size={180} />
         {/* 화면에는 이름만, 스크린리더는 무슨 화면인지 함께 읽는다. */}
-        <h1 className="t9-bold" aria-label="Seedbook 로그인">
-          Seedbook
+        <h1 className="t9-bold" aria-label="씨드북 로그인">
+          씨드북
         </h1>
         <p className="t5-regular text-fg-neutral-muted break-keep">
           목표를 세우고 달성하며
@@ -130,9 +116,6 @@ export function LoginScreen() {
           disabled={busy && pendingProvider !== "apple"}
           onClick={() => signIn("apple")}
         />
-        {isDevEnv && (
-          <DevScenarioSelect value={devScenario} onChange={setDevScenario} disabled={busy} />
-        )}
         {isDevEnv && (
           <ActionButton
             variant="neutralOutline"

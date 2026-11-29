@@ -2,14 +2,15 @@ import { createHmac } from "node:crypto";
 import { db } from "@seedbook/database";
 import { devDatabaseProblem } from "@web/server/dev-scenarios/guard";
 import { DEFAULT_SCENARIO, DEV_SCENARIOS, findScenario } from "@web/server/dev-scenarios/scenarios";
-import { ensureScenario } from "@web/server/dev-scenarios/seed";
+import { resetScenario } from "@web/server/dev-scenarios/seed";
 
 /**
  * 개발 환경 전용 카카오 우회 로그인 엔드포인트.
  *
- * Better Auth API 는 타지 않는다. 고른 dev 시나리오(`server/dev-scenarios/`, 기본 `dev`)의 사용자와 고정 토큰
- * 세션을 DB 에 보장한 뒤 (없으면 시나리오대로 만들고, 로그아웃하면 세션 행이 지워지므로 매번 되살린다), Better
- * Auth 가 검증 가능한 포맷 (token.hmacBase64) 으로 서명한 쿠키를 내려준다. `GET` 은 고를 수 있는 시나리오 목록.
+ * Better Auth API 는 타지 않는다. 고른 dev 시나리오(`server/dev-scenarios/`, 기본 `dev`)를 **처음 상태로 되돌려**
+ * (`resetScenario` — 사용자를 지우고 시나리오대로 새로 만든다, 고정 토큰 세션 포함) 들어가고, Better Auth 가 검증
+ * 가능한 포맷 (token.hmacBase64) 으로 서명한 쿠키를 내려준다. 시나리오를 고른다는 것은 그 상태로 보고 싶다는
+ * 뜻이라 지난번에 바꾼 것은 남기지 않는다 (사용자 결정 2026-11-29). `GET` 은 고를 수 있는 시나리오 목록.
  *
  * 네이티브 앱(앱 번들, 다른 origin)은 쿠키를 쓰지 않으므로 better-auth `bearer()` 로그인처럼
  * `set-auth-token` 헤더로도 같은 서명 토큰을 준다 (앱이 `Authorization: Bearer` 로 보낸다).
@@ -66,7 +67,7 @@ export async function POST(request: Request): Promise<Response> {
 
   let sessionToken: string;
   try {
-    ({ sessionToken } = await ensureScenario(db, name));
+    ({ sessionToken } = await resetScenario(db, name));
   } catch (error) {
     // 세션이 없으면 쿠키를 받아도 이후 요청이 401 이 되므로 쿠키를 내리지 않는다.
     console.error(`[dev-login] failed to ensure the ${name} scenario user`, error);
