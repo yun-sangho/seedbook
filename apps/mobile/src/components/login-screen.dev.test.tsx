@@ -44,13 +44,11 @@ describe("LoginScreen dev quick login", () => {
     vi.unstubAllEnvs();
   });
 
-  it("signs in to the chosen scenario, with no reset option to tick", async () => {
+  it("has a quick login to the default dev scenario, with no scenario picker (the dev FAB has it)", async () => {
     await openLogin();
+    expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
-    fireEvent.change(screen.getByRole("combobox", { name: "시나리오" }), {
-      target: { value: "new-user" },
-    });
     await devLogin();
-    expect(posts).toEqual([{ scenario: "new-user" }]);
+    expect(posts).toEqual([{ scenario: "dev" }]);
   });
 });

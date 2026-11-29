@@ -4,11 +4,10 @@ import { useEffect, useState } from "react";
 import { AppleSignInActionButton } from "@mobile/components/apple-sign-in-action-button";
 import { BiometricSignInButton } from "@mobile/components/biometric-sign-in-button";
 import { BrandMark } from "@mobile/components/brand-mark";
-import { DEV_DEFAULT_SCENARIO, DevScenarioSelect } from "@mobile/components/dev-scenario-select";
 import { KakaoSignInButton } from "@mobile/components/kakao-sign-in-button";
 import { LegalDocumentViewer } from "@mobile/components/legal-document-viewer";
 import { useSocialSignIn } from "@mobile/hooks/use-social-sign-in";
-import { signInToDevScenario } from "@mobile/lib/dev-login";
+import { DEV_DEFAULT_SCENARIO, signInToDevScenario } from "@mobile/lib/dev-login";
 import { getDeviceStorage } from "@mobile/lib/device-storage";
 import {
   lastLoginMethodLabel,
@@ -53,7 +52,6 @@ export function LoginScreen() {
   const [lastLoginMethod] = useState(() => readLastLoginMethod(getDeviceStorage()));
   const [devPending, setDevPending] = useState(false);
   const [devFailed, setDevFailed] = useState(false);
-  const [devScenario, setDevScenario] = useState(DEV_DEFAULT_SCENARIO);
   const [viewing, setViewing] = useState<LegalDocumentId | null>(null);
 
   // 새로고침해도 지난 오류가 다시 나오지 않게 주소에서 지운다. history state 는
@@ -66,7 +64,7 @@ export function LoginScreen() {
   const signInWithDevBypass = async () => {
     setDevPending(true);
     setDevFailed(false);
-    if (await signInToDevScenario(devScenario, returnPath)) return;
+    if (await signInToDevScenario(DEV_DEFAULT_SCENARIO, returnPath)) return;
     setDevPending(false);
     setDevFailed(true);
   };
@@ -118,9 +116,6 @@ export function LoginScreen() {
           disabled={busy && pendingProvider !== "apple"}
           onClick={() => signIn("apple")}
         />
-        {isDevEnv && (
-          <DevScenarioSelect value={devScenario} onChange={setDevScenario} disabled={busy} />
-        )}
         {isDevEnv && (
           <ActionButton
             variant="neutralOutline"

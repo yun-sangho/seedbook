@@ -1,6 +1,14 @@
 "use client";
 
-import { type PointerEvent as ReactPointerEvent, useEffect, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { IconChevronLeftLine, IconXmarkLine } from "@karrotmarket/react-monochrome-icon";
 import { useNotificationInboxStore } from "@mobile/features/notifications/stores/notification-inbox-store";
 import {
   LEGACY_PROMPTED_KEY,
@@ -18,11 +26,6 @@ import {
   setDevNotificationState,
 } from "@mobile/lib/native/dev-notifications";
 import { signOutAndReload } from "@mobile/lib/sign-out";
-import {
-  BottomSheetBody,
-  BottomSheetContent,
-  BottomSheetRoot,
-} from "@mobile/seed-design/ui/bottom-sheet";
 import { List, ListButtonItem, ListRadioItem } from "@mobile/seed-design/ui/list";
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { Radiomark } from "@mobile/seed-design/ui/radio-group";
@@ -31,7 +34,7 @@ import { NOTIFICATION_KINDS } from "@seedbook/domain/notifications";
 
 /**
  * 개발용 FAB — dev 빌드에서만 (`dev-tools.tsx` 가 운영 빌드에서 빼낸다). 로그인 화면·가입 단계·모든 화면 위에 떠
- * 있고, 끌어서 비켜 둘 수 있다. 누르면 시트:
+ * 있고, 끌어서 비켜 둘 수 있다. 누르면 1단계 항목이 펼쳐지고, 항목을 누르면 그 항목의 화면이 화면 전체로 열린다:
  *
  * - 시나리오: 지금 사용자·시나리오, 골라서 그 시나리오로 다시 로그인 (서버가 매번 처음 상태로 되돌린다 —
  *   `POST /api/auth/dev-login`, `lib/dev-login.ts`).
@@ -39,40 +42,121 @@ import { NOTIFICATION_KINDS } from "@seedbook/domain/notifications";
  *   (`notification-asks.ts`), 예시 알림 넣기(`POST /api/dev/notifications`). 계정이 필요한 것은 로그인했을 때만.
  * - 로그인: 로그아웃.
  *
- * 개발용 스위치를 더할 때는 여기에 둔다 (설정 화면에 따로 두지 않는다).
+ * 개발용 스위치를 더할 때는 `PAGES` 에 항목을 더한다 (설정 화면에 따로 두지 않는다).
  */
+const PAGES = [
+  { id: "scenario", title: "시나리오", Content: ScenarioPage },
+  { id: "notifications", title: "알림", Content: NotificationPage },
+  { id: "sign-in", title: "로그인", Content: SignInPage },
+] as const;
+
+type PageId = (typeof PAGES)[number]["id"];
+
+/** 펼친 항목 한 줄의 높이와 간격 (FAB 위로 쌓는다). */
+const MENU_GAP_PX = 8;
+
 export default function DevFab() {
-  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [pageId, setPageId] = useState<PageId | null>(null);
   const { position, dragHandlers, wasDragged } = useDraggable();
+  const page = PAGES.find((p) => p.id === pageId) ?? null;
+
+  if (page) {
+    return (
+      <DevPage title={page.title} onClose={() => setPageId(null)}>
+        {<page.Content />}
+      </DevPage>
+    );
+  }
 
   return (
     <>
-      {/* 시트가 열려 있는 동안은 숨긴다 — 시트 내용을 가리지 않게. */}
+      {expanded && (
+        <div
+          role="menu"
+          aria-label="개발 도구"
+          style={{ right: position.right, bottom: position.bottom + FAB_SIZE_PX + MENU_GAP_PX }}
+          className="fixed z-[1000] flex flex-col items-end gap-x2"
+        >
+          {PAGES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setExpanded(false);
+                setPageId(item.id);
+              }}
+              className="t4-bold rounded-full bg-bg-neutral-inverted px-x4 py-x2_5 text-fg-neutral-inverted shadow-lg"
+            >
+              {item.title}
+            </button>
+          ))}
+        </div>
+      )}
       <button
         type="button"
-        aria-label="개발 도구"
-        hidden={open}
+        aria-label={expanded ? "개발 도구 닫기" : "개발 도구"}
+        aria-expanded={expanded}
         {...dragHandlers}
         onClick={() => {
-          if (!wasDragged()) setOpen(true);
+          if (!wasDragged()) setExpanded((value) => !value);
         }}
         style={{ right: position.right, bottom: position.bottom, touchAction: "none" }}
-        className="t3-bold fixed z-[1000] flex size-x12 items-center justify-center rounded-full bg-bg-neutral-inverted text-fg-neutral-inverted opacity-80 shadow-lg"
+        className={`t3-bold fixed z-[1000] flex size-x12 items-center justify-center rounded-full bg-bg-neutral-inverted text-fg-neutral-inverted shadow-lg ${
+          expanded ? "" : "opacity-80"
+        }`}
       >
-        DEV
+        {expanded ? <IconXmarkLine width={20} height={20} /> : "DEV"}
       </button>
-      <BottomSheetRoot open={open} onOpenChange={setOpen}>
-        <BottomSheetContent title="개발 도구" showHandle>
-          <BottomSheetBody>
-            <div className="flex max-h-[70dvh] flex-col gap-x4 overflow-y-auto pb-x4">
-              <ScenarioSection />
-              <NotificationSection />
-              <SignInSection />
-            </div>
-          </BottomSheetBody>
-        </BottomSheetContent>
-      </BottomSheetRoot>
     </>
+  );
+}
+
+/** 항목 하나의 화면 — 앱 화면 위에 화면 전체로 덮는다. 닫으면 FAB 로 돌아간다. */
+function DevPage({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="bg-bg-layer-default text-fg-neutral fixed inset-0 z-[1000] flex flex-col pt-[env(safe-area-inset-top)]"
+    >
+      <div className="flex h-x12 shrink-0 items-center gap-x2 px-x2">
+        <button
+          type="button"
+          aria-label="닫기"
+          onClick={onClose}
+          className="flex size-x10 items-center justify-center rounded-full"
+        >
+          <IconChevronLeftLine width={24} height={24} />
+        </button>
+        <h2 id={titleId} className="t6-bold">
+          {title}
+        </h2>
+        <span className="t2-medium text-fg-neutral-subtle ml-auto pr-x2">개발용</span>
+      </div>
+      <div className="flex-1 overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+24px)]">
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -155,12 +239,11 @@ function useSignedInUser(): { id: string; name: string } | null {
   return { id: user.id, name: typeof user.name === "string" ? user.name : "" };
 }
 
-function ScenarioSection() {
+function ScenarioPage() {
   const user = useSignedInUser();
   const options = useScenarioOptions();
   const [pending, setPending] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const headerId = useId();
   const current = user ? scenarioOfUserId(user.id) : null;
   const currentLabel = options.find((o) => o.name === current)?.label ?? current;
 
@@ -173,15 +256,12 @@ function ScenarioSection() {
   };
 
   return (
-    <section aria-labelledby={headerId}>
-      <ListHeader id={headerId} variant="mediumWeak">
-        시나리오
-      </ListHeader>
-      <p className="t3-regular text-fg-neutral-muted px-x4 pb-x2 break-keep">
+    <div>
+      <p className="t4-regular text-fg-neutral-muted px-x4 pt-x2 pb-x3 break-keep">
         {user
           ? `지금: ${user.name || "이름 없음"} · ${currentLabel ?? `시나리오 아님 (${user.id})`}`
           : "지금: 로그인 전"}
-        {" — "}골라서 그 시나리오의 처음 상태로 다시 로그인해요.
+        {" — "}어느 화면에서든 고르면 그 시나리오의 처음 상태로 다시 들어가요.
       </p>
       {failed && (
         <p role="alert" className="t3-regular text-fg-critical px-x4 pb-x2">
@@ -199,7 +279,7 @@ function ScenarioSection() {
           />
         ))}
       </List>
-    </section>
+    </div>
   );
 }
 
@@ -214,11 +294,10 @@ const PERMISSION_CHOICES: { state: DevNotificationState; title: string; detail: 
   { state: "off", title: "흉내 안 함", detail: "운영 브라우저처럼 알림 화면이 보이지 않음" },
 ];
 
-function NotificationSection() {
+function NotificationPage() {
   const user = useSignedInUser();
   const [notifications] = useState(currentDevNotificationState);
   const permissionId = useId();
-  const sectionId = useId();
   const [askReset, setAskReset] = useState(false);
   const [samples, setSamples] = useState<"idle" | "added" | "failed">("idle");
 
@@ -248,13 +327,10 @@ function NotificationSection() {
   };
 
   return (
-    <section aria-labelledby={sectionId}>
-      <ListHeader id={sectionId} variant="mediumWeak">
-        알림
-      </ListHeader>
-      <p id={permissionId} className="t3-medium text-fg-neutral-muted px-x4 pb-x1">
+    <div>
+      <ListHeader id={permissionId} variant="mediumWeak">
         알림 권한 흉내
-      </p>
+      </ListHeader>
       <List asChild>
         <SeedList.RadioRoot
           value={notifications}
@@ -272,6 +348,11 @@ function NotificationSection() {
           ))}
         </SeedList.RadioRoot>
       </List>
+      {user && (
+        <ListHeader variant="mediumWeak" className="pt-x3">
+          알림 안내·알림함
+        </ListHeader>
+      )}
       {user && (
         <List>
           <ListButtonItem
@@ -296,25 +377,22 @@ function NotificationSection() {
           />
         </List>
       )}
-    </section>
+    </div>
   );
 }
 
-function SignInSection() {
+function SignInPage() {
   const user = useSignedInUser();
-  const headerId = useId();
   return (
-    <section aria-labelledby={headerId}>
-      <ListHeader id={headerId} variant="mediumWeak">
-        로그인
-      </ListHeader>
-      {user ? (
+    <div>
+      <p className="t4-regular text-fg-neutral-muted px-x4 pt-x2 pb-x3 break-keep">
+        {user ? `${user.name || "이름 없음"} (${user.id})` : "로그인하지 않았어요"}
+      </p>
+      {user && (
         <List>
           <ListButtonItem title="로그아웃" onClick={() => void signOutAndReload()} />
         </List>
-      ) : (
-        <p className="t3-regular text-fg-neutral-muted px-x4">로그인하지 않았어요</p>
       )}
-    </section>
+    </div>
   );
 }

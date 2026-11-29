@@ -2,6 +2,9 @@ import { apiFetch } from "@mobile/lib/api-client";
 import { noteSignedInForAppLock } from "@mobile/lib/native/app-lock";
 import { pendingSignOut } from "@mobile/lib/pending-sign-out";
 
+/** 로그인 화면의 빠른 로그인이 들어가는 시나리오 (`apps/web/server/dev-scenarios` 의 기본). 다른 시나리오는 개발용 FAB 에서 고른다. */
+export const DEV_DEFAULT_SCENARIO = "dev";
+
 /**
  * 개발용 빠른 로그인 (dev 빌드만 — 서버 `POST /api/auth/dev-login` 은 운영에서 404). 고른 시나리오를 서버가 처음
  * 상태로 되돌린 뒤 그 사용자로 세션을 준다. 로그인 화면과 개발용 FAB(`components/dev-tools/`)가 같이 쓴다.
