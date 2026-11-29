@@ -152,7 +152,12 @@ describe("push: create and patch", () => {
         type: "portfolio",
         id: portfolioId,
         op: "create",
-        fields: { name: "안정형", color: "#123456", driftMode: "relative", growthStage: 2 },
+        fields: {
+          name: "안정형",
+          color: "#123456",
+          driftMode: "relative",
+          driftThresholdPercent: 15,
+        },
       },
     ]);
 
@@ -164,7 +169,7 @@ describe("push: create and patch", () => {
     expect(records[0]?.fields).toMatchObject({
       name: "성장형",
       driftMode: "relative",
-      growthStage: 2,
+      driftThresholdPercent: 15,
     });
   });
 

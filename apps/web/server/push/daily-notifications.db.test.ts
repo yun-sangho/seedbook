@@ -44,8 +44,11 @@ interface Setup {
   settings?: Partial<NotificationSettings>;
   /** 앱이 기록한 식물의 이탈 시작 시각. */
   driftSince?: Date | null;
+  /** 단계 목표가 하나뿐인 목표의 금액 (null 이면 목표 없음). */
   goalAmount?: number | null;
+  /** 단계 목표들 (있으면 `goalAmount` 대신). */
   stageGoals?: number[];
+  /** 이룬 단계 수. */
   growthStage?: number;
   /** 보유 수량 (× 10,000원). */
   quantity?: number;
@@ -90,15 +93,26 @@ async function setup({
     userId,
     name: "연금",
     color: "#111",
-    plantName: "몽글이",
-    goalAmount,
-    stageGoals,
-    growthStage,
-    goalHistory: Array.from({ length: growthStage }, () => ({ amount: 1, reachedAt: "" })),
     driftMode: "absolute",
     driftThresholdPercent: 5,
     driftSince,
   });
+  // 진행 중 목표 — 단계 목표(없으면 지금 목표 하나), 앞에서부터 `growthStage` 개를 이뤘다.
+  const amounts = stageGoals.length > 0 ? stageGoals : goalAmount !== null ? [goalAmount] : [];
+  const goalId = randomUUID();
+  if (amounts.length > 0) {
+    await db.insert(schema.portfolioGoal).values({
+      id: goalId,
+      portfolioId,
+      userId,
+      seq: 1,
+      stages: amounts.map((amount, i) => ({
+        amount,
+        reachedAt: i < growthStage ? "2026-01-01T00:00:00.000Z" : null,
+      })),
+      startedAt: new Date("2026-01-01T00:00:00.000Z"),
+    });
+  }
   await db.insert(schema.portfolioAllocation).values({
     id: randomUUID(),
     portfolioId,
@@ -135,18 +149,18 @@ async function setup({
   await db
     .insert(schema.cashItem)
     .values({ id: cashId, accountId, userId, label: "예수금", amount: BigInt(cash) });
-  return { userId, token, portfolioId, cashId, accountId };
+  return { userId, token, portfolioId, goalId, cashId, accountId };
 }
 
-async function portfolioRow(id: string) {
-  const [row] = await db.select().from(schema.portfolio).where(eq(schema.portfolio.id, id));
+async function goalRow(id: string) {
+  const [row] = await db.select().from(schema.portfolioGoal).where(eq(schema.portfolioGoal.id, id));
   return row!;
 }
 
 describe("sendDailyNotifications: goal reached", () => {
   it("notifies a cloud user whose plant reached the next goal, without growing it", async () => {
-    const { token, portfolioId } = await setup({ goalAmount: 1_000_000, quantity: 100 });
-    const before = await portfolioRow(portfolioId);
+    const { token, portfolioId, goalId } = await setup({ goalAmount: 1_000_000, quantity: 100 });
+    const before = await goalRow(goalId);
     const { sender, sent } = fakeSender();
 
     await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
@@ -155,13 +169,13 @@ describe("sendDailyNotifications: goal reached", () => {
       {
         target: expect.objectContaining({ token, appId: "ing.boogie.seedbook" }),
         message: {
-          title: "몽글이",
+          title: "연금",
           body: "평가금액이 목표 100만원에 닿았어요. 정원에서 확인해 보세요.",
           data: { kind: "goal", portfolioId },
         },
       },
     ]);
-    expect(await portfolioRow(portfolioId)).toEqual(before);
+    expect(await goalRow(goalId)).toEqual(before);
   });
 
   it("uses the stage goal when the current goal is empty", async () => {
@@ -255,7 +269,7 @@ describe("sendDailyNotifications: allocation drift", () => {
 
     expect(sentTo(sent, token)).toEqual([
       {
-        title: "몽글이",
+        title: "연금",
         body: "포트폴리오가 기준을 벗어났어요. 가장 많이 벗어난 것: 예수금 비중 16.7% (목표 0%)",
         data: { kind: "drift", portfolioId },
       },
@@ -424,7 +438,7 @@ describe("sendDailyNotifications: one a day", () => {
     expect(sentTo(sent, token)).toEqual([
       {
         title: "확인할 것이 2개 있어요",
-        body: "몽글이 목표 도달 · ISA 할 일 1개",
+        body: "연금 목표 도달 · ISA 할 일 1개",
         data: { kind: "summary" },
       },
     ]);
@@ -470,7 +484,7 @@ describe("sendDailyNotifications: inbox", () => {
     expect(await logRows(userId)).toEqual([
       {
         kind: "goal",
-        title: "몽글이",
+        title: "연금",
         body: "평가금액이 목표 100만원에 닿았어요. 정원에서 확인해 보세요.",
         portfolioId,
         rebalancingId: null,

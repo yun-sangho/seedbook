@@ -1,6 +1,7 @@
 export * from "@seedbook/domain/kst";
 export * from "./account-snapshots";
 export * from "./client";
+export * from "./goals-backfill";
 export * from "./push/apns";
 export * from "./push/daily-notifications";
 export * from "./schema";

@@ -19,7 +19,8 @@ describe("RECORD_TABLES", () => {
 
     expect(children).toMatchObject({
       account: ["holding", "cash", "accountRecord"],
-      portfolio: ["allocation"],
+      portfolio: ["allocation", "goal"],
+      goal: ["wish"],
       rebalancing: ["rebalancingTask"],
     });
   });
