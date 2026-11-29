@@ -115,6 +115,23 @@ describe("DevFab", () => {
     expect(others.getByRole("button", { name: /기존 dev 사용자/ })).toBeInTheDocument();
   });
 
+  it("lists the states by name only, without description text", async () => {
+    const page = await openPage("유저 상태");
+    expect(page.getByRole("button", { name: "막 가입 (약관 동의 전)" })).toBeInTheDocument();
+    expect(page.getByRole("button", { name: "로그인 전" })).toBeInTheDocument();
+    expect(page.queryByText(/처음 상태로 들어가요/)).toBeNull();
+  });
+
+  it("lists the notification tools by name only until one is used", async () => {
+    const page = await openPage("알림");
+    expect(page.getByRole("radio", { name: "허용" })).toBeInTheDocument();
+    expect(page.getByRole("button", { name: "예시 알림 넣기" })).toBeInTheDocument();
+    await act(async () =>
+      fireEvent.click(page.getByRole("button", { name: "알림 안내 다시 받기" }))
+    );
+    expect(page.getByRole("button", { name: /알림 안내 다시 받기.*지웠어요/ })).toBeInTheDocument();
+  });
+
   it("signs in again as the picked scenario", async () => {
     const page = await openPage("유저 상태");
     await act(async () =>

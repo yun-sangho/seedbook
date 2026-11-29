@@ -212,7 +212,6 @@ function useDraggable() {
 interface ScenarioOption {
   name: string;
   label: string;
-  description: string;
 }
 
 function useScenarioOptions(): ScenarioOption[] {
@@ -241,11 +240,7 @@ function useSignedInUser(): { id: string; name: string } | null {
 
 /** 로그인하지 않은 상태 — 고르면 로그아웃한다 (시나리오 사용자가 아니다). */
 const SIGNED_OUT = "signed-out";
-const SIGNED_OUT_OPTION: ScenarioOption = {
-  name: SIGNED_OUT,
-  label: "로그인 전",
-  description: "로그아웃해서 로그인 화면부터 봐요.",
-};
+const SIGNED_OUT_OPTION: ScenarioOption = { name: SIGNED_OUT, label: "로그인 전" };
 
 /**
  * 유저 상태 묶음 — 찾기 쉽게 화면에서만 나눈다 (로그인 전을 뺀 목록·설명은 서버 `server/dev-scenarios/scenarios.ts`).
@@ -310,9 +305,6 @@ function UserStatePage() {
           <span className="t5-bold">로그인 전</span>
         )}
       </section>
-      <p className="t3-regular text-fg-neutral-subtle px-x4 break-keep">
-        고르면 어느 화면에서든 그 상태의 사용자로 바뀌어요. 매번 처음 상태로 들어가요.
-      </p>
       {failed && (
         <p role="alert" className="t3-regular text-fg-critical px-x4">
           들어가지 못했어요 (dev 서버·DB 확인)
@@ -365,11 +357,7 @@ function ScenarioGroup({
                 )}
               </span>
             }
-            detail={
-              <span className="line-clamp-2">
-                {pending === option.name ? "들어가는 중…" : option.description}
-              </span>
-            }
+            detail={pending === option.name ? "들어가는 중…" : undefined}
             disabled={pending !== null}
             onClick={() => onPick(option.name)}
           />
@@ -379,14 +367,11 @@ function ScenarioGroup({
   );
 }
 
-const PERMISSION_CHOICES: { state: DevNotificationState; title: string; detail: string }[] = [
-  {
-    state: "prompt",
-    title: "아직 정하지 않음",
-    detail: "막 설치한 앱처럼, 받기를 누르면 바로 허용",
-  },
-  { state: "granted", title: "허용", detail: "알림을 허용한 앱" },
-  { state: "denied", title: "거절", detail: "휴대폰 설정에서 알림을 막은 앱" },
+/** 알림 권한 흉내 — 아직 정하지 않음은 막 설치한 앱(받기를 누르면 바로 허용), 거절은 휴대폰 설정에서 막은 앱. */
+const PERMISSION_CHOICES: { state: DevNotificationState; title: string }[] = [
+  { state: "prompt", title: "아직 정하지 않음" },
+  { state: "granted", title: "허용" },
+  { state: "denied", title: "거절" },
 ];
 
 function NotificationPage() {
@@ -432,12 +417,11 @@ function NotificationPage() {
           onValueChange={(value) => changeNotifications(value as DevNotificationState)}
           aria-labelledby={permissionId}
         >
-          {PERMISSION_CHOICES.map(({ state, title, detail }) => (
+          {PERMISSION_CHOICES.map(({ state, title }) => (
             <ListRadioItem
               key={state}
               value={state}
               title={title}
-              detail={detail}
               suffix={<Radiomark tone="neutral" size="large" />}
             />
           ))}
@@ -452,21 +436,17 @@ function NotificationPage() {
         <List>
           <ListButtonItem
             title="알림 안내 다시 받기"
-            detail={
-              askReset
-                ? "지웠어요. 조건이 맞으면 다시 물어요"
-                : "목표·비중·리밸런싱 안내를 물은 기록을 지워요"
-            }
+            detail={askReset ? "지웠어요" : undefined}
             onClick={resetAsks}
           />
           <ListButtonItem
             title="예시 알림 넣기"
             detail={
               samples === "added"
-                ? "넣었어요. 알림 벨에서 확인해요"
+                ? "넣었어요"
                 : samples === "failed"
                   ? "넣지 못했어요 (dev 서버·로그인 확인)"
-                  : "알림함에 목표·비중·리밸런싱 알림을 하나씩 넣어요"
+                  : undefined
             }
             onClick={() => void addSamples()}
           />
