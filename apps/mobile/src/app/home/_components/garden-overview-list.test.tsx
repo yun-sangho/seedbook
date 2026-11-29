@@ -215,8 +215,9 @@ describe("GardenOverviewList", () => {
       />
     );
 
-    const row = screen.getByRole("button", { name: "안정형 포트폴리오 보기" });
-    expect(row.textContent).toContain("1,100만원");
-    expect(row.textContent).toContain("+10.00%");
+    // 금액은 SEED 리스트 행의 오른쪽 칸(suffix)이라 누르는 버튼 밖, 같은 행(li) 안에 있다.
+    const row = screen.getByRole("button", { name: "안정형 포트폴리오 보기" }).closest("li");
+    expect(row?.textContent).toContain("1,100만원");
+    expect(row?.textContent).toContain("+10.00%");
   });
 });

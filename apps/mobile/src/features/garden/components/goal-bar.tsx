@@ -62,13 +62,14 @@ export function GoalBar({
   }
   return (
     <span className={`flex items-center gap-x2 ${className ?? ""}`}>
+      {/* seed-ignore: SEED 에 선형 진행 막대가 없다 (ProgressCircle 은 원형 로딩 표시) — 토큰만 쓴 막대에 progressbar 역할을 단다 */}
       <span
         role="progressbar"
         aria-label={ariaLabel}
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="bg-bg-neutral-weak block h-[6px] min-w-0 flex-1 overflow-hidden rounded-full"
+        className="bg-bg-neutral-weak block h-x1_5 min-w-0 flex-1 overflow-hidden rounded-full"
       >
         <span
           className={`block h-full rounded-full ${TONE_CLASS[tone]}`}

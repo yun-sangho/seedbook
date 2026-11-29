@@ -112,6 +112,7 @@ describe("classFinding", () => {
 
   it("accepts arbitrary values made only of a SEED variable or the safe area", () => {
     expect(classFinding("top-[var(--seed-dimension-x6)]")).toBeNull();
+    expect(classFinding("-top-[var(--seed-dimension-x0_5)]")).toBeNull();
     expect(classFinding("pt-[env(safe-area-inset-top)]")).toBeNull();
     expect(classFinding("pb-[calc(env(safe-area-inset-bottom)+24px)]")).toBe(
       "pb-[calc(env(safe-area-inset-bottom)+24px)]"

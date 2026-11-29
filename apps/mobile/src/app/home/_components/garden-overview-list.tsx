@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import {
   IconArrowClockwiseCircularFill,
   IconCheckmarkCircleFill,
@@ -31,6 +31,7 @@ import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalan
 import { inProgressBanner } from "@mobile/features/rebalancing/utils/in-progress-banner";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { ActionableCallout } from "@mobile/seed-design/ui/callout";
+import { List, ListButtonItem, ListDivider } from "@mobile/seed-design/ui/list";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { formatReturnRate, numberToKorean } from "@mobile/utils/number-format";
 import { formatProfitKorean } from "@mobile/utils/profit-color";
@@ -141,74 +142,83 @@ export function GardenOverviewList({
           <p className="t3-regular text-fg-neutral-subtle flex h-x10 items-center px-x4">
             {rows.length}개 포트폴리오
           </p>
-          {rows.map((row) => (
-            <div key={row.portfolioId}>
-              <Divider inset />
-              <button
-                type="button"
-                onClick={() => onOpenPortfolio(row.portfolioId)}
-                aria-label={`${row.name} 포트폴리오 보기`}
-                className="active:bg-bg-layer-default-pressed flex w-full items-center gap-x3 px-x4 py-x3 text-left"
-              >
-                <span className="relative shrink-0">
-                  <PlantAvatar
-                    stage={PLANT_STAGES[row.stage]}
-                    pot={row.pot}
-                    kind={row.kind}
-                    ripe={row.ripe}
-                    empty={row.empty}
-                    rain={row.rain}
-                    size={44}
-                  />
-                  {row.needsRebalance && (
-                    <span className="absolute -top-[2px] -right-[2px]">
-                      <RebalanceMark size={16} />
-                    </span>
-                  )}
-                </span>
-                <span className="min-w-0 flex-1">
-                  {/* 식물 이름이 붙으면 길어져 제목은 한 줄을 다 쓰고, 단계·상태는 그 아래 줄에. */}
-                  <span className="block min-w-0">
-                    <span className="t5-bold block truncate">
-                      {plantTitle(row.plantName, row.name)}
-                    </span>
-                  </span>
-                  <span
-                    className={`t3-regular mt-[2px] block truncate ${row.wilt > 0 && !row.ripe ? "text-fg-warning" : "text-fg-neutral-subtle"}`}
-                  >
-                    {stageLabel(row)}
-                  </span>
-                  <GoalBar
-                    className="mt-x1_5"
-                    stage={row.stage}
-                    goalState={row.goalState}
-                    goalPercent={row.goalPercent}
-                    wilt={row.wilt}
-                    rain={row.rain}
-                    ariaLabel={`${row.name} 목표 도달`}
-                  />
-                </span>
-                <span className="shrink-0 pl-x2 text-right">
-                  {row.value === null ? (
-                    <span className="t3-regular text-fg-neutral-subtle">연결 계좌 없음</span>
-                  ) : (
-                    <>
-                      <span className="t5-bold block tabular-nums">
-                        {numberToKorean(row.value) || "0원"}
-                      </span>
-                      {row.returnRate !== null && (
-                        <span
-                          className={`t3-medium mt-[2px] block tabular-nums ${profitToneClass(row.returnRate)}`}
-                        >
-                          {formatReturnRate(row.returnRate)}
+          <List>
+            {rows.map((row) => (
+              <Fragment key={row.portfolioId}>
+                <ListDivider inset />
+                <ListButtonItem
+                  onClick={() => onOpenPortfolio(row.portfolioId)}
+                  aria-label={`${row.name} 포트폴리오 보기`}
+                  className="min-w-0"
+                  // 제목·단계·막대가 행 너비를 다 쓰게 (SEED 레시피는 왼쪽 정렬로 글자 너비만큼). 레시피 CSS 가
+                  // Tailwind 유틸리티보다 앞서 inline style 로 둔다.
+                  style={{ alignItems: "stretch" }}
+                  prefix={
+                    <span className="relative">
+                      <PlantAvatar
+                        stage={PLANT_STAGES[row.stage]}
+                        pot={row.pot}
+                        kind={row.kind}
+                        ripe={row.ripe}
+                        empty={row.empty}
+                        rain={row.rain}
+                        size={44}
+                      />
+                      {row.needsRebalance && (
+                        <span className="absolute -top-[var(--seed-dimension-x0_5)] -right-[var(--seed-dimension-x0_5)]">
+                          <RebalanceMark size={16} />
                         </span>
                       )}
-                    </>
-                  )}
-                </span>
-              </button>
-            </div>
-          ))}
+                    </span>
+                  }
+                  // 식물 이름이 붙으면 길어져 제목은 한 줄을 다 쓰고, 단계·상태는 그 아래 줄에.
+                  title={
+                    <span className="t5-bold block min-w-0 truncate">
+                      {plantTitle(row.plantName, row.name)}
+                    </span>
+                  }
+                  detail={
+                    <span className="block w-full min-w-0">
+                      <span
+                        className={`t3-regular block truncate ${row.wilt > 0 && !row.ripe ? "text-fg-warning" : "text-fg-neutral-subtle"}`}
+                      >
+                        {stageLabel(row)}
+                      </span>
+                      <GoalBar
+                        className="mt-x1_5"
+                        stage={row.stage}
+                        goalState={row.goalState}
+                        goalPercent={row.goalPercent}
+                        wilt={row.wilt}
+                        rain={row.rain}
+                        ariaLabel={`${row.name} 목표 도달`}
+                      />
+                    </span>
+                  }
+                  suffix={
+                    <span className="pl-x2 text-right">
+                      {row.value === null ? (
+                        <span className="t3-regular text-fg-neutral-subtle">연결 계좌 없음</span>
+                      ) : (
+                        <>
+                          <span className="t5-bold text-fg-neutral block tabular-nums">
+                            {numberToKorean(row.value) || "0원"}
+                          </span>
+                          {row.returnRate !== null && (
+                            <span
+                              className={`t3-medium mt-x0_5 block tabular-nums ${profitToneClass(row.returnRate)}`}
+                            >
+                              {formatReturnRate(row.returnRate)}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </span>
+                  }
+                />
+              </Fragment>
+            ))}
+          </List>
           <Divider />
           <div className="flex flex-wrap justify-center gap-x2 pt-x4">
             <ActionButton variant="ghost" size="medium" onClick={onPlantFirstSeed}>
