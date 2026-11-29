@@ -1,0 +1,129 @@
+import { useNotificationSettingsStore } from "@mobile/features/notifications/stores/notification-settings-store";
+import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import {
+  __resetAccountForTests,
+  accountStorage,
+  activateAccount,
+} from "@mobile/lib/account-storage";
+import type { NotificationPermission } from "@mobile/lib/native/notifications";
+import { STORAGE_MODE_KEY } from "@mobile/lib/storage-mode";
+import { DEFAULT_NOTIFICATION_SETTINGS } from "@seedbook/domain/notifications";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NotificationSettingsMobile } from "./notification-settings-mobile";
+
+let serverSettings = DEFAULT_NOTIFICATION_SETTINGS;
+
+const native = vi.hoisted(() => ({
+  permission: "granted" as NotificationPermission,
+  ios: true,
+  openedSettings: 0,
+}));
+vi.mock("@mobile/lib/native/notifications", () => ({
+  notificationPermission: async () => native.permission,
+  requestNotificationPermission: async () => true,
+  openAppSettings: () => {
+    native.openedSettings += 1;
+  },
+}));
+vi.mock("@mobile/lib/device", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@mobile/lib/device")>()),
+  isIosAppUserAgent: () => native.ios,
+}));
+vi.mock("@stackflow/react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@stackflow/react")>()),
+  useFlow: () => ({ push: vi.fn() }),
+}));
+
+beforeEach(async () => {
+  localStorage.clear();
+  __resetAccountForTests();
+  await activateAccount("u-1");
+  accountStorage.setItem(STORAGE_MODE_KEY, "cloud");
+  Object.assign(native, { permission: "granted", ios: true, openedSettings: 0 });
+  useNotificationSettingsStore.setState({ ...DEFAULT_NOTIFICATION_SETTINGS, unsaved: false });
+  usePortfolioStore.setState({
+    portfolios: [
+      { id: "p1", name: "안정형", plantName: "", driftMode: "absolute", driftThresholdPercent: 5 },
+    ] as never,
+  });
+  serverSettings = DEFAULT_NOTIFICATION_SETTINGS;
+  vi.stubGlobal("fetch", async () => Response.json({ settings: serverSettings, saved: true }));
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+async function renderScreen() {
+  await act(async () => {
+    render(<NotificationSettingsMobile />);
+  });
+}
+
+const switchOf = (name: string) => screen.getByRole("switch", { name: new RegExp(name) });
+
+describe("NotificationSettingsMobile", () => {
+  it("shows three on/off switches and keeps the drift details behind one item", async () => {
+    await renderScreen();
+
+    expect(screen.getAllByRole("switch")).toHaveLength(3);
+    expect(screen.queryByText("며칠째에")).toBeNull();
+    expect(screen.queryByText("크게 벗어나면 바로 알리기")).toBeNull();
+    expect(screen.getByText("7일째 · 한 번만 · 포트폴리오 1개 중 1개")).toBeTruthy();
+  });
+
+  it("opens the drift details in a sheet", async () => {
+    await renderScreen();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /비중 알림 기준/ }));
+    });
+
+    expect(screen.getByText("며칠째에")).toBeTruthy();
+    expect(screen.getByText("크게 벗어나면 바로 알리기")).toBeTruthy();
+    expect(screen.getByText("안정형")).toBeTruthy();
+  });
+
+  it("hides the drift details item when drift alerts are off", async () => {
+    serverSettings = { ...DEFAULT_NOTIFICATION_SETTINGS, drift: false };
+    useNotificationSettingsStore.setState({ drift: false });
+    await renderScreen();
+
+    expect(screen.queryByRole("button", { name: /비중 알림 기준/ })).toBeNull();
+  });
+
+  it("dims the switches and links to the phone settings when notifications are blocked", async () => {
+    native.permission = "denied";
+    await renderScreen();
+
+    expect(switchOf("목표에 닿았을 때")).toHaveProperty("disabled", true);
+    expect(switchOf("리밸런싱 할 일이 남았을 때")).toHaveProperty("disabled", true);
+
+    fireEvent.click(screen.getByText("휴대폰 설정 열기"));
+    expect(native.openedSettings).toBe(1);
+  });
+
+  it("explains where to allow it when the phone settings cannot be opened from the app", async () => {
+    native.permission = "denied";
+    native.ios = false;
+    await renderScreen();
+
+    expect(screen.queryByText("휴대폰 설정 열기")).toBeNull();
+    expect(screen.getByText(/휴대폰 설정 → Seedbook → 알림/)).toBeTruthy();
+  });
+
+  it("dims the switches outside the app", async () => {
+    native.permission = "unavailable";
+    await renderScreen();
+
+    expect(switchOf("목표에 닿았을 때")).toHaveProperty("disabled", true);
+    expect(screen.getByText("알림은 Seedbook 앱에서 받을 수 있어요.")).toBeTruthy();
+  });
+
+  it("keeps the switches usable once allowed", async () => {
+    await renderScreen();
+
+    expect(switchOf("목표에 닿았을 때")).toHaveProperty("disabled", false);
+    expect(screen.queryByText("휴대폰 설정 열기")).toBeNull();
+  });
+});

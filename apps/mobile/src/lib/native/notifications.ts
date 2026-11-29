@@ -67,6 +67,14 @@ export async function requestNotificationPermission(): Promise<boolean> {
   }
 }
 
+/**
+ * 휴대폰 설정 앱의 Seedbook 화면을 연다 — iOS 앱만 (`isIosAppUserAgent` 일 때 부른다). 앱 주소가 아닌 최상위
+ * 이동은 Capacitor 가 막고 시스템에 넘기므로(`WebViewDelegationHandler`), `app-settings:` 가 설정 앱을 연다.
+ */
+export function openAppSettings(): void {
+  window.location.href = "app-settings:";
+}
+
 /** APNs 에서 이 기기의 토큰을 받는다 (권한이 있어야 한다). 실패하면 null. */
 async function deviceToken(
   push: NonNullable<Awaited<ReturnType<typeof native>>>["push"]

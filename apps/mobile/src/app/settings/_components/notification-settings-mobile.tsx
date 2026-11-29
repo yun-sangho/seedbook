@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { NOTIFICATIONS_CHANGED_EVENT } from "@mobile/features/notifications/components/notification-runner";
 import {
   syncNotificationSettings,
@@ -8,9 +9,11 @@ import {
 } from "@mobile/features/notifications/stores/notification-settings-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { describeDriftRuleShort } from "@mobile/features/portfolio/utils/drift-percent";
+import { isIosAppUserAgent } from "@mobile/lib/device";
 import {
   type NotificationPermission,
   notificationPermission,
+  openAppSettings,
   requestNotificationPermission,
 } from "@mobile/lib/native/notifications";
 import { getStorageMode, type StorageMode } from "@mobile/lib/storage-mode";
@@ -23,6 +26,7 @@ import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem, ListSwitchItem } from "@mobile/seed-design/ui/list";
 import { SegmentedControl, SegmentedControlItem } from "@mobile/seed-design/ui/segmented-control";
 import { Switchmark } from "@mobile/seed-design/ui/switch";
+import { Icon } from "@seed-design/react";
 import {
   BIG_DRIFT_FACTOR,
   DRIFT_REMINDER_DAYS,
@@ -42,6 +46,8 @@ const REPEAT_LABELS: Record<DriftRepeat, string> = {
 };
 
 const daysLabel = (days: number) => (days === 0 ? "바로" : `${days}일`);
+
+const chevron = <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />;
 
 function usePermission() {
   const [permission, setPermission] = useState<NotificationPermission | null>(null);
@@ -67,15 +73,16 @@ function usePermission() {
 
 /**
  * 설정 → 알림. 알림은 클라우드 저장에서만 받는다 — 이 기기에만 저장하면 안내와 저장 위치로 가는 길만 보인다.
- * 종류별로 켜고 끄고, 비중 이탈은 며칠째에·계속 벗어나면 다시 받을지·크게 벗어나면 바로 받을지·포트폴리오별로
- * 고른다. 알림은 서버가 평일 장 마감 뒤 판단해 보내고, 설정은 계정에 하나라 모든 기기에 같이 적용된다.
+ * 첫 화면은 종류별 스위치 셋뿐이고, 비중 이탈의 세부 기준(며칠째에·계속 벗어나면 다시 받을지·크게 벗어나면 바로
+ * 받을지·포트폴리오별)은 "비중 알림 기준" 시트에 모은다. 휴대폰에서 알림을 막았거나 앱이 아니면 스위치를 흐리게 하고,
+ * iOS 앱에서는 휴대폰 설정으로 가는 링크를 단다. 알림은 서버가 평일 장 마감 뒤 판단해 보내고, 설정은 계정에 하나라 모든 기기에 같이 적용된다.
  */
 export function NotificationSettingsMobile() {
   const { push } = useFlow();
   const settings = useNotificationSettingsStore();
   const [permission, setPermission] = usePermission();
   const [storageMode, setStorageMode] = useState<StorageMode | null>(null);
-  const [portfoliosOpen, setPortfoliosOpen] = useState(false);
+  const [driftOpen, setDriftOpen] = useState(false);
   const portfolios = usePortfolioStore((s) => s.portfolios);
   useEffect(() => {
     const mode = getStorageMode();
@@ -111,12 +118,24 @@ export function NotificationSettingsMobile() {
     window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
   };
 
+  // 휴대폰에서 알림을 막았거나 앱이 아니면 받을 수 없다 — 스위치는 흐리게 (설정 값은 그대로 둔다).
+  const blocked = permission === "denied" || permission === "unavailable";
+  const canOpenPhoneSettings = isIosAppUserAgent(window.navigator.userAgent);
+
   const muted = new Set(settings.mutedPortfolioIds);
   const notifiedCount = portfolios.filter((p) => !muted.has(p.id)).length;
   const setPortfolioNotify = (portfolioId: string, notify: boolean) => {
     const others = settings.mutedPortfolioIds.filter((id) => id !== portfolioId);
     settings.update({ mutedPortfolioIds: notify ? others : [...others, portfolioId] });
   };
+  const driftSummary = [
+    settings.driftDays === 0 ? "벗어난 날 바로" : `${settings.driftDays}일째`,
+    REPEAT_LABELS[settings.driftRepeat],
+    settings.driftBig ? "크게 벗어나면 바로" : null,
+    portfolios.length > 0 ? `포트폴리오 ${portfolios.length}개 중 ${notifiedCount}개` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="pb-x6">
@@ -129,7 +148,16 @@ export function NotificationSettingsMobile() {
         <div className="px-x4 pt-x4">
           <Callout
             tone="warning"
-            description="알림이 꺼져 있어요. 휴대폰 설정 → Seedbook → 알림에서 허용해 주세요."
+            description={
+              canOpenPhoneSettings
+                ? "휴대폰에서 Seedbook 알림이 꺼져 있어요. 켜야 아래 알림을 받을 수 있어요."
+                : "알림이 꺼져 있어요. 휴대폰 설정 → Seedbook → 알림에서 허용해 주세요."
+            }
+            linkProps={
+              canOpenPhoneSettings
+                ? { children: "휴대폰 설정 열기", onClick: () => openAppSettings() }
+                : undefined
+            }
           />
         </div>
       )}
@@ -146,76 +174,32 @@ export function NotificationSettingsMobile() {
           title="목표에 닿았을 때"
           detail="평가금액이 다음 목표에 닿으면 알려요"
           checked={settings.goal}
+          disabled={blocked}
           onCheckedChange={(goal) => settings.update({ goal })}
         />
         <ListSwitchItem
           suffix={<Switchmark />}
           title="비중이 기준을 벗어났을 때"
-          detail={
-            settings.driftDays === 0
-              ? "벗어난 날 바로 알려요"
-              : `벗어난 지 ${settings.driftDays}일째에 알려요`
-          }
+          detail="포트폴리오 기준을 벗어나면 알려요"
           checked={settings.drift}
+          disabled={blocked}
           onCheckedChange={(drift) => settings.update({ drift })}
         />
-      </List>
-      {settings.drift && (
-        <>
-          <div className="px-x4 pb-x3">
-            <p className="t4-medium text-fg-neutral-muted pb-x2">며칠째에</p>
-            <SegmentedControl
-              aria-label="며칠째에 알릴지"
-              value={String(settings.driftDays)}
-              onValueChange={(value) => settings.update({ driftDays: Number(value) })}
-              className="w-full"
-            >
-              {DRIFT_REMINDER_DAYS.map((days) => (
-                <SegmentedControlItem key={days} value={String(days)}>
-                  {daysLabel(days)}
-                </SegmentedControlItem>
-              ))}
-            </SegmentedControl>
-          </div>
-          <div className="px-x4 pb-x2">
-            <p className="t4-medium text-fg-neutral-muted pb-x2">계속 벗어나 있으면</p>
-            <SegmentedControl
-              aria-label="계속 벗어나 있으면 다시 알릴지"
-              value={settings.driftRepeat}
-              onValueChange={(value) => settings.update({ driftRepeat: value as DriftRepeat })}
-              className="w-full"
-            >
-              {DRIFT_REPEATS.map((repeat) => (
-                <SegmentedControlItem key={repeat} value={repeat}>
-                  {REPEAT_LABELS[repeat]}
-                </SegmentedControlItem>
-              ))}
-            </SegmentedControl>
-          </div>
-          <List>
-            <ListSwitchItem
-              suffix={<Switchmark />}
-              title="크게 벗어나면 바로 알리기"
-              detail={`기준의 ${BIG_DRIFT_FACTOR}배를 넘은 날 바로 알려요`}
-              checked={settings.driftBig}
-              onCheckedChange={(driftBig) => settings.update({ driftBig })}
-            />
-            {portfolios.length > 0 && (
-              <ListButtonItem
-                title="포트폴리오별"
-                detail={`${portfolios.length}개 중 ${notifiedCount}개 알림 받는 중`}
-                onClick={() => setPortfoliosOpen(true)}
-              />
-            )}
-          </List>
-        </>
-      )}
-      <List>
+        {settings.drift && (
+          <ListButtonItem
+            title="비중 알림 기준"
+            detail={driftSummary}
+            suffix={chevron}
+            disabled={blocked}
+            onClick={() => setDriftOpen(true)}
+          />
+        )}
         <ListSwitchItem
           suffix={<Switchmark />}
           title="리밸런싱 할 일이 남았을 때"
           detail={`시작하고 ${REBALANCING_REMINDER_DAYS}일이 지나도 남아 있으면 알려요`}
           checked={settings.rebalancing}
+          disabled={blocked}
           onCheckedChange={(rebalancing) => settings.update({ rebalancing })}
         />
       </List>
@@ -225,26 +209,70 @@ export function NotificationSettingsMobile() {
         계정의 모든 기기에 적용돼요.
       </p>
 
-      <BottomSheetRoot open={portfoliosOpen} onOpenChange={setPortfoliosOpen}>
+      <BottomSheetRoot open={driftOpen} onOpenChange={setDriftOpen}>
         <BottomSheetContent
-          title="포트폴리오별 비중 알림"
-          description="기준은 포트폴리오 화면에서 바꿀 수 있어요."
+          title="비중 알림 기준"
+          description="벗어났는지는 포트폴리오마다 정한 기준으로 봐요."
           showHandle
-          className="!max-h-[80dvh]"
+          className="!max-h-[85dvh]"
         >
           <BottomSheetBody>
+            <div className="pb-x3">
+              <p className="t4-medium text-fg-neutral-muted pb-x2">며칠째에</p>
+              <SegmentedControl
+                aria-label="며칠째에 알릴지"
+                value={String(settings.driftDays)}
+                onValueChange={(value) => settings.update({ driftDays: Number(value) })}
+                className="w-full"
+              >
+                {DRIFT_REMINDER_DAYS.map((days) => (
+                  <SegmentedControlItem key={days} value={String(days)}>
+                    {daysLabel(days)}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+            </div>
+            <div className="pb-x2">
+              <p className="t4-medium text-fg-neutral-muted pb-x2">계속 벗어나 있으면</p>
+              <SegmentedControl
+                aria-label="계속 벗어나 있으면 다시 알릴지"
+                value={settings.driftRepeat}
+                onValueChange={(value) => settings.update({ driftRepeat: value as DriftRepeat })}
+                className="w-full"
+              >
+                {DRIFT_REPEATS.map((repeat) => (
+                  <SegmentedControlItem key={repeat} value={repeat}>
+                    {REPEAT_LABELS[repeat]}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+            </div>
             <List>
-              {portfolios.map((portfolio) => (
-                <ListSwitchItem
-                  key={portfolio.id}
-                  suffix={<Switchmark />}
-                  title={plantNotificationLabel(portfolio.plantName, portfolio.name)}
-                  detail={`${describeDriftRuleShort(portfolio)} 넘게 벗어나면`}
-                  checked={!muted.has(portfolio.id)}
-                  onCheckedChange={(notify) => setPortfolioNotify(portfolio.id, notify)}
-                />
-              ))}
+              <ListSwitchItem
+                suffix={<Switchmark />}
+                title="크게 벗어나면 바로 알리기"
+                detail={`기준의 ${BIG_DRIFT_FACTOR}배를 넘은 날 바로 알려요`}
+                checked={settings.driftBig}
+                onCheckedChange={(driftBig) => settings.update({ driftBig })}
+              />
             </List>
+            {portfolios.length > 0 && (
+              <>
+                <p className="t4-medium text-fg-neutral-muted pt-x3">포트폴리오별</p>
+                <List>
+                  {portfolios.map((portfolio) => (
+                    <ListSwitchItem
+                      key={portfolio.id}
+                      suffix={<Switchmark />}
+                      title={plantNotificationLabel(portfolio.plantName, portfolio.name)}
+                      detail={`${describeDriftRuleShort(portfolio)} 넘게 벗어나면`}
+                      checked={!muted.has(portfolio.id)}
+                      onCheckedChange={(notify) => setPortfolioNotify(portfolio.id, notify)}
+                    />
+                  ))}
+                </List>
+              </>
+            )}
           </BottomSheetBody>
         </BottomSheetContent>
       </BottomSheetRoot>
