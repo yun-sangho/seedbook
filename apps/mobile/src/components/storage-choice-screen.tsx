@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
+import { IconCheckmarkLine, IconXmarkLine } from "@karrotmarket/react-monochrome-icon";
 import { reloadApp } from "@mobile/lib/device-storage";
 import { applyStorageChoice } from "@mobile/lib/storage-choice";
 import type { StorageMode } from "@mobile/lib/storage-mode";
@@ -13,38 +14,61 @@ import {
   RadioSelectBoxRoot,
 } from "@mobile/seed-design/ui/select-box";
 
-/** 클라우드에 저장하면 얻는 것. 알림은 클라우드 저장일 때만 온다 (`features/notifications`). */
-const CLOUD_BENEFITS = [
-  "같은 계정이면 다른 기기에서도 같은 정보를 봐요",
-  "기기를 바꾸거나 앱을 지워도 그대로 남아요",
-  "앱에서 알림을 받을 수 있어요 (목표 도달 등)",
-] as const;
+/** 장점(✓)·단점(✕) 한 줄. */
+interface StoragePoint {
+  good: boolean;
+  text: string;
+}
 
-const OPTIONS: ReadonlyArray<{ mode: StorageMode; title: string; description: ReactNode }> = [
+/**
+ * 두 방식의 장단점 — 같은 순서(서버 · 다른 기기 · 기기 이동 · 알림)로 두어 줄마다 비교해 고르게 한다 (사용자 결정
+ * 2026-11-29). 알림은 클라우드 저장일 때 앱에서만 온다 (`features/notifications`).
+ */
+const OPTIONS: ReadonlyArray<{ mode: StorageMode; title: string; points: StoragePoint[] }> = [
   {
     mode: "local",
     title: "이 기기에만 저장",
-    description:
-      "Seedbook 서버로 보내지 않아요. 앱이나 브라우저 데이터를 지우거나 기기를 바꾸면 되살릴 수 없으니, 설정 → 백업으로 파일을 내보내 두세요.",
+    points: [
+      { good: true, text: "서버로 보내지 않아요" },
+      { good: false, text: "다른 기기에서는 볼 수 없어요" },
+      { good: false, text: "기기를 이동하면 직접 자산 파일을 옮겨야 해요" },
+      { good: false, text: "앱 알림을 받을 수 없어요" },
+    ],
   },
   {
     mode: "cloud",
     title: "클라우드에 저장",
-    description: (
-      <span className="flex flex-col gap-x1">
-        <span>Seedbook 서버에 저장해요.</span>
-        <ul className="flex flex-col gap-x0_5">
-          {CLOUD_BENEFITS.map((benefit) => (
-            <li key={benefit} className="flex gap-x1_5">
-              <span aria-hidden>·</span>
-              <span>{benefit}</span>
-            </li>
-          ))}
-        </ul>
-      </span>
-    ),
+    points: [
+      { good: false, text: "Seedbook 서버에 저장돼요" },
+      { good: true, text: "다른 기기에서도 볼 수 있어요" },
+      { good: true, text: "기기를 바꾸거나 앱을 지워도 남아요" },
+      { good: true, text: "앱 알림을 받을 수 있어요" },
+    ],
   },
 ];
+
+function StoragePoints({ points }: { points: StoragePoint[] }) {
+  return (
+    <ul className="flex flex-col gap-x1 pt-x1">
+      {points.map(({ good, text }) => (
+        <li key={text} className="flex items-start gap-x1_5">
+          <span
+            aria-hidden
+            className={`mt-[3px] shrink-0 ${good ? "text-fg-positive" : "text-fg-neutral-subtle"}`}
+          >
+            {good ? (
+              <IconCheckmarkLine width={14} height={14} />
+            ) : (
+              <IconXmarkLine width={14} height={14} />
+            )}
+          </span>
+          <span className="sr-only">{good ? "장점" : "단점"}</span>
+          <span>{text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 const SWITCH_NOTICE: Record<StorageMode, string> = {
   cloud:
@@ -89,11 +113,11 @@ export function StorageChoiceScreen({ current, onDone }: StorageChoiceScreenProp
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-x8 pt-x16">
         <div className="flex flex-col gap-x2">
           <h1 className="t8-bold break-keep">
-            {current === null ? "자산 정보를 어디에 저장할까요?" : "저장 방식을 확인해 주세요"}
+            {current === null ? "어디에 저장할까요?" : "저장 방식을 확인해 주세요"}
           </h1>
           <p className="t5-regular text-fg-neutral-muted break-keep">
             {current === null
-              ? "계좌·보유 종목·포트폴리오를 저장할 곳이에요. 설정에서 언제든 바꿀 수 있어요. 바꾸면 지금까지의 정보를 그대로 옮겨요."
+              ? "나중에 설정에서 바꿀 수 있어요."
               : "지금 방식을 그대로 쓰거나 바꿀 수 있어요. 나중에 설정에서도 바꿀 수 있어요."}
           </p>
         </div>
@@ -104,7 +128,7 @@ export function StorageChoiceScreen({ current, onDone }: StorageChoiceScreenProp
           disabled={pending}
           onValueChange={(value) => setSelected(value as StorageMode)}
         >
-          {OPTIONS.map(({ mode, title, description }) => (
+          {OPTIONS.map(({ mode, title, points }) => (
             <RadioSelectBoxItem
               key={mode}
               value={mode}
@@ -118,7 +142,7 @@ export function StorageChoiceScreen({ current, onDone }: StorageChoiceScreenProp
                   )}
                 </span>
               }
-              description={description}
+              description={<StoragePoints points={points} />}
               suffix={<RadioSelectBoxRadiomark />}
             />
           ))}
@@ -142,7 +166,7 @@ export function StorageChoiceScreen({ current, onDone }: StorageChoiceScreenProp
             loading={pending}
             onClick={submit}
           >
-            이대로 시작하기
+            시작하기
           </ActionButton>
         </div>
       </div>
