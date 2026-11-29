@@ -1,0 +1,106 @@
+import { useId } from "react";
+import { COIN_RIM_LABELS, type CoinRim } from "@mobile/lib/seed-identity/coin-avatar";
+
+/**
+ * 동 동전 하나 (프로필 사진). 식물 2D 아바타(`features/garden/components/plant-avatar.tsx`)와 같은 그림 규칙:
+ * 파스텔 원 배경, 테두리선 없음, 그라데이션 없이 그늘·중간·밝은 면 세 단계 툰 칠, 작은 하이라이트.
+ * 앞면에는 원화 기호(₩)만 둔다. 색은 동(중간 #D08A55)에서 `shade` 와 같은 비율(-0.22·-0.38·+0.45)로 뽑았다.
+ * 배경 원까지 그려 색 모드와 무관하다.
+ */
+const BG = "#FBE4D3";
+const GROUND = "#E7D2C2";
+const MID = "#D08A55";
+const DARK = "#A26C42";
+const DEEP = "#815635";
+const LIGHT = "#E5BFA2";
+
+const CX = 32;
+const CY = 30.5;
+const R = 21;
+const TICK_COUNT = 28;
+
+/** 톱니 테두리의 눈금 (동전 가장자리를 따라 바깥쪽을 향한 짧은 막대). */
+const TICKS = Array.from({ length: TICK_COUNT }, (_, i) => {
+  const angle = (i / TICK_COUNT) * Math.PI * 2;
+  const x = CX + Math.cos(angle) * (R - 1.3);
+  const y = CY + Math.sin(angle) * (R - 1.3);
+  return { x, y, rotate: (angle * 180) / Math.PI + 90 };
+});
+
+/** ₩ 를 글꼴 없이 선으로 (동전 가운데, 반지름 R 기준). */
+const WON_SCALE = (R * 0.82) / 21;
+const won = (x: number, y: number) => `${CX + x * WON_SCALE} ${CY + y * WON_SCALE}`;
+const WON_V = `M${won(-8, -7)} L${won(-4, 7)} L${won(0, -3)} L${won(4, 7)} L${won(8, -7)}`;
+const WON_BARS = `M${won(-9.5, -0.5)} L${won(9.5, -0.5)} M${won(-9.5, 3.5)} L${won(9.5, 3.5)}`;
+
+export function CoinAvatar({
+  rim,
+  size,
+  className,
+}: {
+  rim: CoinRim;
+  size: number;
+  className?: string;
+}) {
+  const clipId = useId();
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      width={size}
+      height={size}
+      className={className}
+      role="img"
+      aria-label={`동 동전 (${COIN_RIM_LABELS[rim]})`}
+      focusable="false"
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <circle cx="32" cy="32" r="32" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clipId})`}>
+        <rect width="64" height="64" fill={BG} />
+        <ellipse cx="32" cy="54" rx="19" ry="3" fill={GROUND} />
+        {/* 두께: 아래로 비킨 그늘 면 */}
+        <circle cx={CX} cy={CY + R * 0.14} r={R} fill={DEEP} />
+        <circle cx={CX} cy={CY} r={R} fill={MID} />
+        {/* 왼쪽 위 밝은 면 */}
+        <path
+          d={`M${CX - R + 3} ${CY - 1} A${R - 3} ${R - 3} 0 0 1 ${CX + 1} ${CY - R + 3} A${R + 6} ${R + 6} 0 0 0 ${CX - R + 3} ${CY - 1} Z`}
+          fill={LIGHT}
+        />
+        <circle cx={CX} cy={CY} r={R * 0.78} fill="none" stroke={DARK} strokeWidth={R * 0.075} />
+        {rim === "reeded" &&
+          TICKS.map(({ x, y, rotate }) => (
+            <rect
+              key={rotate}
+              x={x - 0.75}
+              y={y - R * 0.07}
+              width="1.5"
+              height={R * 0.14}
+              rx="0.75"
+              fill={DARK}
+              transform={`rotate(${rotate} ${x} ${y})`}
+            />
+          ))}
+        <path
+          d={WON_V}
+          fill="none"
+          stroke={DEEP}
+          strokeWidth={2.8 * WON_SCALE}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path d={WON_BARS} stroke={DEEP} strokeWidth={2.2 * WON_SCALE} strokeLinecap="round" />
+        <ellipse
+          cx={CX - R * 0.38}
+          cy={CY - R * 0.48}
+          rx={R * 0.12}
+          ry={R * 0.08}
+          fill={LIGHT}
+          transform={`rotate(-35 ${CX - R * 0.38} ${CY - R * 0.48})`}
+        />
+      </g>
+    </svg>
+  );
+}
