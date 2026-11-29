@@ -41,6 +41,20 @@ export function switchTab(tab: TabKey) {
   showTab(actions, tab);
 }
 
+/**
+ * 화면 밖에서(알림을 눌러) 상세 화면을 연다 — 그 탭으로 돌아간 뒤 그 위에 쌓아, 뒤로가기가 그 탭 목록으로 간다.
+ * 화면 이름·params 는 `stackflow.ts` 의 activity 이름·주소 params 다.
+ */
+export function openScreen(
+  tab: TabKey,
+  activityName: string,
+  activityParams: Record<string, string>
+) {
+  if (!actions) return;
+  switchTab(tab);
+  actions.push({ activityId: id(), activityName, activityParams });
+}
+
 // 루트 화면 안에서 먼저 되돌릴 것 (정원 홈의 식물 포커스 등). 되돌렸으면 true.
 let rootBack: (() => boolean) | null = null;
 

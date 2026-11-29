@@ -1,14 +1,14 @@
 "use client";
 
-import type { LocalReminder } from "@mobile/features/notifications/utils/reminder-plan";
 import { accountFetch } from "@mobile/lib/account-storage";
 import { getDeviceStorage } from "@mobile/lib/device-storage";
 import type { ServerNotificationKind } from "@seedbook/domain/notifications";
 
 /**
- * 네이티브 앱 알림 래퍼 — 원격 푸시(`@capacitor/push-notifications`, 지금은 iOS APNs 만)와 기기 로컬 알림
- * (`@capacitor/local-notifications`). 브라우저에서는 모두 "쓸 수 없음" 으로 끝난다. 플러그인은 필요할 때만
- * 불러온다. Android 원격 푸시(FCM)는 Firebase 계정이 생긴 뒤 — 그때까지 Android 는 로컬 알림만.
+ * 네이티브 앱 알림 래퍼 — 원격 푸시(`@capacitor/push-notifications`, 지금은 iOS APNs 만). 알림은 모두 서버가
+ * 판단해 보낸다. 기기 로컬 알림(`@capacitor/local-notifications`)은 예전 앱이 예약해 둔 것을 지우는 데만 쓴다.
+ * 브라우저에서는 모두 "쓸 수 없음" 으로 끝난다. 플러그인은 필요할 때만 불러온다. Android 원격 푸시(FCM)는
+ * Firebase 계정이 생긴 뒤 — 그때까지 Android 는 알림을 받지 않는다.
  *
  * 기기 토큰은 로그인한 세션으로 서버(`/api/me/push-devices`)에 등록하고, 서버는 그 세션이 끝나면 지운다.
  */
@@ -108,8 +108,8 @@ async function forgetPushDevice(): Promise<void> {
 }
 
 /**
- * 이 기기를 원격 푸시에 등록한다 — 서버가 보내는 종류 중 켠 것(`kinds`)과 함께. 켠 종류가 없거나 알림 권한이
- * 없으면 서버의 등록을 지운다 (개인정보처리방침: 알림을 끄면 토큰을 지운다). 원격 푸시를 못 받는 플랫폼이면
+ * 이 기기를 원격 푸시에 등록한다 — 이 앱이 받을 수 있는 종류(`kinds`)와 함께. `kinds` 가 비었거나(켠 알림이
+ * 없음) 알림 권한이 없으면 서버의 등록을 지운다 (개인정보처리방침: 알림을 끄면 토큰을 지운다). 원격 푸시를 못 받는 플랫폼이면
  * 아무것도 하지 않는다. 실패는 다음 실행 때 다시 한다.
  */
 export async function registerPushDevice(kinds: ServerNotificationKind[]): Promise<boolean> {
@@ -137,8 +137,10 @@ export async function registerPushDevice(kinds: ServerNotificationKind[]): Promi
   }
 }
 
-/** 예약한 로컬 알림을 이 계획으로 바꾼다 (빈 계획이면 모두 취소). */
-export async function scheduleReminders(reminders: readonly LocalReminder[]): Promise<void> {
+/**
+ * 예전 앱(기기 로컬 예약)이 남긴 비중·리밸런싱 알림 예약을 모두 지운다 — 이제 서버가 보낸다 (겹치지 않게).
+ */
+export async function clearLocalReminders(): Promise<void> {
   try {
     const plugins = await native();
     if (!plugins) return;
@@ -146,36 +148,40 @@ export async function scheduleReminders(reminders: readonly LocalReminder[]): Pr
     if (pending.length > 0) {
       await plugins.local.cancel({ notifications: pending.map(({ id }) => ({ id })) });
     }
-    if (reminders.length === 0) return;
-    if ((await plugins.local.checkPermissions()).display !== "granted") return;
-    await plugins.local.schedule({
-      notifications: reminders.map((r) => ({
-        id: r.id,
-        title: r.title,
-        body: r.body,
-        schedule: { at: r.at, allowWhileIdle: true },
-        extra: { kind: r.kind },
-      })),
-    });
   } catch (error) {
     console.warn("[seedbook] local reminders", error);
   }
 }
 
+/** 알림에 실린 값 (`@seedbook/domain/notifications` `NotificationData`). 모르는 값은 버린다. */
+export interface NotificationTap {
+  kind?: string;
+  portfolioId?: string;
+  rebalancingId?: string;
+}
+
+function readTap(data: unknown): NotificationTap {
+  const raw = (typeof data === "object" && data !== null ? data : {}) as Record<string, unknown>;
+  const text = (key: string) => (typeof raw[key] === "string" ? (raw[key] as string) : undefined);
+  return {
+    kind: text("kind"),
+    portfolioId: text("portfolioId"),
+    rebalancingId: text("rebalancingId"),
+  };
+}
+
 /**
- * 알림(원격 푸시·로컬)을 눌러 앱을 열었을 때 그 알림의 종류(`kind`)로 `handler` 를 부른다. 돌려준 함수로 뗀다.
+ * 알림(원격 푸시·예전 로컬 알림)을 눌러 앱을 열었을 때 그 알림의 값으로 `handler` 를 부른다. 돌려준 함수로 뗀다.
  */
-export async function onNotificationTap(handler: (kind: string | undefined) => void) {
+export async function onNotificationTap(handler: (tap: NotificationTap) => void) {
   const plugins = await native().catch(() => null);
   if (!plugins) return () => undefined;
   const handles = await Promise.all([
     plugins.push.addListener("pushNotificationActionPerformed", (action) => {
-      const kind: unknown = action.notification.data?.kind;
-      handler(typeof kind === "string" ? kind : undefined);
+      handler(readTap(action.notification.data));
     }),
     plugins.local.addListener("localNotificationActionPerformed", (action) => {
-      const kind: unknown = action.notification.extra?.kind;
-      handler(typeof kind === "string" ? kind : undefined);
+      handler(readTap(action.notification.extra));
     }),
   ]);
   return () => {
@@ -185,7 +191,7 @@ export async function onNotificationTap(handler: (kind: string | undefined) => v
 
 /**
  * 로그아웃 직전: 서버의 기기 등록을 지우고(세션이 끝나면 서버도 지우지만 서버에 닿지 못할 수 있다) 이 기기의
- * 원격 푸시 등록과 예약한 로컬 알림을 끊는다 — 다음 사람이 이 기기에서 앞 계정의 알림을 받지 않게.
+ * 원격 푸시 등록과 남은 로컬 알림 예약을 끊는다 — 다음 사람이 이 기기에서 앞 계정의 알림을 받지 않게.
  */
 export async function stopNotificationsOnSignOut(): Promise<void> {
   try {
@@ -195,7 +201,7 @@ export async function stopNotificationsOnSignOut(): Promise<void> {
     // 서버에 닿지 못했어도 세션이 끝나면 서버가 지운다 — 이 기기의 기록은 비운다.
     getDeviceStorage().removeItem(PUSH_TOKEN_KEY);
     if (plugins.remote) await plugins.push.unregister().catch(() => undefined);
-    await scheduleReminders([]);
+    await clearLocalReminders();
   } catch {
     // 로그아웃은 막지 않는다.
   }

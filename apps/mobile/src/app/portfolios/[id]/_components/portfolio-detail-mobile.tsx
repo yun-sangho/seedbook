@@ -12,6 +12,7 @@ import { useInvestmentStore } from "@mobile/features/investments/stores/investme
 import { summarizeAccounts } from "@mobile/features/investments/utils/summarize-accounts";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
 import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
+import { useNotificationSettingsStore } from "@mobile/features/notifications/stores/notification-settings-store";
 import { PortfolioPlantAvatar } from "@mobile/features/portfolio/components/portfolio-plant-avatar";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
@@ -27,6 +28,7 @@ import { resolvePortfolioAccounts } from "@mobile/features/portfolio/utils/resol
 import { summarizePortfolioDrift } from "@mobile/features/portfolio/utils/summarize-portfolio-drift";
 import { useHourlyNow } from "@mobile/features/portfolio/utils/use-portfolio-plants";
 import { validateAllocations } from "@mobile/features/portfolio/utils/validate-allocations";
+import { getStorageMode } from "@mobile/lib/storage-mode";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Badge } from "@mobile/seed-design/ui/badge";
@@ -117,6 +119,12 @@ export function PortfolioDetailMobile({ id }: { id: string }) {
 function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   const [tab, setTab] = useState<Tab>("overview");
   const [editing, setEditing] = useState<Editing | null>(null);
+  const mutedPortfolioIds = useNotificationSettingsStore((s) => s.mutedPortfolioIds);
+  const updateNotifications = useNotificationSettingsStore((s) => s.update);
+  const setPortfolioNotify = (portfolioId: string, notify: boolean) => {
+    const others = mutedPortfolioIds.filter((id) => id !== portfolioId);
+    updateNotifications({ mutedPortfolioIds: notify ? others : [...others, portfolioId] });
+  };
 
   const updatePortfolio = usePortfolioStore((s) => s.updatePortfolio);
   const removePortfolio = usePortfolioStore((s) => s.removePortfolio);
@@ -472,9 +480,11 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
         mode={portfolio.driftMode}
         value={portfolio.driftThresholdPercent}
         exampleTarget={exampleTargetPercent(portfolio.allocations)}
-        onSave={(mode, value) => {
+        notify={getStorageMode() === "cloud" ? !mutedPortfolioIds.includes(portfolio.id) : null}
+        onSave={(mode, value, notify) => {
           setDriftMode(portfolio.id, mode);
           setDriftThreshold(portfolio.id, value);
+          if (notify !== null) setPortfolioNotify(portfolio.id, notify);
         }}
       />
       <EditPlantGoalSheet

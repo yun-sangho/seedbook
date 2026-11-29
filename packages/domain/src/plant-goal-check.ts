@@ -67,16 +67,32 @@ function driftPercent(targetPercent: number, actualPercent: number, mode: DriftR
   return (diff / targetPercent) * 100;
 }
 
+/** 가장 많이 벗어난 행 — 종목(`ticker`) 또는 예수금(`ticker` null, 목표 0%). */
+export interface WorstDrift {
+  market: string | null;
+  ticker: string | null;
+  targetPercent: number;
+  actualPercent: number;
+  /** 이격률 (%, `rule.driftMode` 기준, 부호 있음). */
+  driftPercent: number;
+}
+
+export interface AccountDrift {
+  state: AccountDriftState;
+  /** 가장 큰 |이격률| 의 행. 판정할 수 없으면(`unknown`) null. 같으면 먼저 본 행 (예수금 → 목표 순). */
+  worst: WorstDrift | null;
+}
+
 /**
- * 계좌 하나의 비중 판정 (앱 `linkedPortfolioStatus` 의 state). 계좌의 보유와 예수금(목표 0원)으로 목표 비중
- * 대비 이격을 본다. 목표 종목이 없거나 값을 매길 게 없으면 `unknown`.
+ * 계좌 하나의 비중 판정과 가장 많이 벗어난 행 (앱 `linkedPortfolioStatus` 의 state·maxAbsGapPercent). 계좌의
+ * 보유와 예수금(목표 0원)으로 목표 비중 대비 이격을 본다. 목표 종목이 없거나 값을 매길 게 없으면 `unknown`.
  */
-export function accountDriftState(
+export function accountDrift(
   account: GoalCheckAccount,
   allocations: readonly GoalCheckAllocation[],
   rule: DriftRule,
   priceOf: PriceLookup
-): AccountDriftState {
+): AccountDrift {
   const perStock = new Map<string, number>();
   let totalStockValue = 0;
   for (const h of account.holdings) {
@@ -90,7 +106,9 @@ export function accountDriftState(
     totalStockValue += value;
   }
   const cash = account.cashAmounts.reduce((sum, amount) => sum + (amount || 0), 0);
-  if (allocations.length === 0 || totalStockValue + cash <= 0) return "unknown";
+  if (allocations.length === 0 || totalStockValue + cash <= 0) {
+    return { state: "unknown", worst: null };
+  }
 
   let stockBase = 0;
   for (const key of new Set(allocations.map((a) => priceKey(a.market, a.ticker)))) {
@@ -99,17 +117,36 @@ export function accountDriftState(
   const base = Math.max(0, stockBase + cash);
   const percentOf = (value: number) => (base > 0 ? (value / base) * 100 : 0);
 
-  const breached = (target: number, actualValue: number) =>
-    Math.abs(driftPercent(target, percentOf(actualValue), rule.driftMode)) >
-    rule.driftThresholdPercent;
   // 예수금(목표 0원)도 쌓여 있으면 이격으로 본다.
-  if (breached(0, cash)) return "needs-rebalancing";
-  for (const a of allocations) {
-    if (breached(a.targetPercent, perStock.get(priceKey(a.market, a.ticker)) ?? 0)) {
-      return "needs-rebalancing";
-    }
+  const rows: WorstDrift[] = [
+    { market: null, ticker: null, targetPercent: 0, actualPercent: percentOf(cash) },
+    ...allocations.map((a) => ({
+      market: a.market,
+      ticker: a.ticker,
+      targetPercent: a.targetPercent,
+      actualPercent: percentOf(perStock.get(priceKey(a.market, a.ticker)) ?? 0),
+    })),
+  ].map((row) => ({
+    ...row,
+    driftPercent: driftPercent(row.targetPercent, row.actualPercent, rule.driftMode),
+  }));
+
+  let worst = rows[0] as WorstDrift;
+  for (const row of rows) {
+    if (Math.abs(row.driftPercent) > Math.abs(worst.driftPercent)) worst = row;
   }
-  return "ok";
+  const breached = Math.abs(worst.driftPercent) > rule.driftThresholdPercent;
+  return { state: breached ? "needs-rebalancing" : "ok", worst };
+}
+
+/** 계좌 하나의 비중 판정 (`accountDrift` 의 state). */
+export function accountDriftState(
+  account: GoalCheckAccount,
+  allocations: readonly GoalCheckAllocation[],
+  rule: DriftRule,
+  priceOf: PriceLookup
+): AccountDriftState {
+  return accountDrift(account, allocations, rule, priceOf).state;
 }
 
 /** 포트폴리오의 비중 판정 — 한 계좌라도 이탈이면 이탈, 판정한 계좌가 모두 기준 안이면 ok. */
@@ -126,6 +163,34 @@ export function portfolioDriftState(
     if (accountState === "ok") state = "ok";
   }
   return state;
+}
+
+/**
+ * 포트폴리오의 비중 판정과 연결 계좌 전체에서 가장 많이 벗어난 행 (서버 비중 이탈 알림용). 판정은
+ * `portfolioDriftState` 와 같다.
+ */
+export function portfolioDrift(
+  accounts: readonly GoalCheckAccount[],
+  allocations: readonly GoalCheckAllocation[],
+  rule: DriftRule,
+  priceOf: PriceLookup
+): AccountDrift {
+  let result: AccountDrift = { state: "unknown", worst: null };
+  for (const account of accounts) {
+    const drift = accountDrift(account, allocations, rule, priceOf);
+    if (drift.worst === null) continue;
+    const worst =
+      result.worst === null ||
+      Math.abs(drift.worst.driftPercent) > Math.abs(result.worst.driftPercent)
+        ? drift.worst
+        : result.worst;
+    const state =
+      result.state === "needs-rebalancing" || drift.state === "needs-rebalancing"
+        ? "needs-rebalancing"
+        : "ok";
+    result = { state, worst };
+  }
+  return result;
 }
 
 /**
