@@ -21,6 +21,7 @@ import { useInvestmentStore } from "@mobile/features/investments/stores/investme
 import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { usePortfolioPlants } from "@mobile/features/portfolio/utils/use-portfolio-plants";
+import { ContextualFloatingButton } from "@mobile/seed-design/ui/contextual-floating-button";
 import { Icon } from "@seed-design/react";
 import { useFlow } from "@stackflow/react";
 import { GardenOverviewList, GardenTotalHeader } from "./garden-overview-list";
@@ -201,15 +202,15 @@ export function HomeMobile() {
           floating={
             chipFor !== null &&
             chipFor === focusedId && (
-              <button
-                type="button"
+              <ContextualFloatingButton
+                variant="layer"
                 onClick={() => push("PortfolioDetail", { id: chipFor })}
                 aria-label={`${focusedPortfolio?.name || "포트폴리오"} 자세히 보기`}
-                className="animate-garden-chip-in bg-bg-layer-floating t4-bold active:bg-bg-layer-floating-pressed flex items-center gap-x1 rounded-full py-x2 pr-x3 pl-x4 shadow-md"
+                className="animate-garden-chip-in"
               >
                 자세히 보기
                 <Icon svg={<IconChevronRightLine />} size="x4" />
-              </button>
+              </ContextualFloatingButton>
             )
           }
         >

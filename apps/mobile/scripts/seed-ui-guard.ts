@@ -95,7 +95,7 @@ const ARBITRARY_VALUE = /^-?[a-z][a-z0-9-]*-\[(.+)\]$/;
 /** 임의값이어도 디자인 값이 아닌 것. */
 const ARBITRARY_ALLOWED_UTILITY = /^-?(?:transition|will-change|content|animate)-\[/;
 /** 임의값 안이 SEED 토큰 변수나 기기 안전 영역뿐이면 괜찮다: `top-[var(--seed-dimension-x6)]`, `pt-[env(safe-area-inset-top)]`. */
-const TOKEN_ONLY = /^(?:var\(--seed-[a-z0-9-]+\)|env\(safe-area-inset-[a-z]+\))$/;
+const TOKEN_ONLY = /^(?:var\(--seed-[a-z0-9_-]+\)|env\(safe-area-inset-[a-z]+\))$/;
 
 const HEX_COLOR = /(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g;
 const COLOR_FUNCTION = /\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(/g;
