@@ -22,7 +22,11 @@ import {
   type RebalancingGapRow,
   type RebalancingSummary,
 } from "@mobile/features/portfolio/utils/compute-rebalancing-gap";
-import { driftPercent, formatDriftPercent } from "@mobile/features/portfolio/utils/drift-percent";
+import {
+  describeDriftRule,
+  driftPercent,
+  formatDriftPercent,
+} from "@mobile/features/portfolio/utils/drift-percent";
 import { sumCash } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { OutsideHoldingsNotice } from "@mobile/features/rebalancing/components/outside-holdings-notice";
 import { UnpricedStocksNotice } from "@mobile/features/rebalancing/components/unpriced-stocks-notice";
@@ -179,7 +183,7 @@ export function AccountRebalancingMobile({
           </div>
         ) : (
           <p className="t4-regular text-fg-neutral-subtle px-x4 py-x6 text-center">
-            종목 시세를 모두 알아야 이격을 계산할 수 있어요.
+            종목 시세를 모두 알아야 비중을 계산할 수 있어요.
           </p>
         ))}
 
@@ -467,7 +471,7 @@ function requestableKeys(unpriced: UnpricedStock[]): string[] {
 function PercentLine({ row }: { row: RebalancingGapRow }) {
   return (
     <span className="tabular-nums">
-      목표 {row.targetPercent.toFixed(1)}% · 현재 {row.actualPercent.toFixed(1)}%
+      목표 {row.targetPercent.toFixed(1)}% · 지금 {row.actualPercent.toFixed(1)}%
     </span>
   );
 }
@@ -534,11 +538,13 @@ function DriftRows({
       <div className="flex flex-col gap-x1 px-x4 pt-x5 pb-x3">
         <h2 className="t7-bold">
           {breached.length === 0
-            ? "모든 종목이 이격 기준 안에 있어요"
-            : `이격 기준을 넘은 종목 ${breached.length}개`}
+            ? "모든 종목이 정한 비중 안에 있어요"
+            : `정한 비중에서 많이 벗어난 종목 ${breached.length}개`}
         </h2>
         <p className="t4-regular text-fg-neutral-subtle">
-          목표 비중에서 {rule.driftThresholdPercent}% 넘게 벗어난 종목이에요.
+          {breached.length === 0
+            ? `${describeDriftRule(rule)} 벗어나면 여기에 보여요.`
+            : `${describeDriftRule(rule)} 벗어난 종목이에요.`}
         </p>
       </div>
       {breached.length > 0 && <List>{breached.map(renderRow)}</List>}

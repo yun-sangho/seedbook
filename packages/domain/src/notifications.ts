@@ -337,26 +337,22 @@ export type NotificationPush = NotificationMessage & { data: NotificationData };
 
 /** 소수 첫째 자리, 끝의 .0 은 뺀다 (17 / 10.2). */
 const percentNumber = (value: number) => String(Number(value.toFixed(1)));
-/** 부호 있는 소수 첫째 자리 ("+6.2" / "-3.0"). */
-const signedPercent = (value: number) => {
-  const rounded = Number(value.toFixed(1));
-  return `${rounded > 0 ? "+" : ""}${rounded.toFixed(1)}`;
-};
 
-/** 가장 많이 벗어난 행을 숫자로 — "삼성전자 +6.2%p (기준 ±5%p)". */
+/** 가장 많이 벗어난 행을 말로 — "삼성전자 목표보다 6.2%p 많아요 (기준 ±5%p)". */
 function worstDriftLabel(drift: DriftNotice): string {
   const threshold = percentNumber(drift.thresholdPercent);
   if (drift.worstName === null) {
     return `예수금 비중 ${percentNumber(drift.worstActualPercent)}% (목표 0%)`;
   }
-  return drift.driftMode === "relative"
-    ? `${drift.worstName} 목표 대비 ${signedPercent(drift.worstDriftPercent)}% (기준 ±${threshold}%)`
-    : `${drift.worstName} ${signedPercent(drift.worstDriftPercent)}%p (기준 ±${threshold}%p)`;
+  const unit = drift.driftMode === "relative" ? "%" : "%p";
+  const amount = percentNumber(Math.abs(drift.worstDriftPercent));
+  const direction = drift.worstDriftPercent < 0 ? "적어요" : "많아요";
+  return `${drift.worstName} 목표보다 ${amount}${unit} ${direction} (기준 ±${threshold}${unit})`;
 }
 
 function driftLead(drift: DriftNotice): string {
-  if (drift.days === 0) return "비중이 기준을 벗어났어요.";
-  return `비중이 기준을 벗어난 지 ${drift.days}일째예요.`;
+  if (drift.days === 0) return "비중이 정한 기준을 벗어났어요.";
+  return `비중이 정한 기준을 벗어난 지 ${drift.days}일째예요.`;
 }
 
 function driftMessage(drift: DriftNotice): NotificationMessage {
@@ -378,8 +374,8 @@ function shortLabel(item: NotificationItem): string {
       return `${item.goal.label} 목표 도달`;
     case "drift":
       return item.drift.days === 0
-        ? `${item.drift.label} 비중 이탈`
-        : `${item.drift.label} 비중 이탈 ${item.drift.days}일째`;
+        ? `${item.drift.label} 비중 벗어남`
+        : `${item.drift.label} 비중 벗어남 ${item.drift.days}일째`;
     case "rebalancing":
       return `${item.rebalancing.label} 할 일 ${item.rebalancing.remaining}개`;
   }

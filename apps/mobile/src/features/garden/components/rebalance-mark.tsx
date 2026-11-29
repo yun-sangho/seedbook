@@ -1,11 +1,11 @@
 import { REBALANCE_BADGE_COLOR } from "../plant-3d/plant-options";
 
-/** 목표 비중에서 벗어난(이격 초과) 식물 표시 — 정원의 `!` 배지와 같은 모양 (작은 원형 !). */
+/** 목표 비중에서 벗어난 식물 표시 — 정원의 `!` 배지와 같은 모양 (작은 원형 !). */
 export function RebalanceMark({ size = 18 }: { size?: number }) {
   return (
     <span
       role="img"
-      aria-label="이격 초과"
+      aria-label="비중 벗어남"
       className="inline-flex shrink-0 items-center justify-center rounded-full border-[1.5px] border-white font-bold leading-none text-white"
       style={{
         width: size,

@@ -26,8 +26,8 @@ export const DEFAULT_DRIFT_THRESHOLD_PERCENT = 5;
 
 /** 이격률 계산 방식 표시 이름. */
 export const DRIFT_MODE_LABELS: Record<DriftMode, string> = {
-  relative: "목표의 %",
-  absolute: "비중 차이 %p",
+  relative: "목표에 비례해서",
+  absolute: "똑같은 폭으로",
 };
 
 /** 새 포트폴리오의 이격률 계산 방식 — 목표 비중의 % (relative). */

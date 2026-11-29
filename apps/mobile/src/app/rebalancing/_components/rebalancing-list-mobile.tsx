@@ -23,14 +23,14 @@ import { Divider, Icon } from "@seed-design/react";
 import { useFlow } from "@stackflow/react";
 
 const GROUP_TITLE: Record<AccountRebalancingState, string> = {
-  "needs-rebalancing": "이격 초과",
+  "needs-rebalancing": "비중 벗어남",
   ok: "정상",
   unknown: "판단 불가",
   unlinked: "연결된 포트폴리오 없음",
 };
 
 /**
- * 하단 탭 "리밸런싱": 리밸런싱 대상은 계좌다. 계좌를 상태별(이격 초과 → 정상 →
+ * 하단 탭 "리밸런싱": 리밸런싱 대상은 계좌다. 계좌를 상태별(비중 벗어남 → 정상 →
  * 판단 불가 → 연결 없음)로 묶어 보여주고, 탭하면 계좌 리밸런싱 상세로 들어간다.
  */
 export function RebalancingListMobile() {
@@ -143,7 +143,7 @@ function PortfolioStatusBadge({ status }: { status: LinkedPortfolioStatus }) {
   if (status.state === "needs-rebalancing") {
     return (
       <Badge tone="warning" variant="weak">
-        {status.name} · 이격 초과 {status.breachedCount}건
+        {status.name} · {status.breachedCount}개 벗어남
       </Badge>
     );
   }

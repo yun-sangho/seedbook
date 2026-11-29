@@ -32,7 +32,7 @@ import { Divider, Icon } from "@seed-design/react";
 import { useFlow } from "@stackflow/react";
 
 const STOCK_SORT_OPTIONS: SortOptionList<PortfolioStockSortOption> = [
-  { value: "driftDesc", label: "이격 큰 순" },
+  { value: "driftDesc", label: "많이 벗어난 순" },
   { value: "evalDesc", label: "평가액 높은 순" },
   { value: "evalAsc", label: "평가액 낮은 순" },
   { value: "nameAsc", label: "이름 오름차순" },
@@ -139,8 +139,9 @@ export function PortfolioOverviewTab({
                 <div className="min-w-0 flex-1">
                   <p className="t5-medium truncate">{row.name || row.ticker}</p>
                   <p className="t3-regular text-fg-neutral-subtle tabular-nums">
-                    실제 {row.percent.toFixed(1)}% ·{" "}
-                    {row.targetPercent === null ? "목표 없음" : `목표 ${row.targetPercent}%`} · 이격{" "}
+                    지금 {row.percent.toFixed(1)}% ·{" "}
+                    {row.targetPercent === null ? "목표 없음" : `목표 ${row.targetPercent}%`} ·
+                    목표보다{" "}
                     <span className={cn(breached && "t3-bold text-fg-warning")}>
                       {formatDriftPercent(drift)}
                     </span>
@@ -172,7 +173,7 @@ function RebalancingBadge({ status }: { status: LinkedPortfolioStatus | null }) 
   if (status?.state === "needs-rebalancing") {
     return (
       <Badge tone="warning" variant="solid" className="shrink-0">
-        이격 초과
+        비중 벗어남
       </Badge>
     );
   }

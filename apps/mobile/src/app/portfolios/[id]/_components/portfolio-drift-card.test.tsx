@@ -14,7 +14,7 @@ describe("PortfolioDriftRow", () => {
     render(
       <PortfolioDriftRow portfolio={rule} summary={summary({})} linkedCount={0} onEdit={noop} />
     );
-    expect(screen.getByText("±15%p")).toBeTruthy();
+    expect(screen.getByText("목표 ±15%p")).toBeTruthy();
   });
 
   it("flags accounts that need rebalancing with a short badge", () => {
@@ -26,7 +26,7 @@ describe("PortfolioDriftRow", () => {
         onEdit={noop}
       />
     );
-    expect(screen.getByText("이격 초과 2")).toBeTruthy();
+    expect(screen.getByText("2곳 벗어남")).toBeTruthy();
   });
 
   it("says all is well when every linked account is within the rule", () => {

@@ -26,7 +26,7 @@ const KIND_ICONS: Record<NotificationKind, ReactNode> = {
 
 const KIND_LABELS: Record<NotificationKind, string> = {
   goal: "목표 도달",
-  drift: "비중 이탈",
+  drift: "비중 벗어남",
   rebalancing: "리밸런싱",
 };
 
