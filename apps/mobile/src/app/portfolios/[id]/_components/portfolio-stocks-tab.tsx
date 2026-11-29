@@ -228,7 +228,7 @@ function StockRow({
       <ListItem
         title={title}
         detail={
-          <span className="t4-regular text-fg-neutral-muted mt-[2px] tabular-nums">
+          <span className="t4-regular text-fg-neutral-muted mt-x0_5 tabular-nums">
             {detailText}
           </span>
         }
@@ -242,7 +242,7 @@ function StockRow({
     <ListButtonItem
       title={title}
       detail={
-        <span className="t4-regular text-fg-neutral-muted mt-[2px] inline-flex items-center gap-x1 tabular-nums">
+        <span className="t4-regular text-fg-neutral-muted mt-x0_5 inline-flex items-center gap-x1 tabular-nums">
           <span>{detailText}</span>
           <EditHint />
         </span>

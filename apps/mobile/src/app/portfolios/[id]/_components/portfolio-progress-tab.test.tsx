@@ -1,4 +1,3 @@
-import type { AchievedGoal } from "@mobile/features/portfolio/utils/achieved-goals";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -8,7 +7,7 @@ vi.mock("@mobile/features/garden/components/garden-canvas", () => ({
   GardenCanvas: () => <div data-testid="plant-3d" />,
 }));
 
-import { PortfolioGoalTab } from "./portfolio-goal-tab";
+import { PortfolioProgressTab } from "./portfolio-progress-tab";
 
 function plant(partial: Partial<PortfolioPlantView> = {}): PortfolioPlantView {
   return {
@@ -42,42 +41,18 @@ function plant(partial: Partial<PortfolioPlantView> = {}): PortfolioPlantView {
 
 function renderTab({
   plantView = plant(),
-  achieved = [],
   onPlantAction = vi.fn(),
-  onOpenAchieved = vi.fn(),
 }: {
   plantView?: PortfolioPlantView;
-  achieved?: AchievedGoal[];
   onPlantAction?: () => void;
-  onOpenAchieved?: () => void;
 } = {}) {
-  return render(
-    <PortfolioGoalTab
-      plant={plantView}
-      achieved={achieved}
-      onPlantAction={onPlantAction}
-      onOpenAchieved={onOpenAchieved}
-    />
-  );
-}
-
-function achievedGoal(n: number): AchievedGoal {
-  return {
-    key: `g${n}`,
-    amount: n * 1_000_000,
-    day: `2026.10.${String(n).padStart(2, "0")}`,
-    label: "새싹",
-    stage: "sprout",
-    kind: "tree",
-    ripe: false,
-    wish: "제주 여행",
-  };
+  return render(<PortfolioProgressTab plant={plantView} onPlantAction={onPlantAction} />);
 }
 
 /** 그 제목 행의 글자 전체 (제목 + 옆 값). */
 const rowText = (title: string) => screen.getByText(title).closest("li")?.textContent;
 
-describe("PortfolioGoalTab", () => {
+describe("PortfolioProgressTab", () => {
   it("shows the stage name and fills the bar toward the goal", () => {
     renderTab();
     expect(screen.getByText("새싹")).toBeTruthy();
@@ -215,48 +190,13 @@ describe("PortfolioGoalTab", () => {
     expect(screen.getByText("아직 적지 않았어요")).toBeTruthy();
   });
 
-  it("shows the goal in progress and the achieved goals as two sections", () => {
-    renderTab();
-    expect(screen.getByRole("region", { name: "지금 목표" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "이룬 목표" })).toBeTruthy();
-  });
-
-  it("lists the achieved goals with the day and what each one grew into", () => {
-    renderTab({
-      achieved: [
-        { ...achievedGoal(1), key: "now:1", amount: 20_000_000, day: "2026.11.02", label: "묘목" },
-        { ...achievedGoal(2), key: "now:0", amount: 10_000_000, day: "2026.10.01", label: "새싹" },
-      ],
-    });
-    const rows = screen.getByRole("region", { name: "이룬 목표" }).querySelectorAll("li");
-    expect([...rows].map((row) => row.textContent)).toEqual([
-      "묘목2026.11.022,000만원",
-      "새싹2026.10.011,000만원",
-      "이룬 목표 모두 보기 (2)",
-    ]);
-  });
-
-  it("says no goal has been achieved yet", () => {
-    renderTab();
-    expect(screen.getByText("아직 이룬 목표가 없어요")).toBeTruthy();
-  });
-
   it("shows the plant in 3D", () => {
     renderTab();
     expect(screen.getByTestId("plant-3d")).toBeTruthy();
   });
 
-  it("keeps achieved rows short, without the wish", () => {
-    renderTab({ achieved: [achievedGoal(1)] });
-    expect(screen.queryByText(/제주 여행/)).toBeNull();
-  });
-
-  it("shows only the latest three achieved goals and opens the rest on their own page", () => {
-    const onOpenAchieved = vi.fn();
-    renderTab({ achieved: [1, 2, 3, 4, 5].map(achievedGoal), onOpenAchieved });
-    const region = screen.getByRole("region", { name: "이룬 목표" });
-    expect(region.querySelectorAll("li")).toHaveLength(4);
-    fireEvent.click(screen.getByRole("button", { name: /이룬 목표 모두 보기/ }));
-    expect(onOpenAchieved).toHaveBeenCalled();
+  it("always shows the goal in progress under 지금 목표", () => {
+    renderTab();
+    expect(screen.getByRole("region", { name: "지금 목표" })).toBeTruthy();
   });
 });

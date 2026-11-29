@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { IconChevronRightLine, IconPencilLine } from "@karrotmarket/react-monochrome-icon";
 import { EmptyLine } from "@mobile/components/mobile/detail-layout";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
@@ -22,9 +22,9 @@ import {
   BottomSheetRoot,
 } from "@mobile/seed-design/ui/bottom-sheet";
 import { Checkmark } from "@mobile/seed-design/ui/checkbox";
-import { List, ListCheckItem } from "@mobile/seed-design/ui/list";
+import { List, ListButtonItem, ListCheckItem, ListDivider } from "@mobile/seed-design/ui/list";
 import { numberToKorean } from "@mobile/utils/number-format";
-import { Divider, Icon } from "@seed-design/react";
+import { Icon } from "@seed-design/react";
 import { useFlow } from "@stackflow/react";
 import { type AccountMove, MoveAccountSheet } from "./move-account-sheet";
 
@@ -56,30 +56,37 @@ export function PortfolioAccountsTab({
       {linkedAccounts.length === 0 ? (
         <EmptyLine>연결된 계좌가 없어요. 연결한 계좌를 이 비중으로 리밸런싱해요.</EmptyLine>
       ) : (
-        linkedAccounts.map((inv, index) => (
-          <div key={inv.id}>
-            {index > 0 && <Divider inset />}
-            <button
-              type="button"
-              onClick={() => push("AccountDetail", { id: inv.id })}
-              className="active:bg-bg-layer-default-pressed flex w-full items-center gap-x3 px-x4 py-x3 text-left"
-            >
-              <span
-                className="size-x3 shrink-0 rounded-full"
-                style={{ backgroundColor: inv.color }}
-                aria-hidden
+        <List>
+          {linkedAccounts.map((inv, index) => (
+            <Fragment key={inv.id}>
+              {index > 0 && <ListDivider />}
+              <ListButtonItem
+                alignItems="center"
+                prefix={
+                  // seed-ignore: 사용자가 고른 계좌 색 데이터
+                  <span
+                    className="size-x3 block rounded-full"
+                    style={{ backgroundColor: inv.color }}
+                    aria-hidden
+                  />
+                }
+                title={<span className="t5-bold">{inv.accountName || "이름 없는 계좌"}</span>}
+                detail={
+                  <span className="tabular-nums">
+                    {inv.accountType} · {numberToKorean(inv.currentValue) || "0원"}
+                  </span>
+                }
+                suffix={
+                  <span className="flex items-center gap-x2">
+                    <RebalancingBadge status={accountStatuses.get(inv.id) ?? null} />
+                    <Icon svg={<IconChevronRightLine />} size="x4" color="fg.neutralSubtle" />
+                  </span>
+                }
+                onClick={() => push("AccountDetail", { id: inv.id })}
               />
-              <div className="min-w-0 flex-1">
-                <p className="t5-bold truncate">{inv.accountName || "이름 없는 계좌"}</p>
-                <p className="t3-regular text-fg-neutral-subtle tabular-nums">
-                  {inv.accountType} · {numberToKorean(inv.currentValue) || "0원"}
-                </p>
-              </div>
-              <RebalancingBadge status={accountStatuses.get(inv.id) ?? null} />
-              <Icon svg={<IconChevronRightLine />} size="x4" color="fg.neutralSubtle" />
-            </button>
-          </div>
-        ))
+            </Fragment>
+          ))}
+        </List>
       )}
       <div className="flex justify-center pt-x2">
         <ActionButton variant="ghost" size="medium" onClick={() => setLinking(true)}>

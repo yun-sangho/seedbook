@@ -2,7 +2,6 @@
 
 import { type ReactNode, useId, useMemo } from "react";
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
-import { EmptyLine } from "@mobile/components/mobile/detail-layout";
 import { GardenCanvas } from "@mobile/features/garden/components/garden-canvas";
 import { GoalBar } from "@mobile/features/garden/components/goal-bar";
 import { gardenLayout } from "@mobile/features/garden/plant-3d/garden-layout";
@@ -12,18 +11,15 @@ import {
   plantConditionLabel,
   plantStageLabel,
 } from "@mobile/features/garden/utils/garden-home";
-import type { AchievedGoal } from "@mobile/features/portfolio/utils/achieved-goals";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
-import { List, ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
+import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { numberToKorean } from "@mobile/utils/number-format";
 import { Icon } from "@seed-design/react";
 import type { PlantRowAction } from "./portfolio-plant-card";
 
-/** 목표 탭에 보이는 최근 이룬 목표 수 (나머지는 이룬 목표 페이지). */
-const RECENT_ACHIEVED = 3;
 /** 식물 하나를 그릴 때의 배치 폭 (`gardenLayout(1).width`). */
 const SINGLE_PLANT_WIDTH = gardenLayout(1).width;
 
@@ -65,60 +61,24 @@ function GoalSection({ title, children }: { title: string; children: ReactNode }
 }
 
 /**
- * 포트폴리오 상세 "목표" 탭 — 씨드북은 목표를 정하고 이뤄 가는 앱이라 목표를 두 묶음(List Header)으로 보여준다:
- * - 지금 목표: 3D 식물, 식물 이름·단계·상태와 목표 도달 막대, 목표 상태에 맞는 버튼, 목표 금액(누르면 고치기)·다음
- *   단계까지 남은 금액·이루면 하고 싶은 일(누르면 고치기·이력). 열매가 열렸으면 수확만.
- * - 이룬 목표: 최근 세 개(무엇이 됐는지·이룬 날·금액)와 "모두 보기" — 식물 모습·그때 하고 싶었던 일은 이룬
- *   목표 페이지(`portfolio-goals-mobile.tsx`)가 보여준다.
+ * 포트폴리오 상세 "진행 상황" 탭 (첫 탭) — 지금 목표를 늘 보여준다 (List Header "지금 목표"): 3D 식물, 식물
+ * 이름·단계·상태·진행률과 목표 도달 막대(바로 아래 남은 금액), 목표 상태에 맞는 버튼, 목표 금액(누르면 고치기)·
+ * 이루면 하고 싶은 일(누르면 고치기·이력). 열매가 열렸으면 수확만. 목표 목록(진행 중·이룬 목표)은 "목표" 탭,
  * 포트폴리오 기준은 탭 위(`PortfolioRuleSection`)에 있다.
  */
-export function PortfolioGoalTab({
+export function PortfolioProgressTab({
   plant,
-  achieved,
   onPlantAction,
-  onOpenAchieved,
 }: {
   plant: PortfolioPlantView;
-  achieved: AchievedGoal[];
   onPlantAction: (action: PlantRowAction) => void;
-  /** 이룬 목표 페이지(`/portfolios/:id/goals`)를 연다. */
-  onOpenAchieved: () => void;
 }) {
-  const recent = achieved.slice(0, RECENT_ACHIEVED);
   return (
     <div className="pb-x4">
       <GoalSection title="지금 목표">
         <Plant3D plant={plant} />
         <PlantSummary plant={plant} onAction={onPlantAction} />
         {!plant.ripe && <PlantGoalList plant={plant} onAction={onPlantAction} />}
-      </GoalSection>
-      <GoalSection title="이룬 목표">
-        {achieved.length === 0 ? (
-          <EmptyLine>아직 이룬 목표가 없어요</EmptyLine>
-        ) : (
-          <List>
-            {recent.map((goal) => (
-              <ListItem
-                key={goal.key}
-                title={
-                  <>
-                    {goal.label}
-                    <span className="t4-regular text-fg-neutral-subtle ml-x2 tabular-nums">
-                      {goal.day}
-                    </span>
-                  </>
-                }
-                suffix={<span className="t5-bold tabular-nums">{numberToKorean(goal.amount)}</span>}
-              />
-            ))}
-            {/* 식물 모습·그때 하고 싶었던 일은 이룬 목표 페이지에서 — 탭에서는 짧게. */}
-            <ListButtonItem
-              title={`이룬 목표 모두 보기 (${achieved.length})`}
-              suffix={chevron}
-              onClick={onOpenAchieved}
-            />
-          </List>
-        )}
       </GoalSection>
     </div>
   );
@@ -132,7 +92,7 @@ function Plant3D({ plant }: { plant: PortfolioPlantView }) {
   );
   return (
     <div className="px-x4 pb-x2">
-      <div className="garden-sky rounded-r3 relative h-[220px] overflow-hidden">
+      <div className="garden-sky rounded-r3 relative aspect-video overflow-hidden">
         <GardenCanvas
           slots={slots}
           layoutWidth={SINGLE_PLANT_WIDTH}
@@ -168,7 +128,7 @@ function PlantSummary({
       {condition && (
         <p
           className={cn(
-            "t4-regular mt-[2px]",
+            "t4-regular mt-x0_5",
             plant.wilt > 0 ? "text-fg-warning" : "text-fg-neutral-subtle"
           )}
         >
@@ -250,10 +210,7 @@ function PlantGoalList({
         suffix={
           <span className="flex min-w-0 items-center gap-x1">
             <span
-              className={cn(
-                "t5-regular max-w-[11rem] truncate",
-                !plant.wish && "text-fg-neutral-subtle"
-              )}
+              className={cn("t5-regular min-w-0 truncate", !plant.wish && "text-fg-neutral-subtle")}
             >
               {plant.wish || "아직 적지 않았어요"}
             </span>

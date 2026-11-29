@@ -6,6 +6,8 @@ import { usePopThenRemove } from "@mobile/app/_stack/use-pop-then-remove";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { HoldingsPriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
+import { PLANT_STAGES } from "@mobile/features/garden/plant-3d/plant-options";
+import { potForPortfolio } from "@mobile/features/garden/utils/garden-home";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { summarizeAccounts } from "@mobile/features/investments/utils/summarize-accounts";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
@@ -38,7 +40,7 @@ import { AddAllocationFlow, EditAllocationSheet } from "./allocation-sheets";
 import { ImportAllocationsSheet } from "./import-allocations-sheet";
 import { PortfolioAccountsTab } from "./portfolio-accounts-tab";
 import { EditDriftThresholdSheet, PortfolioSettingsSheet } from "./portfolio-edit-sheets";
-import { PortfolioGoalTab } from "./portfolio-goal-tab";
+import { type CurrentGoal, PortfolioGoalsTab } from "./portfolio-goals-tab";
 import {
   EditPlantGoalSheet,
   EditPlantWishSheet,
@@ -46,10 +48,11 @@ import {
   PlantSeasonSheet,
   plantSeasonSheetText,
 } from "./portfolio-plant-card";
+import { PortfolioProgressTab } from "./portfolio-progress-tab";
 import { PortfolioRuleSection } from "./portfolio-rule-section";
 import { PortfolioStocksTab } from "./portfolio-stocks-tab";
 
-type Tab = "goal" | "stocks" | "accounts";
+type Tab = "progress" | "stocks" | "accounts" | "goals";
 
 type Editing =
   | { kind: "settings" }
@@ -87,7 +90,7 @@ export function PortfolioDetailMobile({ id }: { id: string }) {
 }
 
 function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
-  const [tab, setTab] = useState<Tab>("goal");
+  const [tab, setTab] = useState<Tab>("progress");
   const [editing, setEditing] = useState<Editing | null>(null);
   const mutedPortfolioIds = useNotificationSettingsStore((s) => s.mutedPortfolioIds);
   const updateNotifications = useNotificationSettingsStore((s) => s.update);
@@ -158,8 +161,22 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
     () => portfolioPlantView(portfolio, linkedAccounts, prices, now),
     [portfolio, linkedAccounts, prices, now]
   );
+  // 목표 탭: 진행 중인 목표(목표가 있을 때) + 이룬 목표 전부.
   const achieved = useAchievedGoals(portfolio);
-  const { push } = useFlow();
+  const currentGoal = useMemo<CurrentGoal | null>(
+    () =>
+      plant.goalAmount === null
+        ? null
+        : {
+            amount: plant.goalAmount,
+            stage: PLANT_STAGES[plant.stage],
+            kind: plant.kind,
+            ripe: false,
+            wish: plant.wish,
+          },
+    [plant.goalAmount, plant.stage, plant.kind, plant.wish]
+  );
+  const goalCount = achieved.length + (currentGoal ? 1 : 0);
   const onPlantAction = (action: PlantRowAction) => {
     switch (action) {
       case "goal":
@@ -222,7 +239,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
                   {formatProfitWon(linkedTotals.profit)} (
                   {formatReturnRate(linkedTotals.returnRate)})
                 </p>
-                <p className="t3-regular text-fg-neutral-subtle mt-[2px]">
+                <p className="t3-regular text-fg-neutral-subtle mt-x0_5">
                   투자원금 {formatWithCommas(linkedTotals.initial)}원 · 계좌 {linkedCount}개
                 </p>
               </>
@@ -252,19 +269,15 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
       >
         <div className="pt-x3">
           <ChipTabsList>
-            <ChipTabsTrigger value="goal">목표</ChipTabsTrigger>
+            <ChipTabsTrigger value="progress">진행 상황</ChipTabsTrigger>
             <ChipTabsTrigger value="stocks">종목 {portfolio.allocations.length}</ChipTabsTrigger>
             <ChipTabsTrigger value="accounts">계좌 {linkedCount}</ChipTabsTrigger>
+            <ChipTabsTrigger value="goals">목표 {goalCount}</ChipTabsTrigger>
           </ChipTabsList>
         </div>
 
-        <ChipTabsContent value="goal">
-          <PortfolioGoalTab
-            plant={plant}
-            achieved={achieved}
-            onPlantAction={onPlantAction}
-            onOpenAchieved={() => push("PortfolioGoals", { id: portfolio.id })}
-          />
+        <ChipTabsContent value="progress">
+          <PortfolioProgressTab plant={plant} onPlantAction={onPlantAction} />
         </ChipTabsContent>
 
         <ChipTabsContent value="stocks">
@@ -284,6 +297,14 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
             portfolio={portfolio}
             linkedAccounts={linkedAccounts}
             accountStatuses={accountStatuses}
+          />
+        </ChipTabsContent>
+
+        <ChipTabsContent value="goals">
+          <PortfolioGoalsTab
+            current={currentGoal}
+            achieved={achieved}
+            pot={potForPortfolio(portfolio.id)}
           />
         </ChipTabsContent>
       </ChipTabsRoot>
