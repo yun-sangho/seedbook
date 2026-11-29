@@ -8,7 +8,7 @@ import {
 import type { NotificationPermission } from "@mobile/lib/native/notifications";
 import { STORAGE_MODE_KEY } from "@mobile/lib/storage-mode";
 import { DEFAULT_NOTIFICATION_SETTINGS } from "@seedbook/domain/notifications";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NotificationSettingsMobile } from "./notification-settings-mobile";
 
@@ -63,20 +63,30 @@ async function renderScreen() {
 const switchOf = (name: string) => screen.getByRole("switch", { name: new RegExp(name) });
 
 describe("NotificationSettingsMobile", () => {
-  it("shows three on/off switches and keeps the drift details behind one item", async () => {
+  it("groups the settings into goal, drift and rebalancing sections", async () => {
     await renderScreen();
 
+    const section = (name: string) => within(screen.getByRole("region", { name }));
+    expect(section("목표").getByRole("switch", { name: /목표에 닿았을 때/ })).toBeTruthy();
+    expect(section("비중").getByRole("switch", { name: /기준을 벗어났을 때/ })).toBeTruthy();
+    expect(section("리밸런싱").getByRole("switch", { name: /할 일이 남았을 때/ })).toBeTruthy();
+  });
+
+  it("keeps the drift switch and its criteria together, with the details behind one row", async () => {
+    await renderScreen();
+
+    const drift = within(screen.getByRole("region", { name: "비중" }));
+    expect(drift.getByRole("button", { name: /알림 기준/ })).toBeTruthy();
+    expect(drift.getByText("7일째 · 한 번만 · 포트폴리오 1개 중 1개")).toBeTruthy();
     expect(screen.getAllByRole("switch")).toHaveLength(3);
     expect(screen.queryByText("며칠째에")).toBeNull();
-    expect(screen.queryByText("크게 벗어나면 바로 알리기")).toBeNull();
-    expect(screen.getByText("7일째 · 한 번만 · 포트폴리오 1개 중 1개")).toBeTruthy();
   });
 
   it("opens the drift details in a sheet", async () => {
     await renderScreen();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /비중 알림 기준/ }));
+      fireEvent.click(screen.getByRole("button", { name: /알림 기준/ }));
     });
 
     expect(screen.getByText("며칠째에")).toBeTruthy();
@@ -89,7 +99,7 @@ describe("NotificationSettingsMobile", () => {
     useNotificationSettingsStore.setState({ drift: false });
     await renderScreen();
 
-    expect(screen.queryByRole("button", { name: /비중 알림 기준/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /알림 기준/ })).toBeNull();
   });
 
   it("dims the switches and links to the phone settings when notifications are blocked", async () => {
@@ -97,7 +107,7 @@ describe("NotificationSettingsMobile", () => {
     await renderScreen();
 
     expect(switchOf("목표에 닿았을 때")).toHaveProperty("disabled", true);
-    expect(switchOf("리밸런싱 할 일이 남았을 때")).toHaveProperty("disabled", true);
+    expect(switchOf("할 일이 남았을 때")).toHaveProperty("disabled", true);
 
     fireEvent.click(screen.getByText("휴대폰 설정 열기"));
     expect(native.openedSettings).toBe(1);

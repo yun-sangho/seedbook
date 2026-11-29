@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { NOTIFICATIONS_CHANGED_EVENT } from "@mobile/features/notifications/components/notification-runner";
 import {
@@ -24,6 +24,7 @@ import {
 } from "@mobile/seed-design/ui/bottom-sheet";
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem, ListSwitchItem } from "@mobile/seed-design/ui/list";
+import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { SegmentedControl, SegmentedControlItem } from "@mobile/seed-design/ui/segmented-control";
 import { Switchmark } from "@mobile/seed-design/ui/switch";
 import { Icon } from "@seed-design/react";
@@ -75,8 +76,24 @@ function usePermission() {
 }
 
 /**
+ * 알림 종류 하나의 묶음 — SEED List 가이드의 "List Header 로 묶어서 사용하기" (제목 + 그 종류의 설정 목록).
+ */
+function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
+  const titleId = useId();
+  return (
+    <section aria-labelledby={titleId} className="pt-x4">
+      <ListHeader id={titleId} variant="boldSolid">
+        {title}
+      </ListHeader>
+      <List>{children}</List>
+    </section>
+  );
+}
+
+/**
  * 설정 → 알림. 알림은 클라우드 저장에서만 받는다 — 이 기기에만 저장하면 안내와 저장 위치로 가는 길만 보인다.
- * 첫 화면은 종류별 스위치 셋뿐이고, 비중 이탈의 세부 기준(며칠째에·계속 벗어나면 다시 받을지·크게 벗어나면 바로
+ * 목표·비중·리밸런싱 묶음(List Header)마다 켜고 끄는 스위치를 두고, 비중 묶음에는 "알림 기준" 한 줄(요약)을 함께 둔다 —
+ * 비중 이탈의 세부 기준(며칠째에·계속 벗어나면 다시 받을지·크게 벗어나면 바로
  * 받을지·포트폴리오별)은 "비중 알림 기준" 시트에 모은다. 휴대폰에서 알림을 막았거나 앱이 아니면 스위치를 흐리게 하고,
  * iOS 앱에서는 휴대폰 설정으로 가는 링크를 단다. 알림은 서버가 평일 장 마감 뒤 판단해 보내고, 설정은 계정에 하나라 모든 기기에 같이 적용된다.
  */
@@ -164,14 +181,16 @@ export function NotificationSettingsMobile() {
           />
         </div>
       )}
-      <List>
-        {permission === "prompt" && (
+      {permission === "prompt" && (
+        <List>
           <ListButtonItem
             title="알림 켜기"
             detail="허용하면 아래에서 고른 알림을 받아요"
             onClick={() => void enable()}
           />
-        )}
+        </List>
+      )}
+      <SettingsSection title="목표">
         <ListSwitchItem
           suffix={<Switchmark />}
           title="목표에 닿았을 때"
@@ -180,9 +199,11 @@ export function NotificationSettingsMobile() {
           disabled={blocked}
           onCheckedChange={(goal) => settings.update({ goal })}
         />
+      </SettingsSection>
+      <SettingsSection title="비중">
         <ListSwitchItem
           suffix={<Switchmark />}
-          title="비중이 기준을 벗어났을 때"
+          title="기준을 벗어났을 때"
           detail="포트폴리오 기준을 벗어나면 알려요"
           checked={settings.drift}
           disabled={blocked}
@@ -190,23 +211,25 @@ export function NotificationSettingsMobile() {
         />
         {settings.drift && (
           <ListButtonItem
-            title="비중 알림 기준"
+            title="알림 기준"
             detail={driftSummary}
             suffix={chevron}
             disabled={blocked}
             onClick={() => setDriftOpen(true)}
           />
         )}
+      </SettingsSection>
+      <SettingsSection title="리밸런싱">
         <ListSwitchItem
           suffix={<Switchmark />}
-          title="리밸런싱 할 일이 남았을 때"
+          title="할 일이 남았을 때"
           detail={`시작하고 ${REBALANCING_REMINDER_DAYS}일이 지나도 남아 있으면 알려요`}
           checked={settings.rebalancing}
           disabled={blocked}
           onCheckedChange={(rebalancing) => settings.update({ rebalancing })}
         />
-      </List>
-      <p className="t3-regular text-fg-neutral-subtle px-x4 pt-x2">
+      </SettingsSection>
+      <p className="t3-regular text-fg-neutral-subtle px-x4 pt-x4">
         평일 장 마감 뒤 종가로 계산해서 알려요. 하루에 한 번만, 여러 개면 묶어서 보내요. 밤{" "}
         {QUIET_START_HOUR - 12}시부터 아침 {QUIET_END_HOUR}시까지는 보내지 않아요. 알림 설정은 이
         계정의 모든 기기에 적용돼요.
