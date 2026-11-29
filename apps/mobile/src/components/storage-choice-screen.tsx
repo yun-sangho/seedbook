@@ -13,6 +13,7 @@ import {
   RadioSelectBoxRadiomark,
   RadioSelectBoxRoot,
 } from "@mobile/seed-design/ui/select-box";
+import { Icon, VisuallyHidden } from "@seed-design/react";
 
 /** 장점(✓)·단점(✕) 한 줄. */
 interface StoragePoint {
@@ -50,17 +51,14 @@ function StoragePoints({ points }: { points: StoragePoint[] }) {
     <ul className="flex flex-col gap-x1 pt-x1">
       {points.map(({ good, text }) => (
         <li key={text} className="flex items-start gap-x1_5">
-          <span
-            aria-hidden
-            className={`mt-[3px] shrink-0 ${good ? "text-fg-positive" : "text-fg-neutral-subtle"}`}
-          >
-            {good ? (
-              <IconCheckmarkLine width={14} height={14} />
-            ) : (
-              <IconXmarkLine width={14} height={14} />
-            )}
+          <span className="mt-[3px] flex shrink-0">
+            <Icon
+              svg={good ? <IconCheckmarkLine /> : <IconXmarkLine />}
+              size="x3_5"
+              color={good ? "fg.positive" : "fg.neutralSubtle"}
+            />
           </span>
-          <span className="sr-only">{good ? "장점" : "단점"}</span>
+          <VisuallyHidden>{good ? "장점" : "단점"}</VisuallyHidden>
           <span>{text}</span>
         </li>
       ))}

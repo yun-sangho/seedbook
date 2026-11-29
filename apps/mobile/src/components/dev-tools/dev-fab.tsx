@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { IconChevronLeftLine, IconXmarkLine } from "@karrotmarket/react-monochrome-icon";
+import { IconChevronLeftLine, IconGearLine } from "@karrotmarket/react-monochrome-icon";
 import { useNotificationInboxStore } from "@mobile/features/notifications/stores/notification-inbox-store";
 import {
   LEGACY_PROMPTED_KEY,
@@ -26,16 +26,20 @@ import {
   setDevNotificationState,
 } from "@mobile/lib/native/dev-notifications";
 import { signOutAndReload } from "@mobile/lib/sign-out";
+import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Badge } from "@mobile/seed-design/ui/badge";
+import { FloatingActionButton } from "@mobile/seed-design/ui/floating-action-button";
 import { List, ListButtonItem, ListRadioItem } from "@mobile/seed-design/ui/list";
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
+import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "@mobile/seed-design/ui/menu";
 import { Radiomark } from "@mobile/seed-design/ui/radio-group";
-import { List as SeedList } from "@seed-design/react";
+import { Icon, List as SeedList } from "@seed-design/react";
 import { NOTIFICATION_KINDS } from "@seedbook/domain/notifications";
 
 /**
  * 개발용 FAB — dev 빌드에서만 (`dev-tools.tsx` 가 운영 빌드에서 빼낸다). 로그인 화면·가입 단계·모든 화면 위에 떠
- * 있고, 끌어서 비켜 둘 수 있다. 누르면 1단계 항목이 펼쳐지고, 항목을 누르면 그 항목의 화면이 화면 전체로 열린다:
+ * 있고, 끌어서 비켜 둘 수 있다. 누르면 1단계 항목이 메뉴로 펼쳐지고(SEED Floating Action Button + Menu), 항목을
+ * 누르면 그 항목의 화면이 화면 전체로 열린다:
  *
  * - 유저 상태: 지금 계정과 상태. 고르면 어느 화면에서든 그 상태의 사용자로 바뀐다 — "로그인 전" 은 로그아웃,
  *   그 밖의 상태는 dev 시나리오(`server/dev-scenarios/`)를 서버가 매번 처음 상태로 되돌려 그 사용자로 로그인
@@ -52,11 +56,8 @@ const PAGES = [
 
 type PageId = (typeof PAGES)[number]["id"];
 
-/** 펼친 항목 한 줄의 높이와 간격 (FAB 위로 쌓는다). */
-const MENU_GAP_PX = 8;
-
 export default function DevFab() {
-  const [expanded, setExpanded] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [pageId, setPageId] = useState<PageId | null>(null);
   const { position, dragHandlers, wasDragged } = useDraggable();
   const page = PAGES.find((p) => p.id === pageId) ?? null;
@@ -70,46 +71,28 @@ export default function DevFab() {
   }
 
   return (
-    <>
-      {expanded && (
-        <div
-          role="menu"
-          aria-label="개발 도구"
-          style={{ right: position.right, bottom: position.bottom + FAB_SIZE_PX + MENU_GAP_PX }}
-          className="fixed z-[1000] flex flex-col items-end gap-x2"
-        >
-          {PAGES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setExpanded(false);
-                setPageId(item.id);
-              }}
-              className="t4-bold rounded-full bg-bg-neutral-inverted px-x4 py-x2_5 text-fg-neutral-inverted shadow-lg"
-            >
-              {item.title}
-            </button>
-          ))}
-        </div>
-      )}
-      <button
-        type="button"
-        aria-label={expanded ? "개발 도구 닫기" : "개발 도구"}
-        aria-expanded={expanded}
-        {...dragHandlers}
-        onClick={() => {
-          if (!wasDragged()) setExpanded((value) => !value);
-        }}
-        style={{ right: position.right, bottom: position.bottom, touchAction: "none" }}
-        className={`t3-bold fixed z-[1000] flex size-x12 items-center justify-center rounded-full bg-bg-neutral-inverted text-fg-neutral-inverted shadow-lg ${
-          expanded ? "" : "opacity-80"
-        }`}
+    <div
+      style={{ right: position.right, bottom: position.bottom, touchAction: "none" }}
+      className="fixed z-[1000]"
+      {...dragHandlers}
+    >
+      {/* SEED Floating Action Button + Menu. 끌어서 옮긴 뒤에는 메뉴를 열지 않는다. */}
+      <MenuRoot
+        open={menuOpen}
+        onOpenChange={(open) => setMenuOpen(open && !wasDragged())}
+        placement="top-end"
+        gutter={8}
       >
-        {expanded ? <IconXmarkLine width={20} height={20} /> : "DEV"}
-      </button>
-    </>
+        <MenuTrigger asChild>
+          <FloatingActionButton icon={<IconGearLine />} label="개발 도구" extended={false} />
+        </MenuTrigger>
+        <MenuContent aria-label="개발 도구">
+          {PAGES.map((item) => (
+            <MenuItem key={item.id} label={item.title} onClick={() => setPageId(item.id)} />
+          ))}
+        </MenuContent>
+      </MenuRoot>
+    </div>
   );
 }
 
@@ -140,18 +123,21 @@ function DevPage({
       className="bg-bg-layer-default text-fg-neutral fixed inset-0 z-[1000] flex flex-col pt-[env(safe-area-inset-top)]"
     >
       <div className="flex h-x12 shrink-0 items-center gap-x2 px-x2">
-        <button
-          type="button"
+        <ActionButton
+          variant="ghost"
+          layout="iconOnly"
+          size="medium"
           aria-label="닫기"
           onClick={onClose}
-          className="flex size-x10 items-center justify-center rounded-full"
         >
-          <IconChevronLeftLine width={24} height={24} />
-        </button>
+          <Icon svg={<IconChevronLeftLine />} />
+        </ActionButton>
         <h2 id={titleId} className="t6-bold">
           {title}
         </h2>
-        <span className="t2-medium text-fg-neutral-subtle ml-auto pr-x2">개발용</span>
+        <Badge tone="neutral" variant="weak" className="ml-auto mr-x2">
+          개발용
+        </Badge>
       </div>
       <div className="flex-1 overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+24px)]">
         {children}
@@ -161,7 +147,8 @@ function DevPage({
 }
 
 const DRAG_THRESHOLD_PX = 6;
-const FAB_SIZE_PX = 48;
+/** SEED Floating Action Button 크기 (끌 때 화면 안에 두는 데만 쓴다). */
+const FAB_SIZE_PX = 56;
 /** 처음 자리: 오른쪽 아래, 하단 탭 위. */
 const INITIAL_POSITION = { right: 16, bottom: 96 };
 /** 끌어 둔 자리 — 시트를 열고 닫거나 화면이 바뀌어도 그대로 (새로고침하면 처음 자리). */
@@ -181,17 +168,18 @@ function useDraggable() {
     rememberedPosition = position;
   }, [position]);
 
-  const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+  const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     drag.current = { x: event.clientX, y: event.clientY, ...position };
     dragged.current = false;
-    event.currentTarget.setPointerCapture?.(event.pointerId);
   };
-  const onPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+  const onPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
     const start = drag.current;
     if (!start) return;
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (!dragged.current && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+    // 끌기로 판단한 뒤에만 포인터를 붙잡는다 — 누르기만 하면 버튼이 그대로 클릭을 받는다.
+    if (!dragged.current) event.currentTarget.setPointerCapture?.(event.pointerId);
     dragged.current = true;
     setPosition({
       right: clamp(start.right - dx, window.innerWidth - FAB_SIZE_PX),

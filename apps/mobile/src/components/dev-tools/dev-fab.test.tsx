@@ -73,6 +73,10 @@ afterEach(() => {
 describe("DevFab", () => {
   it("expands into the top-level items without opening anything else", async () => {
     await openFab();
+    expect(screen.getByRole("button", { name: "개발 도구" })).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
       "유저 상태",
       "알림",
@@ -82,8 +86,12 @@ describe("DevFab", () => {
 
   it("folds the items away when tapped again", async () => {
     await openFab();
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "개발 도구 닫기" })));
-    expect(screen.queryByRole("menuitem")).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "개발 도구" })));
+    // 닫힘 애니메이션 동안 항목이 남아 있을 수 있어 열림 상태로 본다.
+    expect(screen.getByRole("button", { name: "개발 도구" })).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
   });
 
   it("opens each item as its own page and goes back from it", async () => {
