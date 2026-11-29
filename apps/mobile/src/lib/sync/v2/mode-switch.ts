@@ -4,6 +4,7 @@ import {
   readPlantProgress,
 } from "@mobile/features/portfolio/utils/portfolio-plant";
 import { portfolio } from "@seedbook/domain";
+import { m } from "@seedbook/domain/copy";
 import type { RecordChange } from "./changes";
 import type { SyncEngine } from "./engine";
 import type { RecordLayer } from "./record-layer";
@@ -91,7 +92,7 @@ export async function mergeLocalIntoCloud(
   now: () => string = () => new Date().toISOString()
 ): Promise<void> {
   const server = await engine.fetchServerRecords();
-  if (!Array.isArray(server)) throw new ModeSwitchError("서버 데이터를 받지 못했어요");
+  if (!Array.isArray(server)) throw new ModeSwitchError(m.settings_storage_error_pull_failed());
 
   await layer.applySync((local) => {
     const state = emptySyncState(now());
@@ -116,16 +117,18 @@ export async function mergeLocalIntoCloud(
   });
 
   try {
-    if ((await engine.push()) !== "ok") throw new ModeSwitchError("서버에 올리지 못했어요");
+    if ((await engine.push()) !== "ok")
+      throw new ModeSwitchError(m.settings_storage_error_push_failed());
     // 커서 없이 전부 받아 서버에만 있던 레코드까지 기기에 담는다.
     await layer.applySync((_local, state) => ({
       state: { ...state, cursor: null },
       changes: [],
       result: undefined,
     }));
-    if ((await engine.pull()) !== "ok") throw new ModeSwitchError("서버 데이터를 받지 못했어요");
+    if ((await engine.pull()) !== "ok")
+      throw new ModeSwitchError(m.settings_storage_error_pull_failed());
     if (Object.keys(layer.loadState().outbox).length > 0 && (await engine.push()) !== "ok") {
-      throw new ModeSwitchError("서버에 올리지 못했어요");
+      throw new ModeSwitchError(m.settings_storage_error_push_failed());
     }
   } catch (error) {
     // 다시 시도하면 처음부터 다시 합친다 (몇 번을 해도 결과가 같다).
@@ -138,9 +141,7 @@ export async function mergeLocalIntoCloud(
 export async function finishCloudForLocal(engine: SyncEngine, layer: RecordLayer): Promise<void> {
   const outcome = await engine.sync();
   if (outcome !== "ok" || Object.keys(layer.loadState().outbox).length > 0) {
-    throw new ModeSwitchError(
-      "아직 서버에 보내지 못한 변경이 있어요. 연결을 확인하고 다시 시도해 주세요"
-    );
+    throw new ModeSwitchError(m.settings_storage_error_pending_changes());
   }
   layer.clearSyncState();
 }

@@ -11,6 +11,7 @@ import {
   type NotificationItem,
   notificationMessage,
   parseNotificationSettings,
+  plantNotificationLabel,
   readNotificationInbox,
   readNotificationSettings,
   trackDrift,
@@ -210,8 +211,27 @@ describe("notificationMessage", () => {
       data: { kind: "goal", portfolioId: "p1" },
     });
   });
+  it("leaves out the day count in the summary on the first drift day", () => {
+    expect(
+      notificationMessage([
+        { kind: "drift", portfolioId: "p2", drift: drift({ label: "노후", days: 0 }) },
+        {
+          kind: "rebalancing",
+          rebalancingId: "r1",
+          rebalancing: { label: "ISA", days: 3, remaining: 1 },
+        },
+      ])?.body
+    ).toBe("노후 기준 벗어남 · ISA 할 일 1개");
+  });
   it("is null with nothing to send", () => {
     expect(notificationMessage([])).toBeNull();
+  });
+});
+
+describe("plantNotificationLabel", () => {
+  it("falls back to the portfolio name, then to a placeholder", () => {
+    expect(plantNotificationLabel(" ", "노후")).toBe("노후");
+    expect(plantNotificationLabel("", " ")).toBe("이름 없는 포트폴리오");
   });
 });
 

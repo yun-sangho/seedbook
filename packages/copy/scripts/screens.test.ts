@@ -66,6 +66,13 @@ describe("screen resolver (repo app code)", () => {
     expect(page?.title).toMatch(/탭$/);
   });
 
+  it("names the app gates for screens drawn outside the stack (update, login)", () => {
+    const update = "apps/mobile/src/components/update-gate.tsx";
+    const login = "apps/mobile/src/lib/login-flow.ts";
+    expect(ids(update, lineOf(update, "m.error_update_required_title()"))).toEqual(["AppGate"]);
+    expect(ids(login, lineOf(login, "m.error_login_cancelled()"))).toEqual(["AppGate"]);
+  });
+
   it("names code outside the app by where it runs", () => {
     expect(ids("packages/domain/src/notifications.ts", 1)).toEqual(["shared"]);
     expect(ids("apps/web/server/x.ts", 1)).toEqual(["server"]);

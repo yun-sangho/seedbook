@@ -155,6 +155,7 @@ export async function recordBundleReport(
     .update(appBundle)
     .set({
       haltedAt: now,
+      // copy-ignore: 운영자 API 의 중단 사유 기록 (사용자에게 보이지 않음)
       haltReason: `자동 중단: 롤백 ${counts.rolled_back}, 검증 실패 ${counts.verify_failed}, 적용 ${counts.applied}`,
     })
     .where(and(eq(appBundle.id, report.bundleId), isNull(appBundle.haltedAt)))

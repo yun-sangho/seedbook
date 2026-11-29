@@ -33,6 +33,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return Response.json({ result }, { status });
   }
   if (action === "halt") {
+    // copy-ignore: 운영자 API 의 중단 사유 기록 (사용자에게 보이지 않음)
     const text = typeof reason === "string" && reason.trim() ? reason.trim() : "운영자가 내림";
     const result = await haltBundle(db, id, text.slice(0, 500));
     return Response.json({ result }, { status: result === "halted" ? 200 : 404 });

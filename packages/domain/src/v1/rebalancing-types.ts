@@ -53,6 +53,7 @@ export interface RebalancingTask {
   done: boolean;
 }
 
+// copy-ignore: 저장 값 (enum, 바꾸면 깨는 변경)
 export type RebalancingTaskAction = "매수" | "매도";
 
 /**

@@ -5,6 +5,7 @@
  * better-auth 가 그 경로에 `?error=<코드>` 를 붙여 돌려보내고 로그인 화면이 안내로 바꾼다.
  */
 
+import { m } from "@seedbook/domain/copy";
 import { APP_HOME, APP_SECTIONS } from "./device";
 
 export const DEFAULT_RETURN_PATH = APP_HOME;
@@ -23,31 +24,32 @@ export function resolveReturnPath(pathname: string): string {
   return RETURN_PATH_PATTERN.test(path) ? path : DEFAULT_RETURN_PATH;
 }
 
-const CANCELLED = "로그인을 취소했어요.";
-const START_OVER = "로그인 시간이 지났거나 요청이 끊겼어요. 처음부터 다시 시도해 주세요.";
-export const LOGIN_FAILED_MESSAGE = "로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+export function loginFailedMessage(): string {
+  return m.error_login_failed();
+}
 
-/** better-auth 콜백의 `error` 코드. `access_denied`·`user_cancelled_authorize` 는 카카오·Apple 이 준다. */
-const LOGIN_ERROR_MESSAGES = new Map([
-  ["access_denied", CANCELLED],
-  ["user_cancelled_authorize", CANCELLED],
-  [
-    "email_not_found",
-    "이메일을 받지 못해 로그인할 수 없어요. 다시 로그인할 때 이메일 제공에 동의해 주세요.",
-  ],
-  // 이메일로는 계정을 잇지 않으므로 (`privacyAccountOptions`) 이 코드는 연결을 해제한 수단으로 다시
-  // 로그인할 때만 온다.
-  [
-    "account_not_linked",
-    "연결을 해제한 로그인 수단이에요. 계정에 연결해 둔 다른 수단으로 로그인해 주세요.",
-  ],
-  ["state_mismatch", START_OVER],
-  ["state_not_found", START_OVER],
-  ["state_invalid", START_OVER],
-]);
-
-/** 모르는 코드는 화면에 그대로 내보내지 않는다 (주소로 아무 글이나 넣을 수 있다). */
+/**
+ * better-auth 콜백의 `error` 코드 → 안내. `access_denied`·`user_cancelled_authorize` 는 카카오·Apple 이 준다.
+ * 모르는 코드는 화면에 그대로 내보내지 않는다 (주소로 아무 글이나 넣을 수 있다).
+ */
 export function loginErrorMessage(code: string | null): string | null {
-  if (code === null) return null;
-  return LOGIN_ERROR_MESSAGES.get(code) ?? LOGIN_FAILED_MESSAGE;
+  switch (code) {
+    case null:
+      return null;
+    case "access_denied":
+    case "user_cancelled_authorize":
+      return m.error_login_cancelled();
+    case "email_not_found":
+      return m.error_login_email_not_found();
+    // 이메일로는 계정을 잇지 않으므로 (`privacyAccountOptions`) 이 코드는 연결을 해제한 수단으로 다시
+    // 로그인할 때만 온다.
+    case "account_not_linked":
+      return m.error_login_account_not_linked();
+    case "state_mismatch":
+    case "state_not_found":
+    case "state_invalid":
+      return m.error_login_start_over();
+    default:
+      return loginFailedMessage();
+  }
 }

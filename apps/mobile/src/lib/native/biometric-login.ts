@@ -11,6 +11,7 @@
  * - 기기 저장소에는 어느 자격 증명이 누구 것인지만 둔다 (토큰은 금고에만).
  */
 
+import { m } from "@seedbook/domain/copy";
 import { isAppLockEnabled, setAppLockEnabled } from "./app-lock";
 
 export const BIOMETRIC_LOGIN_STORAGE_KEY = "seedbook.biometric-login";
@@ -88,9 +89,6 @@ export function classifyBiometricError(error: unknown): BiometricFailure {
   return "error";
 }
 
-const ENROLL_REASON = "생체 인증 로그인을 켭니다";
-const SIGN_IN_REASON = "씨드북에 로그인합니다";
-
 export type EnrollResult = "enrolled" | "cancelled" | "reauth-required" | "failed";
 
 function isIssuedCredential(body: unknown): body is { credentialId: string; token: string } {
@@ -108,7 +106,11 @@ export async function enrollBiometricLogin(
   options: { verified?: boolean } = {}
 ): Promise<EnrollResult> {
   const { vault, request, storage } = deps;
-  if (vault.platform === "ios" && !options.verified && !(await vault.verify(ENROLL_REASON))) {
+  if (
+    vault.platform === "ios" &&
+    !options.verified &&
+    !(await vault.verify(m.common_biometric_enroll_reason()))
+  ) {
     return "cancelled";
   }
 
@@ -145,7 +147,7 @@ export type SignInResult = "signed-in" | "cancelled" | "invalidated" | "unavaila
 /** 금고의 토큰으로 로그인한다. 성공하면 세션 쿠키가 걸려 있다. */
 export async function signInWithBiometricLogin(deps: BiometricLoginDeps): Promise<SignInResult> {
   const { vault, request, storage } = deps;
-  const credential = await vault.read(SIGN_IN_REASON);
+  const credential = await vault.read(m.common_biometric_sign_in_reason());
   if (!credential.ok) {
     // 플랫폼마다 무효가 된 항목을 알리는 방식이 다르다 (Android 는 생체 정보가 바뀌면 항목을 지우고
     // 코드 0 으로 거절한다). 원인을 모르는 오류면 항목이 아직 있는지로 판단한다.
@@ -282,9 +284,6 @@ export function clearSignedOutMark(storage: KeyValueStorage): void {
  * 앱 잠금은 기기 단위, 생체 인증 로그인은 계정 단위다.
  */
 
-/** 시스템 프롬프트가 인증 방법(Face ID·Touch ID·지문)을 따로 보여 주므로 이름을 넣지 않는다. */
-const PROTECTION_REASON = "앱 잠금과 로그인을 켭니다";
-
 export type ProtectionResult = { status: "cancelled" } | { status: "enabled"; login: EnrollResult };
 
 /** 생체 인증을 한 번 통과하면 앱 잠금을 켜고 생체 인증 로그인을 등록한다. 로그인 등록이 실패해도 잠금은 켠다. */
@@ -292,7 +291,9 @@ export async function enableBiometricProtection(
   deps: BiometricLoginDeps,
   userId: string
 ): Promise<ProtectionResult> {
-  if (!(await deps.vault.verify(PROTECTION_REASON))) return { status: "cancelled" };
+  // 시스템 프롬프트가 인증 방법(Face ID·Touch ID·지문)을 따로 보여 주므로 이름을 넣지 않는다.
+  if (!(await deps.vault.verify(m.common_biometric_protection_reason())))
+    return { status: "cancelled" };
   setAppLockEnabled(deps.storage, true);
   const login = await enrollBiometricLogin(deps, userId, { verified: true });
   return { status: "enabled", login };

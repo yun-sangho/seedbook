@@ -122,6 +122,7 @@ async function sortKeyAtEnd(
   parentId: string | null
 ): Promise<string> {
   const sortKey = rt.sortKey;
+  // copy-ignore: 개발자용 오류 (호출 실수)
   if (!sortKey) throw new Error(`${rt.definition.type}: 정렬하지 않는 레코드`);
   const scope = rt.parent && parentId ? eq(rt.parent, parentId) : eq(rt.userId, userId);
   const rows = (await tx
