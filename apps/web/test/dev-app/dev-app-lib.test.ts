@@ -9,6 +9,7 @@ import {
   createLocalOtaKeys,
   devAppApiBaseUrl,
   devAppOtaEnv,
+  deviceHubCandidates,
   findSimulator,
   localOtaPaths,
   localPublishIds,
@@ -19,6 +20,7 @@ import {
   readEnvValue,
   simulatorLimitError,
   simulatorName,
+  simulatorWindowCommands,
   teamIdFromCertificateSubject,
 } from "../../../../scripts/dev-app-lib.mjs";
 
@@ -138,6 +140,67 @@ describe("simulatorName", () => {
     expect(simulatorName("/Users/me/.herdr/worktrees/seedbook/feat-mobile-dev-app")).toBe(
       "seedbook-feat-mobile-dev-app"
     );
+  });
+});
+
+describe("deviceHubCandidates", () => {
+  it("looks first in the selected Xcode (xcode-select -p), then in every Xcode*.app under /Applications", () => {
+    expect(
+      deviceHubCandidates("/Applications/Xcode-beta.app/Contents/Developer", [
+        "Safari.app",
+        "Xcode.app",
+        "Xcode-beta.app",
+        "Xcode_26.app",
+      ])
+    ).toEqual([
+      "/Applications/Xcode-beta.app/Contents/Applications/DeviceHub.app",
+      "/Applications/Xcode.app/Contents/Applications/DeviceHub.app",
+      "/Applications/Xcode_26.app/Contents/Applications/DeviceHub.app",
+    ]);
+  });
+
+  it("skips the selected path when it is the Command Line Tools, not an Xcode bundle", () => {
+    expect(deviceHubCandidates("/Library/Developer/CommandLineTools\n", ["Xcode.app"])).toEqual([
+      "/Applications/Xcode.app/Contents/Applications/DeviceHub.app",
+    ]);
+  });
+
+  it("returns nothing without xcode-select or any Xcode", () => {
+    expect(deviceHubCandidates(null, ["Safari.app"])).toEqual([]);
+  });
+});
+
+describe("simulatorWindowCommands", () => {
+  const udid = "A135AFC9-BD99-4021-A56F-FB6EA29F639E";
+
+  it("opens the simulator in DeviceHub (Xcode 27+) first, then falls back to Simulator.app", () => {
+    expect(
+      simulatorWindowCommands({
+        deviceHub: "/Applications/Xcode.app/Contents/Applications/DeviceHub.app",
+        udid,
+      })
+    ).toEqual([
+      {
+        app: "DeviceHub",
+        command: "open",
+        args: [
+          "-a",
+          "/Applications/Xcode.app/Contents/Applications/DeviceHub.app",
+          `devices://device/open?id=${udid}`,
+        ],
+      },
+      {
+        app: "Simulator",
+        command: "open",
+        args: ["-b", "com.apple.iphonesimulator", "--args", "-CurrentDeviceUDID", udid],
+      },
+    ]);
+  });
+
+  it("uses only Simulator.app when there is no DeviceHub (older Xcode)", () => {
+    expect(simulatorWindowCommands({ deviceHub: null, udid }).map((c) => c.app)).toEqual([
+      "Simulator",
+    ]);
   });
 });
 
