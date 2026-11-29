@@ -43,7 +43,8 @@ const config: CapacitorConfig = {
   webDir: "dist",
   appendUserAgent: "SeedbookApp/1",
   // backgroundColor 는 쓰지 않는다 — 고정색이라 다크 모드에서 흰색이 비친다 (iOS 상태바 뒤, 첫 로딩).
-  // 배경은 네이티브가 시스템 테마에 맞춰 정한다 (SceneDelegate.swift, MainActivity.java).
+  // 배경은 네이티브가 앱에서 고른 화면 모드(시스템이면 시스템 테마)에 맞춰 정한다 (SceneDelegate.swift,
+  // MainActivity.java — src/lib/native/system-bars.ts).
   // 카카오·Apple 로그인은 네이티브 SDK 로 하므로 (src/lib/native/social-login.ts) 앱 안에서 열 외부
   // 도메인이 없다 — 그 밖의 주소는 시스템 브라우저로 열린다. live-reload 에서는 dev 서버가 웹 OAuth 를
   // 쓸 수 있게 로그인 화면을 앱 안에서 연다.
