@@ -98,6 +98,37 @@ describe("OnboardingGate", () => {
       expect(app()).toBeNull();
     });
 
+    it("previews the profile as the app shows it, with a seed or sprout avatar — not a pot", async () => {
+      await open();
+      const preview = screen.getByRole("figure", { name: "프로필 미리보기" });
+      const nickname = (screen.getByRole("textbox", { name: /닉네임/ }) as HTMLInputElement).value;
+      expect(preview).toHaveTextContent(nickname);
+      expect(screen.queryByTestId("garden")).toBeNull();
+      await click("다음");
+      expect(updateUser).toHaveBeenCalledWith({
+        name: nickname,
+        image: expect.stringMatching(/^seed:(seed|sprout)-/),
+      });
+    });
+
+    it("shows no progress bar — there are only two screens", async () => {
+      await open();
+      expect(screen.queryByRole("progressbar")).toBeNull();
+      await click("다음");
+      expect(heading()).toBe("자산 정보를 어디에 저장할까요?");
+      expect(screen.queryByRole("progressbar")).toBeNull();
+    });
+
+    it("asks where to save right after the nickname", async () => {
+      await open();
+      await click("다음");
+      expect(updateUser).toHaveBeenCalledWith({
+        name: expect.any(String),
+        image: expect.stringMatching(/^seed:/),
+      });
+      expect(heading()).toBe("자산 정보를 어디에 저장할까요?");
+    });
+
     it("saves the suggested nickname and a seed avatar when the nickname is skipped", async () => {
       await open();
       const suggested = (screen.getByRole("textbox", { name: /닉네임/ }) as HTMLInputElement).value;
@@ -109,103 +140,46 @@ describe("OnboardingGate", () => {
         name: suggested,
         image: expect.stringMatching(/^seed:/),
       });
-      expect(heading()).toBe("어떤 화분을 만들까요?");
+      expect(heading()).toBe("자산 정보를 어디에 저장할까요?");
     });
 
-    it("skipping the pot and storage saves local storage and opens the app without a portfolio", async () => {
+    it("tells what cloud saving gives and that it can be changed any time", async () => {
       session.user.image = "seed:sprout-2-mint";
       await open();
-      expect(heading()).toBe("어떤 화분을 만들까요?");
-      await click("나중에 하기");
-      expect(heading()).toBe("자산 정보를 어디에 저장할까요?");
+      const cloud = screen.getByRole("radio", { name: /클라우드에 저장/ });
+      expect(cloud.closest("label") ?? document.body).toHaveTextContent(
+        /다른 기기에서도.*기기를 바꾸거나 앱을 지워도.*알림/
+      );
+      expect(screen.getByText(/설정에서 언제든 바꿀 수 있어요/)).toBeInTheDocument();
+    });
+
+    it("opens an empty home after choosing cloud", async () => {
+      session.user.image = "seed:sprout-2-mint";
+      await open();
+      fireEvent.click(screen.getByRole("radio", { name: /클라우드에 저장/ }));
+      await click("이대로 시작하기");
+      expect(puts).toEqual([{ storageMode: "cloud", onlyIfUnchosen: true }]);
+    });
+
+    it("putting off the choice saves on this device and opens the app without a portfolio", async () => {
+      session.user.image = "seed:sprout-2-mint";
+      await open();
       await click(/나중에 하기/);
       expect(puts).toEqual([{ storageMode: "local", onlyIfUnchosen: true }]);
       expect(app()).toBeInTheDocument();
-      expect(portfolios()).toEqual([]);
-      expect(accountStorage.getItem(ONBOARDING_PROGRESS_KEY)).toBeNull();
-    });
-
-    it("makes the pot when the stocks are in, then plants the seed with one goal", async () => {
-      session.user.image = "seed:sprout-2-mint";
-      await open();
-      fireEvent.click(screen.getByRole("radio", { name: /미국 지수/ }));
-      expect(screen.getByRole("textbox", { name: "화분 이름" })).toHaveValue("미국 지수");
-      await click("이 화분으로");
-
-      expect(heading()).toBe("자산군마다 종목을 담아 주세요");
-      expect(portfolios()).toEqual([]);
-      expect(screen.getByRole("button", { name: "화분 만들기" })).toBeDisabled();
-      await click(/TIGER 미국S&P500/);
-      await click(/KODEX 미국S&P500/);
-      await click(/TIGER 미국나스닥100/);
-      await click("화분 만들기");
-
-      expect(portfolios()).toHaveLength(1);
-      expect(portfolios()[0]).toMatchObject({ name: "미국 지수", goalAmount: null });
-      expect(portfolios()[0]?.allocations.map((a) => [a.name, a.targetPercent])).toEqual([
-        ["TIGER 미국S&P500", 25],
-        ["KODEX 미국S&P500", 25],
-        ["TIGER 미국나스닥100", 50],
-      ]);
-      expect(heading()).toBe("목표를 정하고 씨앗을 심어요");
-      fireEvent.change(screen.getByRole("textbox", { name: "목표 금액" }), {
-        target: { value: "10000000" },
-      });
-      expect(screen.getByRole("region", { name: "단계별 금액" })).toHaveTextContent("열매 (수확)");
-      await click("씨앗 심기");
-
-      expect(portfolios()[0]?.stageGoals.at(-1)).toBe(10_000_000);
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 800));
-      });
-      expect(heading()).toBe("'미국 지수'에 씨앗을 심었어요");
-      expect(screen.getByText(/시세가 내려가면 비가 오고, 다시 오르면 그쳐요/)).toBeInTheDocument();
-      await click("다음");
-
-      fireEvent.click(screen.getByRole("radio", { name: /이 기기에만 저장/ }));
-      await click("이대로 시작하기");
-      expect(app()).toBeInTheDocument();
       expect(window.location.pathname).toBe("/home");
+      expect(portfolios()).toEqual([]);
     });
 
-    it("leaves an empty pot when the goal is put off, and remembers to resume after it", async () => {
+    it("forgets progress left by the old onboarding (it made a portfolio first)", async () => {
       session.user.image = "seed:sprout-2-mint";
-      await open();
-      fireEvent.click(screen.getByRole("radio", { name: /미국 지수/ }));
-      fireEvent.change(screen.getByRole("textbox", { name: "화분 이름" }), {
-        target: { value: "노후 화분" },
-      });
-      await click("이 화분으로");
-      await click(/TIGER 미국S&P500/);
-      await click(/TIGER 미국나스닥100/);
-      await click("화분 만들기");
-      await click(/목표는 나중에/);
-
-      expect(portfolios()).toMatchObject([{ name: "노후 화분", goalAmount: null, growthStage: 0 }]);
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 800));
-      });
-      expect(heading()).toBe("빈 화분을 놓았어요");
-      expect(
-        screen.getByText(/'노후 화분'에 목표 금액을 정하면 씨앗을 심어요/)
-      ).toBeInTheDocument();
-      expect(JSON.parse(accountStorage.getItem(ONBOARDING_PROGRESS_KEY) ?? "null")).toEqual({
-        step: "planting",
-        portfolioId: portfolios()[0]?.id,
-        presetId: "us-index",
-      });
-    });
-
-    it("resumes at the saved step for the portfolio it planted", async () => {
-      session.user.image = "seed:sprout-2-mint";
-      const id = usePortfolioStore.getState().addPortfolio("영구 포트폴리오");
       accountStorage.setItem(
         ONBOARDING_PROGRESS_KEY,
-        JSON.stringify({ step: "stocks", portfolioId: id, presetId: "permanent" })
+        JSON.stringify({ step: "seed", portfolioId: "p-1", presetId: null })
       );
       await open();
-      expect(heading()).toBe("자산군마다 종목을 담아 주세요");
-      expect(screen.getByRole("region", { name: "현금성" })).toBeInTheDocument();
+      expect(heading()).toBe("자산 정보를 어디에 저장할까요?");
+      expect(accountStorage.getItem(ONBOARDING_PROGRESS_KEY)).toBeNull();
     });
   });
 });
