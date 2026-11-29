@@ -251,6 +251,8 @@ export const pushDevice = seedbook.table(
 
 /**
  * 보낸 푸시 알림 기록 — 같은 알림을 두 번 보내지 않고(`key`), 사용자당 하루 1건을 넘기지 않는다(`date`).
+ * 알림함(`/api/me/notifications`)도 이 표를 읽는다: 알림 하나마다 그 알림만의 문구(`title`·`body`)와 눌렀을 때 열
+ * 화면(`portfolioId`·`rebalancingId`), 읽은 시각(`readAt`). 문구가 없는 행(알림함 전에 보낸 것)은 알림함에 없다.
  */
 export const pushNotificationLog = seedbook.table(
   "push_notification_log",
@@ -264,10 +266,18 @@ export const pushNotificationLog = seedbook.table(
     // 보낸 KST 날짜.
     date: date("date", { mode: "string" }).notNull(),
     createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    // 알림함 — 이 알림만의 문구 (묶어서 보냈어도 하나씩).
+    title: text("title"),
+    body: text("body"),
+    // 눌렀을 때 열 화면 (`@seedbook/domain/notifications` `NotificationData`).
+    portfolioId: text("portfolioId"),
+    rebalancingId: text("rebalancingId"),
+    readAt: timestamp("readAt", { precision: 3, mode: "date" }),
   },
   (t) => [
     primaryKey({ columns: [t.userId, t.key], name: "push_notification_log_pkey" }),
     index("push_notification_log_userId_date_idx").on(t.userId, t.date),
+    index("push_notification_log_userId_createdAt_idx").on(t.userId, t.createdAt),
   ]
 );
 

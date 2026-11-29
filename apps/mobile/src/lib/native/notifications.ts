@@ -3,11 +3,12 @@
 import { accountFetch } from "@mobile/lib/account-storage";
 import { getDeviceStorage } from "@mobile/lib/device-storage";
 import type { ServerNotificationKind } from "@seedbook/domain/notifications";
+import { currentDevNotificationState, setDevNotificationState } from "./dev-notifications";
 
 /**
  * 네이티브 앱 알림 래퍼 — 원격 푸시(`@capacitor/push-notifications`, 지금은 iOS APNs 만). 알림은 모두 서버가
  * 판단해 보낸다. 기기 로컬 알림(`@capacitor/local-notifications`)은 예전 앱이 예약해 둔 것을 지우는 데만 쓴다.
- * 브라우저에서는 모두 "쓸 수 없음" 으로 끝난다. 플러그인은 필요할 때만 불러온다. Android 원격 푸시(FCM)는
+ * 브라우저에서는 모두 "쓸 수 없음" 으로 끝난다 — 앱 dev 서버의 브라우저는 권한만 흉내 낸다 (`dev-notifications.ts`). 플러그인은 필요할 때만 불러온다. Android 원격 푸시(FCM)는
  * Firebase 계정이 생긴 뒤 — 그때까지 Android 는 알림을 받지 않는다.
  *
  * 기기 토큰은 로그인한 세션으로 서버(`/api/me/push-devices`)에 등록하고, 서버는 그 세션이 끝나면 지운다.
@@ -47,7 +48,10 @@ function toPermission(state: string): NotificationPermission {
 export async function notificationPermission(): Promise<NotificationPermission> {
   try {
     const plugins = await native();
-    if (!plugins) return "unavailable";
+    if (!plugins) {
+      const dev = currentDevNotificationState();
+      return dev === "off" ? "unavailable" : dev;
+    }
     if (plugins.remote) return toPermission((await plugins.push.checkPermissions()).receive);
     return toPermission((await plugins.local.checkPermissions()).display);
   } catch {
@@ -59,12 +63,26 @@ export async function notificationPermission(): Promise<NotificationPermission> 
 export async function requestNotificationPermission(): Promise<boolean> {
   try {
     const plugins = await native();
-    if (!plugins) return false;
+    if (!plugins) {
+      // 개발용 흉내: 시스템 팝업 대신 바로 허용한다 (막은 상태면 그대로).
+      const dev = currentDevNotificationState();
+      if (dev === "off" || dev === "denied") return false;
+      setDevNotificationState("granted");
+      return true;
+    }
     if (plugins.remote) return (await plugins.push.requestPermissions()).receive === "granted";
     return (await plugins.local.requestPermissions()).display === "granted";
   } catch {
     return false;
   }
+}
+
+/**
+ * 휴대폰 설정 앱의 Seedbook 화면을 연다 — iOS 앱만 (`isIosAppUserAgent` 일 때 부른다). 앱 주소가 아닌 최상위
+ * 이동은 Capacitor 가 막고 시스템에 넘기므로(`WebViewDelegationHandler`), `app-settings:` 가 설정 앱을 연다.
+ */
+export function openAppSettings(): void {
+  window.location.href = "app-settings:";
 }
 
 /** APNs 에서 이 기기의 토큰을 받는다 (권한이 있어야 한다). 실패하면 null. */

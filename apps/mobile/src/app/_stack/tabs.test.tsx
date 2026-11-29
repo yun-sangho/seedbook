@@ -32,6 +32,17 @@ vi.mock("../settings/_components/settings-menu-mobile", () => ({
 vi.mock("../settings/_components/storage-mode-mobile", () => ({
   StorageModeMobile: () => <p>저장 위치 화면</p>,
 }));
+vi.mock("@mobile/features/notifications/components/notification-inbox", () => ({
+  NotificationInbox: () => <p>알림함 화면</p>,
+}));
+vi.mock("../settings/_components/notification-settings-mobile", () => ({
+  NotificationSettingsMobile: () => <p>알림 설정 화면</p>,
+}));
+const device = vi.hoisted(() => ({ nativeApp: false }));
+vi.mock("@mobile/lib/device", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@mobile/lib/device")>()),
+  isNativeAppUserAgent: () => device.nativeApp,
+}));
 vi.mock("../settings/_components/data-backup-mobile", () => ({
   DataBackupMobile: () => <p>백업 화면</p>,
 }));
@@ -96,7 +107,10 @@ async function open(path: string): Promise<Modules> {
 const tabButton = (name: string) => screen.getByRole("button", { name });
 const visibleInput = (name: string) => screen.queryByRole("textbox", { name });
 
-afterEach(() => live.clear());
+afterEach(() => {
+  live.clear();
+  device.nativeApp = false;
+});
 
 describe("switching tabs", () => {
   it("keeps what was typed on a tab while another tab is shown", async () => {
@@ -141,6 +155,53 @@ describe("switching tabs", () => {
     expect(screen.getByRole("button", { current: "page" }).textContent).toBe("포트폴리오");
     expect(window.location.pathname).toBe("/portfolios/");
     expect(window.history.length).toBe(length);
+  });
+});
+
+describe("root app bar (SEED Root Top Navigation)", () => {
+  it("puts the title at the left with no back button on a root tab", async () => {
+    await open("/accounts");
+
+    expect(screen.queryByRole("button", { name: "뒤로" })).toBeNull();
+    const title = screen.getByText("계좌", { selector: "[class*=app-bar-main__title]" });
+    expect(title.closest("[class*=app-bar-main__root--theme_android]")).not.toBeNull();
+  });
+
+  it("keeps the centered title and back button when a tab is pushed over another screen", async () => {
+    const { actions } = await open("/home");
+    act(() => actions.push("Tabs", { tab: "portfolios" }));
+    await settle();
+
+    const backs = screen.getAllByRole("button", { name: "뒤로" });
+    expect(backs.length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "알림" })).toBeNull();
+  });
+
+  it("opens the inbox from the bell in the app, and goes back to the tab", async () => {
+    device.nativeApp = true;
+    const { actions } = await open("/portfolios");
+
+    fireEvent.click(screen.getByRole("button", { name: "알림" }));
+    await settle();
+    expect(screen.queryByText("알림함 화면")).not.toBeNull();
+    expect(window.location.pathname).toBe("/home/notifications/");
+
+    act(() => actions.pop());
+    await settle();
+    expect(window.location.pathname).toBe("/portfolios/");
+  });
+
+  it("opens the inbox by its address, over the home tab", async () => {
+    await open("/home/notifications");
+
+    expect(screen.queryByText("알림함 화면")).not.toBeNull();
+  });
+
+  it("shows no bell in the browser (notifications come only to the app)", async () => {
+    await open("/home");
+
+    expect(screen.queryByRole("button", { name: "알림" })).toBeNull();
+    expect(screen.getByRole("button", { name: "내 프로필" })).toBeTruthy();
   });
 });
 
