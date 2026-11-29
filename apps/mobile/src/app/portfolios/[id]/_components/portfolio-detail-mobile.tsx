@@ -238,7 +238,6 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
       {/* 가장 중요한 정보 — 탭 위에 두어 어느 탭에서도 보인다. */}
       <PortfolioRuleSection
         portfolio={portfolio}
-        exampleTarget={exampleTargetPercent(portfolio.allocations)}
         summary={driftSummary}
         linkedCount={linkedCount}
         onEdit={() => setEditing({ kind: "drift" })}

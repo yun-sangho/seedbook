@@ -10,25 +10,21 @@ import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { Icon } from "@seed-design/react";
-import { DriftRuleExample } from "./portfolio-drift-card";
 
 /**
  * 포트폴리오 상세에서 가장 중요한 정보 — 이 포트폴리오의 기준. 탭 위에 두어 어느 탭에서도 보인다
- * (List Header 묶음). 기준(크게)과 그 기준을 숫자로 푼 예시, 연결 계좌의 기준 안/기준 벗어남을 한 행에 두고
+ * (List Header 묶음). 기준을 숫자로 푼 예시는 수정 시트에만 둔다 (화면에는 글자를 줄인다). 기준(크게)과 연결 계좌의 기준 안/기준 벗어남을 한 행에 두고
  * 누르면 기준을 고친다. 벗어난 계좌가 있으면 몇 개인지 알리고, "리밸런싱 하러 가기" 를 누르면 리밸런싱으로 간다. 연결 계좌가
  * 없으면 상태는 생략한다.
  */
 export function PortfolioRuleSection({
   portfolio,
-  exampleTarget,
   summary,
   linkedCount,
   onEdit,
   onRebalance,
 }: {
   portfolio: Pick<PortfolioItem, "driftMode" | "driftThresholdPercent">;
-  /** 예시에 쓸 목표 비중 (%, `exampleTargetPercent`). */
-  exampleTarget: number;
   summary: PortfolioDriftSummary;
   linkedCount: number;
   onEdit: () => void;
@@ -44,13 +40,6 @@ export function PortfolioRuleSection({
       <List>
         <ListButtonItem
           title={<span className="t6-bold tabular-nums">{describeDriftRuleShort(portfolio)}</span>}
-          detail={
-            <DriftRuleExample
-              rule={portfolio}
-              targetPercent={exampleTarget}
-              className="t4-regular text-fg-neutral-subtle"
-            />
-          }
           suffix={
             <span className="flex items-center gap-x2">
               {linkedCount > 0 && <DriftStatusBadge summary={summary} />}

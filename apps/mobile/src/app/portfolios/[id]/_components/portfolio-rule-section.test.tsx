@@ -20,7 +20,6 @@ function renderSection({
   return render(
     <PortfolioRuleSection
       portfolio={rule}
-      exampleTarget={20}
       summary={summary}
       linkedCount={linkedCount}
       onEdit={onEdit}
@@ -35,12 +34,10 @@ describe("PortfolioRuleSection", () => {
     expect(screen.getByRole("region", { name: "이 포트폴리오의 기준" })).toBeTruthy();
   });
 
-  it("shows the rule and what it means in numbers", () => {
+  it("shows just the rule, without the worked example (the edit sheet has it)", () => {
     renderSection();
     expect(screen.getByText("비중 ±5%p")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /비중 ±5%p/ }).textContent).toContain(
-      "비중 20% → 15%~25% 밖이면 기준 벗어남"
-    );
+    expect(screen.queryByText(/밖이면/)).toBeNull();
   });
 
   it("opens the rule to change it", () => {
