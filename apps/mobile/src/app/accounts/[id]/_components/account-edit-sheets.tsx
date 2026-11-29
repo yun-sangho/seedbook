@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ConfirmDialog } from "@mobile/components/mobile/confirm-dialog";
 import { formatMoneyDraft, signMoneyDraft } from "@mobile/components/mobile/input-format";
 import { MoneyField } from "@mobile/components/mobile/money-field";
 import { ACCOUNT_COLORS } from "@mobile/features/investments/types/constants";
 import type { InvestmentItem, StockHolding } from "@mobile/features/investments/types/types";
-import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   BottomSheetBody,
@@ -17,6 +16,7 @@ import {
 import { Checkbox } from "@mobile/seed-design/ui/checkbox";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { numberToKorean, parseNumericString } from "@mobile/utils/number-format";
+import { RadioGroup, RadioGroupField } from "@seed-design/react";
 
 /*
  * 편집 시트들은 열릴 때마다 대상의 현재 값으로 폼을 초기화해야 한다.
@@ -171,6 +171,7 @@ export function AccountSettingsSheet({
 }) {
   const [name, setName] = useState(item.accountName);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const colorLabelId = useId();
 
   return (
     <>
@@ -186,25 +187,27 @@ export function AccountSettingsSheet({
                 <TextFieldInput placeholder="계좌 이름" />
               </TextField>
               <div>
-                <p className="t4-medium text-fg-neutral mb-x2">색상</p>
-                <div className="flex flex-wrap gap-x2">
+                <p id={colorLabelId} className="t4-medium text-fg-neutral mb-x2">
+                  색상
+                </p>
+                {/* SEED 에 색 견본 고르기가 없어 RadioGroup 프리미티브에 견본 모양만 입힌다. */}
+                <RadioGroupField.Root.Primitive
+                  value={item.color}
+                  onValueChange={onColorChange}
+                  aria-labelledby={colorLabelId}
+                  className="flex flex-wrap gap-x2"
+                >
                   {ACCOUNT_COLORS.map((color) => (
-                    <button
+                    <RadioGroup.Item.Primitive
                       key={color}
-                      type="button"
-                      aria-label={`색상 ${color}`}
-                      aria-pressed={item.color === color}
-                      onClick={() => onColorChange(color)}
-                      className={cn(
-                        "size-x8 rounded-full border-2",
-                        item.color === color
-                          ? "border-stroke-neutral-contrast"
-                          : "border-transparent"
-                      )}
+                      value={color}
+                      className="data-checked:border-stroke-neutral-contrast data-focus-visible:outline-stroke-focus-ring size-x8 rounded-full border-2 border-transparent data-focus-visible:outline-2"
                       style={{ backgroundColor: color }}
-                    />
+                    >
+                      <RadioGroup.ItemHiddenInput aria-label={`색상 ${color}`} />
+                    </RadioGroup.Item.Primitive>
                   ))}
-                </div>
+                </RadioGroupField.Root.Primitive>
               </div>
             </div>
           </BottomSheetBody>

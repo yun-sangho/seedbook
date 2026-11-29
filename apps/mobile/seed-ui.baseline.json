@@ -3,22 +3,6 @@
     "mr-[6px]",
     "size-[10px]"
   ],
-  "app/accounts/_components/account-summary-card.tsx": [
-    "<button>"
-  ],
-  "app/accounts/_components/add-account-sheet.tsx": [
-    "max-h-[85dvh]"
-  ],
-  "app/accounts/_components/investment-mobile.tsx": [
-    "min-h-[60dvh]"
-  ],
-  "app/accounts/[id]/_components/account-detail-mobile.tsx": [
-    "min-h-[60dvh]",
-    "mt-[2px]"
-  ],
-  "app/accounts/[id]/_components/account-edit-sheets.tsx": [
-    "<button>"
-  ],
   "app/home/_components/garden-overview-list.tsx": [
     "-right-[2px]",
     "-top-[2px]",

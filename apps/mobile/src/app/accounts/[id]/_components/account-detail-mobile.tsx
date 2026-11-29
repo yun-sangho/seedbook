@@ -90,7 +90,10 @@ export function AccountDetailMobile({ id }: { id: string }) {
 
   if (!item) {
     return (
-      <div className="flex min-h-[60dvh] flex-col">
+      <div
+        // seed-ignore: 빈 화면을 세로 가운데 두는 높이 — SEED 에 화면 높이 토큰이 없고, 감싼 화면이 높이를 주지 않아 ResultSection 의 grow 만으로는 채워지지 않는다
+        className="flex min-h-[60dvh] flex-col"
+      >
         <ResultSection
           title="계좌를 찾을 수 없어요"
           description="삭제되었거나 잘못된 링크일 수 있습니다."
@@ -295,7 +298,7 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
                       title={<span className="t5-medium">{h.name || h.ticker || "(미지정)"}</span>}
                       detail={
                         // 수량은 이 줄에서 고치므로 "수정" 표시도 수량 옆에 둔다.
-                        <span className="t4-regular text-fg-neutral-muted mt-[2px] inline-flex items-center gap-x1">
+                        <span className="t4-regular text-fg-neutral-muted mt-x0_5 inline-flex items-center gap-x1">
                           {detail}
                           <EditHint />
                         </span>
