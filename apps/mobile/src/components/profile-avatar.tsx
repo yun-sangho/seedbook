@@ -1,5 +1,5 @@
 import { CoinAvatar } from "@mobile/components/coin-avatar";
-import { coinRimOf } from "@mobile/lib/seed-identity/coin-avatar";
+import { coinOf } from "@mobile/lib/seed-identity/coin-avatar";
 import type { SeedAvatarVariant } from "@mobile/lib/seed-identity/seed-avatar";
 import { UserRound } from "lucide-react";
 
@@ -14,7 +14,7 @@ export function ProfileAvatarImage({
   seed: SeedAvatarVariant | null;
   size: number;
 }) {
-  if (seed) return <CoinAvatar rim={coinRimOf(seed)} size={size} className="shrink-0" />;
+  if (seed) return <CoinAvatar coin={coinOf(seed)} size={size} className="shrink-0" />;
   return (
     <span
       className="bg-bg-neutral-weak text-fg-neutral-muted flex shrink-0 items-center justify-center overflow-hidden rounded-full"

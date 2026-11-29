@@ -133,7 +133,7 @@ export function NotificationSettingsMobile() {
     <div className="pb-x6">
       {permission === "unavailable" && (
         <div className="px-x4 pt-x4">
-          <Callout tone="informative" description="알림은 Seedbook 앱에서 받을 수 있어요." />
+          <Callout tone="informative" description="알림은 씨드북 앱에서 받을 수 있어요." />
         </div>
       )}
       {permission === "denied" && (
@@ -142,7 +142,7 @@ export function NotificationSettingsMobile() {
             tone="warning"
             description={
               canOpenPhoneSettings
-                ? "휴대폰에서 Seedbook 알림이 꺼져 있어요. 켜야 아래 알림을 받을 수 있어요."
+                ? "휴대폰에서 씨드북 알림이 꺼져 있어요. 켜야 아래 알림을 받을 수 있어요."
                 : "알림이 꺼져 있어요. 휴대폰 설정 → Seedbook → 알림에서 허용해 주세요."
             }
             linkProps={

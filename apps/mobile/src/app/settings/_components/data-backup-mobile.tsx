@@ -64,7 +64,7 @@ export function DataBackupMobile() {
         showError(
           prepared.reason === "too_new"
             ? "더 새 버전의 앱에서 내보낸 파일이에요. 앱을 업데이트한 뒤 불러오세요."
-            : "Seedbook 에서 내보낸 데이터 파일이 아니에요."
+            : "씨드북에서 내보낸 데이터 파일이 아니에요."
         );
         return;
       }

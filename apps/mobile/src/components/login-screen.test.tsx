@@ -111,7 +111,7 @@ describe("LoginScreen", () => {
       fireEvent.click(screen.getByRole("button", { name: "개인정보처리방침" }))
     );
     expect(screen.getByRole("dialog", { name: "개인정보처리방침" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Seedbook 로그인" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "씨드북 로그인" })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/home");
   });
 });

@@ -10,7 +10,7 @@ import { ThemeProvider } from "next-themes";
 const geist = Geist({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Seedbook - 자산 관리",
+  title: "씨드북 - 자산 관리",
   description: "투자 계좌 · 포트폴리오 · 리밸런싱 관리 도구",
 };
 

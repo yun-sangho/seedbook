@@ -5,7 +5,7 @@ import { isNativeAppUserAgent } from "@mobile/lib/device";
  * 알림 벨·설정 메뉴 "알림"·알림 안내·알림 설정 화면을 브라우저로 개발·QA 하려고 (기기 SQLite 의 `wantsDevSqlite` 와
  * 같은 방식: dev 서버에서 기본으로 켜고, 쿠키로 바꾸고, 프로덕션 빌드에서는 쿠키와 상관없이 끈다).
  *
- * 상태는 쿠키 `seedbook.devNotifications` 하나다 — 설정 메뉴의 "개발용" 카드(`DevToolsCard`)에서 바꾼다.
+ * 상태는 쿠키 `seedbook.devNotifications` 하나다 — 개발용 FAB(`components/dev-tools/dev-fab.tsx`)에서 바꾼다.
  * - `prompt` (기본): 막 설치한 앱처럼 권한을 아직 정하지 않았다. 시스템 팝업 대신 바로 허용된다 (`granted` 로 바뀐다).
  * - `granted` / `denied`: 허용함 / 휴대폰에서 막음.
  * - `off`: 흉내 내지 않는다 (운영 브라우저와 같다).

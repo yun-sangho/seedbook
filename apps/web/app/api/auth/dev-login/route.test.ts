@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // DB 는 경계라 mock 한다. 시나리오 사용자 보장 함수만 대체하고 세션 토큰 규칙은 실제 값을 쓴다.
 const ensureScenario = vi.fn();
+const resetScenario = vi.fn();
 vi.mock("@web/server/dev-scenarios/seed", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@web/server/dev-scenarios/seed")>();
-  return { ...actual, ensureScenario };
+  return { ...actual, ensureScenario, resetScenario };
 });
 
 // route 는 NODE_ENV 를 모듈 로드 시점에 읽으므로 env 를 바꾼 뒤 새로 import 한다.
@@ -28,12 +29,15 @@ const cookieValueOf = (res: Response) =>
 
 describe("POST /api/auth/dev-login", () => {
   beforeEach(() => {
-    ensureScenario.mockReset();
-    ensureScenario.mockImplementation(async (_db: unknown, name: string) => ({
+    const scenarioUser = async (_db: unknown, name: string) => ({
       name,
       userId: `dev-${name}-1`,
       sessionToken: name === "dev" ? "dev-session-token-v1" : `dev-session-token-${name}`,
-    }));
+    });
+    ensureScenario.mockReset();
+    ensureScenario.mockImplementation(scenarioUser);
+    resetScenario.mockReset();
+    resetScenario.mockImplementation(scenarioUser);
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("BETTER_AUTH_SECRET", "test-secret");
     vi.stubEnv("DATABASE_URL", "postgresql://seedbook@127.0.0.1:5432/seedbook_s4");
@@ -43,25 +47,35 @@ describe("POST /api/auth/dev-login", () => {
     vi.unstubAllEnvs();
   });
 
-  it("signs in as the existing dev user when no scenario is chosen", async () => {
+  it("signs in as the dev user, from its first state, when no scenario is chosen", async () => {
     const { POST } = await loadRoute();
 
     const res = await POST(post());
 
-    expect(ensureScenario).toHaveBeenCalledWith(expect.anything(), "dev");
+    expect(resetScenario).toHaveBeenCalledWith(expect.anything(), "dev");
     expect(res.status).toBe(204);
     expect(res.headers.get("Set-Cookie")).toContain(
       "better-auth.session_token=dev-session-token-v1."
     );
   });
 
-  it("signs in as the chosen scenario user", async () => {
+  it("signs in as the chosen scenario user, from its first state", async () => {
     const { POST } = await loadRoute();
 
     const res = await POST(post({ scenario: "drifting" }));
 
-    expect(ensureScenario).toHaveBeenCalledWith(expect.anything(), "drifting");
+    expect(resetScenario).toHaveBeenCalledWith(expect.anything(), "drifting");
+    expect(ensureScenario).not.toHaveBeenCalled();
     expect(cookieValueOf(res)).toMatch(/^dev-session-token-drifting\./);
+  });
+
+  it("does not reset an unknown scenario", async () => {
+    const { POST } = await loadRoute();
+
+    const res = await POST(post({ scenario: "nope" }));
+
+    expect(res.status).toBe(400);
+    expect(resetScenario).not.toHaveBeenCalled();
   });
 
   it("rejects an unknown scenario without a cookie", async () => {
@@ -84,7 +98,7 @@ describe("POST /api/auth/dev-login", () => {
   });
 
   it("returns 500 without a cookie when the scenario user cannot be ensured", async () => {
-    ensureScenario.mockRejectedValue(new Error("connection refused"));
+    resetScenario.mockRejectedValue(new Error("connection refused"));
     const { POST } = await loadRoute();
 
     const res = await POST(post());
@@ -101,6 +115,17 @@ describe("POST /api/auth/dev-login", () => {
 
     expect(res.status).toBe(500);
     expect(ensureScenario).not.toHaveBeenCalled();
+    expect(resetScenario).not.toHaveBeenCalled();
+  });
+
+  it("never resets on a database that is not a local dev database", async () => {
+    vi.stubEnv("DATABASE_URL", "postgresql://u:p@aws-0.pooler.supabase.com:5432/postgres");
+    const { POST } = await loadRoute();
+
+    const res = await POST(post({ scenario: "new-user" }));
+
+    expect(res.status).toBe(500);
+    expect(resetScenario).not.toHaveBeenCalled();
   });
 
   it("is a 404 outside development and never touches the DB", async () => {
@@ -111,6 +136,7 @@ describe("POST /api/auth/dev-login", () => {
 
     expect(res.status).toBe(404);
     expect(ensureScenario).not.toHaveBeenCalled();
+    expect(resetScenario).not.toHaveBeenCalled();
   });
 });
 

@@ -4,7 +4,7 @@ import { WifiOff } from "lucide-react";
 import { RetryWhenOnline } from "./retry-when-online";
 
 export const metadata: Metadata = {
-  title: "오프라인 - Seedbook",
+  title: "오프라인 - 씨드북",
   robots: { index: false },
 };
 
@@ -23,7 +23,7 @@ export default function OfflinePage() {
               인터넷에 연결되어 있지 않아요
             </Text>
             <Text as="p" textStyle="t5Regular" color="fg.neutralMuted">
-              Seedbook 은 온라인 환경에서만 동작해요.
+              씨드북은 온라인 환경에서만 동작해요.
               <br />
               네트워크 연결을 확인한 뒤 다시 시도해 주세요.
             </Text>

@@ -49,7 +49,7 @@ function ProfileSetupScreen({
         <div className="flex flex-col gap-x2">
           <h1 className="t8-bold break-keep">프로필과 닉네임을 정해 주세요</h1>
           <p className="t5-regular text-fg-neutral-muted break-keep">
-            Seedbook 에서는 이름과 사진 대신 동전 프로필과 닉네임을 써요. 언제든 프로필에서 바꿀 수
+            씨드북에서는 이름과 사진 대신 동전 프로필과 닉네임을 써요. 언제든 프로필에서 바꿀 수
             있어요.
           </p>
         </div>

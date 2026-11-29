@@ -5,6 +5,7 @@ import "./seed-brand.css";
 import { StrictMode, Suspense } from "react";
 import { MobileStack } from "@mobile/app/_stack/mobile-stack";
 import { AuthGate } from "@mobile/components/auth-gate";
+import { DevTools } from "@mobile/components/dev-tools/dev-tools";
 import { HydrationGate } from "@mobile/components/hydration-gate";
 import { LiveUpdateRunner } from "@mobile/components/live-update-runner";
 import { BiometricLoginOffer } from "@mobile/components/mobile/biometric-login";
@@ -27,6 +28,8 @@ function App() {
   return (
     <ThemeProvider>
       <SystemBackButton />
+      {/* 개발용 FAB — dev 빌드에서만, 로그인·가입 단계를 포함한 모든 화면 위 (운영 빌드에서는 빠진다). */}
+      <DevTools />
       <UpdateGate>
         <HydrationGate>
           {/* 앱이 여기까지 떠야 OTA 번들이 정상으로 떴다고 알린다 (못 알리면 자동 롤백). */}

@@ -4,8 +4,8 @@ import { APP_HOME } from "@mobile/lib/device";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Seedbook - 자산 관리",
-    short_name: "Seedbook",
+    name: "씨드북 - 자산 관리",
+    short_name: "씨드북",
     description: "투자 계좌 · 포트폴리오 · 리밸런싱 관리 도구",
     lang: "ko",
     icons: [

@@ -88,8 +88,8 @@ export function ConsentScreen({
           <h1 className="t8-bold">{revised ? "약관이 바뀌었어요" : "약관에 동의해 주세요"}</h1>
           <p className="t5-regular text-fg-neutral-muted break-keep">
             {revised
-              ? "바뀐 내용을 확인하고 동의해야 Seedbook 을 계속 이용할 수 있어요."
-              : "Seedbook 을 이용하려면 아래 내용에 동의해야 해요."}
+              ? "바뀐 내용을 확인하고 동의해야 씨드북을 계속 이용할 수 있어요."
+              : "씨드북을 이용하려면 아래 내용에 동의해야 해요."}
           </p>
         </div>
 
