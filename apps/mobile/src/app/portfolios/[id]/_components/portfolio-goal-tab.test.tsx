@@ -201,8 +201,8 @@ describe("PortfolioGoalTab", () => {
     });
     const rows = screen.getByRole("region", { name: "이룬 목표" }).querySelectorAll("li");
     expect([...rows].map((row) => row.textContent)).toEqual([
-      "2,000만원2026.11.02묘목",
-      "1,000만원2026.10.01새싹",
+      "묘목2026.11.022,000만원",
+      "새싹2026.10.011,000만원",
     ]);
   });
 

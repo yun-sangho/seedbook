@@ -43,7 +43,7 @@ function plantButton(plant: PortfolioPlantView): { label: string; action: PlantR
 function GoalSection({ title, children }: { title: string; children: ReactNode }) {
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className="pt-x2">
+    <section aria-labelledby={titleId} className="pt-x3">
       <ListHeader id={titleId} variant="boldSolid">
         {title}
       </ListHeader>
@@ -82,9 +82,15 @@ export function PortfolioGoalTab({
             {achieved.map((goal) => (
               <ListItem
                 key={goal.key}
-                title={<span className="t5-bold tabular-nums">{numberToKorean(goal.amount)}</span>}
-                detail={<span className="tabular-nums">{goal.day}</span>}
-                suffix={<span className="t4-regular text-fg-neutral-muted">{goal.label}</span>}
+                title={
+                  <>
+                    {goal.label}
+                    <span className="t4-regular text-fg-neutral-subtle ml-x2 tabular-nums">
+                      {goal.day}
+                    </span>
+                  </>
+                }
+                suffix={<span className="t5-bold tabular-nums">{numberToKorean(goal.amount)}</span>}
               />
             ))}
           </List>
@@ -107,9 +113,13 @@ function PlantSummary({
   const title = plant.ripe
     ? "열매가 열렸어요"
     : `${plant.plantName ? `${plant.plantName} · ` : ""}${plantStageLabel(plant.kind, plant.stage, plant.empty)}`;
+  const showPercent = plant.goalState === "set" && plant.goalPercent !== null;
   return (
     <div className="px-x4 pt-x1 pb-x3">
-      <p className="t6-bold">{title}</p>
+      <div className="flex items-baseline justify-between gap-x2">
+        <p className="t5-bold min-w-0 truncate">{title}</p>
+        {showPercent && <p className="t5-bold shrink-0 tabular-nums">{plant.goalPercent}%</p>}
+      </div>
       {condition && (
         <p
           className={cn(
@@ -122,7 +132,7 @@ function PlantSummary({
       )}
       {!plant.ripe && (
         <GoalBar
-          className="mt-x3"
+          className="mt-x2"
           stage={plant.stage}
           goalState={plant.goalState}
           goalPercent={plant.goalPercent}
@@ -181,7 +191,7 @@ function PlantGoalList({
                 : "목표까지"
             }
             suffix={
-              <span className="t5-regular text-fg-neutral-muted tabular-nums">
+              <span className="t5-bold tabular-nums">
                 {remainingToNextStage > 0
                   ? `${numberToKorean(remainingToNextStage) || "1만원 미만"} 남음`
                   : "닿았어요"}
@@ -192,8 +202,19 @@ function PlantGoalList({
       )}
       <ListButtonItem
         title="이루면 하고 싶은 일"
-        detail={plant.wish || "아직 적지 않았어요"}
-        suffix={chevron}
+        suffix={
+          <span className="flex min-w-0 items-center gap-x1">
+            <span
+              className={cn(
+                "t5-regular max-w-[11rem] truncate",
+                !plant.wish && "text-fg-neutral-subtle"
+              )}
+            >
+              {plant.wish || "아직 적지 않았어요"}
+            </span>
+            {chevron}
+          </span>
+        }
         onClick={() => onAction("wish")}
       />
     </List>
