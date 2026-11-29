@@ -68,7 +68,7 @@ describe("iOS Seedbook Dev", () => {
     expect(dev).toContain(DEV_ONLY_PLIST_BLOCK);
     const restored = dev
       .replace(DEV_ONLY_PLIST_BLOCK, "")
-      .replace("<string>Seedbook Dev</string>", "<string>Seedbook</string>");
+      .replace("<string>씨드북 Dev</string>", "<string>씨드북</string>");
     expect(restored).toBe(read("ios/App/App/Info.plist"));
   });
 });
@@ -88,9 +88,9 @@ describe("Android Seedbook Dev", () => {
     );
   });
 
-  it("names the dev app Seedbook Dev", () => {
+  it("names the dev app 씨드북 Dev", () => {
     expect(read("android/app/src/dev/res/values/strings.xml")).toContain(
-      '<string name="app_name">Seedbook Dev</string>'
+      '<string name="app_name">씨드북 Dev</string>'
     );
   });
 });

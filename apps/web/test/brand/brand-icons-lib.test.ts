@@ -6,11 +6,12 @@ import {
   encodeIco,
   markInner,
   SPLASH_MARK_BOX,
+  SPLASH_WORDMARK,
   withDevBadge,
 } from "../../../../scripts/brand-icons-lib.mjs";
 
 const MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <title>Seedbook</title>
+  <title>씨드북</title>
   <!-- 설명 -->
   <circle cx="50" cy="50" r="10" fill="#000"/>
 </svg>`;
@@ -36,6 +37,10 @@ describe("composeSvg", () => {
     expect(composeSvg(MARK, { scale: 1, background: BRAND_BACKGROUND, radius: 22 })).toContain(
       'rx="22"'
     );
+  });
+
+  it("titles the icon with the Korean app name", () => {
+    expect(composeSvg(MARK, { scale: 1 })).toContain("<title>씨드북</title>");
   });
 
   it("leaves the background transparent when none is given", () => {
@@ -126,15 +131,24 @@ describe("composeSplashSvg", () => {
   it("puts the app name under the mark in the wordmark color", () => {
     const svg = composeSplashSvg(MARK, options);
     const markY = Number(svg.match(/<svg x="\d+" y="(\d+)"/)?.[1]);
-    const textY = Number(svg.match(/<text x="585" y="(\d+)"/)?.[1]);
+    const textY = Number(svg.match(/<path transform="translate\(\d+ (\d+)\)/)?.[1]);
 
-    expect(svg).toContain('fill="#f3f4f5">Seedbook</text>');
+    expect(svg).toContain(`fill="#f3f4f5" d="${SPLASH_WORDMARK.path}"`);
     expect(textY).toBeGreaterThan(markY);
+  });
+
+  it("draws the name as font-independent outlines centered horizontally", () => {
+    const svg = composeSplashSvg(MARK, options);
+    const [, x, scale] =
+      svg.match(/<path transform="translate\((\d+) \d+\) scale\(([\d.]+)\)"/) ?? [];
+
+    expect(svg).not.toContain("<text");
+    expect(Number(x) + (SPLASH_WORDMARK.advance * Number(scale)) / 2).toBeCloseTo(585, 0);
   });
 
   it("keeps the mark and name block around the vertical center", () => {
     const svg = composeSplashSvg(MARK, options);
-    const textY = Number(svg.match(/<text x="585" y="(\d+)"/)?.[1]);
+    const textY = Number(svg.match(/<path transform="translate\(\d+ (\d+)\)/)?.[1]);
 
     expect(textY).toBeGreaterThan(2532 / 2);
     expect(textY).toBeLessThan(2532 / 2 + 1170 * 0.4);

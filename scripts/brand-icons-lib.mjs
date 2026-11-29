@@ -32,10 +32,10 @@ export function composeSvg(source, { scale, background, radius = 0, viewBox = "0
   const rect = background
     ? `<rect width="100" height="100" rx="${radius}" fill="${background}"/>`
     : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"><title>Seedbook</title>${rect}<g transform="translate(50 50) scale(${scale}) translate(-50 -50)">${markInner(source)}</g></svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"><title>씨드북</title>${rect}<g transform="translate(50 50) scale(${scale}) translate(-50 -50)">${markInner(source)}</g></svg>\n`;
 }
 
-/** 개발용 앱(Seedbook Dev) 아이콘 표시의 색. 출시 앱과 나란히 있어도 한눈에 가른다. */
+/** 개발용 앱(씨드북 Dev) 아이콘 표시의 색. 출시 앱과 나란히 있어도 한눈에 가른다. */
 export const DEV_BADGE_FILL = "#1F2328";
 
 /**
@@ -85,12 +85,23 @@ export function encodeIco(images) {
 export const SPLASH_MARK_BOX = 0.67;
 /** 마크 그림의 세로 높이가 상자에서 차지하는 비율 (잎 끝 y≈20 ~ 씨앗 아래 y≈81, 가운데 ≈ 50). */
 const MARK_SPAN = 0.62;
-/** "Seedbook" 글자 크기 (짧은 변 대비, 390pt 폰에서 ~26pt) 와 마크와의 간격. */
+/** "씨드북" 글자 크기 (짧은 변 대비, 390pt 폰에서 ~26pt) 와 마크와의 간격. */
 const SPLASH_WORDMARK_SIZE = 0.067;
 const SPLASH_WORDMARK_GAP = 0.05;
 
 /**
- * 스플래시 한 장(width×height px)의 SVG: 단색 배경 가운데에 마크와 그 아래 "Seedbook". 크기는 `unit`
+ * 스플래시의 "씨드북" 글자 윤곽. Noto Sans CJK KR Bold (Adobe·Google, SIL Open Font License 1.1 — 글자 모양을
+ * 그림에 담아 배포해도 된다) 에서 뽑은 1000 단위(em) 패스로, 기준선이 y=0 이고 위쪽이 음수다. 시스템
+ * 글꼴(Apple SD Gothic Neo 등)은 Apple 기기 밖 배포를 허락하지 않고 기기마다 결과가 달라 쓰지 않는다.
+ * 글자를 바꿀 때는 fontTools 로 다시 뽑는다 (SVGPathPen, y 뒤집기).
+ */
+export const SPLASH_WORDMARK = {
+  advance: 2760,
+  path: "M696 -837V89H830V-837ZM409 -764V-608C409 -501 400 -380 345 -286C289 -381 280 -503 280 -608V-764H155V-608C155 -462 138 -300 21 -208L106 -116C162 -162 198 -229 219 -307C243 -224 282 -151 345 -103C409 -152 448 -225 471 -309C493 -228 530 -159 590 -112L671 -208C553 -300 536 -460 536 -608V-764ZM961 -131V-23H1800V-131ZM1059 -762V-305H1710V-410H1191V-654H1703V-762ZM1987 -814V-457H2612V-814H2480V-732H2118V-814ZM2118 -633H2480V-561H2118ZM1973 -213V-108H2484V89H2617V-213H2364V-291H2718V-397H1880V-291H2231V-213Z",
+};
+
+/**
+ * 스플래시 한 장(width×height px)의 SVG: 단색 배경 가운데에 마크와 그 아래 "씨드북". 크기는 `unit`
  * (그 화면에서 실제로 보이는 짧은 변, px) 기준이다 — iOS LaunchScreen 은 정사각 이미지를 화면 높이에 맞춰
  * 자르므로 보이는 폭이 이미지 폭보다 좁다.
  *
@@ -107,11 +118,13 @@ export function composeSplashSvg(source, { width, height, unit, background, word
   const markY = Math.round(blockTop + drawing / 2 - box / 2);
   const markX = Math.round((width - box) / 2);
   const textY = Math.round(blockTop + drawing + gap + fontSize * 0.8);
+  const scale = fontSize / 1000;
+  const textX = Math.round(width / 2 - (SPLASH_WORDMARK.advance * scale) / 2);
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
     `<rect width="${width}" height="${height}" fill="${background}"/>` +
     `<svg x="${markX}" y="${markY}" width="${box}" height="${box}" viewBox="0 0 100 100">${markInner(source)}</svg>` +
-    `<text x="${Math.round(width / 2)}" y="${textY}" text-anchor="middle" font-family="Apple SD Gothic Neo, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="${fontSize}" font-weight="700" letter-spacing="${(-fontSize * 0.01).toFixed(1)}" fill="${wordmarkColor}">Seedbook</text>` +
+    `<path transform="translate(${textX} ${textY}) scale(${scale})" fill="${wordmarkColor}" d="${SPLASH_WORDMARK.path}"/>` +
     "</svg>\n"
   );
 }
