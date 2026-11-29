@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { BottomAction } from "@mobile/components/mobile/bottom-action";
 import { MoneyField } from "@mobile/components/mobile/money-field";
 import { PriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
@@ -37,7 +37,10 @@ import type { RebalancingTask } from "@mobile/features/rebalancing/types/types";
 import { buildRebalancingTasks } from "@mobile/features/rebalancing/utils/build-rebalancing-tasks";
 import { holdingQuantityFor } from "@mobile/features/rebalancing/utils/holding-quantity";
 import { holdingsOutsidePortfolio } from "@mobile/features/rebalancing/utils/holdings-outside-portfolio";
-import { plannedTradeValues } from "@mobile/features/rebalancing/utils/planned-trade-values";
+import {
+  type PlannedTradeValues,
+  plannedTradeValues,
+} from "@mobile/features/rebalancing/utils/planned-trade-values";
 import { findInProgressForAccount } from "@mobile/features/rebalancing/utils/rebalancing-session";
 import { sortRebalancingTasks } from "@mobile/features/rebalancing/utils/sort-rebalancing-tasks";
 import {
@@ -238,21 +241,7 @@ export function AccountRebalancingMobile({
               입력하세요.
             </p>
           ) : (
-            <section className="py-x4">
-              <div className="flex items-center gap-x2 px-x4 pb-x3">
-                <h2 className="t5-bold">계산 결과</h2>
-              </div>
-              <SummaryGrid
-                className="pt-0"
-                items={[
-                  // 목록처럼 파는 것부터.
-                  { label: "총 매도", value: tradeValues.totalSell, tone: "sell" },
-                  { label: "총 매수", value: tradeValues.totalBuy, tone: "buy" },
-                ]}
-              />
-              {/* 진행 중 화면과 같은 행·순서 — 시작하면 이 목록이 그대로 할 일이 된다. */}
-              <RebalancingTaskList tasks={orderedTasks} mode="plan" />
-            </section>
+            <TradeSections tasks={orderedTasks} values={tradeValues} />
           )}
         </>
       )}
@@ -578,30 +567,50 @@ function DriftRows({
   );
 }
 
-/** 숫자 요약. 배경 타일 없이 2열 그리드로만 나열한다. */
-function SummaryGrid({
-  items,
-  className,
+/**
+ * 권장 매매를 팔기 → 사기 두 묶음으로 — 하는 순서대로, 묶음마다 건수와 총 금액을 머리에 둔다.
+ * 행은 진행 중 화면과 같고 순서도 같다 — 시작하면 이 목록이 그대로 할 일이 된다.
+ * 총 금액은 행 금액을 더한 값 (`plannedTradeValues`).
+ */
+function TradeSections({
+  tasks,
+  values,
 }: {
-  items: Array<{ label: string; value: number; tone?: "buy" | "sell" }>;
-  className?: string;
+  tasks: RebalancingTask[];
+  values: PlannedTradeValues;
 }) {
+  const sells = tasks.filter((task) => task.action === "매도");
+  const buys = tasks.filter((task) => task.action === "매수");
+  const sections = [
+    { key: "sell", label: "팔기", tasks: sells, total: values.totalSell, tone: "text-fg-critical" },
+    { key: "buy", label: "사기", tasks: buys, total: values.totalBuy, tone: "text-fg-positive" },
+  ].filter((section) => section.tasks.length > 0);
   return (
-    <div className={cn("grid grid-cols-2 gap-x-x4 gap-y-x3 px-x4 py-x4", className)}>
-      {items.map((item) => (
-        <div key={item.label}>
-          <p className="t3-regular text-fg-neutral-muted">{item.label}</p>
-          <p
-            className={cn(
-              "t5-bold mt-[2px] tabular-nums",
-              item.tone === "buy" && "text-fg-positive",
-              item.tone === "sell" && "text-fg-critical"
-            )}
-          >
-            {numberToKorean(item.value) || "0원"}
-          </p>
-        </div>
+    <>
+      {sections.map((section, i) => (
+        <Fragment key={section.key}>
+          {i > 0 && <Divider />}
+          <section className="pb-x2">
+            {/* SEED 목록 머리 — 묶음 이름·건수 왼쪽, 묶음의 총 금액 오른쪽. */}
+            <ListHeader
+              as="h2"
+              variant="boldSolid"
+              className="flex items-baseline justify-between gap-x2"
+            >
+              <span>
+                {section.label}{" "}
+                <span className="text-fg-neutral-subtle tabular-nums">
+                  {section.tasks.length}건
+                </span>
+              </span>
+              <span className={cn("tabular-nums", section.tone)}>
+                총 {formatWithCommas(section.total)}원
+              </span>
+            </ListHeader>
+            <RebalancingTaskList tasks={section.tasks} mode="plan" />
+          </section>
+        </Fragment>
       ))}
-    </div>
+    </>
   );
 }
