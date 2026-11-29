@@ -12,21 +12,17 @@ import { computePortfolioValuation } from "./portfolio-plant";
 const NOW = "2026-11-27T06:30:00.000Z";
 
 function holding(ticker: string, quantity: number): StockHolding {
-  return { id: ticker, market: "KOSPI", ticker, name: ticker, currency: "KRW", quantity, memo: "" };
+  return { id: ticker, market: "KOSPI", ticker, name: ticker, quantity };
 }
 
 function account(id: string, holdings: StockHolding[], cash = 0): InvestmentItem {
   return {
     id,
     accountName: id,
-    accountType: "ISA 계좌",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "isa",
+    principal: 0,
     holdings,
     cashItems: cash !== 0 ? [{ id: `${id}-cash`, label: "예수금", amount: cash }] : [],
-    note: "",
     color: "#000",
   };
 }

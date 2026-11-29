@@ -17,9 +17,9 @@ describe("account notification settings (real Postgres)", () => {
 
   it("reads back what was written, and overwrites", async () => {
     const userId = await createTestUser();
-    const first = { ...DEFAULT_NOTIFICATION_SETTINGS, driftDays: 3, mutedPortfolioIds: ["p1"] };
+    const first = { ...DEFAULT_NOTIFICATION_SETTINGS, mutedPortfolioIds: ["p1"] };
     await writeNotificationSettings(db, userId, first, new Date());
-    const second = { ...first, driftRepeat: "weekly" as const, driftBig: true, goal: false };
+    const second = { ...first, driftRepeat: "weekly" as const, rebalancing: false, goal: false };
     await writeNotificationSettings(db, userId, second, new Date());
     expect(await readNotificationSettingsOf(db, userId)).toEqual({ settings: second, saved: true });
   });

@@ -8,8 +8,8 @@ import type {
 } from "@mobile/features/portfolio/types/types";
 import { goalIdOf, withProgress } from "@mobile/features/portfolio/utils/goal-progress";
 import {
+  type AccountKind,
   account,
-  accountRecord,
   allocation,
   cash,
   deriveRecordId,
@@ -21,6 +21,9 @@ import {
   type RecordDefinition,
   type RecordType,
   type RecordValues,
+  rebalancing,
+  rebalancingAccount,
+  rebalancingTask,
   uuidv5,
   wish,
 } from "@seedbook/domain";
@@ -52,7 +55,6 @@ export interface ScenarioStock {
   market: string;
   ticker: string;
   name: string;
-  currency: string;
   close: number;
 }
 
@@ -69,18 +71,15 @@ export type HoldingInput = { ticker: string } & ({ quantity: number } | { amount
 
 export interface AccountInput {
   name: string;
-  type?: string;
+  kind?: AccountKind;
   color: string;
-  note?: string;
   portfolioId?: string | null;
   holdings: HoldingInput[];
   cash?: number;
   /** 원금. `returnRate` 와 함께 쓰지 않는다. 둘 다 없으면 수익률 `DEFAULT_RETURN_RATE`. */
-  initialInvestment?: number;
+  principal?: number;
   /** 수익률 (예: -0.25). 원금 = 평가금액 / (1 + 수익률). */
   returnRate?: number;
-  /** 금액 기록 날짜 (KST `YYYY-MM-DD`). 있으면 그날의 원금·평가금액을 하나 남긴다. */
-  recordDate?: string;
 }
 
 export interface ScenarioAccount {
@@ -196,7 +195,6 @@ export class ScenarioRecords {
           market: stock.market,
           ticker: stock.ticker,
           name: stock.name,
-          currency: stock.currency,
           targetPercent: a.targetPercent,
         },
       });
@@ -239,7 +237,7 @@ export class ScenarioRecords {
     }
   }
 
-  /** 계좌 + 보유 종목 + 예수금 (+ 금액 기록). 평가금액은 종가로 계산한다. */
+  /** 계좌 + 보유 종목 + 예수금. 평가금액은 종가로 계산한다 (저장하지 않는다). */
   account(key: string, input: AccountInput): ScenarioAccount {
     const holdings = input.holdings.map((h) => {
       const stock = this.ctx.stock(h.ticker);
@@ -248,19 +246,15 @@ export class ScenarioRecords {
     });
     const cashAmount = input.cash ?? 0;
     const value = holdings.reduce((sum, h) => sum + h.quantity * h.stock.close, cashAmount);
-    const initialInvestment =
-      input.initialInvestment ??
-      Math.round(value / (1 + (input.returnRate ?? DEFAULT_RETURN_RATE)));
+    const principal =
+      input.principal ?? Math.round(value / (1 + (input.returnRate ?? DEFAULT_RETURN_RATE)));
 
     const id = this.add(account, {
       id: this.id(`account:${key}`),
       fields: {
         accountName: input.name,
-        accountType: input.type ?? input.name,
-        currency: "원",
-        initialInvestment,
-        currentValue: value,
-        note: input.note ?? "",
+        accountKind: input.kind ?? "general",
+        principal,
         color: input.color,
         portfolioId: input.portfolioId ?? null,
       },
@@ -273,7 +267,6 @@ export class ScenarioRecords {
           market: stock.market,
           ticker: stock.ticker,
           name: stock.name,
-          currency: stock.currency,
           quantity,
         },
       });
@@ -285,14 +278,51 @@ export class ScenarioRecords {
         fields: { label: "예수금", amount: cashAmount },
       });
     }
-    if (input.recordDate) {
-      this.add(accountRecord, {
-        parentId: id,
-        fields: { date: input.recordDate, initialInvestment, currentValue: value },
-      });
-    }
     return { id, value, cash: cashAmount, holdingCount: holdings.length };
   }
+}
+
+/** 리밸런싱 할 일 — 계좌 하나에서 종목 하나 (시나리오 입력). */
+export interface RebalancingTaskInput extends Omit<Values<typeof rebalancingTask>, "accountId"> {
+  allocationId: string;
+}
+
+export interface RebalancingInput {
+  portfolioId: string;
+  portfolioName: string;
+  account: { id: string; name: string; cashDelta?: number };
+  startedAt: string;
+  completedAt?: string | null;
+  tasks: RebalancingTaskInput[];
+}
+
+export function addRebalancing(b: ScenarioRecords, key: string, input: RebalancingInput): string {
+  const rebalancingId = b.add(rebalancing, {
+    id: b.id(`rebalancing:${key}`),
+    fields: {
+      portfolioId: input.portfolioId,
+      portfolioName: input.portfolioName,
+      scope: "account",
+      startedAt: input.startedAt,
+      completedAt: input.completedAt ?? null,
+    },
+  });
+  b.add(rebalancingAccount, {
+    parentId: rebalancingId,
+    fields: {
+      accountId: input.account.id,
+      accountName: input.account.name,
+      cashDelta: input.account.cashDelta ?? 0,
+      result: null,
+    },
+  });
+  for (const task of input.tasks) {
+    b.add(rebalancingTask, {
+      parentId: rebalancingId,
+      fields: { ...task, accountId: input.account.id },
+    });
+  }
+  return rebalancingId;
 }
 
 const DEFINITIONS = new Map<string, RecordDefinition>(RECORDS.map((d) => [d.type, d]));

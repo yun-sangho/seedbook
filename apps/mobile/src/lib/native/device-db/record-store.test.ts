@@ -20,11 +20,8 @@ const context: WriteContext = { writtenBy: "test@1" };
 
 const accountFields = {
   accountName: "연금저축",
-  accountType: "연금",
-  currency: "KRW",
-  initialInvestment: 1_000_000,
-  currentValue: 1_200_000,
-  note: "",
+  accountKind: "pension",
+  principal: 1_000_000,
   color: "#00aa00",
   portfolioId: null,
 };
@@ -78,9 +75,9 @@ describe("writeRecords", () => {
   it("changes only the fields it is given (patch)", async () => {
     await putAccount(accountFields);
 
-    await putAccount({ note: "메모" });
+    await putAccount({ color: "메모" });
 
-    expect((await readAccount())?.data).toEqual({ ...accountFields, note: "메모" });
+    expect((await readAccount())?.data).toEqual({ ...accountFields, color: "메모" });
   });
 
   it("keeps fields the definition does not know (a newer app's fields)", async () => {
@@ -95,19 +92,28 @@ describe("writeRecords", () => {
   });
 
   it("fills create-time defaults for a new record", async () => {
-    const { note: _note, portfolioId: _portfolioId, ...required } = accountFields;
+    const {
+      accountKind: _kind,
+      principal: _principal,
+      portfolioId: _portfolioId,
+      ...required
+    } = accountFields;
 
     await putAccount(required);
 
-    expect((await readAccount())?.data).toMatchObject({ note: "", portfolioId: null });
+    expect((await readAccount())?.data).toMatchObject({
+      accountKind: "general",
+      principal: 0,
+      portfolioId: null,
+    });
   });
 
   it("does not write a rejected field and quarantines its value, keeping the stored one", async () => {
     await putAccount(accountFields);
 
-    const outcome = await putAccount({ accountName: 42, note: "바뀜" });
+    const outcome = await putAccount({ accountName: 42, color: "바뀜" });
 
-    expect((await readAccount())?.data).toEqual({ ...accountFields, note: "바뀜" });
+    expect((await readAccount())?.data).toEqual({ ...accountFields, color: "바뀜" });
     expect(outcome.quarantined).toEqual([
       expect.objectContaining({ field: "accountName", code: "type", value: "42" }),
     ]);
@@ -128,7 +134,7 @@ describe("writeRecords", () => {
   it("quarantines a value that JSON would silently change (NaN) instead of writing null", async () => {
     await putAccount(accountFields);
 
-    const outcome = await putAccount({ note: "x" }, { legacyRate: Number.NaN });
+    const outcome = await putAccount({ color: "x" }, { legacyRate: Number.NaN });
 
     expect((await readAccount())?.data).toEqual(accountFields);
     expect(outcome.quarantined).toEqual([
@@ -137,9 +143,9 @@ describe("writeRecords", () => {
   });
 
   it("normalizes a NaN money field by the definition (finiteOrZero) rather than rejecting", async () => {
-    await putAccount({ ...accountFields, currentValue: Number.NaN });
+    await putAccount({ ...accountFields, principal: Number.NaN });
 
-    expect((await readAccount())?.data.currentValue).toBe(0);
+    expect((await readAccount())?.data.principal).toBe(0);
   });
 
   it("writes nothing when the record did not change", async () => {
@@ -154,13 +160,13 @@ describe("writeRecords", () => {
   });
 
   it(`keeps the last ${HISTORY_PER_RECORD} previous values per record`, async () => {
-    for (let i = 0; i < 6; i += 1) await putAccount({ ...accountFields, note: `v${i}` });
+    for (let i = 0; i < 6; i += 1) await putAccount({ ...accountFields, color: `v${i}` });
 
     const history = await driver.query<{ data: string }>(
       "SELECT data FROM records_history WHERE id = ? ORDER BY seq",
       [ACCOUNT_ID]
     );
-    expect(history.map((h) => JSON.parse(h.data).note)).toEqual(["v2", "v3", "v4"]);
+    expect(history.map((h) => JSON.parse(h.data).color)).toEqual(["v2", "v3", "v4"]);
   });
 
   it("deletes by tombstone: the row and its data stay, reads skip it", async () => {
@@ -201,7 +207,7 @@ describe("writeRecords", () => {
             type: "holding",
             id: HOLDING_ID,
             parentId: ACCOUNT_ID,
-            fields: { market: "", ticker: "", name: "x", currency: "", quantity: 1 },
+            fields: { market: "KOSPI", ticker: "005930", name: "x", quantity: 1 },
           },
         ],
         context
@@ -234,13 +240,13 @@ describe("readRecords", () => {
 
   it("quarantines a row whose checksum does not match and recovers the last good value from history", async () => {
     await putAccount(accountFields);
-    await putAccount({ note: "최신" });
+    await putAccount({ color: "최신" });
     const [stored] = await driver.query<{ checksum: string }>(
       "SELECT checksum FROM records WHERE id = ?",
       [ACCOUNT_ID]
     );
     const checksum = stored?.checksum;
-    await tamper(canonicalStringify({ ...accountFields, note: "변조" }), checksum);
+    await tamper(canonicalStringify({ ...accountFields, color: "변조" }), checksum);
 
     const { records, quarantined } = await readRecords(driver, { types: ["account"] });
 
@@ -254,7 +260,7 @@ describe("readRecords", () => {
 
   it("quarantines a row that no longer passes the definition", async () => {
     await putAccount(accountFields);
-    await putAccount({ note: "2" });
+    await putAccount({ color: "2" });
     await tamper(canonicalStringify({ ...accountFields, accountName: 7 }));
 
     const { records, quarantined } = await readRecords(driver, { types: ["account"] });

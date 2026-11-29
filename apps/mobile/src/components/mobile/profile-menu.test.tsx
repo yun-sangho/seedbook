@@ -32,7 +32,6 @@ function portfolio(id: string, name: string, growthStage: PlantStage): Portfolio
     driftThresholdPercent: 5,
     goals: [],
     driftSince: null,
-    note: "",
     createdAt,
     updatedAt: createdAt,
   };

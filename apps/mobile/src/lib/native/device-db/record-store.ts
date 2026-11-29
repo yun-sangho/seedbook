@@ -483,6 +483,37 @@ function toStored(row: RecordRowColumns, from: HistoryRow, data: Record<string, 
   } satisfies StoredRecord;
 }
 
+/** 올릴 때 읽는 행 하나. */
+export type UpgradeRow = Pick<StoredRecord, "type" | "id" | "parentId" | "sortKey" | "data">;
+
+/**
+ * 저장 틀을 올릴 때(`up` 단계, `lib/sync/v2/schema-upgrade.ts`) 읽는 살아 있는 행 전부 — 정의 검증 없이 JSON 만
+ * 읽는다 (옛 버전 행은 지금 정의로는 검증에 걸린다). 쓰기는 늘 `writeRecords` 로 한다. 읽지 못한 행은 건너뛴다 —
+ * 보통 읽기(`readRecords`)가 격리한다.
+ */
+export async function readRecordsForUpgrade(driver: SqlDriver): Promise<UpgradeRow[]> {
+  const rows = await driver.query<RecordRowColumns>(
+    "SELECT * FROM records WHERE deletedAt IS NULL ORDER BY type, sortKey IS NULL, sortKey, rowid"
+  );
+  const out: UpgradeRow[] = [];
+  for (const row of rows) {
+    try {
+      const data = JSON.parse(row.data) as unknown;
+      if (typeof data !== "object" || data === null || Array.isArray(data)) continue;
+      out.push({
+        type: row.type,
+        id: row.id,
+        parentId: row.parentId,
+        sortKey: row.sortKey,
+        data: data as Record<string, unknown>,
+      });
+    } catch {
+      // 읽지 못한 행은 보통 읽기가 격리한다.
+    }
+  }
+  return out;
+}
+
 /**
  * 레코드를 확인하며 읽는다. 확인에 실패한 행은 지우지 않고 격리 목록에 원본을 남긴 뒤, 이력의
  * 가장 최근 정상 값을 돌려준다 (없으면 그 레코드는 결과에서 빠진다 — 행은 그대로 있다).

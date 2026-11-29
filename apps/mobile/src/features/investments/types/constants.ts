@@ -1,22 +1,15 @@
-/**
- * 계좌 유형 열거형
- */
-export enum AccountType {
-  GENERAL = "일반 투자 계좌",
-  FOREIGN = "해외 투자 계좌",
-  ISA = "ISA 계좌",
-  IRP = "IRP 계좌",
-  PENSION = "연금저축 계좌",
-}
+import type { AccountKind } from "@seedbook/domain";
 
 /**
- * 새 계좌 추가 시 고를 수 있는 계좌 유형 목록.
- * 해외 투자 계좌는 지금은 선택지에서 뺀다 — 이미 이 유형으로 만든 계좌가 있을 수 있어
- * enum 값(`AccountType.FOREIGN`)은 남겨 둔다.
+ * 새 계좌를 만들 때 고를 수 있는 계좌 종류 (보여 줄 이름은 `accountKindLabel`). 해외 투자 계좌(`foreign`)는 지금은
+ * 고를 수 없다 — 이미 그 종류로 만든 계좌는 그대로 보인다.
  */
-export const ACCOUNT_TYPES = Object.values(AccountType).filter(
-  (type) => type !== AccountType.FOREIGN
-);
+export const NEW_ACCOUNT_KINDS = [
+  "general",
+  "isa",
+  "irp",
+  "pension",
+] as const satisfies readonly AccountKind[];
 
 /**
  * 투자 계좌별 차트 색상 팔레트 (30가지)

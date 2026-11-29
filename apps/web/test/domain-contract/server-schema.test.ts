@@ -7,11 +7,17 @@ import {
   type JsonValue,
   RECORDS,
   type RecordDefinition,
+  type RecordType,
 } from "@seedbook/domain";
 import { is } from "drizzle-orm";
 import { getTableConfig, type PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { LEGACY_SERVER_COLUMNS, PLANNED_SERVER_COLUMNS, PLANNED_SERVER_TABLES } from "./exceptions";
+import {
+  LEGACY_SERVER_COLUMNS,
+  NULLABLE_UNTIL_BACKFILL,
+  PLANNED_SERVER_COLUMNS,
+  PLANNED_SERVER_TABLES,
+} from "./exceptions";
 
 /**
  * 레코드 정의 ↔ 서버 drizzle 스키마 (`packages/database/src/schema.ts`). drizzle 스키마는 마이그레이션
@@ -118,7 +124,8 @@ describe("record definitions ↔ server schema", () => {
     it.each(Object.entries(fieldSpecs(definition)))("%s matches its column", (name, spec) => {
       const column = columns.get(name) as PgColumn;
       expect(expectedColumnTypes(spec)).toContain(columnType(column));
-      expect(column.notNull).toBe(!spec.nullable);
+      const loose = name in (NULLABLE_UNTIL_BACKFILL[definition.type as RecordType] ?? {});
+      expect(column.notNull).toBe(!spec.nullable && !loose);
       // 컬럼 기본값이 있으면 정의의 생성 기본값과 같아야 한다 (서버·기기 어디서 만들어도 같은 값).
       const dbDefault = columnDefault(column);
       if (dbDefault !== undefined) expect(spec.default?.value).toEqual(dbDefault);

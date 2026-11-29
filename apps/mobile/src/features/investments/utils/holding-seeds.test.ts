@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { toHoldingSeeds } from "./holding-seeds";
 
-const samsung = { market: "KOSPI", ticker: "005930", name: "삼성전자", currency: "KRW" };
-const hynix = { market: "KOSPI", ticker: "000660", name: "SK하이닉스", currency: "KRW" };
+const samsung = { market: "KOSPI", ticker: "005930", name: "삼성전자" };
+const hynix = { market: "KOSPI", ticker: "000660", name: "SK하이닉스" };
 
 describe("toHoldingSeeds", () => {
   it("copies the stock identity with quantity 0", () => {
@@ -16,9 +16,9 @@ describe("toHoldingSeeds", () => {
   });
 
   it("skips entries without a selected stock", () => {
-    expect(
-      toHoldingSeeds([{ market: "", ticker: "", name: "레거시", currency: "" }, samsung])
-    ).toEqual([{ ...samsung, quantity: 0 }]);
+    expect(toHoldingSeeds([{ market: "", ticker: "", name: "레거시" }, samsung])).toEqual([
+      { ...samsung, quantity: 0 },
+    ]);
   });
 
   it("removes duplicate stocks, keeping the first", () => {

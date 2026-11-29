@@ -1,4 +1,4 @@
-import type { InvestmentItem } from "../types/types";
+import type { ValuedAccount } from "../types/types";
 
 export const ACCOUNT_SORT_OPTION_VALUES = ["evalDesc", "evalAsc"] as const;
 
@@ -8,13 +8,13 @@ export type AccountSortOption = (typeof ACCOUNT_SORT_OPTION_VALUES)[number];
 export const DEFAULT_ACCOUNT_SORT_OPTION: AccountSortOption = "evalDesc";
 
 /**
- * 계좌 목록 정렬. 평가액은 저장된 `currentValue` 기준 (총 평가금액 요약과 같은 값).
+ * 계좌 목록 정렬. 평가액은 지금 평가금액 `value` 기준 (총 평가금액 요약과 같은 값).
  * 동률은 원래 순서를 유지한다.
  */
-export function sortAccounts(
-  accounts: InvestmentItem[],
+export function sortAccounts<T extends Pick<ValuedAccount, "value">>(
+  accounts: T[],
   option: AccountSortOption
-): InvestmentItem[] {
+): T[] {
   const direction = option === "evalDesc" ? -1 : 1;
-  return [...accounts].sort((a, b) => direction * ((a.currentValue || 0) - (b.currentValue || 0)));
+  return [...accounts].sort((a, b) => direction * ((a.value || 0) - (b.value || 0)));
 }

@@ -5,9 +5,11 @@ import { LegalDocumentView } from "@mobile/components/legal-document-view";
 import { LegalNoticeBanner } from "@mobile/components/mobile/legal-notice-banner";
 import { ProfileEditor } from "@mobile/components/mobile/profile-menu";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
+import { accountKindLabel } from "@mobile/features/investments/utils/account-kind";
 import { NotificationInbox } from "@mobile/features/notifications/components/notification-inbox";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
+import { sessionAccount } from "@mobile/features/rebalancing/utils/rebalancing-session";
 import { LEGAL_DOCUMENTS, type LegalDocumentId } from "@mobile/lib/legal-documents";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { m } from "@seedbook/domain/copy";
@@ -81,7 +83,7 @@ function AccountScreen({ id, children }: { id: string; children: ReactNode }) {
   return (
     <DetailScreen
       title={account?.accountName || "계좌"}
-      subtitle={account?.accountType}
+      subtitle={account ? accountKindLabel(account.accountKind) : undefined}
       dotColor={account?.color}
     >
       {children}
@@ -120,13 +122,16 @@ export function RebalancingPlanActivity({ params }: DetailActivityProps) {
 
 export function RebalancingSessionActivity({ params }: DetailActivityProps) {
   const session = useRebalancingStore((s) => s.sessions.find((x) => x.id === params.id));
+  const sessionAccountEntry = session ? sessionAccount(session) : null;
   const account = useInvestmentStore((s) =>
-    session ? s.investments.find((inv) => inv.id === session.accountId) : undefined
+    sessionAccountEntry
+      ? s.investments.find((inv) => inv.id === sessionAccountEntry.accountId)
+      : undefined
   );
   return (
     // 작업 화면에서는 포트폴리오 이름 없이 계좌만 — 할 일에 집중한다.
     <DetailScreen
-      title={account?.accountName || session?.accountName || "리밸런싱"}
+      title={account?.accountName || sessionAccountEntry?.accountName || "리밸런싱"}
       dotColor={account?.color}
     >
       <RebalancingSessionMobile id={params.id} />
@@ -138,13 +143,16 @@ export function RebalancingSessionActivity({ params }: DetailActivityProps) {
 export function RebalancingTradeActivity({ params }: { params: { id: string; taskId: string } }) {
   const session = useRebalancingStore((s) => s.sessions.find((x) => x.id === params.id));
   const task = session?.tasks.find((t) => t.id === params.taskId);
+  const sessionAccountEntry = session ? sessionAccount(session) : null;
   const account = useInvestmentStore((s) =>
-    session ? s.investments.find((inv) => inv.id === session.accountId) : undefined
+    sessionAccountEntry
+      ? s.investments.find((inv) => inv.id === sessionAccountEntry.accountId)
+      : undefined
   );
   return (
     <DetailScreen
       title={task ? task.name || task.ticker : "매매"}
-      subtitle={account?.accountName || session?.accountName}
+      subtitle={account?.accountName || sessionAccountEntry?.accountName}
       dotColor={account?.color}
     >
       <TradeEntryMobile sessionId={params.id} taskId={params.taskId} />

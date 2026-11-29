@@ -4,14 +4,10 @@ import { normalizePersistedEnvelope } from "./normalize-envelope";
 const account = {
   id: "11111111-1111-4111-8111-111111111111",
   accountName: "계좌",
-  accountType: "일반 투자 계좌",
-  currency: "KRW",
-  initialInvestment: 1000,
-  currentValue: 1200,
-  records: [],
+  accountKind: "general",
+  principal: 1000,
   holdings: [],
   cashItems: [],
-  note: "",
   color: "#ff0000",
 };
 
@@ -19,12 +15,12 @@ describe("normalizePersistedEnvelope", () => {
   it("normalizes each item of a synced store's list before it is saved", () => {
     // persist 는 메모리의 NaN 을 JSON null 로 직렬화한다.
     const value = JSON.stringify({
-      state: { investments: [{ ...account, currentValue: null }], holdingsSortOption: "nameAsc" },
+      state: { investments: [{ ...account, principal: null }], holdingsSortOption: "nameAsc" },
       version: 0,
     });
 
     expect(JSON.parse(normalizePersistedEnvelope("investment-storage", value))).toEqual({
-      state: { investments: [{ ...account, currentValue: 0 }], holdingsSortOption: "nameAsc" },
+      state: { investments: [{ ...account, principal: 0 }], holdingsSortOption: "nameAsc" },
       version: 0,
     });
   });

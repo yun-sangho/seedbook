@@ -70,7 +70,6 @@ export interface PortfolioAllocation {
   market: string; // "KOSPI" | "KOSDAQ"
   ticker: string;
   name: string;
-  currency: string; // "KRW"
   targetPercent: number; // 0~100, 소수 허용 (예: 12.5)
 }
 
@@ -104,10 +103,12 @@ export interface PortfolioItem {
    * 매수/매도 action 판정용 임계값과는 별개 (그쪽은 `DEFAULT_REBALANCE_THRESHOLD_PERCENT`).
    */
   driftThresholdPercent: number;
-  note: string;
   /** 목표들 (오래된 순, `seq`). 진행 중은 `endedAt` 이 null 인 하나. */
   goals: GoalItem[];
-  /** 비중 이탈을 처음 본 시각 (KST 날짜 시작). 기준 안이면 null. */
+  /**
+   * 비중 이탈을 처음 본 시각 (KST 날짜 시작, 식물 시듦). 기준 안이면 null. 레코드 필드가 아닌 기기 상태다 — 보는 순간의
+   * 판정이라 기기마다 다를 수 있다 (사용자 결정 2026-11-30). 알림의 이탈은 서버가 따로 센다.
+   */
   driftSince: string | null;
   createdAt: string; // ISO timestamp
   updatedAt: string; // ISO timestamp

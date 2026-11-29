@@ -85,7 +85,6 @@ async function loadStocks(db: Database, tickers: string[]): Promise<Map<string, 
       market: s.market,
       ticker: s.ticker,
       name: s.name,
-      currency: s.currency,
       close: p.close,
     })
     .from(s)
@@ -119,7 +118,7 @@ export function scenarioTickers(scenario: DevScenario, now = new Date()): string
       now,
       stock(ticker) {
         tickers.add(ticker);
-        return { market: "KOSPI", ticker, name: ticker, currency: "KRW", close: 1 };
+        return { market: "KOSPI", ticker, name: ticker, close: 1 };
       },
     })
   );

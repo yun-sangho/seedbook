@@ -6,16 +6,22 @@ import { applyRebalancingToAccount } from "./apply-rebalancing-to-account";
 function task(overrides: Partial<RebalancingTask> = {}): RebalancingTask {
   return {
     id: "alloc-a",
+    accountId: "acc",
+    allocationId: "alloc-a",
     market: "KOSPI",
     ticker: "005930",
     name: "삼성전자",
-    action: "매수",
+    action: "buy",
     amount: 100_000,
     price: 50_000,
     quantity: 2,
     priceAsOf: null,
     priceKind: null,
-    done: true,
+    status: "filled",
+    orderedQuantity: null,
+    orderedPrice: null,
+    filledQuantity: null,
+    filledAmount: null,
     ...overrides,
   };
 }
@@ -26,9 +32,7 @@ function holding(overrides: Partial<StockHolding> = {}): StockHolding {
     market: "KOSPI",
     ticker: "005930",
     name: "삼성전자",
-    currency: "KRW",
     quantity: 10,
-    memo: "",
     ...overrides,
   };
 }
@@ -37,14 +41,10 @@ function account(overrides: Partial<InvestmentItem> = {}): InvestmentItem {
   return {
     id: "acc",
     accountName: "연금",
-    accountType: "연금저축",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "isa",
+    principal: 0,
     holdings: [holding()],
     cashItems: [{ id: "c1", label: "예수금", amount: 1_000_000 }],
-    note: "",
     color: "#000",
     ...overrides,
   };
@@ -53,22 +53,19 @@ function account(overrides: Partial<InvestmentItem> = {}): InvestmentItem {
 function session(tasks: RebalancingTask[], cashDelta = 0): RebalancingSession {
   return {
     id: "s1",
-    accountId: "acc",
-    accountName: "연금",
     portfolioId: "p",
     portfolioName: "안정형",
-    cashDelta,
+    scope: "account",
+    accounts: [{ accountId: "acc", accountName: "연금", cashDelta, result: null }],
     tasks,
     startedAt: "2026-11-01T00:00:00.000Z",
     completedAt: null,
   };
 }
 
-const KRW = () => "KRW";
-
 describe("applyRebalancingToAccount", () => {
   it("adds bought shares to the existing holding", () => {
-    const { account: result } = applyRebalancingToAccount(account(), session([task()]), KRW);
+    const { account: result } = applyRebalancingToAccount(account(), session([task()]));
 
     expect(result.holdings[0]?.quantity).toBe(12);
   });
@@ -76,8 +73,7 @@ describe("applyRebalancingToAccount", () => {
   it("subtracts sold shares from the holding", () => {
     const { account: result } = applyRebalancingToAccount(
       account(),
-      session([task({ action: "매도", quantity: 3 })]),
-      KRW
+      session([task({ action: "sell", quantity: 3 })])
     );
 
     expect(result.holdings[0]?.quantity).toBe(7);
@@ -88,11 +84,7 @@ describe("applyRebalancingToAccount", () => {
       holdings: [holding({ id: "h1", quantity: 3 }), holding({ id: "h2", quantity: 4 })],
     });
 
-    const result = applyRebalancingToAccount(
-      acc,
-      session([task({ action: "매도", quantity: 5 })]),
-      KRW
-    );
+    const result = applyRebalancingToAccount(acc, session([task({ action: "sell", quantity: 5 })]));
 
     expect(result.account.holdings.map((h) => [h.id, h.quantity])).toEqual([
       ["h1", 0],
@@ -103,8 +95,7 @@ describe("applyRebalancingToAccount", () => {
   it("applies the quantity actually traded, not the recommendation", () => {
     const result = applyRebalancingToAccount(
       account(),
-      session([task({ action: "매수", quantity: 5, executedQuantity: 3 })]),
-      KRW
+      session([task({ action: "buy", quantity: 5, filledQuantity: 3 })])
     );
 
     expect(result.account.holdings[0]!.quantity).toBe(13);
@@ -114,8 +105,7 @@ describe("applyRebalancingToAccount", () => {
   it("moves cash by the price actually traded at when buying", () => {
     const result = applyRebalancingToAccount(
       account(),
-      session([task({ action: "매수", quantity: 2, executedQuantity: 2, executedPrice: 49_000 })]),
-      KRW
+      session([task({ action: "buy", quantity: 2, filledQuantity: 2, filledAmount: 2 * 49_000 })])
     );
 
     expect(result.cashChange).toBe(-98_000);
@@ -124,8 +114,7 @@ describe("applyRebalancingToAccount", () => {
   it("moves cash by the price actually traded at when selling", () => {
     const result = applyRebalancingToAccount(
       account(),
-      session([task({ action: "매도", quantity: 2, executedQuantity: 2, executedPrice: 51_000 })]),
-      KRW
+      session([task({ action: "sell", quantity: 2, filledQuantity: 2, filledAmount: 2 * 51_000 })])
     );
 
     expect(result.cashChange).toBe(102_000);
@@ -134,8 +123,7 @@ describe("applyRebalancingToAccount", () => {
   it("applies a task without a snapshot price once a traded price and quantity are recorded", () => {
     const result = applyRebalancingToAccount(
       account(),
-      session([task({ price: null, quantity: null, executedQuantity: 3, executedPrice: 40_000 })]),
-      KRW
+      session([task({ price: null, quantity: null, filledQuantity: 3, filledAmount: 3 * 40_000 })])
     );
 
     expect(result.skipped).toEqual([]);
@@ -146,8 +134,7 @@ describe("applyRebalancingToAccount", () => {
   it("keeps a fully sold holding at zero instead of going negative", () => {
     const { account: result } = applyRebalancingToAccount(
       account(),
-      session([task({ action: "매도", quantity: 15 })]),
-      KRW
+      session([task({ action: "sell", quantity: 15 })])
     );
 
     expect(result.holdings[0]?.quantity).toBe(0);
@@ -157,8 +144,7 @@ describe("applyRebalancingToAccount", () => {
     // 10주 보유인데 15주 매도로 기록 → 실제로 판 10주 × 5만원만 예수금에 더한다
     const result = applyRebalancingToAccount(
       account(),
-      session([task({ action: "매도", quantity: 15 })]),
-      KRW
+      session([task({ action: "sell", quantity: 15 })])
     );
 
     expect(result.cashChange).toBe(500_000);
@@ -167,15 +153,13 @@ describe("applyRebalancingToAccount", () => {
   it("adds a new holding for a stock the account did not hold", () => {
     const { account: result } = applyRebalancingToAccount(
       account(),
-      session([task({ id: "alloc-b", ticker: "000660", name: "SK하이닉스", quantity: 1 })]),
-      KRW
+      session([task({ id: "alloc-b", ticker: "000660", name: "SK하이닉스", quantity: 1 })])
     );
 
     expect(result.holdings[1]).toMatchObject({
       market: "KOSPI",
       ticker: "000660",
       name: "SK하이닉스",
-      currency: "KRW",
       quantity: 1,
     });
   });
@@ -185,12 +169,11 @@ describe("applyRebalancingToAccount", () => {
       account(),
       session(
         [
-          task({ action: "매도", ticker: "005930", quantity: 4, price: 50_000 }),
-          task({ id: "alloc-b", action: "매수", ticker: "000660", quantity: 1, price: 150_000 }),
+          task({ action: "sell", ticker: "005930", quantity: 4, price: 50_000 }),
+          task({ id: "alloc-b", action: "buy", ticker: "000660", quantity: 1, price: 150_000 }),
         ],
         300_000
-      ),
-      KRW
+      )
     );
 
     // +200,000 (매도) - 150,000 (매수) + 300,000 (투입)
@@ -202,8 +185,7 @@ describe("applyRebalancingToAccount", () => {
     // 예수금 1,000,000원 중 거래 가능 금액을 900,000원으로 잡음 → 남겨 둔 100,000원은 빠지지 않는다
     const { cashChange } = applyRebalancingToAccount(
       account(),
-      session([task({ action: "매도", quantity: 1, price: 50_000 })], -100_000),
-      KRW
+      session([task({ action: "sell", quantity: 1, price: 50_000 })], -100_000)
     );
 
     expect(cashChange).toBe(50_000);
@@ -212,8 +194,7 @@ describe("applyRebalancingToAccount", () => {
   it("creates a 예수금 cash item when the account has none", () => {
     const { account: result } = applyRebalancingToAccount(
       account({ cashItems: [] }),
-      session([task({ action: "매도", quantity: 1 })]),
-      KRW
+      session([task({ action: "sell", quantity: 1 })])
     );
 
     expect(result.cashItems).toEqual([
@@ -225,8 +206,7 @@ describe("applyRebalancingToAccount", () => {
     // 예수금 10,000원으로 2주 × 50,000원 매수 → 90,000원 모자라 예수금 −90,000원 (미수)
     const { account: result, cash } = applyRebalancingToAccount(
       account({ cashItems: [{ id: "c1", label: "예수금", amount: 10_000 }] }),
-      session([task({ quantity: 2, price: 50_000 })]),
-      KRW
+      session([task({ quantity: 2, price: 50_000 })])
     );
 
     expect(result.cashItems[0]?.amount).toBe(-90_000);
@@ -237,8 +217,7 @@ describe("applyRebalancingToAccount", () => {
     // 예수금 10,000원으로 2주 × 50,000원 매수 → 90,000원 모자람
     const { cashShortfall } = applyRebalancingToAccount(
       account({ cashItems: [{ id: "c1", label: "예수금", amount: 10_000 }] }),
-      session([task({ quantity: 2, price: 50_000 })]),
-      KRW
+      session([task({ quantity: 2, price: 50_000 })])
     );
 
     expect(cashShortfall).toBe(90_000);
@@ -247,8 +226,7 @@ describe("applyRebalancingToAccount", () => {
   it("creates a negative 예수금 item when an account without cash buys", () => {
     const { account: result } = applyRebalancingToAccount(
       account({ cashItems: [] }),
-      session([task({ quantity: 1, price: 50_000 })]),
-      KRW
+      session([task({ quantity: 1, price: 50_000 })])
     );
 
     expect(result.cashItems).toEqual([
@@ -259,8 +237,7 @@ describe("applyRebalancingToAccount", () => {
   it("pays back negative cash with sell proceeds", () => {
     const { account: result, cashShortfall } = applyRebalancingToAccount(
       account({ cashItems: [{ id: "c1", label: "예수금", amount: -30_000 }] }),
-      session([task({ action: "매도", quantity: 1, price: 50_000 })]),
-      KRW
+      session([task({ action: "sell", quantity: 1, price: 50_000 })])
     );
 
     expect(result.cashItems[0]?.amount).toBe(20_000);
@@ -270,8 +247,7 @@ describe("applyRebalancingToAccount", () => {
   it("adds a new shortfall to cash that is already negative", () => {
     const { account: result, cashShortfall } = applyRebalancingToAccount(
       account({ cashItems: [{ id: "c1", label: "예수금", amount: -30_000 }] }),
-      session([task({ quantity: 1, price: 50_000 })]),
-      KRW
+      session([task({ quantity: 1, price: 50_000 })])
     );
 
     expect(result.cashItems[0]?.amount).toBe(-80_000);
@@ -281,8 +257,7 @@ describe("applyRebalancingToAccount", () => {
   it("reports no shortfall when the cash covers the buys", () => {
     const { cashShortfall } = applyRebalancingToAccount(
       account(),
-      session([task({ quantity: 2, price: 50_000 })]),
-      KRW
+      session([task({ quantity: 2, price: 50_000 })])
     );
 
     expect(cashShortfall).toBe(0);
@@ -291,11 +266,7 @@ describe("applyRebalancingToAccount", () => {
   it("skips tasks without a snapshot price and reports them", () => {
     const noPrice = task({ price: null, quantity: null });
 
-    const { account: result, skipped } = applyRebalancingToAccount(
-      account(),
-      session([noPrice]),
-      KRW
-    );
+    const { account: result, skipped } = applyRebalancingToAccount(account(), session([noPrice]));
 
     expect(skipped).toEqual([noPrice]);
     expect(result.holdings[0]?.quantity).toBe(10);
@@ -303,9 +274,9 @@ describe("applyRebalancingToAccount", () => {
   });
 
   it("skips a sell for a stock the account does not hold", () => {
-    const sell = task({ action: "매도", ticker: "000660" });
+    const sell = task({ action: "sell", ticker: "000660" });
 
-    const { skipped, cashChange } = applyRebalancingToAccount(account(), session([sell]), KRW);
+    const { skipped, cashChange } = applyRebalancingToAccount(account(), session([sell]));
 
     expect(skipped).toEqual([sell]);
     expect(cashChange).toBe(0);
@@ -314,8 +285,7 @@ describe("applyRebalancingToAccount", () => {
   it("ignores tasks that are not checked", () => {
     const { account: result } = applyRebalancingToAccount(
       account(),
-      session([task({ done: false })]),
-      KRW
+      session([task({ status: "pending" })])
     );
 
     expect(result.holdings[0]?.quantity).toBe(10);
@@ -324,10 +294,10 @@ describe("applyRebalancingToAccount", () => {
 
 describe("applyRebalancingToAccount changes", () => {
   it("lists each applied trade with the holding quantity before and after", () => {
-    const sell = task({ action: "매도", quantity: 3 });
+    const sell = task({ action: "sell", quantity: 3 });
     const buy = task({ id: "alloc-b", ticker: "000660", name: "SK하이닉스", quantity: 1 });
 
-    const { holdingChanges } = applyRebalancingToAccount(account(), session([sell, buy]), KRW);
+    const { holdingChanges } = applyRebalancingToAccount(account(), session([sell, buy]));
 
     expect(holdingChanges).toEqual([
       { task: sell, before: 10, after: 7 },
@@ -338,8 +308,7 @@ describe("applyRebalancingToAccount changes", () => {
   it("reports the cash balance before and after", () => {
     const { cash } = applyRebalancingToAccount(
       account(),
-      session([task({ action: "매도", quantity: 1, price: 50_000 })]),
-      KRW
+      session([task({ action: "sell", quantity: 1, price: 50_000 })])
     );
 
     expect(cash).toEqual({ before: 1_000_000, after: 1_050_000 });
@@ -348,8 +317,7 @@ describe("applyRebalancingToAccount changes", () => {
   it("reports cash from zero when the account has no cash item", () => {
     const { cash } = applyRebalancingToAccount(
       account({ cashItems: [] }),
-      session([task({ action: "매도", quantity: 1, price: 50_000 })]),
-      KRW
+      session([task({ action: "sell", quantity: 1, price: 50_000 })])
     );
 
     expect(cash).toEqual({ before: 0, after: 50_000 });
@@ -366,7 +334,7 @@ describe("applyRebalancingToAccount with several cash items", () => {
   const amounts = (acc: InvestmentItem) => acc.cashItems.map((c) => [c.id, c.amount]);
 
   it("spends only the 예수금 item while it covers the buys", () => {
-    const result = applyRebalancingToAccount(account({ cashItems }), session([buy(60)]), KRW);
+    const result = applyRebalancingToAccount(account({ cashItems }), session([buy(60)]));
 
     expect(amounts(result.account)).toEqual([
       ["cma", 900],
@@ -376,7 +344,7 @@ describe("applyRebalancingToAccount with several cash items", () => {
   });
 
   it("spends the other items in order once the 예수금 item runs out", () => {
-    const result = applyRebalancingToAccount(account({ cashItems }), session([buy(1_200)]), KRW);
+    const result = applyRebalancingToAccount(account({ cashItems }), session([buy(1_200)]));
 
     expect(amounts(result.account)).toEqual([
       ["cma", 0],
@@ -389,8 +357,7 @@ describe("applyRebalancingToAccount with several cash items", () => {
   it("spends from the first item when there is no 예수금 item", () => {
     const result = applyRebalancingToAccount(
       account({ cashItems: cashItems.filter((c) => c.id !== "deposit") }),
-      session([buy(1_000)]),
-      KRW
+      session([buy(1_000)])
     );
 
     expect(amounts(result.account)).toEqual([
@@ -402,8 +369,7 @@ describe("applyRebalancingToAccount with several cash items", () => {
   it("adds sell proceeds to the 예수금 item only", () => {
     const result = applyRebalancingToAccount(
       account({ cashItems }),
-      session([task({ action: "매도", quantity: 1, price: 300 })]),
-      KRW
+      session([task({ action: "sell", quantity: 1, price: 300 })])
     );
 
     expect(amounts(result.account)).toEqual([
@@ -414,7 +380,7 @@ describe("applyRebalancingToAccount with several cash items", () => {
   });
 
   it("uses newly deposited cash before the existing items", () => {
-    const result = applyRebalancingToAccount(account({ cashItems }), session([buy(550)], 500), KRW);
+    const result = applyRebalancingToAccount(account({ cashItems }), session([buy(550)], 500));
 
     expect(amounts(result.account)).toEqual([
       ["cma", 900],
@@ -425,11 +391,7 @@ describe("applyRebalancingToAccount with several cash items", () => {
 
   it("leaves cash held back from trading across the items", () => {
     // 현금 1,500원 중 거래 가능 금액 1,000원을 다 쓰면 남겨 둔 500원은 계좌에 남는다
-    const result = applyRebalancingToAccount(
-      account({ cashItems }),
-      session([buy(1_000)], -500),
-      KRW
-    );
+    const result = applyRebalancingToAccount(account({ cashItems }), session([buy(1_000)], -500));
 
     expect(amounts(result.account)).toEqual([
       ["cma", 0],
@@ -439,7 +401,7 @@ describe("applyRebalancingToAccount with several cash items", () => {
   });
 
   it("spends every item to zero and leaves the shortfall on the 예수금 item", () => {
-    const result = applyRebalancingToAccount(account({ cashItems }), session([buy(1_700)]), KRW);
+    const result = applyRebalancingToAccount(account({ cashItems }), session([buy(1_700)]));
 
     expect(result.cashShortfall).toBe(200);
     expect(amounts(result.account)).toEqual([
@@ -452,8 +414,7 @@ describe("applyRebalancingToAccount with several cash items", () => {
   it("leaves the shortfall on the first item when there is no 예수금 item", () => {
     const result = applyRebalancingToAccount(
       account({ cashItems: cashItems.filter((c) => c.id !== "deposit") }),
-      session([buy(1_600)]),
-      KRW
+      session([buy(1_600)])
     );
 
     expect(amounts(result.account)).toEqual([
@@ -467,11 +428,7 @@ describe("applyRebalancingToAccount with several cash items", () => {
       { id: "deposit", label: "예수금", amount: -100 },
       { id: "mmf", label: "MMF", amount: 500 },
     ];
-    const result = applyRebalancingToAccount(
-      account({ cashItems: withDebt }),
-      session([buy(600)]),
-      KRW
-    );
+    const result = applyRebalancingToAccount(account({ cashItems: withDebt }), session([buy(600)]));
 
     expect(amounts(result.account)).toEqual([
       ["deposit", -200],
@@ -481,13 +438,13 @@ describe("applyRebalancingToAccount with several cash items", () => {
   });
 
   it("reports the total cash going negative", () => {
-    const { cash } = applyRebalancingToAccount(account({ cashItems }), session([buy(1_700)]), KRW);
+    const { cash } = applyRebalancingToAccount(account({ cashItems }), session([buy(1_700)]));
 
     expect(cash).toEqual({ before: 1_500, after: -200 });
   });
 
   it("reports the total cash before and after", () => {
-    const { cash } = applyRebalancingToAccount(account({ cashItems }), session([buy(1_200)]), KRW);
+    const { cash } = applyRebalancingToAccount(account({ cashItems }), session([buy(1_200)]));
 
     expect(cash).toEqual({ before: 1_500, after: 300 });
   });
@@ -496,7 +453,7 @@ describe("applyRebalancingToAccount with several cash items", () => {
 describe("applyRebalancingToAccount with a partially filled order", () => {
   // 10주 × 50,000원 매수 주문 중 4주가 49,000원, 1주가 50,000원에 체결됐다.
   const partial = task({
-    done: false,
+    status: "ordered",
     orderedQuantity: 10,
     orderedPrice: 50_000,
     filledQuantity: 5,
@@ -504,22 +461,22 @@ describe("applyRebalancingToAccount with a partially filled order", () => {
   });
 
   it("applies the filled shares and leaves the remainder out", () => {
-    const applied = applyRebalancingToAccount(account(), session([partial]), KRW);
+    const applied = applyRebalancingToAccount(account(), session([partial]));
 
     expect(applied.account.holdings[0]?.quantity).toBe(15);
     expect(applied.skipped).toEqual([]);
   });
 
   it("spends the cash of the fills at their prices", () => {
-    const applied = applyRebalancingToAccount(account(), session([partial]), KRW);
+    const applied = applyRebalancingToAccount(account(), session([partial]));
 
     expect(applied.cashChange).toBe(-246_000);
   });
 
   it("does not apply an order with nothing filled yet", () => {
-    const ordered = task({ done: false, orderedQuantity: 10, orderedPrice: 50_000 });
+    const ordered = task({ status: "ordered", orderedQuantity: 10, orderedPrice: 50_000 });
 
-    const applied = applyRebalancingToAccount(account(), session([ordered]), KRW);
+    const applied = applyRebalancingToAccount(account(), session([ordered]));
 
     expect(applied.account.holdings[0]?.quantity).toBe(10);
     expect(applied.cashChange).toBe(0);

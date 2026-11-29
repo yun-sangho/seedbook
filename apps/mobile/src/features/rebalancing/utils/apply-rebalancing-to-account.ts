@@ -6,7 +6,13 @@ import type {
 import { stockPriceKey } from "@mobile/features/investments/utils/use-stock-prices";
 import { sumCash } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import type { RebalancingSession, RebalancingTask } from "../types/types";
-import { executedPriceOf, executedQuantityOf, isPartiallyFilled } from "./rebalancing-session";
+import {
+  executedPriceOf,
+  executedQuantityOf,
+  isPartiallyFilled,
+  rebalancingTaskStatus,
+  sessionAccount,
+} from "./rebalancing-session";
 
 const DEFAULT_CASH_LABEL = "예수금";
 
@@ -45,7 +51,7 @@ export interface CashChange {
  *   부분 체결된 주문은 체결된 수량만 평균가로 반영하고 잔량은 반영하지 않는다.
  *   같은 종목이 여러 줄이면 매도는 앞 줄부터 차례로 뺀다. 보유보다 많이 판 기록이면
  *   실제로 있던 수량만큼만 팔고, 예수금도 그만큼만 더한다.
- *   보유하지 않던 종목을 샀으면 새 보유 종목을 만든다 (`currencyFor` 로 통화를 정한다).
+ *   보유하지 않던 종목을 샀으면 새 보유 종목을 만든다.
  * - 예수금은 실제 체결 가격(`executedPriceOf`, 기록 전이면 시작 시점 가격) × 수량으로 매도 금액을
  *   더하고 매수 금액을 뺀다 (세금·수수료는 계산하지 않는다). 시작할 때
  *   정한 거래 가능 금액이 예수금보다 많았으면 (`cashDelta` > 0) 그만큼 새로 넣은 돈이라 더하고,
@@ -56,16 +62,15 @@ export interface CashChange {
  */
 export function applyRebalancingToAccount(
   account: InvestmentItem,
-  session: RebalancingSession,
-  currencyFor: (task: RebalancingTask) => string
+  session: RebalancingSession
 ): AppliedRebalancing {
   let holdings = account.holdings;
-  let cashChange = Math.max(0, session.cashDelta);
+  let cashChange = Math.max(0, sessionAccount(session)?.cashDelta ?? 0);
   const skipped: RebalancingTask[] = [];
   const holdingChanges: HoldingChange[] = [];
 
   for (const task of session.tasks) {
-    if (!task.done && !isPartiallyFilled(task)) continue;
+    if (rebalancingTaskStatus(task) !== "filled" && !isPartiallyFilled(task)) continue;
     const tradeQuantity = executedQuantityOf(task);
     const tradePrice = executedPriceOf(task);
     if (tradeQuantity === null || tradePrice === null || tradeQuantity <= 0) {
@@ -77,7 +82,7 @@ export function applyRebalancingToAccount(
 
     const tradeValue = tradeQuantity * tradePrice;
 
-    if (task.action === "매도") {
+    if (task.action === "sell") {
       if (!existing) {
         skipped.push(task);
         continue;
@@ -113,9 +118,7 @@ export function applyRebalancingToAccount(
           market: task.market,
           ticker: task.ticker,
           name: task.name,
-          currency: currencyFor(task),
           quantity: tradeQuantity,
-          memo: "",
         },
       ];
     }

@@ -14,7 +14,6 @@ import {
   DEFAULT_DRIFT_MODE,
   DEFAULT_DRIFT_THRESHOLD_PERCENT,
   DEFAULT_PORTFOLIO_NAME_PREFIX,
-  LEGACY_DRIFT_MODE,
 } from "../types/constants";
 import type { DriftMode, PlantKind, PortfolioAllocation, PortfolioItem } from "../types/types";
 import {
@@ -56,13 +55,11 @@ interface PortfolioState {
 
   addPortfolio: (name?: string) => string;
   removePortfolio: (id: string) => void;
-  updatePortfolio: (id: string, field: "name" | "note" | "color", value: string) => void;
+  updatePortfolio: (id: string, field: "name" | "color", value: string) => void;
 
   addAllocation: (
     portfolioId: string,
-    initial?: Partial<
-      Pick<PortfolioAllocation, "market" | "ticker" | "name" | "currency" | "targetPercent">
-    >
+    initial?: Partial<Pick<PortfolioAllocation, "market" | "ticker" | "name" | "targetPercent">>
   ) => void;
   updateAllocation: (
     portfolioId: string,
@@ -141,7 +138,6 @@ export const usePortfolioStore = create<PortfolioState>()(
           driftThresholdPercent: DEFAULT_DRIFT_THRESHOLD_PERCENT,
           goals: [],
           driftSince: null,
-          note: "",
           createdAt: nowIso(),
           updatedAt: nowIso(),
         };
@@ -174,7 +170,6 @@ export const usePortfolioStore = create<PortfolioState>()(
               market: initial?.market ?? "",
               ticker: initial?.ticker ?? "",
               name: initial?.name ?? "",
-              currency: initial?.currency ?? "",
               targetPercent: initial?.targetPercent ?? 0,
             };
             return touch({ ...p, allocations: [...p.allocations, newAllocation] });
@@ -372,13 +367,11 @@ export const usePortfolioStore = create<PortfolioState>()(
           color: p.color || ACCOUNT_COLORS[i % ACCOUNT_COLORS.length] || DEFAULT_ACCOUNT_COLOR,
           allocations: p.allocations ?? [],
           accountIds: p.accountIds ?? [],
-          // 계산 방식이 생기기 전 포트폴리오는 그때처럼 %p 차이로 판정한다.
-          driftMode: p.driftMode ?? LEGACY_DRIFT_MODE,
+          driftMode: p.driftMode ?? DEFAULT_DRIFT_MODE,
           driftThresholdPercent: p.driftThresholdPercent ?? DEFAULT_DRIFT_THRESHOLD_PERCENT,
           // 목표가 생기기 전 포트폴리오는 빈 화분이다.
           goals: readGoals(p.goals),
           driftSince: p.driftSince ?? null,
-          note: p.note ?? "",
           createdAt: p.createdAt ?? nowIso(),
           updatedAt: p.updatedAt ?? nowIso(),
         }));

@@ -70,7 +70,6 @@ function harvestedPortfolio(): PortfolioItem {
       },
     ],
     driftSince: null,
-    note: "",
     createdAt: "2026-10-01T00:00:00.000Z",
     updatedAt: "2026-10-01T00:00:00.000Z",
   };
@@ -215,14 +214,10 @@ describe("GardenOverviewList", () => {
     const account = {
       id: "a1",
       accountName: "ISA",
-      accountType: "ISA 계좌",
-      currency: "KRW",
-      initialInvestment: 10_000_000,
-      currentValue: 11_000_000,
-      records: [],
+      accountKind: "isa",
+      principal: 10_000_000,
       holdings: [],
-      cashItems: [],
-      note: "",
+      cashItems: [{ id: "c1", label: "예수금", amount: 11_000_000 }],
       color: "#000",
     } as const;
     render(

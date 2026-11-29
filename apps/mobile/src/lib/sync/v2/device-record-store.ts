@@ -5,6 +5,7 @@ import {
 import {
   type RecordWrite,
   readRecords,
+  readRecordsForUpgrade,
   WHOLE,
   writeRecords,
 } from "@mobile/lib/native/device-db/record-store";
@@ -38,6 +39,11 @@ export interface DeviceRecordStore {
   apply(changes: RecordChange[]): Promise<{ quarantined: Omit<QuarantineNote, "at">[] }>;
   /** 이 타입들의 레코드를 한 번이라도 저장했는지 (모두 지웠어도 true). */
   everStored(types: string[]): Promise<boolean>;
+  /**
+   * 저장 틀을 올릴 때(`schema-upgrade.ts`) 읽는 살아 있는 레코드 전부 — 없어진 타입까지, 정의 검증 없이 (옛 버전
+   * 레코드는 지금 정의로는 검증에 걸린다).
+   */
+  loadForUpgrade(): Promise<RecordMap>;
 }
 
 // ─── 키 하나에 JSON (브라우저) ────────────────────────────────────────────────
@@ -156,6 +162,13 @@ export function createKvRecordStore(kv: KeyValue, key: string): DeviceRecordStor
       const doc = readDocument(kv, key);
       return !!doc && types.some((t) => doc.stored.includes(t));
     },
+    loadForUpgrade: async () => {
+      const map: RecordMap = new Map();
+      for (const record of Object.values(read().records)) {
+        map.set(recordKey(record.type, record.id), record);
+      }
+      return map;
+    },
   };
 }
 
@@ -210,6 +223,19 @@ export function createSqlRecordStore(driver: SqlDriver, writtenBy: string): Devi
         types
       );
       return rows.length > 0;
+    },
+    loadForUpgrade: async () => {
+      const map: RecordMap = new Map();
+      for (const r of await readRecordsForUpgrade(driver)) {
+        map.set(recordKey(r.type, r.id), {
+          type: r.type,
+          id: r.id,
+          parentId: r.parentId,
+          sortKey: r.sortKey,
+          fields: r.data,
+        });
+      }
+      return map;
     },
   };
 }

@@ -4,6 +4,7 @@ import { Fragment, useMemo } from "react";
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { switchTab } from "@mobile/app/_stack/stack-control";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
+import { accountKindLabel } from "@mobile/features/investments/utils/account-kind";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
 import {
   type AccountRebalancingState,
@@ -16,6 +17,7 @@ import {
   findInProgressForAccount,
   rebalancingProgress,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { Badge } from "@mobile/seed-design/ui/badge";
 import { List, ListButtonItem, ListDivider } from "@mobile/seed-design/ui/list";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
@@ -35,6 +37,8 @@ const GROUP_TITLE: Record<AccountRebalancingState, string> = {
  * 판단 불가 → 연결 없음)로 묶어 보여주고, 탭하면 계좌 리밸런싱 상세로 들어간다.
  */
 export function RebalancingListMobile() {
+  // 계좌 종류 이름이 카탈로그 문구다 (`accountKindLabel`).
+  useCopyVersion();
   const storedInvestments = useInvestmentStore((s) => s.investments);
   // 저장된 평가금액이 아니라 지금 시세로 다시 계산한 금액을 보여준다 (계좌 상세와 같은 값).
   const investments = useLiveAccounts(storedInvestments);
@@ -125,7 +129,8 @@ export function RebalancingListMobile() {
                     detail={
                       <span className="block">
                         <span className="t3-regular text-fg-neutral-subtle block tabular-nums">
-                          {account.accountType} · {numberToKorean(account.currentValue) || "0원"}
+                          {accountKindLabel(account.accountKind)} ·{" "}
+                          {numberToKorean(account.value) || "0원"}
                         </span>
                         <span className="mt-x2 flex flex-wrap gap-x1">
                           {progress ? (

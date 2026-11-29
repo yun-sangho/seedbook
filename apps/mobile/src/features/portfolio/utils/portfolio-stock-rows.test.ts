@@ -10,9 +10,7 @@ function holding(ticker: string, name: string, quantity: number): StockHolding {
     market: "KOSPI",
     ticker,
     name,
-    currency: "KRW",
     quantity,
-    memo: "",
   };
 }
 
@@ -20,20 +18,16 @@ function account(holdings: StockHolding[]): InvestmentItem {
   return {
     id: crypto.randomUUID(),
     accountName: "계좌",
-    accountType: "ISA",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "isa",
+    principal: 0,
     holdings,
     cashItems: [],
-    note: "",
     color: "#000",
   };
 }
 
 function allocation(ticker: string, name: string, targetPercent: number): PortfolioAllocation {
-  return { id: ticker, market: "KOSPI", ticker, name, currency: "KRW", targetPercent };
+  return { id: ticker, market: "KOSPI", ticker, name, targetPercent };
 }
 
 function price(close: number): StockPricePoint {
@@ -126,7 +120,6 @@ describe("withAllocationIds", () => {
       market: "",
       ticker: "",
       name: "",
-      currency: "KRW",
       targetPercent: 10,
     };
     const rows = portfolioStockRows([allocation("005930", "삼성전자", 60), blank], [], new Map());

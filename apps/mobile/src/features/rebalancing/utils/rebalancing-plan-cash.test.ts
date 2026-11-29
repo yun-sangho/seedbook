@@ -34,12 +34,13 @@ function expectedCashRightAfterStart(
   );
   const session: RebalancingSession = {
     id: "s",
-    accountId: account.id,
-    accountName: account.accountName,
     portfolioId: "p",
     portfolioName: "p",
-    cashDelta,
-    tasks: buildRebalancingTasks(summary, prices),
+    scope: "account",
+    accounts: [
+      { accountId: account.id, accountName: account.accountName, cashDelta, result: null },
+    ],
+    tasks: buildRebalancingTasks(summary, prices, account.id),
     startedAt: "2026-11-26T00:00:00.000Z",
     completedAt: null,
   };
@@ -54,25 +55,21 @@ const price = (close: number): StockPricePoint => ({
 });
 
 function allocation(ticker: string, targetPercent: number): PortfolioAllocation {
-  return { id: ticker, market: "KOSPI", ticker, name: ticker, currency: "KRW", targetPercent };
+  return { id: ticker, market: "KOSPI", ticker, name: ticker, targetPercent };
 }
 
 function holding(ticker: string, quantity: number): StockHolding {
-  return { id: ticker, market: "KOSPI", ticker, name: ticker, currency: "KRW", quantity, memo: "" };
+  return { id: ticker, market: "KOSPI", ticker, name: ticker, quantity };
 }
 
 function account(holdings: StockHolding[], cash: number[]): InvestmentItem {
   return {
     id: "acc",
     accountName: "ISA",
-    accountType: "ISA 계좌",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "isa",
+    principal: 0,
     holdings,
     cashItems: cash.map((amount, i) => ({ id: `c${i}`, label: i ? "CMA" : "예수금", amount })),
-    note: "",
     color: "#000",
   };
 }

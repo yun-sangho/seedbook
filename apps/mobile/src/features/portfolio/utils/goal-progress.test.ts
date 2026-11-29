@@ -16,7 +16,6 @@ function portfolio(goals: GoalItem[] = []): PortfolioItem {
     accountIds: [],
     driftMode: "relative",
     driftThresholdPercent: 5,
-    note: "",
     goals,
     driftSince: null,
     createdAt: NOW,

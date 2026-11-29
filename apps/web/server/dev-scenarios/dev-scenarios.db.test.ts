@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
+import { liveAccountValue } from "@mobile/features/investments/utils/live-account-value";
 import {
   type StockPricePoint,
   stockPriceKey,
@@ -8,11 +9,7 @@ import {
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { progressOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
-import {
-  accountLossRain,
-  driftDays,
-  plantWilt,
-} from "@mobile/features/portfolio/utils/plant-season";
+import { accountLossRain } from "@mobile/features/portfolio/utils/plant-season";
 import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
 import { rebalancingTaskStatus } from "@mobile/features/rebalancing/utils/rebalancing-session";
 import { parseBackupFile } from "@mobile/lib/sync/v2/backup";
@@ -26,6 +23,7 @@ import {
 import { schema } from "@seedbook/database";
 import { type PulledRecord, type PullResponse, SCHEMA_VERSION } from "@seedbook/domain";
 import { kstDateString } from "@seedbook/domain/kst";
+import { kstDaysBetween } from "@seedbook/domain/notifications";
 import { consentStatus } from "@web/server/consents/consents";
 import { loadLegalVersions } from "@web/server/legal/legal-versions";
 import { readStorageMode } from "@web/server/preferences/storage-mode";
@@ -222,7 +220,8 @@ describe.each(storedScenarios.map((s) => [s.name, s] as const))("%s records", (n
 describe.each(storedScenarios.map((s) => [s.name] as const))("%s portfolios", (name) => {
   it("only rains where the scenario means it (accounts start with a margin over principal)", async () => {
     const { investments } = await appState(name);
-    const losing = investments.filter((a) => a.currentValue < a.initialInvestment);
+    const prices = await latestPrices();
+    const losing = investments.filter((a) => liveAccountValue(a, prices) < a.principal);
     expect(losing.length > 0, "accounts below principal").toBe(name === "rain");
   });
 
@@ -259,7 +258,7 @@ describe("scenario states as the app sees them", () => {
 
   it("seed-planted has a seed with a final goal 1.5x the value", async () => {
     const { portfolios, investments } = await appState("seed-planted");
-    const value = investments[0]?.currentValue as number;
+    const value = liveAccountValue(investments[0] as InvestmentItem, await latestPrices());
     const plant = progressOf(portfolios[0] as PortfolioItem);
     expect(plant.growthStage).toBe(0);
     expect(plant.stageGoals.at(-1)).toBeGreaterThanOrEqual(value * 1.5);
@@ -269,7 +268,7 @@ describe("scenario states as the app sees them", () => {
 
   it("near-goal is at about 98% of the next stage goal, with an earlier finished goal", async () => {
     const { portfolios, investments } = await appState("near-goal");
-    const value = investments[0]?.currentValue as number;
+    const value = liveAccountValue(investments[0] as InvestmentItem, await latestPrices());
     const portfolio = portfolios[0] as PortfolioItem;
     const plant = progressOf(portfolio);
     expect(plant.growthStage).toBe(2);
@@ -282,11 +281,9 @@ describe("scenario states as the app sees them", () => {
     expect(past?.wishes.map((w) => [w.text, w.doneAt !== null])).toEqual([["비상금 모으기", true]]);
   });
 
-  it("drifting plants wilt for 7, 14 and 28 days", async () => {
+  it("drifting plants start wilting on this device (the drift day is device state)", async () => {
     const { portfolios } = await appState("drifting");
-    const days = portfolios.map((p) => driftDays(p.driftSince, now.toISOString()));
-    expect(days).toEqual([7, 14, 28]);
-    expect(days.map(plantWilt)).toEqual([0.35, 0.7, 1]);
+    expect(portfolios.map((p) => p.driftSince)).toEqual([null, null, null]);
     expect(portfolios.every((p) => progressOf(p).growthStage > 0)).toBe(true);
   });
 
@@ -294,13 +291,18 @@ describe("scenario states as the app sees them", () => {
     const { portfolios } = await appState("drifting");
     const { settings, saved } = await readNotificationSettingsOf(db, userOf("drifting").userId);
     expect(saved).toBe(true);
-    expect(settings).toMatchObject({ driftDays: 3, driftRepeat: "weekly", driftBig: true });
+    expect(settings).toMatchObject({ driftRepeat: "weekly" });
     expect(settings.mutedPortfolioIds).toEqual([portfolios[2]?.id]);
     const states = await db
       .select()
       .from(schema.driftNotificationState)
       .where(eq(schema.driftNotificationState.userId, userOf("drifting").userId));
     expect(states.map((r) => r.portfolioId).sort()).toEqual(portfolios.map((p) => p.id).sort());
+    const today = kstDateString(now);
+    const days = states
+      .map((r) => kstDaysBetween(r.driftSince as string, today))
+      .sort((a, b) => a - b);
+    expect(days).toEqual([7, 14, 28]);
   });
 
   it("drift-relative has one proportional pot outside its limit and one inside", async () => {
@@ -318,8 +320,9 @@ describe("scenario states as the app sees them", () => {
 
   it("rain has linked accounts below principal, raining at full strength", async () => {
     const { investments } = await appState("rain");
+    const prices = await latestPrices();
     const rates = investments.map(
-      (a) => ((a.currentValue - a.initialInvestment) / a.initialInvestment) * 100
+      (a) => ((liveAccountValue(a, prices) - a.principal) / a.principal) * 100
     );
     expect(rates.map((r) => Math.round(r))).toEqual([-10, -25]);
     expect(accountLossRain(Math.min(...rates))).toBe(1);

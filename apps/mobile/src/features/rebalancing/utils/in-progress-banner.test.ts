@@ -2,31 +2,35 @@ import { describe, expect, it } from "vitest";
 import type { RebalancingSession, RebalancingTask } from "../types/types";
 import { inProgressBanner } from "./in-progress-banner";
 
-function task(id: string, done: boolean, ordered = false): RebalancingTask {
+function task(id: string, filled: boolean, ordered = false): RebalancingTask {
   return {
     id,
+    accountId: "acc",
+    allocationId: id,
     market: "KOSPI",
     ticker: id,
     name: id,
-    action: "매수",
+    action: "buy",
     amount: 1000,
     price: 100,
     quantity: 10,
     priceAsOf: null,
     priceKind: null,
-    done,
-    ...(ordered ? { orderedQuantity: 10, orderedPrice: 100 } : {}),
+    status: filled ? "filled" : ordered ? "ordered" : "pending",
+    orderedQuantity: ordered ? 10 : null,
+    orderedPrice: ordered ? 100 : null,
+    filledQuantity: null,
+    filledAmount: null,
   };
 }
 
 function session(id: string, tasks: RebalancingTask[], completedAt: string | null = null) {
   return {
     id,
-    accountId: `acc-${id}`,
-    accountName: `${id} 계좌`,
     portfolioId: "p",
     portfolioName: "P",
-    cashDelta: 0,
+    scope: "account",
+    accounts: [{ accountId: `acc-${id}`, accountName: `${id} 계좌`, cashDelta: 0, result: null }],
     tasks,
     startedAt: "2026-11-25T00:00:00.000Z",
     completedAt,
@@ -107,7 +111,8 @@ describe("inProgressBanner", () => {
   it("계좌가 남아 있으면 지금 이름을, 이름이 없으면 대체 이름을 쓴다", () => {
     const names = new Map([["acc-X", "새 이름"]]);
     expect(inProgressBanner([session("X", full)], names)?.description).toContain("새 이름 ·");
-    const unnamed = { ...session("Y", full), accountName: "" };
+    const y = session("Y", full);
+    const unnamed = { ...y, accounts: y.accounts.map((a) => ({ ...a, accountName: "" })) };
     expect(inProgressBanner([unnamed], NO_NAMES)?.description).toContain("이름 없는 계좌 ·");
   });
 });

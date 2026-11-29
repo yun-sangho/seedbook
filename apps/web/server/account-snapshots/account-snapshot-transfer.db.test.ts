@@ -17,11 +17,9 @@ async function createAccount(userId: string, deleted = false) {
     id,
     userId,
     accountName: "계좌",
-    accountType: "일반",
-    currency: "KRW",
-    initialInvestment: 0n,
-    currentValue: 0n,
+    accountKind: "general",
     color: "#000000",
+    changeSeq: 1,
     deletedAt: deleted ? new Date() : null,
   });
   return id;

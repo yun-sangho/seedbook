@@ -7,7 +7,6 @@ import {
   type OpRejectCode,
   type PulledRecord,
   parsePatch,
-  parseValue,
   type Rejection,
   type SyncOpKind,
   type SyncOpResult,
@@ -21,7 +20,7 @@ import { fromColumnValue, RECORD_TABLES, type RecordTable, toColumnValue } from 
 export type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 /**
- * 동기화 v2 공용 레코드 repo (설계 §4.2·§6). 레코드 9종을 정의 하나로 같은 규칙으로 다룬다.
+ * 동기화 v2 공용 레코드 repo (설계 §4.2·§6). 레코드 11종을 정의 하나로 같은 규칙으로 다룬다.
  *
  * - 쓰기는 **보낸 필드만** 바꾼다 (패치). `default` 는 생성 때만 채운다.
  * - **삭제가 이긴다**: 톰스톤 레코드에 대한 생성·패치는 `deleted` 로 거부하고 되살리지 않는다.
@@ -63,28 +62,9 @@ async function selectOne(tx: Tx, rt: RecordTable, where: SQL | undefined): Promi
   return rows[0] ?? null;
 }
 
-/**
- * 레코드 행. 키를 정하는 필드로 id 를 만드는 레코드(금액 기록)는 v1 경로가 id 없이 넣은 행이 있을
- * 수 있어, id 로 못 찾으면 (부모, 키 필드) 로도 찾는다 — id 가 그 둘에서 나오므로 같은 레코드다.
- */
-async function findRow(
-  tx: Tx,
-  rt: RecordTable,
-  id: string,
-  derived?: { parentId: string; keyValue: unknown }
-): Promise<Row | null> {
-  const byId = await selectOne(tx, rt, eq(rt.key, id));
-  if (byId || !derived || !rt.parent || rt.definition.key.kind !== "derived") return byId;
-  const keyField = rt.fields.find((f) => f.name === (rt.definition.key as { name: string }).name);
-  if (!keyField || !parseValue(keyField.spec, derived.keyValue).ok) return null;
-  return selectOne(
-    tx,
-    rt,
-    and(
-      eq(rt.parent, derived.parentId),
-      eq(keyField.column, toColumnValue(keyField, derived.keyValue))
-    )
-  );
+/** 레코드 행 (id 로 찾는다). */
+async function findRow(tx: Tx, rt: RecordTable, id: string): Promise<Row | null> {
+  return selectOne(tx, rt, eq(rt.key, id));
 }
 
 function omitKeyFields(rt: RecordTable, fields: Record<string, unknown>) {
@@ -170,11 +150,7 @@ export async function applyOp(tx: Tx, userId: string, raw: unknown): Promise<App
   }
   const fields = (raw.fields ?? {}) as Record<string, unknown>;
 
-  const derivedKey =
-    op === "create" && rt.definition.key.kind === "derived" && typeof raw.parentId === "string"
-      ? { parentId: raw.parentId, keyValue: fields[rt.definition.key.name] }
-      : undefined;
-  const row = await findRow(tx, rt, id, derivedKey);
+  const row = await findRow(tx, rt, id);
 
   if (op === "delete") return { type, result: await deleteRecord(tx, userId, rt, id, row) };
   if (row) {

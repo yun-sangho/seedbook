@@ -14,6 +14,8 @@ function task(
 ): RebalancingTask {
   return {
     id: name,
+    accountId: "acc",
+    allocationId: name,
     market: "KOSPI",
     ticker: name,
     name,
@@ -23,7 +25,11 @@ function task(
     quantity: 1,
     priceAsOf: null,
     priceKind: null,
-    done: false,
+    status: "pending",
+    orderedQuantity: null,
+    orderedPrice: null,
+    filledQuantity: null,
+    filledAmount: null,
     ...overrides,
   };
 }
@@ -37,11 +43,11 @@ describe("sortRebalancingTasks", () => {
 
   // 시작할 때 계산된 순서 (매도 → 매수, 금액 큰 순)
   const tasks = [
-    task("KODEX 미국S&P500", "매도", { amount: 500 }),
-    task("TIGER CD금리투자KIS(합성)", "매도", { amount: 300 }),
-    task("삼성전자", "매수", { amount: 900 }),
-    task("ACE KRX금현물", "매수", { amount: 700 }),
-    task("TIGER 미국채10년선물", "매수", { amount: 100 }),
+    task("KODEX 미국S&P500", "sell", { amount: 500 }),
+    task("TIGER CD금리투자KIS(합성)", "sell", { amount: 300 }),
+    task("삼성전자", "buy", { amount: 900 }),
+    task("ACE KRX금현물", "buy", { amount: 700 }),
+    task("TIGER 미국채10년선물", "buy", { amount: 100 }),
   ];
   // 지금 보유 수량 (평가액 = 보유 수량 × 기준 가격 1,000원)
   const held: Record<string, number> = {
@@ -74,10 +80,7 @@ describe("sortRebalancingTasks", () => {
   });
 
   it("이름에서 처음 다른 글자가 한글과 영문이면 한글이 더 큰 값이다", () => {
-    const tigers = [
-      task("TIGER 미국채10년선물", "매수"),
-      task("TIGER CD금리투자KIS(합성)", "매수"),
-    ];
+    const tigers = [task("TIGER 미국채10년선물", "buy"), task("TIGER CD금리투자KIS(합성)", "buy")];
 
     expect(names(sortRebalancingTasks(tigers, "nameAsc", holding))).toEqual([
       "TIGER CD금리투자KIS(합성)",
@@ -90,7 +93,7 @@ describe("sortRebalancingTasks", () => {
   });
 
   it("이름 속 숫자는 값으로 비교한다", () => {
-    const numbered = [task("KODEX 200", "매수"), task("KODEX 50", "매수")];
+    const numbered = [task("KODEX 200", "buy"), task("KODEX 50", "buy")];
 
     expect(names(sortRebalancingTasks(numbered, "nameAsc", holding))).toEqual([
       "KODEX 50",
@@ -123,12 +126,12 @@ describe("sortRebalancingTasks", () => {
     const mixed = [...tasks].reverse(); // 매수가 앞에 오도록 섞는다
     for (const option of options) {
       const actions = sortRebalancingTasks(mixed, option, holding).map((t) => t.action);
-      expect(actions.lastIndexOf("매도"), option).toBeLessThan(actions.indexOf("매수"));
+      expect(actions.lastIndexOf("sell"), option).toBeLessThan(actions.indexOf("buy"));
     }
   });
 
   it("매도를 먼저 묶지 않으면 매도·매수를 섞어 옵션대로만 정렬한다", () => {
-    const mixed = [task("B매도", "매도"), task("A매수", "매수"), task("C매수", "매수")];
+    const mixed = [task("B매도", "sell"), task("A매수", "buy"), task("C매수", "buy")];
 
     expect(names(sortRebalancingTasks(mixed, "nameAsc", holding, { sellFirst: false }))).toEqual([
       "A매수",
@@ -138,13 +141,13 @@ describe("sortRebalancingTasks", () => {
   });
 
   it("기준 가격을 모르면 평가액을 0 으로 본다", () => {
-    const unpriced = [task("A", "매수", { price: null }), task("B", "매수")];
+    const unpriced = [task("A", "buy", { price: null }), task("B", "buy")];
 
     expect(names(sortRebalancingTasks(unpriced, "evalDesc", () => 10))).toEqual(["B", "A"]);
   });
 
   it("값이 같으면 원래 순서를 지키고, 원래 배열은 바꾸지 않는다", () => {
-    const ties = [task("X", "매수"), task("Y", "매수")];
+    const ties = [task("X", "buy"), task("Y", "buy")];
     const copy = [...ties];
 
     expect(names(sortRebalancingTasks(ties, "evalDesc", () => 1))).toEqual(["X", "Y"]);

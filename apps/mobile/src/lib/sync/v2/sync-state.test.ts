@@ -22,11 +22,8 @@ const accountRecord = (fields: Record<string, unknown> = {}): LocalRecord => ({
   sortKey: "a0",
   fields: {
     accountName: "연금",
-    accountType: "연금",
-    currency: "KRW",
-    initialInvestment: 1_000_000,
-    currentValue: 1_100_000,
-    note: "",
+    accountKind: "pension",
+    principal: 1_000_000,
     color: "#00aa00",
     portfolioId: null,
     ...fields,
@@ -42,9 +39,7 @@ const holdingRecord = (fields: Record<string, unknown> = {}): LocalRecord => ({
     market: "KR",
     ticker: "005930",
     name: "삼성전자",
-    currency: "KRW",
     quantity: 10,
-    memo: "",
     ...fields,
   },
 });
@@ -114,10 +109,13 @@ describe("recordLocalChanges", () => {
     state = recordLocalChanges(
       state,
       mapOf(holdingRecord({ quantity: 12 })),
-      mapOf(holdingRecord({ quantity: 12, memo: "장기" }))
+      mapOf(holdingRecord({ quantity: 12, name: "삼성전자우" }))
     );
 
-    expect(state.outbox[`holding:${HOLDING}`]?.fields).toEqual({ quantity: 12, memo: "장기" });
+    expect(state.outbox[`holding:${HOLDING}`]?.fields).toEqual({
+      quantity: 12,
+      name: "삼성전자우",
+    });
   });
 
   it("replaces a waiting patch with a delete", () => {
@@ -247,13 +245,13 @@ describe("applyPushResults", () => {
     state = recordLocalChanges(
       state,
       mapOf(accountRecord(), holdingRecord()),
-      mapOf(accountRecord({ note: "메모" }), holdingRecord())
+      mapOf(accountRecord({ accountName: "연금 계좌" }), holdingRecord())
     );
     const result = applyPushResults(
       state,
       nextPushBatch(state),
       [{ status: "rejected", code: "deleted" }],
-      mapOf(accountRecord({ note: "메모" }), holdingRecord())
+      mapOf(accountRecord({ accountName: "연금 계좌" }), holdingRecord())
     );
 
     expect(result.changes).toEqual([
@@ -315,14 +313,14 @@ describe("applyPulled", () => {
       mapOf(holdingRecord({ quantity: 12 }))
     );
     const local = mapOf(holdingRecord({ quantity: 12 }));
-    const result = applyPulled(state, [pulled(holdingRecord({ memo: "다른 기기" }))], local, {
+    const result = applyPulled(state, [pulled(holdingRecord({ name: "다른 기기" }))], local, {
       full: false,
       cursor: "c1",
     });
 
     expect(
       applyChangesToMap(local, result.changes).get(`holding:${HOLDING}`)?.fields
-    ).toMatchObject({ quantity: 12, memo: "다른 기기" });
+    ).toMatchObject({ quantity: 12, name: "다른 기기" });
     expect(result.state.outbox[`holding:${HOLDING}`]?.fields).toEqual({ quantity: 12 });
   });
 

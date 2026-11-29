@@ -28,6 +28,31 @@ export const LEGACY_SERVER_COLUMNS: Partial<Record<RecordType, Record<string, st
     fruitGoal: "v4 에서 portfolio_goal 로 옮김 (db:backfill:goals) — 다음 PR 에서 지운다",
     stageGoals: "v4 에서 portfolio_goal 로 옮김 (db:backfill:goals) — 다음 PR 에서 지운다",
     stageBase: "v4 에서 portfolio_goal 로 옮김 (db:backfill:goals) — 다음 PR 에서 지운다",
+    note: "v5 에서 지움 (화면에 없다) — 다음 PR 에서 지운다",
+    driftSince: "v5 에서 기기 상태로 (식물 시듦) — 다음 PR 에서 지운다",
+  },
+  account: {
+    accountType: "v5 에서 accountKind 로 옮김 (db:backfill:v5) — 다음 PR 에서 지운다",
+    currency: "v5 에서 지움 (금액은 원 하나) — 다음 PR 에서 지운다",
+    initialInvestment: "v5 에서 principal 로 옮김 (db:backfill:v5) — 다음 PR 에서 지운다",
+    currentValue: "v5 에서 지움 (평가금액은 계산한다) — 다음 PR 에서 지운다",
+    note: "v5 에서 지움 (화면에 없다) — 다음 PR 에서 지운다",
+  },
+  holding: {
+    currency: "v5 에서 지움 (금액은 원 하나) — 다음 PR 에서 지운다",
+    memo: "v5 에서 지움 (화면에 없다) — 다음 PR 에서 지운다",
+  },
+  allocation: { currency: "v5 에서 지움 (금액은 원 하나) — 다음 PR 에서 지운다" },
+  rebalancing: {
+    accountId: "v5 에서 rebalancing_account 로 옮김 (db:backfill:v5) — 다음 PR 에서 지운다",
+    accountName: "v5 에서 rebalancing_account 로 옮김 (db:backfill:v5) — 다음 PR 에서 지운다",
+    cashDelta: "v5 에서 rebalancing_account 로 옮김 (db:backfill:v5) — 다음 PR 에서 지운다",
+    result: "v5 에서 rebalancing_account 로 옮김 (db:backfill:v5) — 다음 PR 에서 지운다",
+  },
+  rebalancingTask: {
+    executedQuantity: "v5 에서 filledQuantity 로 옮김 (db:backfill:v5) — 다음 PR 에서 지운다",
+    executedPrice: "v5 에서 filledAmount 로 옮김 (db:backfill:v5) — 다음 PR 에서 지운다",
+    done: "v5 에서 status 로 옮김 (db:backfill:v5) — 다음 PR 에서 지운다",
   },
   settings: {
     storageMode: "저장 모드는 동기화 밖 계정 상태 (사용자 결정)",
@@ -41,5 +66,12 @@ export const LEGACY_SERVER_COLUMNS: Partial<Record<RecordType, Record<string, st
  */
 export const PLANNED_CLIENT_FIELDS: Partial<Record<RecordType, Record<string, string>>> = {
   account: { portfolioId: "v2-4b: 지금은 portfolio.accountIds 가 원본" },
-  rebalancingTask: { allocationId: "v2-4b: 지금은 task.id" },
+};
+
+/**
+ * 서버 컬럼이 정의보다 느슨한 필드 (레코드 → 필드 → 이유). 깨는 변경으로 더한 필수 필드인데 옛 행이 있어 컬럼을
+ * nullable 로 두고 backfill 로 채운 것 — 다음 PR 에서 NOT NULL 로 조인다.
+ */
+export const NULLABLE_UNTIL_BACKFILL: Partial<Record<RecordType, Record<string, string>>> = {
+  rebalancingTask: { accountId: "v5 — db:backfill:v5 가 옛 할 일에 채운다" },
 };

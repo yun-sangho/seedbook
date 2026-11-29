@@ -359,7 +359,9 @@ describe("profile update keeps only a nickname and a seed avatar", () => {
 
   async function insertPortfolio(userId: string) {
     const id = randomUUID();
-    await db.insert(schema.portfolio).values({ id, userId, name: "안정형", color: "#111" });
+    await db
+      .insert(schema.portfolio)
+      .values({ id, userId, name: "안정형", color: "#111", changeSeq: 1 });
     return id;
   }
 

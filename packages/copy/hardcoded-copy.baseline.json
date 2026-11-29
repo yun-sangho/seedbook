@@ -33,11 +33,7 @@
     "투자 계좌가 없어요"
   ],
   "apps/mobile/src/app/accounts/_components/investment-sheets.tsx": [
-    "기록 추가",
     "기본 순서",
-    "기준 날짜",
-    "날짜를 선택해주세요.",
-    "미래 날짜는 선택할 수 없습니다.",
     "보유 수량",
     "수량 입력",
     "수량을 올바르게 입력해주세요.",
@@ -48,10 +44,6 @@
     "주당가 낮은 순",
     "주당가 높은 순",
     "추가하기",
-    "추가하기",
-    "투자원금",
-    "평가금액",
-    "평가금액을 입력해주세요.",
     "평가액 낮은 순",
     "평가액 낮은 순",
     "평가액 높은 순",
@@ -65,14 +57,12 @@
     "보유 종목 정렬",
     "보유 종목이 없습니다.",
     "시세 없음",
-    "원금 ${}",
     "주 ·",
     "주당 ${}원"
   ],
   "apps/mobile/src/app/accounts/[id]/_components/account-detail-mobile.tsx": [
     "(미지정)",
     "${} 수량 수정",
-    "${}건",
     "${}원",
     "${}종목 · ${}",
     "${}주 · ${}",
@@ -80,13 +70,10 @@
     "${}주 · 주당 ${}원",
     "0원",
     "0원",
-    "0원",
     "PC에서 나눠 둔 현금 항목 ${}개가 하나로 합쳐져요.",
     "계좌 수정",
     "계좌를 찾을 수 없어요",
     "기록",
-    "기록 ${}건 더 보기",
-    "기록이 없습니다.",
     "돌아가기",
     "보유 종목",
     "보유 종목 정렬",
@@ -96,12 +83,8 @@
     "시세 불러오는 중",
     "예수금·CMA·MMF 등 바로 쓸 수 있는 현금을 합친 금액이에요.",
     "원",
-    "원금 ${}",
-    "이 기록을 삭제할까요?",
     "입력",
-    "접기",
     "종목 추가",
-    "추가",
     "투자원금",
     "투자원금",
     "현금성 자산"
@@ -266,7 +249,6 @@
     "${} ${} · 매도 ${} · 매수 ${}",
     "${} 시작",
     "계좌를 골라 목표 비중과의 차이를 계산하고, 사고팔 종목을 매매 목록으로 만들어 하나씩 처리하세요.",
-    "매도",
     "모든 매매를 마쳤어요. 눌러서 리밸런싱을 완료하세요.",
     "새 리밸런싱",
     "새 리밸런싱",
@@ -383,10 +365,8 @@
     "리밸런싱 삭제",
     "리밸런싱 완료하기",
     "리밸런싱을 찾을 수 없어요",
-    "매도",
     "매매 ${}건을 하지 않고 종료했어요. 리밸런싱 기록에 남았습니다.",
     "매매 정렬",
-    "매수",
     "모든 매매를 마쳤어요. 리밸런싱 기록에 남았습니다.",
     "사는 주문에 ${}원 묶임",
     "삭제",
@@ -414,9 +394,6 @@
     "거래 진행",
     "건 보기",
     "다음 거래",
-    "매도",
-    "매도",
-    "매수",
     "모든 거래를 마쳤어요",
     "사기",
     "사는 중",
@@ -460,8 +437,6 @@
     "다 거래됐어요",
     "돌아가기",
     "돌아가기",
-    "매도",
-    "매도",
     "매매를 찾을 수 없어요",
     "모자란 ${}원은 현금 마이너스로 두고 기록할게요",
     "바로 거래됨",
@@ -699,13 +674,6 @@
     "종목명 또는 종목코드를 입력하세요"
   ],
   "apps/mobile/src/features/investments/stores/investment-store.ts": ["예수금", "예수금"],
-  "apps/mobile/src/features/investments/types/constants.ts": [
-    "IRP 계좌",
-    "ISA 계좌",
-    "연금저축 계좌",
-    "일반 투자 계좌",
-    "해외 투자 계좌"
-  ],
   "apps/mobile/src/features/investments/utils/account-value-history-storage.ts": [
     "계좌 총액 기록 다운로드 실패: ${}",
     "계좌 총액 기록 업로드 실패: ${}",
@@ -816,13 +784,8 @@
     "시세를 모르는 종목이 있어 리밸런싱을 시작할 수 없어요",
     "시세를 모르는 종목이 있어요"
   ],
-  "apps/mobile/src/features/rebalancing/utils/apply-rebalancing-to-account.ts": ["매도", "예수금"],
-  "apps/mobile/src/features/rebalancing/utils/build-rebalancing-tasks.ts": [
-    "매도",
-    "매도: 0, 매수: 1",
-    "매수",
-    "유지"
-  ],
+  "apps/mobile/src/features/rebalancing/utils/apply-rebalancing-to-account.ts": ["예수금"],
+  "apps/mobile/src/features/rebalancing/utils/build-rebalancing-tasks.ts": ["매도", "유지"],
   "apps/mobile/src/features/rebalancing/utils/format-rebalancing-date.ts": [
     "${}년 ${}",
     "${}월 ${}일"
@@ -838,18 +801,13 @@
     "진행 중인 리밸런싱 ${}건 이어가기",
     "진행 중인 리밸런싱 이어가기"
   ],
-  "apps/mobile/src/features/rebalancing/utils/next-rebalancing-action.ts": ["매도", "매도", "매수"],
-  "apps/mobile/src/features/rebalancing/utils/normalize-session.ts": ["매도", "매도", "매수"],
-  "apps/mobile/src/features/rebalancing/utils/planned-trade-values.ts": ["매수"],
   "apps/mobile/src/features/rebalancing/utils/price-age.ts": [
     "${}분",
     "${}시간",
     "${}일",
     "지금보다 ${} 전 가격이에요. 시세가 달라졌을 수 있어요."
   ],
-  "apps/mobile/src/features/rebalancing/utils/sort-rebalancing-tasks.ts": ["매도: 0, 매수: 1"],
   "apps/mobile/src/features/rebalancing/utils/start-block.ts": ["(미선택)"],
-  "apps/mobile/src/features/rebalancing/utils/trade-cash-check.ts": ["매수", "매수"],
   "apps/mobile/src/features/settings/hooks/use-storage-mode-switch.ts": [
     "계좌 금액 기록을 맞추고 있어요",
     "받을 데이터를 준비하고 있어요",
@@ -989,7 +947,6 @@
   "apps/mobile/src/seed-design/ui/callout.tsx": ["닫기"],
   "apps/mobile/src/seed-design/ui/search-input.tsx": ["검색", "지우기"],
   "apps/mobile/src/seed-design/ui/swipeable-menu-sheet.tsx": ["닫기", "닫기"],
-  "apps/mobile/src/types/account.consts.ts": ["원"],
   "apps/mobile/src/utils/monthly-summary-utils.ts": ["${}년 ${}월"],
   "apps/mobile/src/utils/number-format.ts": [
     "${}${}원",

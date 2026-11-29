@@ -50,12 +50,10 @@ describe("readNotificationSettings", () => {
       })
     ).toEqual(DEFAULT_NOTIFICATION_SETTINGS);
   });
-  it("keeps valid choices and reads the old device settings", () => {
-    expect(readNotificationSettings({ drift: false, driftDays: 14, reminderHour: 9 })).toEqual({
-      ...DEFAULT_NOTIFICATION_SETTINGS,
-      drift: false,
-      driftDays: 14,
-    });
+  it("keeps valid choices and drops the old settings (n-th day, big drift, reminder hour)", () => {
+    expect(
+      readNotificationSettings({ drift: false, driftDays: 14, driftBig: true, reminderHour: 9 })
+    ).toEqual({ ...DEFAULT_NOTIFICATION_SETTINGS, drift: false });
   });
   it("drops broken and repeated portfolio ids", () => {
     expect(
@@ -66,13 +64,18 @@ describe("readNotificationSettings", () => {
 
 describe("parseNotificationSettings", () => {
   it("accepts a complete valid body", () => {
-    const body = { ...DEFAULT_NOTIFICATION_SETTINGS, driftDays: 0, mutedPortfolioIds: ["p1"] };
+    const body = { ...DEFAULT_NOTIFICATION_SETTINGS, mutedPortfolioIds: ["p1"] };
     expect(parseNotificationSettings(body)).toEqual(body);
+  });
+  it("ignores the old fields an old app may still send", () => {
+    expect(
+      parseNotificationSettings({ ...DEFAULT_NOTIFICATION_SETTINGS, driftDays: 7, driftBig: true })
+    ).toEqual(DEFAULT_NOTIFICATION_SETTINGS);
   });
   it("rejects missing or invalid fields", () => {
     expect(parseNotificationSettings({ goal: true })).toBeNull();
     expect(
-      parseNotificationSettings({ ...DEFAULT_NOTIFICATION_SETTINGS, driftDays: 5 })
+      parseNotificationSettings({ ...DEFAULT_NOTIFICATION_SETTINGS, driftRepeat: "monthly" })
     ).toBeNull();
     expect(
       parseNotificationSettings({ ...DEFAULT_NOTIFICATION_SETTINGS, mutedPortfolioIds: [1] })
@@ -91,9 +94,6 @@ describe("dueDriftDays", () => {
   });
   it("sends once per drift when repeat is once", () => {
     expect(dueDriftDays(once, 30, 0)).toBeNull();
-  });
-  it("ignores the old 'n-th day' choice — the first alert is always right away", () => {
-    expect(dueDriftDays({ driftRepeat: "once", driftDays: 7 } as never, 0, null)).toBe(0);
   });
   it("repeats every day, every 3 days or every 7 days while still off", () => {
     expect(dueDriftDays({ driftRepeat: "daily" }, 1, 0)).toBe(1);
@@ -274,29 +274,22 @@ describe("goalReachedMessage", () => {
 });
 
 describe("trackDrift", () => {
-  const ok = { driftSince: null, lastOkOn: "2026-11-20", notifiedDays: null, bigNotified: false };
+  const ok = { driftSince: null, lastOkOn: "2026-11-20", notifiedDays: null };
 
-  it("starts a drift today", () => {
-    expect(trackDrift(ok, true, null, "2026-11-27")).toEqual({ ...ok, driftSince: "2026-11-27" });
-  });
-  it("starts from the day the app saw the drift when it came after the last in-range day", () => {
-    expect(trackDrift(ok, true, "2026-11-24", "2026-11-27")?.driftSince).toBe("2026-11-24");
-    expect(trackDrift(null, true, "2026-11-24", "2026-11-27")?.driftSince).toBe("2026-11-24");
-  });
-  it("ignores an app drift older than the last in-range day", () => {
-    expect(trackDrift(ok, true, "2026-11-18", "2026-11-27")?.driftSince).toBe("2026-11-27");
+  it("starts a drift on the day the server sees it", () => {
+    expect(trackDrift(ok, true, "2026-11-27")).toEqual({ ...ok, driftSince: "2026-11-27" });
+    expect(trackDrift(null, true, "2026-11-27")?.driftSince).toBe("2026-11-27");
   });
   it("keeps an ongoing drift as is", () => {
     const drifting = { ...ok, driftSince: "2026-11-21", notifiedDays: 3 };
-    expect(trackDrift(drifting, true, null, "2026-11-27")).toBe(drifting);
+    expect(trackDrift(drifting, true, "2026-11-27")).toBe(drifting);
   });
   it("ends the drift as soon as it is back in range", () => {
-    const drifting = { ...ok, driftSince: "2026-11-21", notifiedDays: 3, bigNotified: true };
-    expect(trackDrift(drifting, false, "2026-11-21", "2026-11-27")).toEqual({
+    const drifting = { ...ok, driftSince: "2026-11-21", notifiedDays: 3 };
+    expect(trackDrift(drifting, false, "2026-11-27")).toEqual({
       driftSince: null,
       lastOkOn: "2026-11-27",
       notifiedDays: null,
-      bigNotified: false,
     });
   });
 });

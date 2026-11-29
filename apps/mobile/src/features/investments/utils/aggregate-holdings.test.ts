@@ -9,9 +9,7 @@ function holding(overrides: Partial<StockHolding> = {}): StockHolding {
     market: "KOSPI",
     ticker: "005930",
     name: "삼성전자",
-    currency: "KRW",
     quantity: 10,
-    memo: "",
     ...overrides,
   };
 }
@@ -20,14 +18,10 @@ function account(id: string, holdings: StockHolding[]): InvestmentItem {
   return {
     id,
     accountName: `계좌 ${id}`,
-    accountType: "ISA",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "isa",
+    principal: 0,
     holdings,
     cashItems: [],
-    note: "",
     color: "#000",
   };
 }

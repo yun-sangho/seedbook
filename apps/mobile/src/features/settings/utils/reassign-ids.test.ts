@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
+import { rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
 import { describe, expect, it } from "vitest";
 import { type BackupSections, parseBackup } from "./data-backup";
 import { reassignIds } from "./reassign-ids";
@@ -67,21 +68,35 @@ describe("reassignIds", () => {
 
   it("keeps rebalancing sessions pointing at their account, portfolio and allocations", async () => {
     const portfolio = portfolios[0]!;
+    const accountId = portfolio.accountIds[0]!;
+    const allocationId = portfolio.allocations[0]!.id;
+    const sessionId = "5eed0f00-0000-4000-8000-000000000001";
     const session = {
-      id: "5eed0f00-0000-4000-8000-000000000001",
-      accountId: portfolio.accountIds[0]!,
+      id: sessionId,
       portfolioId: portfolio.id,
-      tasks: [{ id: portfolio.allocations[0]!.id }],
-    } as RebalancingSession;
+      accounts: [{ accountId, accountName: "", cashDelta: 0, result: null }],
+      tasks: [
+        { id: rebalancingTaskIdFor(sessionId, accountId, allocationId), accountId, allocationId },
+      ],
+    } as unknown as RebalancingSession;
 
     const result = (await reassignIds({ ...data, rebalancingSessions: [session] }, "user-a")).data;
 
     const newPortfolio = result.portfolios![0]!;
     const newSession = result.rebalancingSessions![0]!;
     expect(newSession.id).not.toBe(session.id);
-    expect(newSession.accountId).toBe(newPortfolio.accountIds[0]);
+    expect(newSession.accounts[0]!.accountId).toBe(newPortfolio.accountIds[0]);
     expect(newSession.portfolioId).toBe(newPortfolio.id);
-    expect(newSession.tasks[0]!.id).toBe(newPortfolio.allocations[0]!.id);
+    expect(newSession.tasks[0]).toMatchObject({
+      accountId: newPortfolio.accountIds[0],
+      allocationId: newPortfolio.allocations[0]!.id,
+      // 할 일 id 는 새 리밸런싱 · 계좌 · 비중 id 로 다시 정한다.
+      id: rebalancingTaskIdFor(
+        newSession.id,
+        newPortfolio.accountIds[0]!,
+        newPortfolio.allocations[0]!.id
+      ),
+    });
   });
 
   it("leaves sections that are not in the file out", async () => {

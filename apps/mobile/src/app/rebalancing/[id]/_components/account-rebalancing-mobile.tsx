@@ -141,8 +141,8 @@ export function AccountRebalancingMobile({
   );
   // 권장 매매 목록과 "리밸런싱 시작" 이 같은 스냅샷을 쓰도록 여기서 한 번 만든다.
   const tasks = useMemo(
-    () => buildRebalancingTasks(summary, allocationPrices),
-    [summary, allocationPrices]
+    () => buildRebalancingTasks(summary, allocationPrices, account.id),
+    [summary, allocationPrices, account.id]
   );
   // 행 금액과 총 매수·총 매도는 할 일의 수량 × 시작 시점 가격 — 진행 중 화면과 같은 기준.
   const tradeValues = useMemo(() => plannedTradeValues(tasks), [tasks]);
@@ -262,9 +262,7 @@ function allocationAsHolding(a: PortfolioItem["allocations"][number]): StockHold
     market: a.market,
     ticker: a.ticker,
     name: a.name,
-    currency: a.currency,
     quantity: 0,
-    memo: "",
   };
 }
 
@@ -378,11 +376,16 @@ function StartRebalancingSection({
         onStart={() => {
           setConfirming(false);
           const id = startRebalancing({
-            accountId: account.id,
-            accountName: account.accountName,
             portfolioId: portfolio.id,
             portfolioName: portfolio.name,
-            cashDelta: summary.cashDelta,
+            accounts: [
+              {
+                accountId: account.id,
+                accountName: account.accountName,
+                cashDelta: summary.cashDelta,
+                result: null,
+              },
+            ],
             tasks,
           });
           // 현황·계산 화면은 스택에서 빼고 할 일 목록으로 바꾼다.
@@ -555,8 +558,7 @@ function TradeSections({
   tasks: RebalancingTask[];
   values: PlannedTradeValues;
 }) {
-  // copy-ignore: 매매 종류 값(레코드 데이터)이지 화면 문구가 아니다.
-  const buys = tasks.filter((task) => task.action === "매수");
+  const buys = tasks.filter((task) => task.action === "buy");
   const sells = tasks.filter((task) => !buys.includes(task));
   const sections = [
     {

@@ -44,8 +44,8 @@ export function decodeCursor(raw: string): Cursor | null {
  * - 읽기 전에 사용자의 지금 번호 S 를 읽고 S 까지만 준다. push 는 번호를 받고 레코드를 쓰는 것을 한
  *   트랜잭션에서 하므로, 커밋된 S 이하의 레코드는 모두 커밋돼 있다 → 겹침 구간 없이 놓치지 않는다.
  * - 커서가 S 보다 앞서 있으면 서버가 데이터를 다시 만든 것이다 (`reset: true`, 처음부터 다시 준다).
- * - `changeSeq` 0 인 행 (v1 경로가 쓰고 아직 번호를 받지 않은 행) 은 나오지 않는다. v2 로 바꾸기
- *   직전에 `db:backfill:sync-v2` 를 다시 돌려 번호를 매긴다.
+ * - 레코드 표의 `changeSeq` 는 기본값이 없어 번호 없이 쓸 수 없다 (v5, 설정 표만 저장 모드 행 때문에 0 이 있다 —
+ *   그 행은 기본값이라 받지 않아도 된다).
  */
 export async function handlePull(request: Request, deps: SyncDeps): Promise<Response> {
   const started = Date.now();

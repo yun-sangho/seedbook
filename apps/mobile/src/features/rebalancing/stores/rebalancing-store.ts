@@ -1,6 +1,7 @@
 "use client";
 
 import { createHybridStorage } from "@mobile/lib/hybrid-storage";
+import { rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { RebalancingResult, RebalancingSession } from "../types/types";
@@ -13,7 +14,11 @@ import {
   toggleRebalancingTask,
 } from "../utils/rebalancing-session";
 
-export type StartRebalancingInput = Omit<RebalancingSession, "id" | "startedAt" | "completedAt">;
+/** 새 리밸런싱 — 범위는 계좌 하나(`account`). 할 일 id 는 스토어가 정한다 (`rebalancingTaskIdFor`). */
+export type StartRebalancingInput = Omit<
+  RebalancingSession,
+  "id" | "scope" | "startedAt" | "completedAt"
+>;
 
 interface RebalancingState {
   /** 최근에 시작한 것이 앞. 진행 중 / 완료 기록이 함께 들어 있다. */
@@ -57,6 +62,11 @@ export const useRebalancingStore = create<RebalancingState>()(
         const session: RebalancingSession = {
           ...input,
           id,
+          scope: "account",
+          tasks: input.tasks.map((task) => ({
+            ...task,
+            id: rebalancingTaskIdFor(id, task.accountId, task.allocationId),
+          })),
           startedAt: new Date().toISOString(),
           completedAt: null,
         };

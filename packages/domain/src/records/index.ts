@@ -1,18 +1,16 @@
 import type { RecordDefinition } from "../define-record";
 import { account } from "./account";
-import { accountRecord } from "./account-record";
 import { allocation } from "./allocation";
 import { cash } from "./cash";
 import { goal } from "./goal";
 import { holding } from "./holding";
 import { portfolio } from "./portfolio";
-import { rebalancing } from "./rebalancing";
+import { rebalancing, rebalancingAccount } from "./rebalancing";
 import { rebalancingTask } from "./rebalancing-task";
 import { settings } from "./settings";
 import { wish } from "./wish";
 
 export * from "./account";
-export * from "./account-record";
 export * from "./allocation";
 export * from "./cash";
 export * from "./goal";
@@ -28,12 +26,12 @@ export const RECORDS = [
   account,
   holding,
   cash,
-  accountRecord,
   portfolio,
   allocation,
   goal,
   wish,
   rebalancing,
+  rebalancingAccount,
   rebalancingTask,
   settings,
 ] as const satisfies readonly RecordDefinition[];
@@ -49,13 +47,16 @@ const RECORD_TYPE_TIMELINE: readonly { type: string; added?: number; removed?: n
   { type: "account" },
   { type: "holding" },
   { type: "cash" },
-  { type: "accountRecord" },
+  // 계좌 금액 기록(v5 에서 지움): 일별 평가는 서버 계좌 기록·기기 기록 하나로.
+  { type: "accountRecord", removed: 5 },
   { type: "portfolio" },
   { type: "allocation" },
   // 목표(v4): 포트폴리오의 식물 필드와 수확 기록(harvest)을 합쳤다.
   { type: "goal", added: 4 },
   { type: "wish", added: 4 },
   { type: "rebalancing" },
+  // 리밸런싱에 걸린 계좌(v5): 계좌마다의 거래 가능 금액·결과를 리밸런싱에서 나눴다.
+  { type: "rebalancingAccount", added: 5 },
   { type: "rebalancingTask" },
   { type: "harvest", added: 2, removed: 4 },
   { type: "settings" },

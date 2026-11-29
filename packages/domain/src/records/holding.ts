@@ -1,9 +1,12 @@
 import { defineRecord } from "../define-record";
 import { f } from "../fields";
 
+/** 종목 시장·코드 — 비어 있지 않아야 한다 (v5 부터, 이름만 있던 옛 항목은 받지 않는다). */
+export const STOCK_CODE_PATTERN = /\S/;
+
 /**
- * 보유 종목 (`stock_holding`). `market`·`ticker`·`currency` 는 종목 마스터에서 복제한 값이고,
- * 빈 문자열이면 이름만 있는 옛 항목이다.
+ * 보유 종목 (`stock_holding`). `market`·`ticker` 가 종목 마스터(`Stock`)를 가리키고, `name` 은 시세를 받지
+ * 못할 때(오프라인) 보여 줄 이름 캐시다. 금액은 원이라 통화 칸이 없다 (해외 종목은 그때 확장으로 설계한다).
  */
 export const holding = defineRecord({
   type: "holding",
@@ -12,11 +15,9 @@ export const holding = defineRecord({
   key: { kind: "uuid" },
   sortable: true,
   fields: {
-    market: f.text(),
-    ticker: f.text(),
+    market: f.text({ pattern: STOCK_CODE_PATTERN }),
+    ticker: f.text({ pattern: STOCK_CODE_PATTERN }),
     name: f.text(),
-    currency: f.text(),
     quantity: f.decimal({ normalize: ["finiteOrZero"] }),
-    memo: f.text({ default: "" }),
   },
 });

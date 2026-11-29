@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { schema } from "@seedbook/database";
 import {
-  accountRecord,
   deriveRecordId,
   type PulledRecord,
   type PullResponse,
@@ -61,10 +60,7 @@ async function pullAll(userId: string, cursor?: string, limit?: number) {
 
 const accountFields = (overrides: Record<string, unknown> = {}) => ({
   accountName: "연금저축",
-  accountType: "연금",
-  currency: "KRW",
-  initialInvestment: 1_000_000,
-  currentValue: 1_200_000,
+  accountKind: "pension",
   color: "#00aa00",
   ...overrides,
 });
@@ -73,7 +69,6 @@ const holdingFields = (overrides: Record<string, unknown> = {}) => ({
   market: "KR",
   ticker: "005930",
   name: "삼성전자",
-  currency: "KRW",
   quantity: 10,
   ...overrides,
 });
@@ -121,11 +116,11 @@ describe("push: create and patch", () => {
       ["holding", holdingId, accountId],
       ["cash", cashId, accountId],
     ]);
-    expect(records[1]?.fields).toEqual({ ...holdingFields(), memo: "" });
+    expect(records[1]?.fields).toEqual(holdingFields());
     expect(records[0]?.fields).toMatchObject({
-      note: "",
+      accountKind: "pension",
+      principal: 0,
       portfolioId: null,
-      currentValue: 1_200_000,
     });
   });
 
@@ -135,13 +130,13 @@ describe("push: create and patch", () => {
     const holdingId = randomUUID();
     await push(userId, [
       createAccount(accountId),
-      createHolding(holdingId, accountId, holdingFields({ memo: "장기 보유" })),
+      createHolding(holdingId, accountId, holdingFields({ name: "삼성전자우" })),
     ]);
 
     await push(userId, [{ type: "holding", id: holdingId, op: "patch", fields: { quantity: 12 } }]);
     const { records } = await pullAll(userId);
 
-    expect(byId(records, holdingId)[0]?.fields).toMatchObject({ quantity: 12, memo: "장기 보유" });
+    expect(byId(records, holdingId)[0]?.fields).toMatchObject({ quantity: 12, name: "삼성전자우" });
   });
 
   it("does not fill defaults into a patch (an old app's patch keeps newer fields)", async () => {
@@ -184,16 +179,16 @@ describe("push: create and patch", () => {
         type: "holding",
         id: holdingId,
         op: "patch",
-        fields: { quantity: 12, memo: 123 },
+        fields: { quantity: 12, name: 123 },
       },
     ]);
     const { records } = await pullAll(userId);
 
     expect(result).toMatchObject({
       status: "partial",
-      rejected: [{ field: "memo", code: "type" }],
+      rejected: [{ field: "name", code: "type" }],
     });
-    expect(byId(records, holdingId)[0]?.fields).toMatchObject({ quantity: 12, memo: "" });
+    expect(byId(records, holdingId)[0]?.fields).toMatchObject({ quantity: 12, name: "삼성전자" });
   });
 
   it("rejects a create whose required fields are missing, listing them", async () => {
@@ -204,11 +199,8 @@ describe("push: create and patch", () => {
     ]);
 
     expect(result).toMatchObject({ status: "rejected", code: "invalid" });
+    // 종류·원금은 기본값이 있어 빠져도 된다.
     expect(result?.status === "rejected" && result.rejected?.map((r) => r.field)).toEqual([
-      "accountType",
-      "currency",
-      "initialInvestment",
-      "currentValue",
       "color",
     ]);
   });
@@ -325,7 +317,7 @@ describe("push: replay", () => {
     const accountId = randomUUID();
     await push(userId, [createAccount(accountId)]);
     await push(userId, [
-      { type: "account", id: accountId, op: "patch", fields: { note: "다른 기기 메모" } },
+      { type: "account", id: accountId, op: "patch", fields: { principal: 3_000_000 } },
     ]);
 
     const [result] = await push(userId, [
@@ -334,8 +326,8 @@ describe("push: replay", () => {
     const { records } = await pullAll(userId);
 
     expect(result).toMatchObject({ status: "ok", version: 3 });
-    // 재전송한 create 는 기본값(note: "")을 채우지 않는다.
-    expect(records[0]?.fields).toMatchObject({ color: "#fff", note: "다른 기기 메모" });
+    // 재전송한 create 는 기본값(principal: 0)을 채우지 않는다.
+    expect(records[0]?.fields).toMatchObject({ color: "#fff", principal: 3_000_000 });
   });
 });
 
@@ -412,15 +404,15 @@ describe("delete wins", () => {
     const userId = await createTestUser();
     const rebalancingId = randomUUID();
     const taskFields = {
+      accountId: "acc",
       allocationId: "alloc-1",
       market: "KR",
       ticker: "005930",
       name: "삼성전자",
-      action: "매수",
+      action: "buy",
       amount: 100_000,
       price: 70_000,
       quantity: 1,
-      done: false,
     };
     const taskId = deriveRecordId(rebalancingTask, { parentId: rebalancingId, fields: taskFields });
     await push(userId, [
@@ -429,11 +421,8 @@ describe("delete wins", () => {
         id: rebalancingId,
         op: "create",
         fields: {
-          accountId: "acc",
-          accountName: "계좌",
           portfolioId: "pf",
           portfolioName: "포트폴리오",
-          cashDelta: 0,
           startedAt: "2026-11-28T00:00:00.000Z",
         },
       },
@@ -459,33 +448,60 @@ describe("delete wins", () => {
 });
 
 describe("record keys", () => {
-  it("accepts an account record only under its derived id and converges on it", async () => {
+  it("accepts a rebalancing task only under its derived id and converges on it", async () => {
     const userId = await createTestUser();
-    const accountId = randomUUID();
-    const fields = { date: "2026-11-27", initialInvestment: 100, currentValue: 110 };
-    const id = deriveRecordId(accountRecord, { parentId: accountId, fields });
-    await push(userId, [createAccount(accountId)]);
+    const rebalancingId = randomUUID();
+    const fields = {
+      accountId: "acc",
+      allocationId: "alloc-1",
+      market: "KR",
+      ticker: "005930",
+      name: "삼성전자",
+      action: "buy",
+      amount: 100_000,
+      price: 70_000,
+      quantity: 1,
+    };
+    const id = deriveRecordId(rebalancingTask, { parentId: rebalancingId, fields });
+    await push(userId, [
+      {
+        type: "rebalancing",
+        id: rebalancingId,
+        op: "create",
+        fields: {
+          portfolioId: "pf",
+          portfolioName: "포트폴리오",
+          startedAt: "2026-11-28T00:00:00.000Z",
+        },
+      },
+    ]);
 
     const results = await push(userId, [
-      { type: "accountRecord", id: randomUUID(), parentId: accountId, op: "create", fields },
-      { type: "accountRecord", id, parentId: accountId, op: "create", fields },
       {
-        type: "accountRecord",
-        id,
-        parentId: accountId,
+        type: "rebalancingTask",
+        id: randomUUID(),
+        parentId: rebalancingId,
         op: "create",
-        fields: { ...fields, currentValue: 120 },
+        fields,
       },
-      { type: "accountRecord", id, op: "patch", fields: { date: "2026-11-28" } },
+      { type: "rebalancingTask", id, parentId: rebalancingId, op: "create", fields },
+      {
+        type: "rebalancingTask",
+        id,
+        parentId: rebalancingId,
+        op: "create",
+        fields: { ...fields, quantity: 2 },
+      },
+      { type: "rebalancingTask", id, op: "patch", fields: { allocationId: "alloc-2" } },
     ]);
     const { records } = await pullAll(userId);
 
     expect(results.map((r) => r.status)).toEqual(["rejected", "ok", "ok", "rejected"]);
     expect(results[3]).toMatchObject({
       code: "invalid",
-      rejected: [{ field: "date", code: "immutable" }],
+      rejected: [{ field: "allocationId", code: "immutable" }],
     });
-    expect(byId(records, id)[0]?.fields).toEqual({ ...fields, currentValue: 120 });
+    expect(byId(records, id)[0]?.fields).toMatchObject({ ...fields, quantity: 2 });
   });
 
   it("keys settings by the user and never deletes them", async () => {
@@ -650,8 +666,7 @@ describe("pull cursor", () => {
       id: randomUUID(),
       userId,
       ...accountFields(),
-      initialInvestment: 0n,
-      currentValue: 0n,
+      changeSeq: 0,
       updatedAt: new Date(),
     });
 
@@ -685,7 +700,7 @@ describe("a device that was off for a long time", () => {
     const cashId = randomUUID();
     const outbox = await push(userId, [
       { type: "holding", id: oldHolding, op: "patch", fields: { quantity: 99 } },
-      { type: "account", id: accountId, op: "patch", fields: { note: "A 의 메모" } },
+      { type: "account", id: accountId, op: "patch", fields: { principal: 500_000 } },
       {
         type: "cash",
         id: cashId,
@@ -711,7 +726,7 @@ describe("a device that was off for a long time", () => {
     expect(sortById(live)).toEqual(sortById(fresh.records));
     expect(byId(fresh.records, accountId)[0]?.fields).toMatchObject({
       accountName: "새 이름",
-      note: "A 의 메모",
+      principal: 500_000,
     });
     expect(byId(fresh.records, oldHolding)).toEqual([]);
   });

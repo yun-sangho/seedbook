@@ -36,7 +36,7 @@ interface SourceGroup {
 }
 
 export interface ImportedAllocation {
-  stock: Stock;
+  stock: Pick<Stock, "market" | "ticker" | "name">;
   targetPercent: number;
 }
 

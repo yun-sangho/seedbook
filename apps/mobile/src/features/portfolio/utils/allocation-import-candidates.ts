@@ -11,7 +11,7 @@ import { computeActualAllocation } from "./compute-actual-allocation";
 export interface AllocationImportCandidate {
   /** `${market}:${ticker}` */
   key: string;
-  stock: Stock;
+  stock: Pick<Stock, "market" | "ticker" | "name">;
   /** 가져올 때 미리 채울 목표 비중 (%) */
   targetPercent: number;
   /** 대상 포트폴리오에 이미 있는 종목 */
@@ -33,7 +33,7 @@ export function candidatesFromPortfolio(
       const key = stockPriceKey(a.market, a.ticker);
       return {
         key,
-        stock: { market: a.market, ticker: a.ticker, name: a.name, currency: a.currency },
+        stock: { market: a.market, ticker: a.ticker, name: a.name },
         targetPercent: a.targetPercent,
         alreadyAdded: existingKeys.has(key),
       };
@@ -60,7 +60,7 @@ export function candidatesFromAccount(
     seen.add(key);
     candidates.push({
       key,
-      stock: { market: h.market, ticker: h.ticker, name: h.name, currency: h.currency },
+      stock: { market: h.market, ticker: h.ticker, name: h.name },
       targetPercent: roundToTenth(actual.perStock.get(key)?.percent ?? 0),
       alreadyAdded: existingKeys.has(key),
     });

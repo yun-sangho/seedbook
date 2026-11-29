@@ -203,9 +203,10 @@ describe.each(CASES)("old app %s against the current server", (_, snapshot) => {
     const patches: SyncOp[] = created.map((op) => {
       const known = snapshot.records[op.type]?.fields ?? {};
       const key = snapshot.records[op.type]?.key;
-      const keyName = key?.kind === "derived" ? key.name : null;
+      // 키 필드는 하나(`name`)이거나 여럿(`[accountId, allocationId]`)이다.
+      const keyNames: string[] = key?.kind === "derived" ? [key.name].flat() : [];
       const fields = Object.fromEntries(
-        Object.entries(sampleFields(known, "old")).filter(([name]) => name !== keyName)
+        Object.entries(sampleFields(known, "old")).filter(([name]) => !keyNames.includes(name))
       );
       return { type: op.type, id: op.id, op: "patch", fields };
     });

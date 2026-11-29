@@ -4,7 +4,8 @@ import { Fragment, useMemo, useState } from "react";
 import { IconChevronRightLine, IconPencilLine } from "@karrotmarket/react-monochrome-icon";
 import { EmptyLine } from "@mobile/components/mobile/detail-layout";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
-import type { InvestmentItem } from "@mobile/features/investments/types/types";
+import type { InvestmentItem, ValuedAccount } from "@mobile/features/investments/types/types";
+import { accountKindLabel } from "@mobile/features/investments/utils/account-kind";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import type { LinkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
@@ -40,7 +41,7 @@ export function PortfolioAccountsTab({
   accountStatuses,
 }: {
   portfolio: PortfolioItem;
-  linkedAccounts: InvestmentItem[];
+  linkedAccounts: ValuedAccount[];
   accountStatuses: Map<string, LinkedPortfolioStatus | null>;
 }) {
   useCopyVersion();
@@ -81,8 +82,8 @@ export function PortfolioAccountsTab({
                 detail={
                   <span className="tabular-nums">
                     {m.portfolios_detail_accounts_value_line({
-                      type: inv.accountType,
-                      value: numberToKorean(inv.currentValue) || m.common_zero_won(),
+                      type: accountKindLabel(inv.accountKind),
+                      value: numberToKorean(inv.value) || m.common_zero_won(),
                     })}
                   </span>
                 }
@@ -187,7 +188,7 @@ function LinkAccountsSheet({
                   }
                   suffix={
                     <div className="flex items-center gap-x2">
-                      {inv.accountType && <Badge variant="weak">{inv.accountType}</Badge>}
+                      <Badge variant="weak">{accountKindLabel(inv.accountKind)}</Badge>
                       <Checkmark tone="neutral" size="large" />
                     </div>
                   }

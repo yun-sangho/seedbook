@@ -377,7 +377,6 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
               market: stock.market,
               ticker: stock.ticker,
               name: stock.name,
-              currency: stock.currency,
               targetPercent,
             })
           )
@@ -392,7 +391,6 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
             market: stock.market,
             ticker: stock.ticker,
             name: stock.name,
-            currency: stock.currency,
             targetPercent,
           })
         }

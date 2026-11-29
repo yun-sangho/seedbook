@@ -19,8 +19,29 @@ export interface UpgradeRecordRow {
   values: Record<string, unknown>;
 }
 
-/** v3 레코드 → v4 레코드 (`upgradeRecords(records, 3)`). */
+/** v3 레코드 → v4 레코드 (`upgradeRecords(records, 3, 4)`). */
 export type GoalUpgrade = (records: UpgradeRecordRow[]) => UpgradeRecordRow[];
+
+/** `after` 뒤(null 이면 목록의 처음)에 순서대로 붙일 `count` 개의 sortKey (`@seedbook/domain` `sortKeysAfter`). */
+export type SortKeys = (after: string | null, count: number) => string[];
+
+/** 같은 부모 아래 줄마다 순서대로 sortKey (부모별로 처음부터). */
+export function sortKeysByParent(
+  rows: UpgradeRecordRow[],
+  sortKeys: SortKeys
+): Map<string, string> {
+  const groups = new Map<string, string[]>();
+  for (const r of rows) {
+    const parent = r.parentId ?? "";
+    groups.set(parent, [...(groups.get(parent) ?? []), r.id]);
+  }
+  const keys = new Map<string, string>();
+  for (const ids of groups.values()) {
+    const list = sortKeys(null, ids.length);
+    ids.forEach((id, i) => keys.set(id, list[i] as string));
+  }
+  return keys;
+}
 
 export interface GoalBackfillSummary {
   users: number;
@@ -32,14 +53,15 @@ type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 export async function backfillGoals(
   db: Database,
-  upgrade: GoalUpgrade
+  upgrade: GoalUpgrade,
+  sortKeys: SortKeys
 ): Promise<GoalBackfillSummary> {
   const p = schema.portfolio;
   const users = await db.selectDistinct({ userId: p.userId }).from(p).where(isNull(p.deletedAt));
   const total: GoalBackfillSummary = { users: 0, goals: 0, wishes: 0 };
   for (const { userId } of users) {
     if (!userId) continue;
-    const summary = await db.transaction((tx) => backfillUserGoals(tx, userId, upgrade));
+    const summary = await db.transaction((tx) => backfillUserGoals(tx, userId, upgrade, sortKeys));
     total.users += 1;
     total.goals += summary.goals;
     total.wishes += summary.wishes;
@@ -53,7 +75,8 @@ const date = (value: unknown) => (typeof value === "string" ? new Date(value) : 
 export async function backfillUserGoals(
   tx: Tx,
   userId: string,
-  upgrade: GoalUpgrade
+  upgrade: GoalUpgrade,
+  sortKeys: SortKeys
 ): Promise<{ goals: number; wishes: number }> {
   const p = schema.portfolio;
   const h = schema.plantHarvest;
@@ -138,6 +161,7 @@ export async function backfillUserGoals(
 
   // 서버가 레코드 표에 쓸 때는 번호를 받는다 (안 받으면 pull 이 놓친다).
   const { first } = await reserveChangeSeqs(tx, userId, count);
+  const sortKeyOf = sortKeysByParent([...newGoals, ...newWishes], sortKeys);
   let seq = first;
   for (const r of newGoals) {
     const v = r.values;
@@ -152,6 +176,7 @@ export async function backfillUserGoals(
       plantKind: (v.plantKind as string | null) ?? null,
       userId,
       changeSeq: seq++,
+      sortKey: sortKeyOf.get(r.id) as string,
     });
   }
   for (const r of newWishes) {
@@ -164,6 +189,7 @@ export async function backfillUserGoals(
       doneAt: date(v.doneAt),
       userId,
       changeSeq: seq++,
+      sortKey: sortKeyOf.get(r.id) as string,
     });
   }
   return { goals: newGoals.length, wishes: newWishes.length };

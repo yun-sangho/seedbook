@@ -17,6 +17,7 @@ import {
   isRebalancingCompleted,
   isRebalancingStopped,
   rebalancingProgress,
+  sessionAccount,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Badge } from "@mobile/seed-design/ui/badge";
@@ -134,13 +135,14 @@ function SessionList({
 
 function SessionRow({ session, onClick }: { session: RebalancingSession; onClick: () => void }) {
   // 계좌가 남아 있으면 현재 이름·색을, 지워졌으면 시작할 때의 이름을 쓴다.
+  const entry = sessionAccount(session);
   const account = useInvestmentStore((s) =>
-    s.investments.find((inv) => inv.id === session.accountId)
+    s.investments.find((inv) => inv.id === entry?.accountId)
   );
   const { done, total } = rebalancingProgress(session);
   const completed = isRebalancingCompleted(session);
   const stopped = isRebalancingStopped(session);
-  const sellCount = session.tasks.filter((t) => t.action === "매도").length;
+  const sellCount = session.tasks.filter((t) => t.action === "sell").length;
   const readyToComplete = !completed && total > 0 && done === total;
   const buyCount = total - sellCount;
 
@@ -159,7 +161,7 @@ function SessionRow({ session, onClick }: { session: RebalancingSession; onClick
       title={
         <span className="flex items-center gap-x2">
           <span className="t5-bold min-w-0 truncate">
-            {account?.accountName || session.accountName || "이름 없는 계좌"}
+            {account?.accountName || entry?.accountName || "이름 없는 계좌"}
           </span>
           {readyToComplete && (
             <Badge tone="brand" variant="solid" className="shrink-0">

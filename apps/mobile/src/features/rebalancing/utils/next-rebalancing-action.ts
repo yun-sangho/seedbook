@@ -34,14 +34,14 @@ export function nextRebalancingAction(
   const pending = tasks.filter((t) => rebalancingTaskStatus(t) === "pending");
   const orderedTasks = tasks.filter((t) => rebalancingTaskStatus(t) === "ordered");
 
-  const sell = pending.find((t) => t.action === "매도");
+  const sell = pending.find((t) => t.action === "sell");
   if (sell) return { kind: "sell", task: sell, amount: plannedAmount(sell) };
 
-  const buy = pending.find((t) => t.action === "매수");
+  const buy = pending.find((t) => t.action === "buy");
   if (buy) {
     const amount = plannedAmount(buy);
     const shortfall = available === null ? 0 : Math.max(0, Math.round(amount - available));
-    const unfilledSell = orderedTasks.find((t) => t.action === "매도");
+    const unfilledSell = orderedTasks.find((t) => t.action === "sell");
     if (shortfall > 0 && unfilledSell) {
       return { kind: "wait", reason: "proceeds", task: unfilledSell, shortfall };
     }

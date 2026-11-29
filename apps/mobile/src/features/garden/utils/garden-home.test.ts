@@ -1,4 +1,5 @@
 import type { InvestmentItem, StockHolding } from "@mobile/features/investments/types/types";
+import { withLiveValues } from "@mobile/features/investments/utils/live-account-value";
 import {
   type StockPricePoint,
   stockPriceKey,
@@ -33,27 +34,23 @@ import {
 const P = "0b5e4e8c-5f3a-4c7e-9a51-6f0f2d1e8a11";
 
 function holding(ticker: string, quantity: number): StockHolding {
-  return { id: ticker, market: "KOSPI", ticker, name: ticker, currency: "KRW", quantity, memo: "" };
+  return { id: ticker, market: "KOSPI", ticker, name: ticker, quantity };
 }
 
 function account(id: string, holdings: StockHolding[], cash = 0): InvestmentItem {
   return {
     id,
     accountName: id,
-    accountType: "ISA 계좌",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "isa",
+    principal: 0,
     holdings,
     cashItems: cash !== 0 ? [{ id: `${id}-cash`, label: "예수금", amount: cash }] : [],
-    note: "",
     color: "#000",
   };
 }
 
 function allocation(ticker: string, targetPercent: number): PortfolioAllocation {
-  return { id: ticker, market: "KOSPI", ticker, name: ticker, currency: "KRW", targetPercent };
+  return { id: ticker, market: "KOSPI", ticker, name: ticker, targetPercent };
 }
 
 /** `plant` = 진행 중 목표를 식물 진행 모양으로 (`withProgress` 가 목표로 옮긴다). */
@@ -71,7 +68,6 @@ function portfolio(
     driftThresholdPercent: 5,
     goals: [],
     driftSince: null,
-    note: "",
     createdAt: "",
     updatedAt: "",
     ...partial,
@@ -286,7 +282,7 @@ describe("gardenRows", () => {
     const p = portfolio({ accountIds: ["skewed"] }, { goalAmount: 500_000 });
     const plant = portfolioPlantView(p, [skewed], prices, NOW);
 
-    expect(gardenRows([plant], [p], [skewed])).toEqual([
+    expect(gardenRows([plant], [p], withLiveValues([skewed], prices))).toEqual([
       {
         portfolioId: P,
         name: "안정형",
@@ -311,7 +307,7 @@ describe("gardenRows", () => {
     const p = portfolio({ accountIds: ["balanced"] });
     const plant = portfolioPlantView(p, [balanced], prices, NOW);
 
-    const [row] = gardenRows([plant], [p], [balanced]);
+    const [row] = gardenRows([plant], [p], withLiveValues([balanced], prices));
 
     expect(row?.goalState).toBe("needs-goal");
     expect(row?.goalPercent).toBeNull();
@@ -321,31 +317,33 @@ describe("gardenRows", () => {
     const p = portfolio({ accountIds: ["balanced"] }, { goalAmount: 300_000 });
     const plant = portfolioPlantView(p, [balanced], prices, NOW);
 
-    expect(gardenRows([plant], [p], [balanced])[0]?.goalPercent).toBe(33);
+    expect(gardenRows([plant], [p], withLiveValues([balanced], prices))[0]?.goalPercent).toBe(33);
   });
 
   it("shows the return rate of the linked accounts", () => {
-    const a = { ...account("a", []), initialInvestment: 1_000_000, currentValue: 1_100_000 };
-    const b = { ...account("b", []), initialInvestment: 1_000_000, currentValue: 1_000_000 };
-    const other = { ...account("other", []), initialInvestment: 1_000_000, currentValue: 0 };
+    const a = { ...account("a", [], 1_100_000), principal: 1_000_000 };
+    const b = { ...account("b", [], 1_000_000), principal: 1_000_000 };
+    const other = { ...account("other", []), principal: 1_000_000 };
     const p = portfolio({ accountIds: ["a", "b"] });
     const plant = portfolioPlantView(p, [a, b, other], prices, NOW);
 
-    expect(gardenRows([plant], [p], [a, b, other])[0]?.returnRate).toBeCloseTo(5);
+    expect(
+      gardenRows([plant], [p], withLiveValues([a, b, other], prices))[0]?.returnRate
+    ).toBeCloseTo(5);
   });
 
   it("has no return rate when the linked accounts have no principal", () => {
     const p = portfolio({ accountIds: ["balanced"] });
     const plant = portfolioPlantView(p, [balanced], prices, NOW);
 
-    expect(gardenRows([plant], [p], [balanced])[0]?.returnRate).toBeNull();
+    expect(gardenRows([plant], [p], withLiveValues([balanced], prices))[0]?.returnRate).toBeNull();
   });
 
   it("has no value for a portfolio without linked accounts", () => {
     const p = portfolio({ accountIds: ["gone"] });
     const plant = portfolioPlantView(p, [balanced], prices, NOW);
 
-    const [row] = gardenRows([plant], [p], [balanced]);
+    const [row] = gardenRows([plant], [p], withLiveValues([balanced], prices));
 
     expect(row?.value).toBeNull();
     expect(row?.returnRate).toBeNull();

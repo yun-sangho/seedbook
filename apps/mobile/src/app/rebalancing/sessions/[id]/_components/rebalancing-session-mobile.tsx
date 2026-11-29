@@ -22,6 +22,9 @@ import {
   isRebalancingCompleted,
   isRebalancingStopped,
   rebalancingProgress,
+  rebalancingTaskStatus,
+  sessionAccount,
+  sessionAccountId,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
 import {
   type RebalancingTaskSort,
@@ -67,7 +70,7 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
   const setSort = (next: RebalancingTaskSort) =>
     void savePreferences({ rebalancingTaskSort: next });
   const account = useInvestmentStore((s) =>
-    s.investments.find((inv) => inv.id === session?.accountId)
+    s.investments.find((inv) => inv.id === (session ? sessionAccountId(session) : null))
   );
   // 목록에서 매매를 누르면 그 매매의 단계를 연다.
   const openTrade = (taskId: string) => {
@@ -103,9 +106,9 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
     sellFirst: false,
   });
   // 팔 것과 살 것이 다 남았을 때만 판 금액 안내를 보인다.
-  const open = session.tasks.filter((t) => !t.done);
+  const open = session.tasks.filter((t) => rebalancingTaskStatus(t) !== "filled");
   const bothSteps =
-    !completed && open.some((t) => t.action === "매도") && open.some((t) => t.action === "매수");
+    !completed && open.some((t) => t.action === "sell") && open.some((t) => t.action === "buy");
   const { done, total } = rebalancingProgress(session);
   const remaining = total - done;
   const canComplete = canCompleteRebalancing(session);
@@ -117,6 +120,7 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
     </ActionButton>
   );
   const stopped = isRebalancingStopped(session);
+  const result = sessionAccount(session)?.result ?? null;
 
   return (
     // 단계 화면은 한 화면에 다 들어가야 해서 아래 여백을 두지 않는다 (내비게이션이 아래에 고정된다).
@@ -161,15 +165,17 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
         </div>
       )}
       {/* 계좌에 반영하며 완료했으면 반영 후 구성을 보여준다. */}
-      {completed && session.result && (
-        <RebalancingResultSection result={session.result} tasks={session.tasks} />
-      )}
+      {completed && result && <RebalancingResultSection result={result} tasks={session.tasks} />}
 
       {(completed || view === "list") && (
         <>
           {/* 쓸 수 있는 돈은 목록에서 본다 — 단계 화면은 그 거래의 총 금액만. */}
           {cash && view === "list" && (
-            <CashOutlook cash={cash} cashDelta={session.cashDelta} hasRemaining={remaining > 0} />
+            <CashOutlook
+              cash={cash}
+              cashDelta={sessionAccount(session)?.cashDelta ?? 0}
+              hasRemaining={remaining > 0}
+            />
           )}
           <Divider />
 

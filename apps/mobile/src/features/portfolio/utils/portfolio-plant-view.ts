@@ -46,14 +46,14 @@ export function worstAccountReturnRate(
 ): number | null {
   let worst: number | null = null;
   for (const account of resolvePortfolioAccounts(portfolio, investments)) {
-    if (!(account.initialInvestment > 0)) continue;
+    if (!(account.principal > 0)) continue;
     const valuation = computeAccountValuation(
       account.holdings ?? [],
       account.cashItems ?? [],
       prices
     );
     if (!valuation.allHoldingsHavePrices) continue;
-    const rate = calculateReturnRate(valuation.totalValue, account.initialInvestment);
+    const rate = calculateReturnRate(valuation.totalValue, account.principal);
     if (worst === null || rate < worst) worst = rate;
   }
   return worst;

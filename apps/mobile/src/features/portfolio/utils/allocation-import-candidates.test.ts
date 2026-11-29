@@ -13,9 +13,7 @@ function holding(ticker: string, quantity: number, market = "KOSPI"): StockHoldi
     market,
     ticker,
     name: `${ticker} 이름`,
-    currency: "KRW",
     quantity,
-    memo: "",
   };
 }
 
@@ -23,20 +21,16 @@ function account(holdings: StockHolding[]): InvestmentItem {
   return {
     id: "acc",
     accountName: "acc",
-    accountType: "ISA 계좌",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "isa",
+    principal: 0,
     holdings,
     cashItems: [],
-    note: "",
     color: "#000",
   };
 }
 
 function allocation(ticker: string, targetPercent: number, market = "KOSPI"): PortfolioAllocation {
-  return { id: ticker, market, ticker, name: `${ticker} 이름`, currency: "KRW", targetPercent };
+  return { id: ticker, market, ticker, name: `${ticker} 이름`, targetPercent };
 }
 
 function portfolio(allocations: PortfolioAllocation[]): PortfolioItem {
@@ -50,7 +44,6 @@ function portfolio(allocations: PortfolioAllocation[]): PortfolioItem {
     driftThresholdPercent: 5,
     goals: [],
     driftSince: null,
-    note: "",
     createdAt: "",
     updatedAt: "",
   };
@@ -72,13 +65,13 @@ describe("candidatesFromPortfolio", () => {
     expect(result).toEqual([
       {
         key: stockPriceKey("KOSPI", "A"),
-        stock: { market: "KOSPI", ticker: "A", name: "A 이름", currency: "KRW" },
+        stock: { market: "KOSPI", ticker: "A", name: "A 이름" },
         targetPercent: 60,
         alreadyAdded: false,
       },
       {
         key: stockPriceKey("KOSPI", "B"),
-        stock: { market: "KOSPI", ticker: "B", name: "B 이름", currency: "KRW" },
+        stock: { market: "KOSPI", ticker: "B", name: "B 이름" },
         targetPercent: 40,
         alreadyAdded: false,
       },

@@ -50,11 +50,9 @@ async function createAccount(
     id,
     userId,
     accountName: "계좌",
-    accountType: "일반",
-    currency: "KRW",
-    initialInvestment: 0n,
-    currentValue: 0n,
+    accountKind: "general",
     color: "#000000",
+    changeSeq: 1,
     deletedAt: deleted ? new Date() : null,
   });
   for (const [ticker, quantity] of holdings) {
@@ -64,14 +62,20 @@ async function createAccount(
       market: MARKET,
       ticker,
       name: ticker,
-      currency: "KRW",
       quantity,
+      userId,
+      changeSeq: 1,
     });
   }
   for (const amount of cash) {
-    await db
-      .insert(schema.cashItem)
-      .values({ id: randomUUID(), accountId: id, label: "예수금", amount: BigInt(amount) });
+    await db.insert(schema.cashItem).values({
+      id: randomUUID(),
+      accountId: id,
+      label: "예수금",
+      amount: BigInt(amount),
+      userId,
+      changeSeq: 1,
+    });
   }
   return id;
 }

@@ -20,9 +20,7 @@ export function useTaskSecurityTypes(
         market: task.market,
         ticker: task.ticker,
         name: task.name,
-        currency: "KRW",
         quantity: 0,
-        memo: "",
       })),
     [tasks]
   );

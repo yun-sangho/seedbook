@@ -1,7 +1,15 @@
+import { SCHEMA_VERSION } from "@seedbook/domain";
 import { planStoreChanges, type RecordChange } from "./changes";
 import type { DeviceRecordStore, KeyValue } from "./device-record-store";
 import { withLegacyGoals } from "./legacy-goals";
 import type { RecordMap } from "./records";
+import {
+  DEVICE_SCHEMA_KEY,
+  deviceNeedsUpgrade,
+  deviceSchemaVersion,
+  planRecordUpgrade,
+  upgradeSyncState,
+} from "./schema-upgrade";
 import {
   composeEnvelope,
   decomposeStore,
@@ -57,11 +65,31 @@ export function createRecordLayer(deps: RecordLayerDeps) {
   const remoteListeners = new Set<(stores: RecordStoreKey[]) => void>();
   const quarantineListeners = new Set<() => void>();
 
-  /** 차례로 실행한다. 앞 작업이 실패해도 다음 작업은 돈다. */
+  /**
+   * 차례로 실행한다. 앞 작업이 실패해도 다음 작업은 돈다. 실행 전에 이 계정 자리의 기기 레코드를 지금 스키마
+   * 버전으로 올린다 (`schema-upgrade.ts`, 자리마다 한 번).
+   */
   function withLock<T>(fn: () => Promise<T>): Promise<T> {
-    const run = chain.then(fn, fn);
+    const run = chain.then(
+      () => ensureUpgraded().then(fn),
+      () => ensureUpgraded().then(fn)
+    );
     chain = run.catch(() => undefined);
     return run;
+  }
+
+  async function ensureUpgraded(): Promise<void> {
+    const from = deviceSchemaVersion(deps.kv.getItem(DEVICE_SCHEMA_KEY));
+    if (!deviceNeedsUpgrade(from)) return;
+    const store = deps.store();
+    const changes = planRecordUpgrade(await store.loadForUpgrade(), from);
+    if (changes.length > 0) {
+      addQuarantine((await store.apply(changes)).quarantined);
+      const state = loadState();
+      const next = upgradeSyncState(state, from, await store.load());
+      if (next !== state) saveState(next);
+    }
+    deps.kv.setItem(DEVICE_SCHEMA_KEY, String(SCHEMA_VERSION));
   }
 
   function loadState(): SyncState {

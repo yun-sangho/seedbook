@@ -9,9 +9,7 @@ function holding(partial: Partial<StockHolding>): StockHolding {
     market: partial.market ?? "KOSPI",
     ticker: partial.ticker ?? "005930",
     name: partial.name ?? "삼성전자",
-    currency: partial.currency ?? "KRW",
     quantity: partial.quantity ?? 0,
-    memo: "",
   };
 }
 
@@ -78,7 +76,7 @@ describe("computeAccountValuation", () => {
     expect(result.allHoldingsHavePrices).toBe(true);
   });
 
-  it("flags missing prices so callers do not overwrite currentValue with a partial sum", () => {
+  it("flags missing prices so callers know the value is a partial sum", () => {
     const result = computeAccountValuation(
       [holding({ ticker: "005930", quantity: 1 }), holding({ ticker: "000660", quantity: 1 })],
       [],

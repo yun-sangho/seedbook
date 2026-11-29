@@ -1,12 +1,5 @@
 import { listOf, finiteNumber as num, text } from "@mobile/lib/sync/normalize-values";
-import type { CashItem, InvestmentItem, InvestmentRecord, StockHolding } from "../types/types";
-
-const normalizeRecord = (r: InvestmentRecord): InvestmentRecord => ({
-  ...r,
-  date: text(r.date),
-  initialInvestment: num(r.initialInvestment),
-  currentValue: num(r.currentValue),
-});
+import type { CashItem, InvestmentItem, StockHolding } from "../types/types";
 
 const normalizeHolding = (h: StockHolding): StockHolding => ({
   ...h,
@@ -14,9 +7,7 @@ const normalizeHolding = (h: StockHolding): StockHolding => ({
   market: text(h.market),
   ticker: text(h.ticker),
   name: text(h.name),
-  currency: text(h.currency),
   quantity: num(h.quantity),
-  memo: text(h.memo),
 });
 
 const normalizeCash = (c: CashItem): CashItem => ({
@@ -31,13 +22,9 @@ export function normalizeInvestment(item: InvestmentItem): InvestmentItem {
   return {
     ...item,
     accountName: text(item.accountName),
-    accountType: text(item.accountType),
-    currency: text(item.currency),
-    initialInvestment: num(item.initialInvestment),
-    currentValue: num(item.currentValue),
-    note: text(item.note),
+    accountKind: (text(item.accountKind) || "general") as InvestmentItem["accountKind"],
+    principal: num(item.principal),
     color: text(item.color),
-    records: listOf(item.records).map(normalizeRecord),
     holdings: listOf(item.holdings).map(normalizeHolding),
     cashItems: listOf(item.cashItems).map(normalizeCash),
   };

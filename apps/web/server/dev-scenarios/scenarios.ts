@@ -2,14 +2,20 @@ import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constan
 import type { PlantKind, PlantProgress } from "@mobile/features/portfolio/types/types";
 import { planStageGoals, setSeasonGoal } from "@mobile/features/portfolio/utils/plant-season";
 import type { SeedAvatarVariant } from "@mobile/lib/seed-identity/seed-avatar";
-import { rebalancing, rebalancingTask, settings } from "@seedbook/domain";
-import { kstDateString, kstDayOfWeek, kstMidnight } from "@seedbook/domain/kst";
+import { settings } from "@seedbook/domain";
+import { kstDateString, kstDayOfWeek } from "@seedbook/domain/kst";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
   type NotificationSettings,
 } from "@seedbook/domain/notifications";
 import type { AccountSnapshotPayload } from "@seedbook/domain/v1/account-snapshot-record";
-import type { AllocationInput, ScenarioAccount, ScenarioContext, ScenarioRecords } from "./builder";
+import {
+  type AllocationInput,
+  addRebalancing,
+  type ScenarioAccount,
+  type ScenarioContext,
+  type ScenarioRecords,
+} from "./builder";
 
 /**
  * dev 사용자 시나리오. 시나리오마다 사용자가 따로 있고, 로그인 화면의 "개발용 빠른 로그인" 에서 골라 들어간다
@@ -30,7 +36,6 @@ export interface ScenarioDriftState {
   driftSince: string | null;
   lastOkOn: string | null;
   notifiedDays: number | null;
-  bigNotified: boolean;
 }
 
 /** 레코드 밖의 서버 상태. */
@@ -207,6 +212,7 @@ function starterGarden(
   const portfolioId = b.portfolioId("pot");
   const { value } = b.account("isa", {
     name: "ISA 계좌",
+    kind: "isa",
     color: "#60a5fa",
     portfolioId,
     cash: 50_000,
@@ -233,13 +239,11 @@ const DEV_USER: DevScenario = {
   profile: { nickname: "개발자", avatar: avatar("sprout", 2, "green") },
   storage: "cloud",
   build(b) {
-    const recordDate = kstDateString(daysAgo(b.ctx.now, 1));
     const stableId = b.portfolioId("stable");
     const growthId = b.portfolioId("growth");
     b.portfolio("stable", {
       name: "안정형",
       color: "#3b82f6",
-      note: "채권·현금성 비중이 높은 배분. 비중 차이(%p)로 이격을 잰다.",
       driftMode: "absolute",
       driftThresholdPercent: 5,
       allocations: [
@@ -255,7 +259,6 @@ const DEV_USER: DevScenario = {
     b.portfolio("growth", {
       name: "성장형",
       color: "#ef4444",
-      note: "미국 주식 위주. 목표 대비 비율로 이격을 잰다.",
       driftMode: "relative",
       driftThresholdPercent: 20,
       allocations: [
@@ -268,7 +271,6 @@ const DEV_USER: DevScenario = {
     b.portfolio("dividend", {
       name: "배당형",
       color: "#16a34a",
-      note: "연결된 계좌가 없는 포트폴리오.",
       driftMode: "absolute",
       driftThresholdPercent: 5,
       allocations: [
@@ -279,12 +281,11 @@ const DEV_USER: DevScenario = {
     const accounts = [
       b.account("isa", {
         name: "ISA 계좌",
+        kind: "isa",
         color: "#60a5fa",
-        note: "시나리오: 목표 비중에 가까운 계좌 (안정형)",
         portfolioId: stableId,
-        initialInvestment: 26_000_000,
+        principal: 26_000_000,
         cash: 300_000,
-        recordDate,
         holdings: [
           { ticker: "379800", quantity: 271 },
           { ticker: "305080", quantity: 292 },
@@ -297,12 +298,11 @@ const DEV_USER: DevScenario = {
       }),
       b.account("pension", {
         name: "연금저축 계좌",
+        kind: "pension",
         color: "#22c55e",
-        note: "시나리오: 목표에서 크게 벗어난 계좌 (안정형)",
         portfolioId: stableId,
-        initialInvestment: 17_000_000,
+        principal: 17_000_000,
         cash: 500_000,
-        recordDate,
         holdings: [
           { ticker: "379800", quantity: 282 },
           { ticker: "305080", quantity: 203 },
@@ -315,12 +315,11 @@ const DEV_USER: DevScenario = {
       }),
       b.account("irp", {
         name: "IRP 계좌",
+        kind: "irp",
         color: "#a855f7",
-        note: "시나리오: 포트폴리오에 없는 종목을 보유한 계좌 (성장형)",
         portfolioId: growthId,
-        initialInvestment: 13_000_000,
+        principal: 13_000_000,
         cash: 1_500_000,
-        recordDate,
         holdings: [
           { ticker: "379800", quantity: 218 },
           { ticker: "133690", quantity: 25 },
@@ -331,20 +330,16 @@ const DEV_USER: DevScenario = {
       b.account("cash-only", {
         name: "일반 투자 계좌",
         color: "#facc15",
-        note: "시나리오: 예수금만 있는 계좌 (성장형)",
         portfolioId: growthId,
-        initialInvestment: 5_000_000,
+        principal: 5_000_000,
         cash: 5_000_000,
-        recordDate,
         holdings: [],
       }),
       b.account("unlinked", {
         name: "일반 투자 계좌 2",
         color: "#f87171",
-        note: "시나리오: 포트폴리오에 연결하지 않은 계좌",
-        initialInvestment: 7_000_000,
+        principal: 7_000_000,
         cash: 800_000,
-        recordDate,
         holdings: [
           { ticker: "005930", quantity: 20 },
           { ticker: "000660", quantity: 3 },
@@ -448,7 +443,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
     name: "drifting",
     label: "비중 이탈 7·14·28일째",
     description:
-      "기준을 크게 벗어난 화분 세 개가 7·14·28일째 시든다. 알림 설정을 바꿔 두었고(3일째·매주·크게 벗어나면 바로, 28일째 화분은 끔) 서버 이탈 상태도 있다.",
+      "기준을 크게 벗어난 화분 세 개. 서버 이탈 상태는 7·14·28일째이고 알림 설정을 바꿔 두었다(매주 다시, 28일째 화분은 끔). 식물 시듦은 기기 상태라 이 기기가 처음 본 날부터 센다.",
     consented: true,
     profile: { nickname: "시든잎", avatar: avatar("sprout", 1, "olive") },
     storage: "cloud",
@@ -472,7 +467,6 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
           driftMode: "absolute",
           driftThresholdPercent: 5,
           ...midPlant(b.ctx, value, { kind: i === 1 ? "fern" : "tree", wish: "" }),
-          driftSince: iso(kstMidnight(daysAgo(now, days))),
           allocations: BALANCED,
         });
         ids.push(portfolioId);
@@ -481,15 +475,12 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
           driftSince: kstDateString(daysAgo(now, days)),
           lastOkOn: kstDateString(daysAgo(now, days + 1)),
           notifiedDays: days,
-          bigNotified: days === 7,
         });
       }
       return {
         notificationSettings: {
           ...DEFAULT_NOTIFICATION_SETTINGS,
-          driftDays: 3,
           driftRepeat: "weekly",
-          driftBig: true,
           mutedPortfolioIds: ids.slice(-1),
         },
         driftStates,
@@ -554,6 +545,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
       const portfolioId = b.portfolioId("pot");
       const first = b.account("isa", {
         name: "ISA 계좌",
+        kind: "isa",
         color: "#60a5fa",
         portfolioId,
         cash: 50_000,
@@ -562,6 +554,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
       });
       const second = b.account("pension", {
         name: "연금저축 계좌",
+        kind: "pension",
         color: "#22c55e",
         portfolioId,
         cash: 50_000,
@@ -597,6 +590,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
       const accountName = "ISA 계좌";
       const { id: accountId, value } = b.account("isa", {
         name: accountName,
+        kind: "isa",
         color: "#60a5fa",
         portfolioId,
         cash: 100_000,
@@ -609,38 +603,27 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
         driftMode: "absolute",
         driftThresholdPercent: 5,
         ...midPlant(b.ctx, value, { kind: "tree", wish: "" }),
-        driftSince: iso(kstMidnight(daysAgo(now, 3))),
         allocations: BALANCED,
       });
       const startedAt = iso(daysAgo(now, 2));
-      const rebalancingId = b.add(rebalancing, {
-        id: b.id("rebalancing:isa"),
-        fields: {
-          accountId,
-          accountName,
-          portfolioId,
-          portfolioName,
-          cashDelta: 0,
-          startedAt,
-          completedAt: null,
-          result: null,
-        },
-      });
       // 목표와 실제의 차이 (BALANCED_DRIFTED − BALANCED) 만큼 사고판다.
       const tasks = [
-        { ticker: "379800", action: "매도" as const, share: 0.2, state: "filled" },
-        { ticker: "305080", action: "매수" as const, share: 0.1, state: "ordered" },
-        { ticker: "0072R0", action: "매수" as const, share: 0.1, state: "pending" },
+        { ticker: "379800", action: "sell" as const, share: 0.2, status: "filled" as const },
+        { ticker: "305080", action: "buy" as const, share: 0.1, status: "ordered" as const },
+        { ticker: "0072R0", action: "buy" as const, share: 0.1, status: "pending" as const },
       ];
-      for (const task of tasks) {
-        const stock = b.ctx.stock(task.ticker);
-        const amount = Math.round(total * task.share);
-        const quantity = Math.floor(amount / stock.close);
-        const allocationId = allocationIds[task.ticker] as string;
-        b.add(rebalancingTask, {
-          parentId: rebalancingId,
-          fields: {
-            allocationId,
+      addRebalancing(b, "isa", {
+        portfolioId,
+        portfolioName,
+        account: { id: accountId, name: accountName },
+        startedAt,
+        tasks: tasks.map((task) => {
+          const stock = b.ctx.stock(task.ticker);
+          const amount = Math.round(total * task.share);
+          const quantity = Math.floor(amount / stock.close);
+          const ordered = task.status !== "pending";
+          return {
+            allocationId: allocationIds[task.ticker] as string,
             market: stock.market,
             ticker: stock.ticker,
             name: stock.name,
@@ -650,23 +633,14 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
             quantity,
             priceAsOf: startedAt,
             priceKind: "close",
-            ...(task.state === "ordered"
-              ? { orderedQuantity: quantity, orderedPrice: stock.close }
+            status: task.status,
+            ...(ordered ? { orderedQuantity: quantity, orderedPrice: stock.close } : {}),
+            ...(task.status === "filled"
+              ? { filledQuantity: quantity, filledAmount: quantity * stock.close }
               : {}),
-            ...(task.state === "filled"
-              ? {
-                  orderedQuantity: quantity,
-                  orderedPrice: stock.close,
-                  filledQuantity: quantity,
-                  filledAmount: quantity * stock.close,
-                  executedQuantity: quantity,
-                  executedPrice: stock.close,
-                }
-              : {}),
-            done: task.state === "filled",
-          },
-        });
-      }
+          };
+        }),
+      });
       b.add(settings, {
         fields: {
           holdingsSortOption: "nameAsc",

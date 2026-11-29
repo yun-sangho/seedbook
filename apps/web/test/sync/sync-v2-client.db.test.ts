@@ -55,17 +55,15 @@ const ids = () => ({
 
 function accountsEnvelope(
   i: ReturnType<typeof ids>,
-  edit: { quantity1?: number; memo1?: string; quantity2?: number | null; note?: string } = {}
+  edit: { quantity1?: number; name1?: string; quantity2?: number | null; principal?: number } = {}
 ) {
   const holdings = [
     {
       id: i.holding1,
       market: "KRX",
       ticker: "005930",
-      name: "삼성전자",
-      currency: "KRW",
+      name: edit.name1 ?? "삼성전자",
       quantity: edit.quantity1 ?? 10,
-      memo: edit.memo1 ?? "",
     },
   ];
   if (edit.quantity2 !== null) {
@@ -74,9 +72,7 @@ function accountsEnvelope(
       market: "KRX",
       ticker: "000660",
       name: "SK하이닉스",
-      currency: "KRW",
       quantity: edit.quantity2 ?? 5,
-      memo: "",
     });
   }
   return JSON.stringify({
@@ -85,13 +81,9 @@ function accountsEnvelope(
         {
           id: i.account,
           accountName: "연금",
-          accountType: "연금",
-          currency: "KRW",
-          initialInvestment: 1_000_000,
-          currentValue: 1_200_000,
-          note: edit.note ?? "",
+          accountKind: "pension",
+          principal: edit.principal ?? 1_000_000,
           color: "#00aa00",
-          records: [],
           holdings,
           cashItems: [{ id: i.cash, label: "예수금", amount: 50_000 }],
         },
@@ -118,14 +110,14 @@ describe("sync v2 client against the real handlers", () => {
     a.online.value = false;
     await a.layer.saveStore(
       INVESTMENT_STORE,
-      accountsEnvelope(i, { quantity1: 12, quantity2: 7, note: "A 메모" })
+      accountsEnvelope(i, { quantity1: 12, quantity2: 7, principal: 2_000_000 })
     );
     expect(await a.engine.sync()).toBe("retry");
 
-    // 그동안 B 는 두 번째 종목을 지우고 첫 종목 메모를 고친다.
+    // 그동안 B 는 두 번째 종목을 지우고 첫 종목 이름을 고친다.
     await b.layer.saveStore(
       INVESTMENT_STORE,
-      accountsEnvelope(i, { memo1: "B 메모", quantity2: null })
+      accountsEnvelope(i, { name1: "삼성전자우", quantity2: null })
     );
     expect(await b.engine.sync()).toBe("ok");
 
@@ -136,10 +128,10 @@ describe("sync v2 client against the real handlers", () => {
 
     for (const d of [a, b]) {
       const [account] = await d.investments();
-      expect(account?.note).toBe("A 메모");
+      expect(account?.principal).toBe(2_000_000);
       // 다른 필드를 고친 두 기기의 편집이 모두 남고, 지운 종목은 되살아나지 않는다.
       expect(account?.holdings).toEqual([
-        expect.objectContaining({ id: i.holding1, quantity: 12, memo: "B 메모" }),
+        expect.objectContaining({ id: i.holding1, quantity: 12, name: "삼성전자우" }),
       ]);
     }
     expect(a.layer.loadState().outbox).toEqual({});

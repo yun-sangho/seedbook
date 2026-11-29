@@ -1,7 +1,6 @@
 import { dedupePortfolioLinks } from "@mobile/features/portfolio/utils/portfolio-links";
 import {
   account,
-  accountRecord,
   allocation,
   assignListSortKeys,
   cash,
@@ -9,21 +8,22 @@ import {
   holding,
   portfolio,
   rebalancing,
+  rebalancingAccount,
   rebalancingTask,
   UUID_PATTERN,
-  uuidv5,
   wish,
 } from "@seedbook/domain";
+import { rebalancingAccountIdFor, rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
 import { knownFields, type LocalRecord, type RecordMap, recordKey } from "./records";
 
 /**
  * 화면 store (중첩 모양) ↔ 레코드 (설계 §5.1 decompose/compose). 필드 이름은 레코드 정의에서 읽는다 —
- * store 와 이름이 다른 것(할 일 `id` ↔ `allocationId`)과 연결·파생 키만 여기서 다룬다.
+ * 연결·파생 키(리밸런싱의 계좌·할 일 id)만 여기서 다룬다.
  *
  * - 계좌 ↔ 포트폴리오 연결의 원본은 `account.portfolioId` 다. 포트폴리오 store 의 `accountIds` 는
  *   compose 때 계좌 레코드에서 만들고, 저장 때 계좌 레코드의 `portfolioId` 패치로 바꾼다.
- * - 정의에 없는 store 필드(포트폴리오 `createdAt`·`updatedAt`)는 레코드에
- *   함께 두고 동기화하지 않는다.
+ * - 정의에 없는 store 필드(포트폴리오 `createdAt`·`updatedAt`, 식물 시듦의 `driftSince`)는 레코드에
+ *   함께 두고 동기화하지 않는다 — 기기 상태다 (기기마다 다를 수 있다).
  * - 목록 순서는 `sortKey` (분수 인덱스). 순서가 맞는 기존 키는 그대로 둔다 (`assignListSortKeys`).
  */
 
@@ -48,7 +48,7 @@ interface StoreShape {
 export const STORE_SHAPES: Record<RecordStoreKey, StoreShape> = {
   [INVESTMENT_STORE]: {
     listField: "investments",
-    types: [account.type, holding.type, cash.type, accountRecord.type],
+    types: [account.type, holding.type, cash.type],
   },
   [PORTFOLIO_STORE]: {
     listField: "portfolios",
@@ -56,7 +56,7 @@ export const STORE_SHAPES: Record<RecordStoreKey, StoreShape> = {
   },
   [REBALANCING_STORE]: {
     listField: "sessions",
-    types: [rebalancing.type, rebalancingTask.type],
+    types: [rebalancing.type, rebalancingAccount.type, rebalancingTask.type],
   },
 };
 
@@ -111,11 +111,6 @@ export interface StorePlan {
   /** 레코드로 나눌 수 없는 항목 (격리할 원본). */
   invalid: Array<{ type: string; id: string; value: unknown }>;
   links: LinkPatch[];
-}
-
-/** derived 키 (uuidv5(부모, 값)). 부모 id 가 UUID 가 아니면 기기 안에서만 쓰는 id (동기화되지 않는다). */
-function derivedId(parentId: string, name: string): string {
-  return UUID_PATTERN.test(parentId) ? uuidv5(parentId, name) : `${parentId}:${name}`;
 }
 
 /** 형제 목록에 지금 키를 최대한 남기며 순서대로 키를 붙인다. */
@@ -179,20 +174,6 @@ function decomposeInvestments(state: State, current: RecordMap): StorePlan | nul
   for (const item of accounts) {
     out.add(childList(holding.type, item.id, itemsWithId(item.holdings), current));
     out.add(childList(cash.type, item.id, itemsWithId(item.cashItems), current));
-    const history = Array.isArray(item.records) ? item.records.filter(isItem) : [];
-    // 같은 날짜가 둘이면 처음 것 (레코드 키가 날짜에서 나온다).
-    out.add(
-      history.map((r) => {
-        const date = typeof r.date === "string" ? r.date : JSON.stringify(r.date ?? null);
-        return {
-          type: accountRecord.type,
-          id: derivedId(item.id, date),
-          parentId: item.id,
-          sortKey: null,
-          fields: knownFields(accountRecord.type, r),
-        };
-      })
-    );
   }
   return { records: out.records, invalid: [], links: [] };
 }
@@ -213,6 +194,10 @@ function decomposePortfolios(state: State, current: RecordMap): StorePlan | null
         const fields = knownFields(portfolio.type, item);
         if (isTimestamp(item.createdAt)) fields.createdAt = item.createdAt;
         if (isTimestamp(item.updatedAt)) fields.updatedAt = item.updatedAt;
+        // 비중 이탈을 처음 본 시각 (식물 시듦) — 기기마다의 판정이라 동기화하지 않는다.
+        if (isTimestamp(item.driftSince) || item.driftSince === null) {
+          fields.driftSince = item.driftSince;
+        }
         return { type: portfolio.type, id: item.id, parentId: null, sortKey: null, fields };
       }),
       current
@@ -251,7 +236,7 @@ function decomposeRebalancings(state: State, current: RecordMap): StorePlan | nu
   const sessions = itemsWithId(state.sessions);
   const out = new Collector();
   const invalid: StorePlan["invalid"] = [];
-  // 할 일의 id 는 uuidv5(리밸런싱 id, 배분 id) 라 리밸런싱 id 가 UUID 여야 한다.
+  // 계좌·할 일의 id 는 uuidv5(리밸런싱 id, …) 라 리밸런싱 id 가 UUID 여야 한다.
   const valid = sessions.filter((item) => {
     if (UUID_PATTERN.test(item.id)) return true;
     invalid.push({ type: rebalancing.type, id: item.id, value: item });
@@ -270,11 +255,17 @@ function decomposeRebalancings(state: State, current: RecordMap): StorePlan | nu
     )
   );
   for (const item of valid) {
-    const tasks = itemsWithId(item.tasks).map((task) => ({
-      ...task,
-      allocationId: task.id,
-      id: uuidv5(item.id, task.id),
-    }));
+    // 계좌 · 할 일의 id 는 화면 store 의 값이 아니라 키 필드에서 다시 만든다 (정의의 derived 키와 같다).
+    const accounts = (Array.isArray(item.accounts) ? item.accounts.filter(isItem) : [])
+      .filter((a) => typeof a.accountId === "string")
+      .map((a) => ({ ...a, id: rebalancingAccountIdFor(item.id, a.accountId as string) }));
+    out.add(childList(rebalancingAccount.type, item.id, accounts, current));
+    const tasks = (Array.isArray(item.tasks) ? item.tasks.filter(isItem) : [])
+      .filter((t) => typeof t.accountId === "string" && typeof t.allocationId === "string")
+      .map((t) => ({
+        ...t,
+        id: rebalancingTaskIdFor(item.id, t.accountId as string, t.allocationId as string),
+      }));
     out.add(childList(rebalancingTask.type, item.id, tasks, current));
   }
   return { records: out.records, invalid, links: [] };
@@ -335,13 +326,8 @@ function pickKnown(type: string, record: LocalRecord, omit: string[] = []): Item
 function composeInvestments(records: RecordMap): State {
   const holdings = childrenOf(records, holding.type);
   const cashItems = childrenOf(records, cash.type);
-  const history = childrenOf(records, accountRecord.type);
   const investments = byType(records, account.type).map((r) => {
     const item: Item = { id: r.id, ...pickKnown(account.type, r, ["portfolioId"]) };
-    // 최근 날짜부터.
-    item.records = (history.get(r.id) ?? [])
-      .map((h) => pickKnown(accountRecord.type, h))
-      .sort((a, b) => String(b.date).localeCompare(String(a.date)));
     item.holdings = (holdings.get(r.id) ?? []).map((h) => ({
       id: h.id,
       ...pickKnown(holding.type, h),
@@ -380,6 +366,7 @@ function composePortfolios(records: RecordMap): State {
         wishes: (wishes.get(g.id) ?? []).map((w) => ({ id: w.id, ...pickKnown(wish.type, w) })),
       }))
       .sort((a, b) => Number((a as Item).seq) - Number((b as Item).seq)),
+    driftSince: isTimestamp(r.fields.driftSince) ? r.fields.driftSince : null,
     createdAt: isTimestamp(r.fields.createdAt) ? r.fields.createdAt : UNKNOWN_TIME,
     updatedAt: isTimestamp(r.fields.updatedAt) ? r.fields.updatedAt : UNKNOWN_TIME,
   }));
@@ -387,14 +374,16 @@ function composePortfolios(records: RecordMap): State {
 }
 
 function composeRebalancings(records: RecordMap): State {
+  const accounts = childrenOf(records, rebalancingAccount.type);
   const tasks = childrenOf(records, rebalancingTask.type);
   const sessions = byType(records, rebalancing.type).map((r) => ({
     id: r.id,
     ...pickKnown(rebalancing.type, r),
-    tasks: (tasks.get(r.id) ?? []).map((t) => {
-      const { allocationId, ...rest } = pickKnown(rebalancingTask.type, t);
-      return { id: allocationId, ...rest };
-    }),
+    accounts: (accounts.get(r.id) ?? []).map((a) => pickKnown(rebalancingAccount.type, a)),
+    tasks: (tasks.get(r.id) ?? []).map((t) => ({
+      id: t.id,
+      ...pickKnown(rebalancingTask.type, t),
+    })),
   }));
   return { sessions };
 }

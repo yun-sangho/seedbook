@@ -6,12 +6,17 @@
  *   pnpm --filter @seedbook/database db:backfill:goals
  */
 
+import { sortKeysAfter } from "@seedbook/domain";
 import { upgradeRecords } from "@seedbook/domain/upgrade";
 import { closeDb, db } from "../src/client";
 import { backfillGoals } from "../src/goals-backfill";
 
 async function main() {
-  const summary = await backfillGoals(db, (records) => upgradeRecords(records, 3));
+  const summary = await backfillGoals(
+    db,
+    (records) => upgradeRecords(records, 3, 4),
+    sortKeysAfter
+  );
   console.log("goals backfilled:", summary);
   await closeDb();
   process.exit(0);

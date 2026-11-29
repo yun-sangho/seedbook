@@ -30,14 +30,8 @@ export const DRIFT_MODE_LABELS: Record<DriftMode, string> = {
   absolute: "똑같은 폭으로",
 };
 
-/** 새 포트폴리오의 이격률 계산 방식 — 목표 비중의 % (relative). */
+/** 포트폴리오의 이격률 계산 방식 기본값 — 목표 비중의 % (relative, 레코드 정의·서버 컬럼 기본값과 같다). */
 export const DEFAULT_DRIFT_MODE: DriftMode = "relative";
-
-/**
- * 계산 방식을 고르기 전에 만든 포트폴리오(값이 없음)의 방식. 그때는 %p 차이로 판정했으므로
- * 같은 임계값이 같은 의미를 갖도록 `absolute` 로 둔다. (서버 컬럼 기본값과 같다.)
- */
-export const LEGACY_DRIFT_MODE: DriftMode = "absolute";
 
 export { MAX_PLANT_STAGE } from "@seedbook/domain/v1/portfolio-types";
 

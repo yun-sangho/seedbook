@@ -8,27 +8,23 @@ import type { PortfolioAllocation, PortfolioItem } from "../types/types";
 import { linkedPortfolioStatus } from "./linked-portfolio-status";
 
 function holding(ticker: string, quantity: number): StockHolding {
-  return { id: ticker, market: "KOSPI", ticker, name: ticker, currency: "KRW", quantity, memo: "" };
+  return { id: ticker, market: "KOSPI", ticker, name: ticker, quantity };
 }
 
 function account(id: string, holdings: StockHolding[], cash = 0): InvestmentItem {
   return {
     id,
     accountName: id,
-    accountType: "ISA 계좌",
-    currency: "KRW",
-    initialInvestment: 0,
-    currentValue: 0,
-    records: [],
+    accountKind: "isa",
+    principal: 0,
     holdings,
     cashItems: cash !== 0 ? [{ id: `${id}-cash`, label: "예수금", amount: cash }] : [],
-    note: "",
     color: "#000",
   };
 }
 
 function allocation(ticker: string, targetPercent: number): PortfolioAllocation {
-  return { id: ticker, market: "KOSPI", ticker, name: ticker, currency: "KRW", targetPercent };
+  return { id: ticker, market: "KOSPI", ticker, name: ticker, targetPercent };
 }
 
 function portfolio(partial: Partial<PortfolioItem> & Pick<PortfolioItem, "id">): PortfolioItem {
@@ -41,7 +37,6 @@ function portfolio(partial: Partial<PortfolioItem> & Pick<PortfolioItem, "id">):
     driftThresholdPercent: 5,
     goals: [],
     driftSince: null,
-    note: "",
     createdAt: "",
     updatedAt: "",
     ...partial,

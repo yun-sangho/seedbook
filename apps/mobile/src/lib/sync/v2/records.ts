@@ -1,6 +1,5 @@
 import {
   account,
-  accountRecord,
   allocation,
   cash,
   goal,
@@ -8,6 +7,7 @@ import {
   portfolio,
   type RecordDefinition,
   rebalancing,
+  rebalancingAccount,
   rebalancingTask,
   wish,
 } from "@seedbook/domain";
@@ -48,8 +48,8 @@ export const SYNCED_DEFINITIONS: readonly RecordDefinition[] = [
   account,
   holding,
   cash,
-  accountRecord,
   rebalancing,
+  rebalancingAccount,
   rebalancingTask,
 ];
 
