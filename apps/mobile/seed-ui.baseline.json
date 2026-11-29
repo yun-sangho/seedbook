@@ -71,8 +71,6 @@
     "#94a3b8",
     "#e2e8f0",
     "<button>",
-    "mt-[2px]",
-    "size-[10px]",
     "size-[10px]"
   ],
   "app/rebalancing/[id]/_components/rebalancing-detail-mobile.tsx": [
@@ -85,8 +83,6 @@
     "mt-[2px]"
   ],
   "app/rebalancing/sessions/[id]/_components/rebalancing-session-mobile.tsx": [
-    "gap-[2px]",
-    "gap-[2px]",
     "min-h-[60dvh]",
     "mt-[2px]"
   ],

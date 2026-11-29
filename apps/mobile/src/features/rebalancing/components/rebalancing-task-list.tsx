@@ -13,6 +13,7 @@ import {
 import { Badge } from "@mobile/seed-design/ui/badge";
 import { List, ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
 import { formatWithCommas } from "@mobile/utils/number-format";
+import { m } from "@seedbook/domain/copy";
 
 /**
  * 매매 목록이 놓인 곳.
@@ -65,14 +66,14 @@ function RebalancingTaskRow({
   const content = {
     // 아직 손대지 않은 매매는 배지 없이 — 주문했거나 거래가 끝났을 때만 앞에 알린다.
     prefix: mode === "plan" ? undefined : <TaskStatusBadge task={task} ended={mode === "ended"} />,
-    title: <span>{task.name || task.ticker || "(미선택)"}</span>,
+    title: <span>{task.name || task.ticker || m.rebalancing_task_unnamed()}</span>,
     detail: <TaskDetail task={task} />,
     // 몇 주, 주당 얼마에 — 수량 아래 주당 가격을 두고 오른쪽 정렬해 같은 세로선에 놓이게 한다.
     suffix: (
-      <span className="flex flex-col items-end gap-[2px]">
-        <span className="flex items-center gap-x2 max-[359px]:flex-col max-[359px]:items-end max-[359px]:gap-[2px]">
-          <Badge tone={task.action === "매수" ? "positive" : "critical"} variant="outline">
-            {task.action === "매수" ? "사기" : "팔기"}
+      <span className="flex flex-col items-end gap-x0_5">
+        <span className="flex items-center gap-x2 max-[359px]:flex-col max-[359px]:items-end max-[359px]:gap-x0_5">
+          <Badge tone={isBuy(task) ? "positive" : "critical"} variant="outline">
+            {isBuy(task) ? m.rebalancing_task_buy() : m.rebalancing_task_sell()}
           </Badge>
           <TaskQuantity task={task} />
         </span>
@@ -85,21 +86,24 @@ function RebalancingTaskRow({
   return <ListButtonItem {...content} onClick={onOpen} />;
 }
 
+// copy-ignore: 매매 종류 값(레코드 데이터)이지 화면 문구가 아니다.
+const isBuy = (task: RebalancingTask) => task.action === "매수";
+
 /** 쉬운 말 상태. 진행 중에는 아직 손대지 않은 매매에 배지를 달지 않는다. */
 const STATUS_BADGE: Record<
   RebalancingTaskSection,
-  { label: string | null; tone: "neutral" | "informative" | "positive" }
+  { label: (() => string) | null; tone: "neutral" | "informative" | "positive" }
 > = {
   pending: { label: null, tone: "neutral" },
-  ordered: { label: "주문함", tone: "informative" },
-  filled: { label: "끝남", tone: "positive" },
+  ordered: { label: m.rebalancing_task_status_ordered, tone: "informative" },
+  filled: { label: m.rebalancing_task_status_filled, tone: "positive" },
 };
 
 /** 끝난 리밸런싱에서는 "주문함" 이 앞으로 할 일처럼 보이지 않게 부른다. */
-const ENDED_LABEL: Record<RebalancingTaskSection, string> = {
-  pending: "안 함",
-  ordered: "거래 안 됨",
-  filled: "끝남",
+const ENDED_LABEL: Record<RebalancingTaskSection, () => string> = {
+  pending: m.rebalancing_task_ended_pending,
+  ordered: m.rebalancing_task_ended_ordered,
+  filled: m.rebalancing_task_ended_filled,
 };
 
 function TaskStatusBadge({ task, ended }: { task: RebalancingTask; ended: boolean }) {
@@ -109,7 +113,7 @@ function TaskStatusBadge({ task, ended }: { task: RebalancingTask; ended: boolea
   if (isPartiallyFilled(task)) {
     return (
       <Badge tone={tone} variant="weak">
-        일부 거래됨
+        {m.rebalancing_task_status_partial()}
       </Badge>
     );
   }
@@ -117,7 +121,7 @@ function TaskStatusBadge({ task, ended }: { task: RebalancingTask; ended: boolea
   if (shown === null) return null;
   return (
     <Badge tone={tone} variant="weak">
-      {shown}
+      {shown()}
     </Badge>
   );
 }
@@ -145,7 +149,9 @@ function TaskQuantity({ task }: { task: RebalancingTask }) {
   const { quantity } = shownTrade(task);
   if (quantity === null) return null;
   return (
-    <span className="t5-bold text-fg-neutral tabular-nums">{formatWithCommas(quantity)}주</span>
+    <span className="t5-bold text-fg-neutral tabular-nums">
+      {m.rebalancing_task_quantity({ quantity: formatWithCommas(quantity) })}
+    </span>
   );
 }
 
@@ -157,7 +163,9 @@ function TaskPrice({ task }: { task: RebalancingTask }) {
   const { price } = shownTrade(task);
   return (
     <span className="t4-bold text-fg-neutral tabular-nums">
-      {price !== null ? `주당 ${formatWithCommas(price)}원` : `${formatWithCommas(task.amount)}원`}
+      {price !== null
+        ? m.rebalancing_task_price_per_share({ price: formatWithCommas(price) })
+        : m.rebalancing_task_amount({ amount: formatWithCommas(task.amount) })}
     </span>
   );
 }
@@ -172,19 +180,23 @@ function TaskDetail({ task }: { task: RebalancingTask }) {
     // 부분 체결: 주문 수량 중 몇 주가 체결됐고 몇 주가 남았는지.
     return (
       <span className="tabular-nums">
-        {formatWithCommas(filledQuantityOf(task))}주 거래됨 · 남은{" "}
-        {formatWithCommas(remainingOrderQuantity(task))}주
+        {m.rebalancing_task_partially_filled({
+          filled: formatWithCommas(filledQuantityOf(task)),
+          remaining: formatWithCommas(remainingOrderQuantity(task)),
+        })}
       </span>
     );
   }
   const differs = !!quantity && task.quantity !== null && quantity !== task.quantity;
   const total = quantity !== null && price !== null ? Math.round(quantity * price) : null;
   if (total === null && !differs) return null;
-  return (
-    <span className="tabular-nums">
-      {total !== null && <>총 {formatWithCommas(total)}원</>}
-      {total !== null && differs && " · "}
-      {differs && <>계산 {formatWithCommas(task.quantity ?? 0)}주</>}
-    </span>
-  );
+  return <span className="tabular-nums">{detailText(total, differs ? task.quantity : null)}</span>;
+}
+
+/** 총 금액과 (권장과 다르게 거래했으면) 권장 수량 — 문장 하나로 고른다. */
+function detailText(total: number | null, planned: number | null): string {
+  const quantity = formatWithCommas(planned ?? 0);
+  if (total === null) return m.rebalancing_task_planned_quantity({ quantity });
+  if (planned === null) return m.rebalancing_task_total({ total: formatWithCommas(total) });
+  return m.rebalancing_task_total_and_planned({ total: formatWithCommas(total), quantity });
 }

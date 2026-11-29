@@ -61,6 +61,7 @@ import {
   parseNumericString,
 } from "@mobile/utils/number-format";
 import { Divider } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 import { StartRebalancingSheet } from "./start-rebalancing-sheet";
 
@@ -549,11 +550,24 @@ function TradeSections({
   tasks: RebalancingTask[];
   values: PlannedTradeValues;
 }) {
-  const sells = tasks.filter((task) => task.action === "매도");
+  // copy-ignore: 매매 종류 값(레코드 데이터)이지 화면 문구가 아니다.
   const buys = tasks.filter((task) => task.action === "매수");
+  const sells = tasks.filter((task) => !buys.includes(task));
   const sections = [
-    { key: "sell", label: "팔기", tasks: sells, total: values.totalSell, tone: "text-fg-critical" },
-    { key: "buy", label: "사기", tasks: buys, total: values.totalBuy, tone: "text-fg-positive" },
+    {
+      key: "sell",
+      label: m.rebalancing_task_sell(),
+      tasks: sells,
+      total: values.totalSell,
+      tone: "text-fg-critical",
+    },
+    {
+      key: "buy",
+      label: m.rebalancing_task_buy(),
+      tasks: buys,
+      total: values.totalBuy,
+      tone: "text-fg-positive",
+    },
   ].filter((section) => section.tasks.length > 0);
   return (
     <>
@@ -570,11 +584,11 @@ function TradeSections({
               <span>
                 {section.label}{" "}
                 <span className="text-fg-neutral-subtle tabular-nums">
-                  {section.tasks.length}건
+                  {m.rebalancing_plan_section_count({ count: String(section.tasks.length) })}
                 </span>
               </span>
               <span className={cn("tabular-nums", section.tone)}>
-                총 {formatWithCommas(section.total)}원
+                {m.rebalancing_plan_section_total({ total: formatWithCommas(section.total) })}
               </span>
             </ListHeader>
             <RebalancingTaskList tasks={section.tasks} mode="plan" />
