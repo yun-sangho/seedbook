@@ -17,7 +17,7 @@ import { List, ListCheckItem, ListDivider } from "@mobile/seed-design/ui/list";
  */
 export const START_AGREEMENTS = [
   "내가 정한 기준으로 계산한 결과예요. 씨드북의 추천이 아니에요.",
-  "씨드북은 주식을 사고팔지 않아요. 매매는 증권사에서 직접 해요.",
+  "실제로 주식을 거래하지 않아요. 매매는 증권사에서 직접 해요.",
   "수수료·세금 때문에 실제 거래 가능 금액이 달라질 수 있어요.",
 ] as const;
 
