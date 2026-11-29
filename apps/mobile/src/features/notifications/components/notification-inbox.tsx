@@ -11,6 +11,7 @@ import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { getStorageMode } from "@mobile/lib/storage-mode";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Callout } from "@mobile/seed-design/ui/callout";
+import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { Icon, NotificationBadge } from "@seed-design/react";
 import type { InboxNotification, NotificationKind } from "@seedbook/domain/notifications";
 import { useFlow } from "@stackflow/react";
@@ -109,50 +110,61 @@ export function NotificationInbox() {
         <>
           {unread > 0 && (
             <div className="flex justify-end px-x4 pt-x2">
-              <button
-                type="button"
+              <ActionButton
+                variant="ghost"
+                size="small"
+                color="fg.neutralMuted"
+                fontWeight="medium"
                 onClick={() => void markAllRead()}
-                className="t4-medium text-fg-neutral-muted py-x2"
               >
                 모두 읽음
-              </button>
+              </ActionButton>
             </div>
           )}
-          <ul aria-label="받은 알림">
+          <List aria-label="받은 알림">
             {items.map((item) => (
-              <li key={item.key}>
-                <button
-                  type="button"
-                  onClick={() => open(item)}
-                  className="active:bg-bg-layer-default-pressed flex w-full gap-x3 px-x4 py-x4 text-left"
-                >
+              <ListButtonItem
+                key={item.key}
+                alignItems="flex-start"
+                onClick={() => open(item)}
+                className="min-w-0"
+                prefix={
                   <span
-                    className="bg-bg-neutral-weak text-fg-neutral flex size-x10 shrink-0 items-center justify-center rounded-full [&>svg]:size-x5"
+                    className="bg-bg-neutral-weak text-fg-neutral flex size-x10 items-center justify-center rounded-full [&>svg]:size-x5"
                     aria-hidden
                   >
                     {KIND_ICONS[item.kind]}
                   </span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-x1">
-                    <span className="flex items-center gap-x2">
-                      <span
-                        className={`${item.read ? "t4-medium" : "t4-bold"} text-fg-neutral min-w-0 flex-1 truncate`}
-                      >
-                        {item.title}
-                      </span>
-                      <span className="t3-regular text-fg-neutral-subtle shrink-0">
-                        {relativeTimeLabel(item.createdAt, now)}
-                      </span>
-                      {!item.read && <NotificationBadge size="small" aria-label="읽지 않음" />}
+                }
+                title={
+                  // 한 칸 grid(minmax(0, 1fr)) 로 감싸야 제목이 행 너비에서 한 줄로 잘린다
+                  <span className="grid grid-cols-1">
+                    <span
+                      className={`${item.read ? "t4-medium" : "t4-bold"} text-fg-neutral truncate`}
+                    >
+                      {item.title}
                     </span>
+                  </span>
+                }
+                detail={
+                  <span className="flex flex-col gap-x1">
                     <span className="t4-regular text-fg-neutral-muted">{item.body}</span>
                     <span className="t3-regular text-fg-neutral-subtle">
                       {KIND_LABELS[item.kind]}
                     </span>
                   </span>
-                </button>
-              </li>
+                }
+                suffix={
+                  <>
+                    <span className="t3-regular text-fg-neutral-subtle">
+                      {relativeTimeLabel(item.createdAt, now)}
+                    </span>
+                    {!item.read && <NotificationBadge size="small" aria-label="읽지 않음" />}
+                  </>
+                }
+              />
             ))}
-          </ul>
+          </List>
         </>
       )}
     </>
