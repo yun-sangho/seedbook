@@ -4,6 +4,8 @@ import {
   accountStorage,
   activateAccount,
 } from "@mobile/lib/account-storage";
+import { signUpAvatarFor } from "@mobile/lib/seed-identity/coin-avatar";
+import { seedAvatarId } from "@mobile/lib/seed-identity/seed-avatar";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ONBOARDING_PROGRESS_KEY } from "../utils/onboarding-flow";
@@ -120,6 +122,36 @@ describe("OnboardingGate", () => {
       await click("다음");
       expect(heading()).toBe("자산 정보를 어디에 저장할까요?");
       expect(screen.queryByRole("progressbar")).toBeNull();
+    });
+
+    it("picks the first profile coin from the nickname and saves that one", async () => {
+      await open();
+      const field = screen.getByRole("textbox", { name: /닉네임/ });
+      const coinFor = async (name: string) => {
+        fireEvent.change(field, { target: { value: name } });
+        return within(screen.getByRole("figure", { name: "프로필 미리보기" }))
+          .getByRole("img")
+          .getAttribute("aria-label");
+      };
+      const names = [
+        "꾸준한 데이지",
+        "느긋한 단풍잎",
+        "부지런한 대나무",
+        "상냥한 클로버",
+        "말랑한 열매",
+        "새싹",
+      ];
+      const coins = new Set<string | null>();
+      for (const name of names) coins.add(await coinFor(name));
+      expect(coins.size).toBeGreaterThan(1);
+
+      const name = "느긋한 단풍잎";
+      expect(await coinFor(name)).toBe(await coinFor(name));
+      await click("다음");
+      expect(updateUser).toHaveBeenCalledWith({
+        name,
+        image: `seed:${seedAvatarId(signUpAvatarFor(name))}`,
+      });
     });
 
     it("asks where to save right after the nickname", async () => {
