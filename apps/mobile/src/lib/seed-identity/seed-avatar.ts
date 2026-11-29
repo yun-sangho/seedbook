@@ -9,27 +9,21 @@ export type SeedAvatarForm = (typeof SEED_AVATAR_FORMS)[number];
 export const SEED_AVATAR_LEAF_COUNTS = [1, 2, 3] as const;
 export type SeedAvatarLeafCount = (typeof SEED_AVATAR_LEAF_COUNTS)[number];
 
-export interface SeedAvatarColor {
-  /** 배경 원. */
-  bg: string;
-  /** 잎. */
-  leaf: string;
-  /** 잎맥·하이라이트. */
-  vein: string;
-}
-
-export const SEED_AVATAR_COLORS = {
-  green: { bg: "#E2F4DF", leaf: "#3E9F4C", vein: "#B9E3B5" },
-  mint: { bg: "#D9F3EE", leaf: "#1E9C86", vein: "#A8E3D7" },
-  sun: { bg: "#FFF1C9", leaf: "#D99A00", vein: "#FFE08A" },
-  coral: { bg: "#FFE2DB", leaf: "#E8664F", vein: "#FFC0B3" },
-  sky: { bg: "#DCEEFF", leaf: "#3A88D8", vein: "#B5D8FA" },
-  lavender: { bg: "#ECE5FF", leaf: "#8466DB", vein: "#D3C6FA" },
-  pink: { bg: "#FFE1EE", leaf: "#DB5A94", vein: "#F9BCD7" },
-  olive: { bg: "#E8EED9", leaf: "#5C7C30", vein: "#C6D6A4" },
-} as const satisfies Record<string, SeedAvatarColor>;
-export type SeedAvatarColorId = keyof typeof SEED_AVATAR_COLORS;
-export const SEED_AVATAR_COLOR_IDS = Object.keys(SEED_AVATAR_COLORS) as SeedAvatarColorId[];
+/**
+ * 아바타 키의 색 id. 프로필은 동전으로 그려(`coin-avatar.ts`) 씨앗 아바타 색은 그리지 않는다 — 저장된 키를 읽고
+ * 가입 때 키를 만드는 데만 쓴다. 순서·이름을 바꾸지 않는다 (서버 `auth-privacy.ts` 와 옛 앱이 같은 키를 읽는다).
+ */
+export const SEED_AVATAR_COLOR_IDS = [
+  "green",
+  "mint",
+  "sun",
+  "coral",
+  "sky",
+  "lavender",
+  "pink",
+  "olive",
+] as const;
+export type SeedAvatarColorId = (typeof SEED_AVATAR_COLOR_IDS)[number];
 
 export interface SeedAvatarVariant {
   form: SeedAvatarForm;
@@ -56,7 +50,7 @@ export function parseSeedAvatarKey(key: string | null | undefined): SeedAvatarVa
   const leafCount = Number(leaves);
   if (!(SEED_AVATAR_FORMS as readonly string[]).includes(form)) return null;
   if (!(SEED_AVATAR_LEAF_COUNTS as readonly number[]).includes(leafCount)) return null;
-  if (!Object.hasOwn(SEED_AVATAR_COLORS, color)) return null;
+  if (!(SEED_AVATAR_COLOR_IDS as readonly string[]).includes(color)) return null;
   return {
     form: form as SeedAvatarForm,
     leaves: leafCount as SeedAvatarLeafCount,

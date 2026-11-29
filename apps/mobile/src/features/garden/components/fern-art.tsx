@@ -1,3 +1,4 @@
+import { FERN_ART } from "@mobile/lib/art-colors";
 import type { PlantStage } from "../plant-3d/plant-options";
 import { Flower, Fruit } from "./blossom-art";
 
@@ -8,15 +9,15 @@ import { Flower, Fruit } from "./blossom-art";
  * 화분 뒤(`back`)·앞(`front`) 두 층으로 나눠 그린다. 씨앗은 나무 씨앗과 모양은 같고 색(연두)만 다르다.
  */
 
-const FROND = "#3E9F4C";
-const FROND_LIGHT = "#5DB565";
-const FROND_DARK = "#2F8A40";
-const FROND_TIP = "#76C463";
-const RACHIS = "#3F8C3E";
-const FIDDLEHEAD = "#7CC05F";
-const FIDDLEHEAD_LIGHT = "#A8DB7E";
-const SEED = "#9BD38A";
-const SEED_HIGHLIGHT = "#DDF4D2";
+const FROND = FERN_ART.frond;
+const FROND_LIGHT = FERN_ART.frondLight;
+const FROND_DARK = FERN_ART.frondDark;
+const FROND_TIP = FERN_ART.frondTip;
+const RACHIS = FERN_ART.rachis;
+const FIDDLEHEAD = FERN_ART.fiddlehead;
+const FIDDLEHEAD_LIGHT = FERN_ART.fiddleheadLight;
+const SEED = FERN_ART.seed;
+const SEED_HIGHLIGHT = FERN_ART.seedHighlight;
 
 const BASE = { x: 32, y: 45.5 };
 

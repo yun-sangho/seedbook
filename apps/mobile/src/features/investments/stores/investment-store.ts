@@ -6,7 +6,7 @@ import { getNextColor as getNextColorUtil } from "@mobile/utils/color-selection"
 import { parseNumericString } from "@mobile/utils/number-format";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { ACCOUNT_COLORS, COLOR_FAMILIES } from "../types/constants";
+import { ACCOUNT_COLORS, COLOR_FAMILIES, DEFAULT_ACCOUNT_COLOR } from "../types/constants";
 import type { CashItem, InvestmentItem, InvestmentRecord, StockHolding } from "../types/types";
 import type { HoldingSeed } from "../utils/holding-seeds";
 
@@ -456,7 +456,8 @@ export const useInvestmentStore = create<InvestmentState>()(
         if (state) {
           state.investments = state.investments.map((inv, index) => ({
             ...inv,
-            color: inv.color || ACCOUNT_COLORS[index % ACCOUNT_COLORS.length] || "#3b82f6",
+            color:
+              inv.color || ACCOUNT_COLORS[index % ACCOUNT_COLORS.length] || DEFAULT_ACCOUNT_COLOR,
             holdings: inv.holdings ?? [],
             cashItems: inv.cashItems ?? [],
           }));

@@ -15,7 +15,7 @@ import {
  *
  * **동전 종류는 `COIN_VARIANTS` 목록 하나로 정한다.** 아바타 키가 목록에서 한 칸을 고르므로(`coinOf`), 목록에
  * 동전을 더하면 가입 닉네임·"다른 모양" 이 저절로 새 동전까지 나눠 준다. 새 금속은 `CoinMetal` 과 그 색
- * (`components/coin-avatar.tsx` `METAL_TONES`)을 더한다. 동전은 저장하지 않고 키에서 계산하므로, 목록이 바뀌면
+ * (`lib/art-colors.ts` `COIN_METAL_TONES`)을 더한다. 동전은 저장하지 않고 키에서 계산하므로, 목록이 바뀌면
  * 기존 사용자의 동전도 일부 바뀐다 — 고정해야 하면 서버에 동전을 저장하는 변경(확장)이 필요하다.
  */
 export type CoinMetal = "bronze" | "silver" | "gold";
