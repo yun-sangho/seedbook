@@ -39,7 +39,7 @@ const OPTIONS: ReadonlyArray<{ mode: StorageMode; title: string; points: Storage
     mode: "cloud",
     title: "클라우드에 저장",
     points: [
-      { good: false, text: "Seedbook 서버에 저장돼요" },
+      { good: false, text: "자산 정보가 Seedbook 서버에 저장돼요" },
       { good: true, text: "다른 기기에서도 볼 수 있어요" },
       { good: true, text: "기기를 바꾸거나 앱을 지워도 남아요" },
       { good: true, text: "앱 알림을 받을 수 있어요" },
