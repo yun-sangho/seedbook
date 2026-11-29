@@ -25,7 +25,7 @@ import { createRoot } from "react-dom/client";
 function App() {
   useSeedColorScheme();
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider>
       <SystemBackButton />
       <UpdateGate>
         <HydrationGate>
