@@ -1,5 +1,6 @@
 import { planStoreChanges, type RecordChange } from "./changes";
 import type { DeviceRecordStore, KeyValue } from "./device-record-store";
+import { withLegacyGoals } from "./legacy-goals";
 import type { RecordMap } from "./records";
 import {
   composeEnvelope,
@@ -199,7 +200,8 @@ export function createRecordLayer(deps: RecordLayerDeps) {
 
     /** 기기 레코드 (잠금 안에서 읽는다). */
     loadRecords(): Promise<RecordMap> {
-      return withLock(() => deps.store().load());
+      // 목표가 생기기 전(스키마 v3)에 저장된 포트폴리오는 목표·소원 레코드로 올려 읽는다 (`up` 단계).
+      return withLock(async () => withLegacyGoals(await deps.store().load()));
     },
 
     clearSyncState() {

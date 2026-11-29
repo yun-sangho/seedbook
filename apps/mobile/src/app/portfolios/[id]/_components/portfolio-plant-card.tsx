@@ -164,11 +164,7 @@ export function PlantSeasonSheet({
   initialWish: string;
   progress: Pick<PlantProgress, "goalHistory" | "fruitGoal">;
   valuation: Pick<PortfolioValuation, "value" | "pricesComplete">;
-  onSave: (input: {
-    plantKind: PlantKind;
-    wish: string;
-    goalAmount: number;
-  }) => void;
+  onSave: (input: { plantKind: PlantKind; wish: string; goalAmount: number }) => void;
 }) {
   const [kind, setKind] = useState<PlantKind>(initialKind);
   const [wish, setWish] = useState(initialWish);
