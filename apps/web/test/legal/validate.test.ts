@@ -57,6 +57,13 @@ describe("the latest version of each document", () => {
     const [year, month, day] = (version?.effectiveDate ?? "").split("-").map(Number);
     expect(version?.body).toContain(`${year}년 ${month}월 ${day}일부터 시행합니다`);
   });
+
+  it.each(["terms", "privacy"])("%s calls the service 씨드북 in Korean", (document) => {
+    // 한글 문구의 서비스 이름은 씨드북이다 (2026-11-29 결정). 조사는 붙여 쓴다.
+    const body = latest(document)?.body ?? "";
+    expect(body).not.toMatch(/seedbook/i);
+    expect(body).toContain("씨드북");
+  });
 });
 
 describe("findVersionProblems", () => {
