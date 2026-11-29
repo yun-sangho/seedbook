@@ -15,6 +15,7 @@ import {
   slotDatabases,
   slotEnv,
   stopTargets,
+  studioPort,
   WATCHDOG_MARKER,
   webPort,
 } from "../../../../scripts/worktree-lib.mjs";
@@ -74,6 +75,13 @@ describe("parseSlotFile", () => {
   });
 });
 
+describe("studioPort", () => {
+  it("uses 4003 for the main checkout and 4003+10N for slot N (copy studio)", () => {
+    expect(studioPort(0)).toBe(4003);
+    expect(studioPort(2)).toBe(4023);
+  });
+});
+
 describe("pickSlot", () => {
   it("picks slot 1 when nothing is used", () => {
     expect(pickSlot({ used: new Set(), portFree: allFree })).toBe(1);
@@ -91,6 +99,10 @@ describe("pickSlot", () => {
     expect(pickSlot({ used: new Set(), portFree: (port) => port !== 4012 })).toBe(2);
   });
 
+  it("skips slots whose copy studio port is already taken", () => {
+    expect(pickSlot({ used: new Set(), portFree: (port) => port !== 4013 })).toBe(2);
+  });
+
   it("returns null when every slot is used or busy", () => {
     const used = new Set([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(pickSlot({ used, portFree: (port) => port !== 4091 })).toBeNull();
@@ -99,7 +111,12 @@ describe("pickSlot", () => {
 
 describe("slotEnv", () => {
   it("gives slot 0 only the port, leaving the database to .env.local", () => {
-    expect(slotEnv(0, {})).toEqual({ SEEDBOOK_SLOT: "0", PORT: "4001", API_PORT: "4002" });
+    expect(slotEnv(0, {})).toEqual({
+      SEEDBOOK_SLOT: "0",
+      PORT: "4001",
+      API_PORT: "4002",
+      STUDIO_PORT: "4003",
+    });
   });
 
   it("points a slot at its own databases and auth URL", () => {
@@ -107,6 +124,7 @@ describe("slotEnv", () => {
       SEEDBOOK_SLOT: "2",
       PORT: "4021",
       API_PORT: "4022",
+      STUDIO_PORT: "4023",
       DATABASE_URL: "postgresql://seedbook:seedbook@127.0.0.1:5432/seedbook_s2",
       TEST_DATABASE_URL: "postgresql://seedbook:seedbook@127.0.0.1:5432/seedbook_s2_test",
       BETTER_AUTH_URL: "http://localhost:4021",

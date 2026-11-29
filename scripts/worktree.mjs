@@ -58,6 +58,7 @@ import {
   slotEnv,
   slotPorts,
   stopTargets,
+  studioPort,
   WATCHDOG_MARKER,
   webPort,
 } from "./worktree-lib.mjs";
@@ -382,8 +383,11 @@ async function prepareSlotDatabase(slot, env) {
 
 // ---- 명령 실행 ----
 
-/** web = Next (API·인증·소개, 슬롯 DB 준비), mobile = 앱 dev 서버 (Vite, 포트만), test-db = DB 통합 테스트 */
-const KINDS = ["web", "mobile", "test-db"];
+/**
+ * web = Next (API·인증·소개, 슬롯 DB 준비), mobile = 앱 dev 서버 (Vite, 포트만), studio = 문구 검수 앱 (Vite, 포트만),
+ * test-db = DB 통합 테스트
+ */
+const KINDS = ["web", "mobile", "studio", "test-db"];
 
 /**
  * 슬롯 환경변수. 이미 설정된 값은 덮어쓰지 않는다. 슬롯 DB 를 준비할지는 DATABASE_URL 을 슬롯이 정했는지로 정한다
@@ -436,6 +440,7 @@ async function run(kind, command) {
     const describeKind = {
       web: `slot ${slot}: API (Next) :${env.API_PORT}, DB ${db.dev}`,
       mobile: `slot ${slot}: web (앱, Vite) http://localhost:${env.PORT}`,
+      studio: `slot ${slot}: 문구 검수 앱 http://localhost:${env.STUDIO_PORT}`,
       "test-db": `slot ${slot}: test DB ${db.test}`,
     };
     log(describeKind[kind]);
@@ -497,6 +502,7 @@ async function info() {
   console.log(
     `  API      http://localhost:${apiPort(slot)}  (Next: /api·소개·약관, web 이 넘긴다)`
   );
+  console.log(`  studio   http://localhost:${studioPort(slot)}  (문구 검수 앱, dev 전용)`);
   console.log(`  DB       ${db.dev}  @127.0.0.1:5432${slot === 0 ? " (.env.local)" : ""}`);
   console.log(`  test DB  ${db.test}  (pnpm --filter @seedbook/web test:db)`);
   if (slot !== 0) {
@@ -650,6 +656,7 @@ async function stop() {
   }
   await stopPort(slot, "web", webPort(slot));
   await stopPort(slot, "API", apiPort(slot));
+  await stopPort(slot, "studio", studioPort(slot));
 }
 
 async function stopPort(slot, label, port) {

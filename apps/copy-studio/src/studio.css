@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "@repo/tailwind-config";
+/* SEED 토큰 유틸리티 (bg-bg-layer-default, p-x4, t5-bold ...). 값은 main.tsx 가 불러오는 base.css. */
+@import "@seed-design/tailwind4-theme";
+/* 앱의 SEED 스니펫(apps/mobile/src/seed-design)을 그대로 쓴다 — 그 클래스도 만든다. */
+@source "../../mobile/src/seed-design";
+
+@custom-variant dark (&:is(.dark *));

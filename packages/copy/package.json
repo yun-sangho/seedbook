@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./rules": "./src/rules.ts"
+    "./rules": "./src/rules.ts",
+    "./studio": "./scripts/studio.ts",
+    "./catalog": "./scripts/catalog.ts",
+    "./hardcoded-copy": "./scripts/hardcoded-copy.ts"
   },
   "scripts": {
     "generate": "tsx scripts/generate.ts",
