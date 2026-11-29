@@ -44,22 +44,13 @@ describe("LoginScreen dev quick login", () => {
     vi.unstubAllEnvs();
   });
 
-  it("signs in to the chosen scenario as it is by default", async () => {
+  it("signs in to the chosen scenario, with no reset option to tick", async () => {
     await openLogin();
+    expect(screen.queryByRole("checkbox")).toBeNull();
     fireEvent.change(screen.getByRole("combobox", { name: "시나리오" }), {
       target: { value: "new-user" },
     });
     await devLogin();
-    expect(posts).toEqual([{ scenario: "new-user", reset: false }]);
-  });
-
-  it("asks the server to reset the scenario first when checked", async () => {
-    await openLogin();
-    fireEvent.change(screen.getByRole("combobox", { name: "시나리오" }), {
-      target: { value: "new-user" },
-    });
-    fireEvent.click(screen.getByRole("checkbox", { name: "처음 상태로 되돌리고 들어가기" }));
-    await devLogin();
-    expect(posts).toEqual([{ scenario: "new-user", reset: true }]);
+    expect(posts).toEqual([{ scenario: "new-user" }]);
   });
 });

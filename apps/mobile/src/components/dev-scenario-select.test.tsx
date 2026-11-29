@@ -24,14 +24,7 @@ describe("DevScenarioSelect", () => {
     );
     const onChange = vi.fn();
     await act(async () => {
-      render(
-        <DevScenarioSelect
-          value={DEV_DEFAULT_SCENARIO}
-          onChange={onChange}
-          reset={false}
-          onResetChange={() => {}}
-        />
-      );
+      render(<DevScenarioSelect value={DEV_DEFAULT_SCENARIO} onChange={onChange} />);
     });
 
     const select = screen.getByRole("combobox", { name: "시나리오" });
@@ -40,44 +33,12 @@ describe("DevScenarioSelect", () => {
     expect(onChange).toHaveBeenCalledWith("new-user");
   });
 
-  it("offers to start the chosen scenario from its first state, off by default", async () => {
-    mockApiFetch.mockResolvedValue(
-      Response.json({
-        scenarios: [{ name: "new-user", label: "막 가입 (약관 동의 전)", description: "" }],
-      })
-    );
-    const onResetChange = vi.fn();
-    await act(async () => {
-      render(
-        <DevScenarioSelect
-          value="new-user"
-          onChange={() => {}}
-          reset={false}
-          onResetChange={onResetChange}
-        />
-      );
-    });
-
-    const checkbox = screen.getByRole("checkbox", { name: "처음 상태로 되돌리고 들어가기" });
-    expect(checkbox).not.toBeChecked();
-    fireEvent.click(checkbox);
-    expect(onResetChange).toHaveBeenCalledWith(true);
-  });
-
   it("shows nothing when the list cannot be loaded (signs in as the default user)", async () => {
     mockApiFetch.mockRejectedValue(new TypeError("Failed to fetch"));
     await act(async () => {
-      render(
-        <DevScenarioSelect
-          value={DEV_DEFAULT_SCENARIO}
-          onChange={() => {}}
-          reset={false}
-          onResetChange={() => {}}
-        />
-      );
+      render(<DevScenarioSelect value={DEV_DEFAULT_SCENARIO} onChange={() => {}} />);
     });
 
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 });

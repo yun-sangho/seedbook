@@ -56,7 +56,6 @@ export function LoginScreen() {
   const [devPending, setDevPending] = useState(false);
   const [devFailed, setDevFailed] = useState(false);
   const [devScenario, setDevScenario] = useState(DEV_DEFAULT_SCENARIO);
-  const [devReset, setDevReset] = useState(false);
   const [viewing, setViewing] = useState<LegalDocumentId | null>(null);
 
   // 새로고침해도 지난 오류가 다시 나오지 않게 주소에서 지운다. history state 는
@@ -73,7 +72,7 @@ export function LoginScreen() {
     const response = await apiFetch("/api/auth/dev-login", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ scenario: devScenario, reset: devReset }),
+      body: JSON.stringify({ scenario: devScenario }),
     }).catch(() => null);
     if (response?.ok) {
       noteSignedInForAppLock();
@@ -132,13 +131,7 @@ export function LoginScreen() {
           onClick={() => signIn("apple")}
         />
         {isDevEnv && (
-          <DevScenarioSelect
-            value={devScenario}
-            onChange={setDevScenario}
-            reset={devReset}
-            onResetChange={setDevReset}
-            disabled={busy}
-          />
+          <DevScenarioSelect value={devScenario} onChange={setDevScenario} disabled={busy} />
         )}
         {isDevEnv && (
           <ActionButton

@@ -47,50 +47,32 @@ describe("POST /api/auth/dev-login", () => {
     vi.unstubAllEnvs();
   });
 
-  it("signs in as the existing dev user when no scenario is chosen", async () => {
+  it("signs in as the dev user, from its first state, when no scenario is chosen", async () => {
     const { POST } = await loadRoute();
 
     const res = await POST(post());
 
-    expect(ensureScenario).toHaveBeenCalledWith(expect.anything(), "dev");
+    expect(resetScenario).toHaveBeenCalledWith(expect.anything(), "dev");
     expect(res.status).toBe(204);
     expect(res.headers.get("Set-Cookie")).toContain(
       "better-auth.session_token=dev-session-token-v1."
     );
   });
 
-  it("signs in as the chosen scenario user", async () => {
+  it("signs in as the chosen scenario user, from its first state", async () => {
     const { POST } = await loadRoute();
 
     const res = await POST(post({ scenario: "drifting" }));
 
-    expect(ensureScenario).toHaveBeenCalledWith(expect.anything(), "drifting");
-    expect(cookieValueOf(res)).toMatch(/^dev-session-token-drifting\./);
-  });
-
-  it("keeps the scenario as it is unless asked to reset it", async () => {
-    const { POST } = await loadRoute();
-
-    await POST(post({ scenario: "new-user" }));
-
-    expect(resetScenario).not.toHaveBeenCalled();
-  });
-
-  it("resets the chosen scenario to its first state before signing in when asked", async () => {
-    const { POST } = await loadRoute();
-
-    const res = await POST(post({ scenario: "new-user", reset: true }));
-
-    expect(resetScenario).toHaveBeenCalledWith(expect.anything(), "new-user");
+    expect(resetScenario).toHaveBeenCalledWith(expect.anything(), "drifting");
     expect(ensureScenario).not.toHaveBeenCalled();
-    expect(res.status).toBe(204);
-    expect(cookieValueOf(res)).toMatch(/^dev-session-token-new-user\./);
+    expect(cookieValueOf(res)).toMatch(/^dev-session-token-drifting\./);
   });
 
   it("does not reset an unknown scenario", async () => {
     const { POST } = await loadRoute();
 
-    const res = await POST(post({ scenario: "nope", reset: true }));
+    const res = await POST(post({ scenario: "nope" }));
 
     expect(res.status).toBe(400);
     expect(resetScenario).not.toHaveBeenCalled();
@@ -116,7 +98,7 @@ describe("POST /api/auth/dev-login", () => {
   });
 
   it("returns 500 without a cookie when the scenario user cannot be ensured", async () => {
-    ensureScenario.mockRejectedValue(new Error("connection refused"));
+    resetScenario.mockRejectedValue(new Error("connection refused"));
     const { POST } = await loadRoute();
 
     const res = await POST(post());
@@ -133,13 +115,14 @@ describe("POST /api/auth/dev-login", () => {
 
     expect(res.status).toBe(500);
     expect(ensureScenario).not.toHaveBeenCalled();
+    expect(resetScenario).not.toHaveBeenCalled();
   });
 
   it("never resets on a database that is not a local dev database", async () => {
     vi.stubEnv("DATABASE_URL", "postgresql://u:p@aws-0.pooler.supabase.com:5432/postgres");
     const { POST } = await loadRoute();
 
-    const res = await POST(post({ scenario: "new-user", reset: true }));
+    const res = await POST(post({ scenario: "new-user" }));
 
     expect(res.status).toBe(500);
     expect(resetScenario).not.toHaveBeenCalled();
@@ -153,15 +136,6 @@ describe("POST /api/auth/dev-login", () => {
 
     expect(res.status).toBe(404);
     expect(ensureScenario).not.toHaveBeenCalled();
-  });
-
-  it("is a 404 outside development even when asked to reset", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    const { POST } = await loadRoute();
-
-    const res = await POST(post({ scenario: "new-user", reset: true }));
-
-    expect(res.status).toBe(404);
     expect(resetScenario).not.toHaveBeenCalled();
   });
 });
