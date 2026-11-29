@@ -268,7 +268,7 @@ export function wonLabel(won: number): string {
 
 /** 알림에 쓰는 식물 이름 — 식물 이름, 없으면 포트폴리오 이름. */
 export function plantNotificationLabel(plantName: string, portfolioName: string): string {
-  return plantName.trim() || portfolioName.trim() || "이름 없는 포트폴리오";
+  return plantName.trim() || portfolioName.trim() || m.push_unnamed_portfolio();
 }
 
 export interface NotificationMessage {
@@ -288,14 +288,17 @@ export function goalReachedMessage(reached: readonly ReachedGoal[]): Notificatio
   if (!first) return null;
   if (reached.length > 1) {
     return {
-      title: `목표에 닿은 식물이 ${reached.length}개 있어요`,
-      body: `${reached.map((r) => r.label).join(", ")} · 정원에서 확인해 보세요.`,
+      title: m.push_goal_many_title({ count: reached.length }),
+      body: m.push_goal_many_body({ labels: reached.map((r) => r.label).join(", ") }),
     };
   }
-  const goal = first.growthStage >= LAST_PLANT_STAGE ? "마지막 목표" : "목표";
+  const amount = wonLabel(first.goalAmount);
   return {
     title: first.label,
-    body: `평가금액이 ${goal} ${wonLabel(first.goalAmount)}에 닿았어요. 정원에서 확인해 보세요.`,
+    body:
+      first.growthStage >= LAST_PLANT_STAGE
+        ? m.push_goal_last_body({ amount })
+        : m.push_goal_body({ amount }),
   };
 }
 
@@ -345,28 +348,32 @@ const percentNumber = (value: number) => String(Number(value.toFixed(1)));
 function worstDriftLabel(drift: DriftNotice): string {
   const threshold = percentNumber(drift.thresholdPercent);
   if (drift.worstName === null) {
-    return `예수금 비중 ${percentNumber(drift.worstActualPercent)}% (목표 0%)`;
+    return m.push_drift_worst_cash({ actual: percentNumber(drift.worstActualPercent) });
   }
-  const unit = drift.driftMode === "relative" ? "%" : "%p";
-  const amount = percentNumber(Math.abs(drift.worstDriftPercent));
-  const direction = drift.worstDriftPercent < 0 ? "적어요" : "많아요";
-  return `${drift.worstName} 목표보다 ${amount}${unit} ${direction} (기준 ±${threshold}${unit})`;
-}
-
-function driftLead(drift: DriftNotice): string {
-  if (drift.days === 0) return "포트폴리오가 기준을 벗어났어요.";
-  return `포트폴리오가 기준을 벗어난 지 ${drift.days}일째예요.`;
+  return m.push_drift_worst_stock({
+    name: drift.worstName,
+    amount: percentNumber(Math.abs(drift.worstDriftPercent)),
+    unit: drift.driftMode === "relative" ? "%" : "%p",
+    direction: drift.worstDriftPercent < 0 ? "under" : "over",
+    threshold,
+  });
 }
 
 function driftMessage(drift: DriftNotice): NotificationMessage {
-  const what = drift.worstName === null ? "가장 많이 벗어난 것" : "가장 많이 벗어난 종목";
-  return { title: drift.label, body: `${driftLead(drift)} ${what}: ${worstDriftLabel(drift)}` };
+  return {
+    title: drift.label,
+    body: m.push_drift_body({
+      days: drift.days,
+      worst: drift.worstName === null ? "cash" : "stock",
+      detail: worstDriftLabel(drift),
+    }),
+  };
 }
 
 function rebalancingMessage(notice: RebalancingNotice): NotificationMessage {
   return {
     title: notice.label,
-    body: `리밸런싱을 시작한 지 ${notice.days}일이 지났고 할 일이 ${notice.remaining}개 남았어요.`,
+    body: m.push_rebalancing_body({ days: notice.days, remaining: notice.remaining }),
   };
 }
 
@@ -374,13 +381,14 @@ function rebalancingMessage(notice: RebalancingNotice): NotificationMessage {
 function shortLabel(item: NotificationItem): string {
   switch (item.kind) {
     case "goal":
-      return `${item.goal.label} 목표 도달`;
+      return m.push_summary_goal({ label: item.goal.label });
     case "drift":
-      return item.drift.days === 0
-        ? `${item.drift.label} 기준 벗어남`
-        : `${item.drift.label} 기준 벗어남 ${item.drift.days}일째`;
+      return m.push_summary_drift({ label: item.drift.label, days: item.drift.days });
     case "rebalancing":
-      return `${item.rebalancing.label} 할 일 ${item.rebalancing.remaining}개`;
+      return m.push_summary_rebalancing({
+        label: item.rebalancing.label,
+        remaining: item.rebalancing.remaining,
+      });
   }
 }
 
@@ -409,7 +417,7 @@ export function notificationMessage(items: readonly NotificationItem[]): Notific
   }
   if (sorted.length > 1) {
     return {
-      title: `확인할 것이 ${sorted.length}개 있어요`,
+      title: m.push_summary_title({ count: sorted.length }),
       body: sorted.map(shortLabel).join(" · "),
       data: { kind: "summary" },
     };

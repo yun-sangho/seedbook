@@ -6,9 +6,9 @@ import { CoinAvatar } from "@mobile/components/coin-avatar";
 import { authClient } from "@mobile/lib/auth-client";
 import { coinOf, otherCoinAvatar } from "@mobile/lib/seed-identity/coin-avatar";
 import {
-  NICKNAME_ERROR_MESSAGES,
   NICKNAME_MAX_LENGTH,
   nicknameError,
+  nicknameErrorMessage,
   normalizeNickname,
 } from "@mobile/lib/seed-identity/profile";
 import { profileImageKey } from "@mobile/lib/seed-identity/profile-image";
@@ -46,7 +46,7 @@ export function useProfileDraft(initial: { avatar: SeedAvatarVariant; nickname: 
   const save = async (): Promise<boolean> => {
     const invalid = nicknameError(nickname);
     if (invalid) {
-      setError(NICKNAME_ERROR_MESSAGES[invalid]);
+      setError(nicknameErrorMessage(invalid));
       return false;
     }
     setSaving(true);

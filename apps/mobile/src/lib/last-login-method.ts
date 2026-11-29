@@ -7,6 +7,8 @@
  * better-auth 는 성공했을 때만 그 주소로, 실패·취소면 `errorCallbackURL` 로 보낸다.
  */
 
+import { m } from "@seedbook/domain/copy";
+
 export type SocialProvider = "kakao" | "apple";
 
 export const SOCIAL_PROVIDER_LABELS: Record<SocialProvider, string> = {
@@ -63,5 +65,5 @@ export function forgetLastLoginMethod(storage: ItemStorage, provider: SocialProv
 }
 
 export function lastLoginMethodLabel(provider: SocialProvider): string {
-  return `최근에 ${SOCIAL_PROVIDER_LABELS[provider]}로 로그인했어요`;
+  return m.common_login_last_method({ provider });
 }

@@ -25,6 +25,8 @@ export interface ScreenPaths {
   activities: string;
   stackflow: string;
   screens: string;
+  /** 앱 시작점 — 스택 밖에서 그리는 게이트(업데이트·로그인 화면 등)가 여기에 닿는다. */
+  entry: string;
 }
 
 export const APP_SCREEN_PATHS: ScreenPaths = {
@@ -32,6 +34,14 @@ export const APP_SCREEN_PATHS: ScreenPaths = {
   activities: "apps/mobile/src/app/_stack/activities.tsx",
   stackflow: "apps/mobile/src/app/_stack/stackflow.ts",
   screens: "apps/mobile/src/app/_stack/screens.tsx",
+  entry: "apps/mobile/src/main.tsx",
+};
+
+/** 스택 화면이 아니라 앱 시작점(`main.tsx`)이 그리는 것 — 업데이트·로그인·잠금 화면, 로그인 뒤 안내. */
+const APP_GATE_PAGE: AppPage = {
+  id: "AppGate",
+  path: null,
+  title: "앱 시작 (업데이트·로그인 화면)",
 };
 
 /** 앱 밖 — 경로 앞부분 → 이름. */
@@ -175,6 +185,7 @@ export function createScreenResolver(repoRoot: string, paths: ScreenPaths = APP_
 
   // ─── 화면 주소·이름 ───────────────────────────────────────────────────────
   const activitiesPath = join(repoRoot, paths.activities);
+  const entryPath = join(repoRoot, paths.entry);
   const routes = new Map<string, string>();
   const stackflowPath = join(repoRoot, paths.stackflow);
   const catalogTexts = (): Record<string, string> => {
@@ -282,6 +293,10 @@ export function createScreenResolver(repoRoot: string, paths: ScreenPaths = APP_
       const { file, names } = queue.shift() as { file: SourceFile; names: Set<string> };
       if (file.path === activitiesPath) {
         for (const page of pagesInActivities(file, names)) found.set(page.id, page);
+        continue;
+      }
+      if (file.path === entryPath) {
+        found.set(APP_GATE_PAGE.id, APP_GATE_PAGE);
         continue;
       }
       for (const name of closure(file, names)) {

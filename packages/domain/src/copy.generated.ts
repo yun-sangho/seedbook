@@ -5,13 +5,41 @@
 import { type CopyOptions, type CopyValue, copyText, registerBundledCopy } from "@seedbook/domain/copy-runtime";
 
 registerBundledCopy("ko", {
+  common_biometric_enroll_reason: "생체 인증 로그인을 켭니다",
+  common_biometric_enroll_title: "생체 인증 로그인 켜기",
+  common_biometric_protection_reason: "앱 잠금과 로그인을 켭니다",
+  common_biometric_sign_in_reason: "씨드북에 로그인합니다",
+  common_biometric_sign_in_title: "씨드북 로그인",
+  common_biometric_unlock_title: "씨드북 잠금 해제",
   common_cancel: "취소",
   common_close: "닫기",
   common_confirm: "확인",
+  common_login_last_method: "최근에 {provider, select, kakao {카카오로} other {Apple로}} 로그인했어요",
   common_retry: "다시 시도",
+  error_login_account_not_linked: "연결을 해제한 로그인 수단이에요. 계정에 연결해 둔 다른 수단으로 로그인해 주세요.",
+  error_login_cancelled: "로그인을 취소했어요.",
+  error_login_email_not_found: "이메일을 받지 못해 로그인할 수 없어요. 다시 로그인할 때 이메일 제공에 동의해 주세요.",
+  error_login_failed: "로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+  error_login_start_over: "로그인 시간이 지났거나 요청이 끊겼어요. 처음부터 다시 시도해 주세요.",
+  error_update_required_action: "업데이트하기",
+  error_update_required_description: "이 버전은 더 이상 쓸 수 없어요. 스토어에서 최신 버전으로 업데이트해 주세요. 기기에 저장한 데이터는 그대로 남아 있어요.",
+  error_update_required_title: "업데이트가 필요해요",
   notify_repeat_daily: "매일",
   notify_repeat_every_days: "{days}일마다",
   notify_repeat_once: "반복 안 함",
+  push_drift_body: "{days, plural, =0 {포트폴리오가 기준을 벗어났어요.} other {포트폴리오가 기준을 벗어난 지 #일째예요.}} {worst, select, cash {가장 많이 벗어난 것} other {가장 많이 벗어난 종목}}: {detail}",
+  push_drift_worst_cash: "예수금 비중 {actual}% (목표 0%)",
+  push_drift_worst_stock: "{name} 목표보다 {amount}{unit} {direction, select, under {적어요} other {많아요}} (기준 ±{threshold}{unit})",
+  push_goal_body: "평가금액이 목표 {amount}에 닿았어요. 정원에서 확인해 보세요.",
+  push_goal_last_body: "평가금액이 마지막 목표 {amount}에 닿았어요. 정원에서 확인해 보세요.",
+  push_goal_many_body: "{labels} · 정원에서 확인해 보세요.",
+  push_goal_many_title: "목표에 닿은 식물이 {count}개 있어요",
+  push_rebalancing_body: "리밸런싱을 시작한 지 {days}일이 지났고 할 일이 {remaining}개 남았어요.",
+  push_summary_drift: "{days, plural, =0 {{label} 기준 벗어남} other {{label} 기준 벗어남 #일째}}",
+  push_summary_goal: "{label} 목표 도달",
+  push_summary_rebalancing: "{label} 할 일 {remaining}개",
+  push_summary_title: "확인할 것이 {count}개 있어요",
+  push_unnamed_portfolio: "이름 없는 포트폴리오",
   rebalancing_plan_section_count: "{count}건",
   rebalancing_plan_section_total: "총 {total}원",
   rebalancing_start_agree_all: "모두 동의",
@@ -70,6 +98,13 @@ registerBundledCopy("ko", {
   settings_login_linked_only_method: "연결됨 · 하나뿐인 로그인 수단은 해제할 수 없어요",
   settings_login_load_failed: "로그인 수단을 불러오지 못했어요.",
   settings_login_loading: "로그인 수단을 불러오는 중",
+  settings_login_methods_already_linked: "{provider, select, kakao {이미 다른 계정에 연결된 카카오 계정이에요.} other {이미 다른 계정에 연결된 Apple 계정이에요.}} 그 계정으로 로그인하면 그 계정의 데이터를 볼 수 있어요.",
+  settings_login_methods_link_cancelled: "연결을 취소했어요.",
+  settings_login_methods_link_failed: "{provider, select, kakao {카카오 계정을 연결하지 못했어요.} other {Apple 계정을 연결하지 못했어요.}} 잠시 뒤 다시 시도해 주세요.",
+  settings_login_methods_linked: "{provider, select, kakao {카카오 계정을 연결했어요. 이제 카카오로도 로그인할 수 있어요.} other {Apple 계정을 연결했어요. 이제 Apple로도 로그인할 수 있어요.}}",
+  settings_login_methods_unlink_failed: "해제하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+  settings_login_methods_unlink_last: "마지막 로그인 수단은 해제할 수 없어요.",
+  settings_login_methods_unlink_not_fresh: "보안을 위해 로그인한 지 하루가 지나면 해제 전에 다시 로그인해야 해요.",
   settings_login_not_linked: "연결 안 됨",
   settings_login_reauth_title: "다시 로그인이 필요해요",
   settings_login_sign_in_again: "다시 로그인",
@@ -120,9 +155,17 @@ registerBundledCopy("ko", {
   settings_notifications_rebalancing_section: "리밸런싱",
   settings_notifications_rebalancing_title: "할 일이 남았을 때",
   settings_notifications_title: "알림 설정",
+  settings_profile_nickname_banned: "쓸 수 없는 단어가 들어 있어요",
+  settings_profile_nickname_empty: "닉네임을 입력해 주세요",
+  settings_profile_nickname_too_long: "닉네임은 {max}자까지 쓸 수 있어요",
+  settings_profile_nickname_too_short: "닉네임은 {min}자 이상이어야 해요",
   settings_profile_title: "프로필",
   settings_storage_cloud_detail: "같은 계정이면 어느 기기에서든 같은 데이터를 봐요",
   settings_storage_cloud_title: "클라우드에 저장",
+  settings_storage_error_check_failed: "서버 데이터를 확인하지 못했어요",
+  settings_storage_error_pending_changes: "아직 서버에 보내지 못한 변경이 있어요. 연결을 확인하고 다시 시도해 주세요",
+  settings_storage_error_pull_failed: "서버 데이터를 받지 못했어요",
+  settings_storage_error_push_failed: "서버에 올리지 못했어요",
   settings_storage_last_sync: "마지막 동기화: {time}",
   settings_storage_last_sync_none: "마지막 동기화: 아직 없어요",
   settings_storage_local_detail: "이 기기에만 두고 다른 기기와 맞추지 않아요",
@@ -150,6 +193,24 @@ registerBundledCopy("ko", {
 
 /** 문구 — `m.<키>(매개변수)`. 지금 언어의 지금 문구(서버) → 사본 순으로 찾는다. */
 export const m = {
+  /** 생체 인증 로그인을 켭니다 */
+  common_biometric_enroll_reason: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_biometric_enroll_reason", inputs, options),
+  /** 생체 인증 로그인 켜기 */
+  common_biometric_enroll_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_biometric_enroll_title", inputs, options),
+  /** 앱 잠금과 로그인을 켭니다 */
+  common_biometric_protection_reason: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_biometric_protection_reason", inputs, options),
+  /** 씨드북에 로그인합니다 */
+  common_biometric_sign_in_reason: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_biometric_sign_in_reason", inputs, options),
+  /** 씨드북 로그인 */
+  common_biometric_sign_in_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_biometric_sign_in_title", inputs, options),
+  /** 씨드북 잠금 해제 */
+  common_biometric_unlock_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_biometric_unlock_title", inputs, options),
   /** 취소 */
   common_cancel: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_cancel", inputs, options),
@@ -159,9 +220,36 @@ export const m = {
   /** 확인 */
   common_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_confirm", inputs, options),
+  /** 최근에 {provider, select, kakao {카카오로} other {Apple로}} 로그인했어요 */
+  common_login_last_method: (inputs: { provider: string }, options?: CopyOptions): string =>
+    copyText("common_login_last_method", inputs, options),
   /** 다시 시도 */
   common_retry: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_retry", inputs, options),
+  /** 연결을 해제한 로그인 수단이에요. 계정에 연결해 둔 다른 수단으로 로그인해 주세요. */
+  error_login_account_not_linked: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_login_account_not_linked", inputs, options),
+  /** 로그인을 취소했어요. */
+  error_login_cancelled: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_login_cancelled", inputs, options),
+  /** 이메일을 받지 못해 로그인할 수 없어요. 다시 로그인할 때 이메일 제공에 동의해 주세요. */
+  error_login_email_not_found: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_login_email_not_found", inputs, options),
+  /** 로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요. */
+  error_login_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_login_failed", inputs, options),
+  /** 로그인 시간이 지났거나 요청이 끊겼어요. 처음부터 다시 시도해 주세요. */
+  error_login_start_over: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_login_start_over", inputs, options),
+  /** 업데이트하기 */
+  error_update_required_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_update_required_action", inputs, options),
+  /** 이 버전은 더 이상 쓸 수 없어요. 스토어에서 최신 버전으로 업데이트해 주세요. 기기에 저장한 데이터는 그대로 남아 있어요. */
+  error_update_required_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_update_required_description", inputs, options),
+  /** 업데이트가 필요해요 */
+  error_update_required_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_update_required_title", inputs, options),
   /** 매일 */
   notify_repeat_daily: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("notify_repeat_daily", inputs, options),
@@ -171,6 +259,45 @@ export const m = {
   /** 반복 안 함 */
   notify_repeat_once: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("notify_repeat_once", inputs, options),
+  /** {days, plural, =0 {포트폴리오가 기준을 벗어났어요.} other {포트폴리오가 기준을 벗어난 지 #일째예요.}} {worst, select, cash {가장 많이 벗어난 것} other {가장 많이 벗어난 종목}}: {detail} */
+  push_drift_body: (inputs: { days: number; worst: string; detail: CopyValue }, options?: CopyOptions): string =>
+    copyText("push_drift_body", inputs, options),
+  /** 예수금 비중 {actual}% (목표 0%) */
+  push_drift_worst_cash: (inputs: { actual: CopyValue }, options?: CopyOptions): string =>
+    copyText("push_drift_worst_cash", inputs, options),
+  /** {name} 목표보다 {amount}{unit} {direction, select, under {적어요} other {많아요}} (기준 ±{threshold}{unit}) */
+  push_drift_worst_stock: (inputs: { name: CopyValue; amount: CopyValue; unit: CopyValue; direction: string; threshold: CopyValue }, options?: CopyOptions): string =>
+    copyText("push_drift_worst_stock", inputs, options),
+  /** 평가금액이 목표 {amount}에 닿았어요. 정원에서 확인해 보세요. */
+  push_goal_body: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("push_goal_body", inputs, options),
+  /** 평가금액이 마지막 목표 {amount}에 닿았어요. 정원에서 확인해 보세요. */
+  push_goal_last_body: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("push_goal_last_body", inputs, options),
+  /** {labels} · 정원에서 확인해 보세요. */
+  push_goal_many_body: (inputs: { labels: CopyValue }, options?: CopyOptions): string =>
+    copyText("push_goal_many_body", inputs, options),
+  /** 목표에 닿은 식물이 {count}개 있어요 */
+  push_goal_many_title: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("push_goal_many_title", inputs, options),
+  /** 리밸런싱을 시작한 지 {days}일이 지났고 할 일이 {remaining}개 남았어요. */
+  push_rebalancing_body: (inputs: { days: CopyValue; remaining: CopyValue }, options?: CopyOptions): string =>
+    copyText("push_rebalancing_body", inputs, options),
+  /** {days, plural, =0 {{label} 기준 벗어남} other {{label} 기준 벗어남 #일째}} */
+  push_summary_drift: (inputs: { days: number; label: CopyValue }, options?: CopyOptions): string =>
+    copyText("push_summary_drift", inputs, options),
+  /** {label} 목표 도달 */
+  push_summary_goal: (inputs: { label: CopyValue }, options?: CopyOptions): string =>
+    copyText("push_summary_goal", inputs, options),
+  /** {label} 할 일 {remaining}개 */
+  push_summary_rebalancing: (inputs: { label: CopyValue; remaining: CopyValue }, options?: CopyOptions): string =>
+    copyText("push_summary_rebalancing", inputs, options),
+  /** 확인할 것이 {count}개 있어요 */
+  push_summary_title: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("push_summary_title", inputs, options),
+  /** 이름 없는 포트폴리오 */
+  push_unnamed_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("push_unnamed_portfolio", inputs, options),
   /** {count}건 */
   rebalancing_plan_section_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("rebalancing_plan_section_count", inputs, options),
@@ -345,6 +472,27 @@ export const m = {
   /** 로그인 수단을 불러오는 중 */
   settings_login_loading: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_login_loading", inputs, options),
+  /** {provider, select, kakao {이미 다른 계정에 연결된 카카오 계정이에요.} other {이미 다른 계정에 연결된 Apple 계정이에요.}} 그 계정으로 로그인하면 그 계정의 데이터를 볼 수 있어요. */
+  settings_login_methods_already_linked: (inputs: { provider: string }, options?: CopyOptions): string =>
+    copyText("settings_login_methods_already_linked", inputs, options),
+  /** 연결을 취소했어요. */
+  settings_login_methods_link_cancelled: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_methods_link_cancelled", inputs, options),
+  /** {provider, select, kakao {카카오 계정을 연결하지 못했어요.} other {Apple 계정을 연결하지 못했어요.}} 잠시 뒤 다시 시도해 주세요. */
+  settings_login_methods_link_failed: (inputs: { provider: string }, options?: CopyOptions): string =>
+    copyText("settings_login_methods_link_failed", inputs, options),
+  /** {provider, select, kakao {카카오 계정을 연결했어요. 이제 카카오로도 로그인할 수 있어요.} other {Apple 계정을 연결했어요. 이제 Apple로도 로그인할 수 있어요.}} */
+  settings_login_methods_linked: (inputs: { provider: string }, options?: CopyOptions): string =>
+    copyText("settings_login_methods_linked", inputs, options),
+  /** 해제하지 못했어요. 잠시 뒤 다시 시도해 주세요. */
+  settings_login_methods_unlink_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_methods_unlink_failed", inputs, options),
+  /** 마지막 로그인 수단은 해제할 수 없어요. */
+  settings_login_methods_unlink_last: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_methods_unlink_last", inputs, options),
+  /** 보안을 위해 로그인한 지 하루가 지나면 해제 전에 다시 로그인해야 해요. */
+  settings_login_methods_unlink_not_fresh: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_methods_unlink_not_fresh", inputs, options),
   /** 연결 안 됨 */
   settings_login_not_linked: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_login_not_linked", inputs, options),
@@ -495,6 +643,18 @@ export const m = {
   /** 알림 설정 */
   settings_notifications_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_notifications_title", inputs, options),
+  /** 쓸 수 없는 단어가 들어 있어요 */
+  settings_profile_nickname_banned: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_profile_nickname_banned", inputs, options),
+  /** 닉네임을 입력해 주세요 */
+  settings_profile_nickname_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_profile_nickname_empty", inputs, options),
+  /** 닉네임은 {max}자까지 쓸 수 있어요 */
+  settings_profile_nickname_too_long: (inputs: { max: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_profile_nickname_too_long", inputs, options),
+  /** 닉네임은 {min}자 이상이어야 해요 */
+  settings_profile_nickname_too_short: (inputs: { min: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_profile_nickname_too_short", inputs, options),
   /** 프로필 */
   settings_profile_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_profile_title", inputs, options),
@@ -504,6 +664,18 @@ export const m = {
   /** 클라우드에 저장 */
   settings_storage_cloud_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_storage_cloud_title", inputs, options),
+  /** 서버 데이터를 확인하지 못했어요 */
+  settings_storage_error_check_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_error_check_failed", inputs, options),
+  /** 아직 서버에 보내지 못한 변경이 있어요. 연결을 확인하고 다시 시도해 주세요 */
+  settings_storage_error_pending_changes: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_error_pending_changes", inputs, options),
+  /** 서버 데이터를 받지 못했어요 */
+  settings_storage_error_pull_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_error_pull_failed", inputs, options),
+  /** 서버에 올리지 못했어요 */
+  settings_storage_error_push_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_error_push_failed", inputs, options),
   /** 마지막 동기화: {time} */
   settings_storage_last_sync: (inputs: { time: CopyValue }, options?: CopyOptions): string =>
     copyText("settings_storage_last_sync", inputs, options),

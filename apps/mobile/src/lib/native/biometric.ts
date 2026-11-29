@@ -1,5 +1,6 @@
 "use client";
 
+import { m } from "@seedbook/domain/copy";
 import { API_BASE_URL } from "../api-client";
 import { type BiometricVault, classifyBiometricError } from "./biometric-login";
 
@@ -54,8 +55,8 @@ export async function verifyBiometric(reason: string): Promise<boolean> {
     const { plugin } = native;
     await plugin.verifyIdentity({
       reason,
-      title: "씨드북 잠금 해제",
-      negativeButtonText: "취소",
+      title: m.common_biometric_unlock_title(),
+      negativeButtonText: m.common_cancel(),
       useFallback: true,
     });
     return true;
@@ -109,8 +110,8 @@ export async function createBiometricVault(): Promise<BiometricVault | null> {
           username: credentialId,
           password: token,
           accessControl: AccessControl.BIOMETRY_CURRENT_SET,
-          title: "생체 인증 로그인 켜기",
-          negativeButtonText: "취소",
+          title: m.common_biometric_enroll_title(),
+          negativeButtonText: m.common_cancel(),
           maxAttempts,
         });
         return true;
@@ -123,8 +124,8 @@ export async function createBiometricVault(): Promise<BiometricVault | null> {
         const credential = await plugin.getSecureCredentials({
           server,
           reason,
-          title: "씨드북 로그인",
-          negativeButtonText: "취소",
+          title: m.common_biometric_sign_in_title(),
+          negativeButtonText: m.common_cancel(),
           maxAttempts,
         });
         return { ok: true, credentialId: credential.username, token: credential.password };

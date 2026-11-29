@@ -112,9 +112,11 @@ export async function addSampleNotifications(
       .where(and(eq(r.userId, userId), isNull(r.deletedAt)))
       .limit(1),
   ]);
+  // copy-ignore: dev 예시 알림 데이터 (POST /api/dev/notifications)
+  const sampleLabel = "예시 식물";
   const label = portfolio
     ? plantNotificationLabel(portfolio.plantName, portfolio.name)
-    : "예시 식물";
+    : sampleLabel;
   const portfolioId = portfolio?.id ?? "sample";
   const rebalancingId = rebalancing?.id ?? "sample";
   const items: NotificationItem[] = [
@@ -125,6 +127,7 @@ export async function addSampleNotifications(
       drift: {
         label,
         days: 3,
+        // copy-ignore: dev 예시 알림 데이터 (POST /api/dev/notifications)
         worstName: "삼성전자",
         worstDriftPercent: 6.2,
         worstActualPercent: 36.2,
@@ -136,6 +139,7 @@ export async function addSampleNotifications(
       kind: "rebalancing",
       rebalancingId,
       rebalancing: {
+        // copy-ignore: dev 예시 알림 데이터 (POST /api/dev/notifications)
         label: rebalancing?.accountName || "예시 계좌",
         days: REBALANCING_REMINDER_DAYS,
         remaining: 2,

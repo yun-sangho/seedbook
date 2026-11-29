@@ -3,6 +3,7 @@ import {
   SOCIAL_PROVIDER_LABELS,
   type SocialProvider,
 } from "@mobile/lib/last-login-method";
+import { m } from "@seedbook/domain/copy";
 
 /**
  * "로그인 수단" 화면의 규칙. 한 사용자가 카카오·Apple 로 따로 가입해 계정이 둘로 갈리지 않게, 로그인한
@@ -96,31 +97,23 @@ export function linkResultMessage({ provider, error }: LinkResult): {
   tone: "positive" | "neutral";
   text: string;
 } {
-  const label = SOCIAL_PROVIDER_LABELS[provider];
   if (error === null) {
-    return {
-      tone: "positive",
-      text: `${label} 계정을 연결했어요. 이제 ${label}로도 로그인할 수 있어요.`,
-    };
+    return { tone: "positive", text: m.settings_login_methods_linked({ provider }) };
   }
   if (error === "account_already_linked_to_different_user") {
-    return {
-      tone: "neutral",
-      text: `이미 다른 계정에 연결된 ${label} 계정이에요. 그 계정으로 로그인하면 그 계정의 데이터를 볼 수 있어요.`,
-    };
+    return { tone: "neutral", text: m.settings_login_methods_already_linked({ provider }) };
   }
-  if (CANCEL_CODES.has(error)) return { tone: "neutral", text: "연결을 취소했어요." };
-  return {
-    tone: "neutral",
-    text: `${label} 계정을 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.`,
-  };
+  if (CANCEL_CODES.has(error)) {
+    return { tone: "neutral", text: m.settings_login_methods_link_cancelled() };
+  }
+  return { tone: "neutral", text: m.settings_login_methods_link_failed({ provider }) };
 }
 
 /** `unlinkAccount` 가 거절한 이유 (better-auth 오류 코드). */
 export function unlinkErrorMessage(code: string | undefined): string {
   if (code === "SESSION_NOT_FRESH") {
-    return "보안을 위해 로그인한 지 하루가 지나면 해제 전에 다시 로그인해야 해요.";
+    return m.settings_login_methods_unlink_not_fresh();
   }
-  if (code === "FAILED_TO_UNLINK_LAST_ACCOUNT") return "마지막 로그인 수단은 해제할 수 없어요.";
-  return "해제하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+  if (code === "FAILED_TO_UNLINK_LAST_ACCOUNT") return m.settings_login_methods_unlink_last();
+  return m.settings_login_methods_unlink_failed();
 }

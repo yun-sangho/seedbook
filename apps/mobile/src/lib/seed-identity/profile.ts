@@ -1,5 +1,6 @@
 import { isProfileImageKey, parseProfileImage } from "@mobile/lib/seed-identity/profile-image";
 import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
+import { m } from "@seedbook/domain/copy";
 
 /**
  * 프로필(닉네임·씨앗 아바타) 규칙. 클라이언트 폼과 서버(`lib/auth-privacy.ts` 의 user update 훅)가
@@ -32,12 +33,18 @@ const BANNED_NICKNAME_WORDS = [
 
 export type NicknameError = "empty" | "too-short" | "too-long" | "banned";
 
-export const NICKNAME_ERROR_MESSAGES: Record<NicknameError, string> = {
-  empty: "닉네임을 입력해 주세요",
-  "too-short": `닉네임은 ${NICKNAME_MIN_LENGTH}자 이상이어야 해요`,
-  "too-long": `닉네임은 ${NICKNAME_MAX_LENGTH}자까지 쓸 수 있어요`,
-  banned: "쓸 수 없는 단어가 들어 있어요",
-};
+export function nicknameErrorMessage(error: NicknameError): string {
+  switch (error) {
+    case "empty":
+      return m.settings_profile_nickname_empty();
+    case "too-short":
+      return m.settings_profile_nickname_too_short({ min: NICKNAME_MIN_LENGTH });
+    case "too-long":
+      return m.settings_profile_nickname_too_long({ max: NICKNAME_MAX_LENGTH });
+    case "banned":
+      return m.settings_profile_nickname_banned();
+  }
+}
 
 /** 앞뒤 공백을 지우고 연속된 공백을 하나로 줄인다. */
 export function normalizeNickname(name: string): string {

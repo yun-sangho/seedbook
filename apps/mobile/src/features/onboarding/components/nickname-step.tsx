@@ -6,9 +6,9 @@ import { CoinAvatar } from "@mobile/components/coin-avatar";
 import { authClient } from "@mobile/lib/auth-client";
 import { coinOf, signUpAvatarFor } from "@mobile/lib/seed-identity/coin-avatar";
 import {
-  NICKNAME_ERROR_MESSAGES,
   NICKNAME_MAX_LENGTH,
   nicknameError,
+  nicknameErrorMessage,
   normalizeNickname,
 } from "@mobile/lib/seed-identity/profile";
 import { profileImageKey } from "@mobile/lib/seed-identity/profile-image";
@@ -63,7 +63,7 @@ export function NicknameStep({
   const next = () => {
     const invalid = nicknameError(nickname);
     if (invalid) {
-      setFieldError(NICKNAME_ERROR_MESSAGES[invalid]);
+      setFieldError(nicknameErrorMessage(invalid));
       return;
     }
     void save(nickname);

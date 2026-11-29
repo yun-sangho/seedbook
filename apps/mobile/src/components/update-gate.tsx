@@ -2,9 +2,11 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import { checkUpdateRequired, storeUrlFor } from "@mobile/lib/app-update";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { isBundledApp } from "@mobile/lib/native/bundled-app";
 import { useHideSplash } from "@mobile/lib/native/splash";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
+import { m } from "@seedbook/domain/copy";
 
 /**
  * 앱 강제 업데이트 (`lib/app-update.ts`). 번들 앱이 시작할 때와 다시 앞으로 올 때 서버의
@@ -39,17 +41,17 @@ export function UpdateGate({ children }: { children: ReactNode }) {
 
 export function UpdateRequiredScreen({ storeUrl }: { storeUrl: string | null }) {
   useHideSplash();
+  useCopyVersion();
   return (
     <main className="bg-bg-layer-default text-fg-neutral flex h-dvh w-full flex-col items-center justify-center gap-x4 p-x6 text-center">
-      <h1 className="t7-bold">업데이트가 필요해요</h1>
+      <h1 className="t7-bold">{m.error_update_required_title()}</h1>
       <p className="t5-regular text-fg-neutral-muted break-keep">
-        이 버전은 더 이상 쓸 수 없어요. 스토어에서 최신 버전으로 업데이트해 주세요. 기기에 저장한
-        데이터는 그대로 남아 있어요.
+        {m.error_update_required_description()}
       </p>
       {storeUrl && (
         <ActionButton asChild variant="neutralSolid" size="large">
           <a href={storeUrl} target="_blank" rel="noreferrer">
-            업데이트하기
+            {m.error_update_required_action()}
           </a>
         </ActionButton>
       )}

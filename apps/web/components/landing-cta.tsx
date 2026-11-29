@@ -4,7 +4,7 @@ import { IconArrowRightLine } from "@karrotmarket/react-monochrome-icon";
 import { AppleSignInActionButton } from "@mobile/components/apple-sign-in-action-button";
 import { useSocialSignIn } from "@mobile/hooks/use-social-sign-in";
 import { useSession } from "@mobile/lib/auth-client";
-import { DEFAULT_RETURN_PATH, LOGIN_FAILED_MESSAGE } from "@mobile/lib/login-flow";
+import { DEFAULT_RETURN_PATH, loginFailedMessage } from "@mobile/lib/login-flow";
 import { ActionButton, type ActionButtonProps } from "@mobile/seed-design/ui/action-button";
 import { SuffixIcon } from "@seed-design/react";
 
@@ -66,7 +66,7 @@ export function LandingCta({ placement }: { placement: keyof typeof PLACEMENT_PR
       </div>
       {failed && isHero && (
         <p role="alert" className="t4-regular text-fg-neutral-muted break-keep">
-          {LOGIN_FAILED_MESSAGE}
+          {loginFailedMessage()}
         </p>
       )}
     </div>

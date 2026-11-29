@@ -15,10 +15,11 @@ import {
   type SocialProvider,
 } from "@mobile/lib/last-login-method";
 import { LEGAL_DOCUMENTS, type LegalDocumentId } from "@mobile/lib/legal-documents";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import {
   LOGIN_ERROR_PARAM,
-  LOGIN_FAILED_MESSAGE,
   loginErrorMessage,
+  loginFailedMessage,
   resolveReturnPath,
 } from "@mobile/lib/login-flow";
 import { canSignInWith } from "@mobile/lib/native/social-login";
@@ -43,10 +44,12 @@ function LastLoginHint({ provider }: { provider: SocialProvider }) {
  */
 export function LoginScreen() {
   useHideSplash();
+  useCopyVersion();
   const [returnPath] = useState(() => resolveReturnPath(window.location.pathname));
-  const [callbackError] = useState(() =>
-    loginErrorMessage(new URLSearchParams(window.location.search).get(LOGIN_ERROR_PARAM))
+  const [callbackErrorCode] = useState(() =>
+    new URLSearchParams(window.location.search).get(LOGIN_ERROR_PARAM)
   );
+  const callbackError = loginErrorMessage(callbackErrorCode);
   const { pendingProvider, failed, signIn } = useSocialSignIn(returnPath);
   // 다른 수단으로 따로 가입해 계정이 둘로 갈리지 않게, 이 기기에서 쓰던 수단을 알려 준다.
   const [lastLoginMethod] = useState(() => readLastLoginMethod(getDeviceStorage()));
@@ -71,7 +74,7 @@ export function LoginScreen() {
 
   const busy = pendingProvider !== null || devPending;
   // 다시 시도하면 지난 왕복의 오류는 지운다.
-  const message = failed || devFailed ? LOGIN_FAILED_MESSAGE : busy ? null : callbackError;
+  const message = failed || devFailed ? loginFailedMessage() : busy ? null : callbackError;
 
   return (
     <main className="bg-bg-layer-default text-fg-neutral flex h-dvh w-full flex-col overflow-y-auto px-x6 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+20px)]">

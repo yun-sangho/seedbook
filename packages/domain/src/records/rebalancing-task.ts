@@ -1,6 +1,7 @@
 import { defineRecord } from "../define-record";
 import { f } from "../fields";
 
+// copy-ignore: 저장 값 (enum, 바꾸면 깨는 변경)
 export const REBALANCING_TASK_ACTIONS = ["매수", "매도"] as const;
 export const STOCK_PRICE_KINDS = ["realtime", "close"] as const;
 

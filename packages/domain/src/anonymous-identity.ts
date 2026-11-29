@@ -10,6 +10,7 @@
 export const ANONYMOUS_EMAIL_DOMAIN = "users.seedbook.invalid";
 
 /** 가입할 때 넣는 기본 이름. 사용자가 프로필에서 바꿀 수 있고, 재로그인이 덮어쓰지 않는다. */
+// copy-ignore: DB user.name 에 저장하는 기본 값 — 화면은 저장 값을 그대로 보인다
 export const ANONYMOUS_USER_NAME = "사용자";
 
 /** provider 와 그 provider 의 계정 식별 번호로 만든 고정 이메일. 같은 계정이면 늘 같은 값이다. */

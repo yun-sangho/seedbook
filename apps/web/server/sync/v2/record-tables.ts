@@ -52,6 +52,7 @@ const PG_TABLES = new Map<string, PgTable>(
 function column(table: PgTable, name: string): PgColumn {
   const found = (getTableColumns(table) as Record<string, PgColumn>)[name];
   if (!found || found.name !== name) {
+    // copy-ignore: 개발자용 정의 오류 (서버 시작 때)
     throw new Error(`${getTableConfig(table).name}.${name}: 같은 이름의 컬럼·속성이 없다`);
   }
   return found;
@@ -59,6 +60,7 @@ function column(table: PgTable, name: string): PgColumn {
 
 function buildTable(definition: RecordDefinition): RecordTable {
   const table = PG_TABLES.get(definition.table);
+  // copy-ignore: 개발자용 정의 오류 (서버 시작 때)
   if (!table) throw new Error(`${definition.type}: 서버 테이블 ${definition.table} 이 없다`);
   const rt: Omit<RecordTable, "selection"> = {
     definition,
