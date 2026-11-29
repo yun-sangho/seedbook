@@ -24,7 +24,7 @@ const drift: InboxNotification = {
   key: "drift:p1:2026-11-20:7",
   kind: "drift",
   title: "몽글이",
-  body: "비중이 기준을 벗어난 지 7일째예요.",
+  body: "포트폴리오가 기준을 벗어난 지 7일째예요.",
   portfolioId: "p1",
   rebalancingId: null,
   createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
@@ -76,7 +76,7 @@ describe("NotificationInbox", () => {
 
     const rows = screen.getAllByRole("listitem");
     expect(rows).toHaveLength(2);
-    expect(rows[0]?.textContent).toContain("비중이 기준을 벗어난 지 7일째예요.");
+    expect(rows[0]?.textContent).toContain("포트폴리오가 기준을 벗어난 지 7일째예요.");
     expect(rows[0]?.textContent).toContain("2시간 전");
     expect(screen.getAllByLabelText("읽지 않음")).toHaveLength(1);
   });
@@ -85,7 +85,7 @@ describe("NotificationInbox", () => {
     await renderInbox();
 
     await act(async () => {
-      fireEvent.click(screen.getByText("비중이 기준을 벗어난 지 7일째예요."));
+      fireEvent.click(screen.getByText("포트폴리오가 기준을 벗어난 지 7일째예요."));
     });
 
     expect(opened).toEqual([{ kind: "drift", portfolioId: "p1", rebalancingId: undefined }]);

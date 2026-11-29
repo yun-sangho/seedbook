@@ -25,6 +25,7 @@ import {
 import {
   describeDriftRule,
   driftPercent,
+  driftUnit,
   formatDriftPercent,
 } from "@mobile/features/portfolio/utils/drift-percent";
 import { sumCash } from "@mobile/features/portfolio/utils/linked-portfolio-status";
@@ -488,7 +489,7 @@ function DriftValue({ row, rule }: { row: RebalancingGapRow; rule: DriftRule }) 
         isDriftBreached(row, rule) && "font-bold"
       )}
     >
-      {formatDriftPercent(driftPercent(row, rule.driftMode))}
+      {formatDriftPercent(driftPercent(row, rule.driftMode), driftUnit(row, rule.driftMode))}
     </span>
   );
 }

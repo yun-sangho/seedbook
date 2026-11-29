@@ -256,7 +256,7 @@ describe("sendDailyNotifications: allocation drift", () => {
     expect(sentTo(sent, token)).toEqual([
       {
         title: "몽글이",
-        body: "비중이 기준을 벗어났어요. 가장 많이 벗어난 것: 예수금 비중 16.7% (목표 0%)",
+        body: "포트폴리오가 기준을 벗어났어요. 가장 많이 벗어난 것: 예수금 비중 16.7% (목표 0%)",
         data: { kind: "drift", portfolioId },
       },
     ]);
@@ -272,7 +272,7 @@ describe("sendDailyNotifications: allocation drift", () => {
     await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
 
     expect(sentTo(sent, token).map((m) => m.body)).toEqual([
-      "비중이 기준을 벗어났어요. 가장 많이 벗어난 것: 예수금 비중 16.7% (목표 0%)",
+      "포트폴리오가 기준을 벗어났어요. 가장 많이 벗어난 것: 예수금 비중 16.7% (목표 0%)",
     ]);
   });
 
