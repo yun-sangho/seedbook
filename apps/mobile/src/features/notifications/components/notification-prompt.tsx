@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { accountStorage } from "@mobile/lib/account-storage";
-import { isNativeAppUserAgent } from "@mobile/lib/device";
+import { notificationsSupported } from "@mobile/lib/native/dev-notifications";
 import {
   notificationPermission,
   requestNotificationPermission,
@@ -50,7 +50,7 @@ function dueAsk(): NotificationKind | null {
 
 /**
  * 알림 안내 (`utils/notification-asks.ts`). 알림 종류마다 그 알림이 뜻을 갖게 될 때 한 번 묻는다 — 목표를 정하면
- * 목표 도달, 목표 비중을 정하면 비중 이탈, 처음 리밸런싱을 시작하면 할 일 남음. 네이티브 앱·클라우드 저장에서만.
+ * 목표 도달, 목표 비중을 정하면 비중 이탈, 처음 리밸런싱을 시작하면 할 일 남음. 네이티브 앱(dev 서버 브라우저는 흉내)·클라우드 저장에서만.
  *
  * - "알림 받기": 권한을 아직 정하지 않았으면 시스템 권한 팝업을 띄우고(처음 한 번), 그 종류 알림을 켠다.
  * - "나중에"(닫기 포함): 그 종류 알림만 끈다 (계정 알림 설정). 다시 묻지 않는다 — 설정에서 켤 수 있다.
@@ -65,7 +65,7 @@ export function NotificationPrompt() {
   const showingRef = useRef(false);
 
   useEffect(() => {
-    if (!isNativeAppUserAgent(window.navigator.userAgent)) return;
+    if (!notificationsSupported(window.navigator.userAgent)) return;
     if (getStorageMode() !== "cloud") return;
 
     let timer: ReturnType<typeof setTimeout> | null = null;

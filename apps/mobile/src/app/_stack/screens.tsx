@@ -6,7 +6,7 @@ import { AppTabBar, TAB_BAR_CONTENT_INSET } from "@mobile/components/mobile/app-
 import { BottomActionSlotContext } from "@mobile/components/mobile/bottom-action";
 import { HeaderActionSlotContext } from "@mobile/components/mobile/header-action";
 import { ProfileButton } from "@mobile/components/mobile/profile-menu";
-import { isNativeAppUserAgent } from "@mobile/lib/device";
+import { notificationsSupported } from "@mobile/lib/native/dev-notifications";
 import type { TabBarItem } from "@mobile/lib/native/tab-bar";
 import {
   AppBar,
@@ -62,9 +62,9 @@ export function TabsScreen({ current, screens, fixedHeight = [] }: TabsScreenPro
   const { push } = useFlow();
   // 하단 탭바(홈 인디케이터 포함)만큼 여백.
   const bottomInset = isRoot ? TAB_BAR_CONTENT_INSET : "var(--seed-safe-area-bottom)";
-  // 알림은 네이티브 앱에서만 받는다 (설정 메뉴의 "알림" 과 같은 조건). 마운트 뒤에 읽는다.
-  const [nativeApp, setNativeApp] = useState(false);
-  useEffect(() => setNativeApp(isNativeAppUserAgent(window.navigator.userAgent)), []);
+  // 알림은 네이티브 앱에서만 받는다 (dev 서버 브라우저는 흉내, `notificationsSupported`). 마운트 뒤에 읽는다.
+  const [showBell, setShowBell] = useState(false);
+  useEffect(() => setShowBell(notificationsSupported(window.navigator.userAgent)), []);
 
   return (
     <AppScreen>
@@ -81,7 +81,7 @@ export function TabsScreen({ current, screens, fixedHeight = [] }: TabsScreenPro
           </>
         )}
         <AppBarRight>
-          {isRoot && nativeApp && (
+          {isRoot && showBell && (
             <AppBarIconButton aria-label="알림 설정" onClick={() => push("Notifications", {})}>
               <IconBellLine />
             </AppBarIconButton>
