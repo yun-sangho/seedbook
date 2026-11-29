@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   IconArrow2ClockwiseCircularLine,
   IconArrowLeftBracketRightLine,
@@ -19,13 +19,16 @@ import { separateStorageNotice } from "@mobile/features/settings/utils/storage-n
 import { useBiometryLabel } from "@mobile/hooks/use-biometry-label";
 import { usePwaInstallState } from "@mobile/hooks/use-pwa-install";
 import { koreanDate, LEGAL_DOCUMENTS } from "@mobile/lib/legal-documents";
+import { notificationsSupported } from "@mobile/lib/native/dev-notifications";
 import { signOutAndReload } from "@mobile/lib/sign-out";
 import { getStorageMode, type StorageMode } from "@mobile/lib/storage-mode";
-import { List, ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
+import { ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
 import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
 import { useFlow } from "@stackflow/react";
 import { AppVersionItem } from "./app-version-item";
+import { DevToolsCard } from "./dev-tools-card";
+import { MenuCard } from "./menu-card";
 
 const chevron = <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />;
 
@@ -47,13 +50,17 @@ export function SettingsMenuMobile() {
   // 저장 위치는 기기 저장소에서 읽는다 (SSR 과 어긋나지 않게 마운트 뒤에).
   const [storageMode, setStorageMode] = useState<StorageMode | null>(null);
   useEffect(() => setStorageMode(getStorageMode()), []);
+  // 알림은 네이티브 앱에서 받는다 (dev 서버 브라우저는 흉내, `notificationsSupported`).
+  const [notifications, setNotifications] = useState(false);
+  useEffect(() => setNotifications(notificationsSupported(window.navigator.userAgent)), []);
 
   const storageNotice = storageMode && separateStorageNotice({ isIOS, isNativeApp, storageMode });
   const showAppSection =
     installMode === "prompt" ||
     installMode === "ios-manual" ||
     biometryLabel !== null ||
-    isNativeApp;
+    isNativeApp ||
+    notifications;
 
   return (
     <div className="flex flex-col gap-x3 px-x4 pt-x4 pb-x8">
@@ -91,7 +98,7 @@ export function SettingsMenuMobile() {
           )}
           <BiometricSettingItem />
           {/* 알림은 네이티브 앱에서만 받는다 (클라우드 저장일 때). */}
-          {isNativeApp && (
+          {notifications && (
             <ListButtonItem
               prefix={<Icon svg={<IconBellLine />} />}
               title="알림"
@@ -166,22 +173,8 @@ export function SettingsMenuMobile() {
         })}
         <AppVersionItem />
       </MenuCard>
-    </div>
-  );
-}
 
-/** 흰 카드 섹션: 제목 + 목록. */
-function MenuCard({ title, children }: { title: string; children: ReactNode }) {
-  const titleId = useId();
-  return (
-    <section
-      aria-labelledby={titleId}
-      className="bg-bg-layer-default min-w-0 overflow-hidden rounded-[20px] pt-x4 pb-x2"
-    >
-      <h2 id={titleId} className="t5-bold text-fg-neutral px-x5 pb-x1">
-        {title}
-      </h2>
-      <List>{children}</List>
-    </section>
+      {process.env.NODE_ENV === "development" && <DevToolsCard />}
+    </div>
   );
 }

@@ -5,6 +5,7 @@ import { LegalDocumentView } from "@mobile/components/legal-document-view";
 import { LegalNoticeBanner } from "@mobile/components/mobile/legal-notice-banner";
 import { ProfileEditor } from "@mobile/components/mobile/profile-menu";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
+import { NotificationInbox } from "@mobile/features/notifications/components/notification-inbox";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { LEGAL_DOCUMENTS, type LegalDocumentId } from "@mobile/lib/legal-documents";
@@ -21,6 +22,7 @@ import { RebalancingSessionMobile } from "../rebalancing/sessions/[id]/_componen
 import { TradeEntryMobile } from "../rebalancing/sessions/[id]/_components/trade-entry-mobile";
 import { DataBackupMobile } from "../settings/_components/data-backup-mobile";
 import { DeleteAccountMobile } from "../settings/_components/delete-account-mobile";
+import { DriftNotificationSettingsMobile } from "../settings/_components/drift-notification-settings-mobile";
 import { LoginMethodsMobile } from "../settings/_components/login-methods-mobile";
 import { NotificationSettingsMobile } from "../settings/_components/notification-settings-mobile";
 import { SettingsMenuMobile } from "../settings/_components/settings-menu-mobile";
@@ -217,10 +219,10 @@ export function DataBackupActivity() {
   );
 }
 
-/** 설정 → 알림. */
+/** 설정 → 알림 (알림함의 톱니바퀴도 여기로). */
 export function NotificationsActivity() {
   return (
-    <DetailScreen title="알림">
+    <DetailScreen title="알림 설정">
       <NotificationSettingsMobile />
     </DetailScreen>
   );
@@ -246,3 +248,21 @@ export const LoginMethodsActivity: StaticActivityComponentType<"LoginMethods"> =
     </DetailScreen>
   );
 };
+
+/** 알림함 (루트 탭 앱바의 알림 벨). */
+export function NotificationInboxActivity() {
+  return (
+    <DetailScreen title="알림">
+      <NotificationInbox />
+    </DetailScreen>
+  );
+}
+
+/** 알림 설정 → 포트폴리오 → 알림 기준. */
+export function NotificationDriftSettingsActivity() {
+  return (
+    <DetailScreen title="알림 기준">
+      <DriftNotificationSettingsMobile />
+    </DetailScreen>
+  );
+}

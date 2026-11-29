@@ -1,13 +1,11 @@
 import { type SnapshotPrice, snapshotPriceKey } from "@seedbook/domain/account-snapshot-values";
 import { kstDateString } from "@seedbook/domain/kst";
 import {
-  bigDriftNotificationKey,
   type DriftTrackState,
   driftNotificationKey,
   driftNotificationsOn,
   dueDriftDays,
   goalNotificationKey,
-  isBigDrift,
   isQuietHour,
   kstDaysBetween,
   type NotificationItem,
@@ -69,7 +67,7 @@ interface Pending {
   item: NotificationItem;
   key: string;
   kind: ServerNotificationKind;
-  driftUpdate?: { portfolioId: string; notifiedDays: number | null; bigNotified: boolean };
+  driftUpdate?: { portfolioId: string; notifiedDays: number };
 }
 
 export async function sendDailyNotifications(
@@ -142,15 +140,9 @@ export async function sendDailyNotifications(
     if (state.driftSince === null) continue;
     const elapsed = kstDaysBetween(state.driftSince, date);
     const due = dueDriftDays(settings, elapsed, state.notifiedDays);
-    const big =
-      settings.driftBig &&
-      !state.bigNotified &&
-      isBigDrift(worst.driftPercent, portfolio.driftThresholdPercent);
-    if (!big && due === null) continue;
+    if (due === null) continue;
     add(userId, {
-      key: big
-        ? bigDriftNotificationKey(portfolio.id, state.driftSince)
-        : driftNotificationKey(portfolio.id, state.driftSince, due as number),
+      key: driftNotificationKey(portfolio.id, state.driftSince, due),
       kind: "drift",
       item: {
         kind: "drift",
@@ -158,7 +150,6 @@ export async function sendDailyNotifications(
         drift: {
           label,
           days: elapsed,
-          big,
           worstName: worst.name,
           worstDriftPercent: worst.driftPercent,
           worstActualPercent: worst.actualPercent,
@@ -166,12 +157,7 @@ export async function sendDailyNotifications(
           thresholdPercent: portfolio.driftThresholdPercent,
         },
       },
-      // 크게 벗어남을 알린 날 차례가 겹치면 그 차례도 알린 것으로 본다 (같은 포트폴리오를 두 번 말하지 않는다).
-      driftUpdate: {
-        portfolioId: portfolio.id,
-        notifiedDays: due ?? state.notifiedDays,
-        bigNotified: state.bigNotified || big,
-      },
+      driftUpdate: { portfolioId: portfolio.id, notifiedDays: due },
     });
   }
 
@@ -203,7 +189,15 @@ export async function sendDailyNotifications(
       (
         await db
           .insert(log)
-          .values(deliverable.map((c) => ({ userId, key: c.key, kind: c.kind, date })))
+          .values(
+            deliverable.map((c) => ({
+              userId,
+              key: c.key,
+              kind: c.kind,
+              date,
+              ...inboxEntry(c.item),
+            }))
+          )
           .onConflictDoNothing()
           .returning({ key: log.key })
       ).map((row) => row.key)
@@ -218,7 +212,6 @@ export async function sendDailyNotifications(
         .update(s)
         .set({
           notifiedDays: driftUpdate.notifiedDays,
-          bigNotified: driftUpdate.bigNotified,
           updatedAt: now,
         })
         .where(and(eq(s.userId, userId), eq(s.portfolioId, driftUpdate.portfolioId)));
@@ -476,4 +469,15 @@ async function openRebalancings(db: Database, userIds: string[]) {
     .leftJoin(t, and(eq(t.rebalancingId, r.id), isNull(t.deletedAt), eq(t.done, false)))
     .where(and(inArray(r.userId, userIds), isNull(r.deletedAt), isNull(r.completedAt)))
     .groupBy(r.id);
+}
+
+/** 알림함에 남길 이 알림만의 문구와 열 화면 (묶어서 보내도 알림함에는 하나씩). */
+function inboxEntry(item: NotificationItem) {
+  const message = notificationMessage([item]);
+  return {
+    title: message?.title ?? null,
+    body: message?.body ?? null,
+    portfolioId: message?.data.portfolioId ?? null,
+    rebalancingId: message?.data.rebalancingId ?? null,
+  };
 }
