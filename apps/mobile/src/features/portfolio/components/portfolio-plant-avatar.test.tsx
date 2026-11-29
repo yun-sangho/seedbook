@@ -59,11 +59,11 @@ describe("PortfolioPlantAvatar", () => {
 
   it("marks a portfolio that needs rebalancing with the garden's ! badge", () => {
     render(<PortfolioPlantAvatar portfolio={look("p1", 2)} size={40} needsRebalance />);
-    expect(screen.getByRole("img", { name: "비중 벗어남" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "기준 벗어남" })).toBeTruthy();
   });
 
   it("shows no badge otherwise", () => {
     render(<PortfolioPlantAvatar portfolio={look("p1", 2)} size={40} />);
-    expect(screen.queryByRole("img", { name: "비중 벗어남" })).toBeNull();
+    expect(screen.queryByRole("img", { name: "기준 벗어남" })).toBeNull();
   });
 });

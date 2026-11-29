@@ -76,9 +76,9 @@ export function LinkedPortfolioChip({
         />
         <span className="truncate">{status.name}</span>
         {tone === "progress" && <span className="shrink-0">· 리밸런싱 진행 중</span>}
-        {tone === "alert" && <span className="shrink-0">· 비중 벗어남</span>}
+        {tone === "alert" && <span className="shrink-0">· 기준 벗어남</span>}
         {tone === "neutral" && status.state === "ok" && (
-          <span className="text-fg-neutral-subtle shrink-0">· 정상</span>
+          <span className="text-fg-neutral-subtle shrink-0">· 기준 안</span>
         )}
         <Icon svg={<IconChevronRightSmallLine />} size="x3_5" />
       </button>

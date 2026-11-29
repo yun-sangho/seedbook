@@ -351,8 +351,8 @@ function worstDriftLabel(drift: DriftNotice): string {
 }
 
 function driftLead(drift: DriftNotice): string {
-  if (drift.days === 0) return "비중이 정한 기준을 벗어났어요.";
-  return `비중이 정한 기준을 벗어난 지 ${drift.days}일째예요.`;
+  if (drift.days === 0) return "비중이 기준을 벗어났어요.";
+  return `비중이 기준을 벗어난 지 ${drift.days}일째예요.`;
 }
 
 function driftMessage(drift: DriftNotice): NotificationMessage {
@@ -374,8 +374,8 @@ function shortLabel(item: NotificationItem): string {
       return `${item.goal.label} 목표 도달`;
     case "drift":
       return item.drift.days === 0
-        ? `${item.drift.label} 비중 벗어남`
-        : `${item.drift.label} 비중 벗어남 ${item.drift.days}일째`;
+        ? `${item.drift.label} 기준 벗어남`
+        : `${item.drift.label} 기준 벗어남 ${item.drift.days}일째`;
     case "rebalancing":
       return `${item.rebalancing.label} 할 일 ${item.rebalancing.remaining}개`;
   }

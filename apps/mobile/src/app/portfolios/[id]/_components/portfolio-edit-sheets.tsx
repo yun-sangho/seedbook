@@ -57,7 +57,7 @@ export function EditDriftThresholdSheet({
   const parsedDraft = Number.isFinite(parsed) ? parsed : 0;
   return (
     <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
-      <BottomSheetContent title="얼마나 벗어나면 알릴까요?" showHandle>
+      <BottomSheetContent title="기준 정하기" showHandle>
         {/* 키보드가 올라오면 시트가 키보드 위 공간에 들어가야 한다 (iOS 는 하단 안전 영역도 남는다).
             라벨 없이 간격을 줄여 한 화면에 들어가게 한다 — 무엇을 입력하는지는 제목과 예시가 말해 준다. */}
         <BottomSheetBody>
