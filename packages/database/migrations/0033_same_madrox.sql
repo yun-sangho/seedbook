@@ -9,7 +9,8 @@ CREATE TABLE "seedbook"."goal_wish" (
 	"deletedAt" timestamp (3),
 	"changeSeq" bigint DEFAULT 0 NOT NULL,
 	"createdAt" timestamp (3) DEFAULT now() NOT NULL,
-	"updatedAt" timestamp (3) DEFAULT now() NOT NULL
+	"updatedAt" timestamp (3) DEFAULT now() NOT NULL,
+	"sortKey" text
 );
 --> statement-breakpoint
 CREATE TABLE "seedbook"."portfolio_goal" (
@@ -26,7 +27,8 @@ CREATE TABLE "seedbook"."portfolio_goal" (
 	"deletedAt" timestamp (3),
 	"changeSeq" bigint DEFAULT 0 NOT NULL,
 	"createdAt" timestamp (3) DEFAULT now() NOT NULL,
-	"updatedAt" timestamp (3) DEFAULT now() NOT NULL
+	"updatedAt" timestamp (3) DEFAULT now() NOT NULL,
+	"sortKey" text
 );
 --> statement-breakpoint
 ALTER TABLE "seedbook"."goal_wish" ADD CONSTRAINT "goal_wish_goalId_portfolio_goal_id_fk" FOREIGN KEY ("goalId") REFERENCES "seedbook"."portfolio_goal"("id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint

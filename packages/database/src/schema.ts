@@ -620,6 +620,7 @@ export const portfolioGoal = seedbook.table(
     // 식물 종류 ("tree" | "fern", 값이 늘 수 있다). null 이면 포트폴리오 id 해시로 정한다.
     plantKind: text("plantKind"),
     ...childSyncColumns(),
+    sortKey: sortKeyColumn(),
   },
   (t) => [
     index("portfolio_goal_portfolioId_idx").on(t.portfolioId),
@@ -644,6 +645,7 @@ export const goalWish = seedbook.table(
     // "했어요" 로 표시한 시각.
     doneAt: timestamp("doneAt", { precision: 3, mode: "date" }),
     ...childSyncColumns(),
+    sortKey: sortKeyColumn(),
   },
   (t) => [
     index("goal_wish_goalId_idx").on(t.goalId),

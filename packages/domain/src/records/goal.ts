@@ -36,6 +36,7 @@ export const goal = defineRecord({
   table: "portfolio_goal",
   parent: { type: "portfolio", column: "portfolioId", onParentDelete: "tombstone" },
   key: { kind: "derived", namespace: "parent", name: "seq" },
+  sortable: true,
   fields: {
     seq: f.int({ min: 1 }),
     stages: f.json(shape.list(goalStageShape, { maxItems: GOAL_STAGE_COUNT })),

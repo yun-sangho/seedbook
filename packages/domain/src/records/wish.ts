@@ -17,6 +17,7 @@ export const wish = defineRecord({
   table: "goal_wish",
   parent: { type: "goal", column: "goalId", onParentDelete: "tombstone" },
   key: { kind: "uuid" },
+  sortable: true,
   fields: {
     text: f.text(),
     writtenAt: f.timestamp({ nullable: true, default: null }),

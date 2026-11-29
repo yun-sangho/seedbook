@@ -1,5 +1,5 @@
 {
-  "id": "bd019b13-4c9e-4e6a-ab36-069b31736af7",
+  "id": "dcce6b81-14ca-4d6d-80d0-6d7e9638b7e3",
   "prevId": "2b539567-5690-4e35-ba26-332d0b26b2c6",
   "version": "7",
   "dialect": "postgresql",
@@ -697,6 +697,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "sortKey": {
+          "name": "sortKey",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -2187,6 +2193,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "sortKey": {
+          "name": "sortKey",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
