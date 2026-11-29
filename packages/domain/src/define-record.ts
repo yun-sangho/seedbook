@@ -4,7 +4,8 @@ import { uuidv5 } from "./uuid-v5";
 /**
  * 레코드 키.
  * - `uuid`: 클라이언트가 만든 uuid.
- * - `derived`: 부모 id 를 namespace 로, 정한 필드 값을 name 으로 한 uuidv5 (`deriveRecordId`).
+ * - `derived`: 부모 id 를 namespace 로, 정한 필드 값을 name 으로 한 uuidv5 (`deriveRecordId`). 키 필드가
+ *   정수면 name 은 "<레코드 타입>:<값>" 이다 (예: 목표 "goal:3").
  *   같은 부모·같은 값이면 두 기기가 따로 만들어도 같은 id 로 수렴한다. 키를 만드는 필드는 생성 때만
  *   정하고 패치로 바꾸지 않는다.
  * - `singleton`: 사용자당 하나. id = userId.
@@ -90,8 +91,14 @@ export function deriveRecordId(
   }
   if (key.kind === "uuid")
     throw new Error(`${definition.type}: uuid keys are chosen by the client`);
-  const name = input.fields[key.name];
-  if (!input.parentId || typeof name !== "string") {
+  const value = input.fields[key.name];
+  const name =
+    typeof value === "string"
+      ? value
+      : Number.isSafeInteger(value)
+        ? `${definition.type}:${value}`
+        : null;
+  if (!input.parentId || name === null) {
     throw new Error(`${definition.type}: derived id needs parentId and ${key.name}`);
   }
   return uuidv5(input.parentId, name);

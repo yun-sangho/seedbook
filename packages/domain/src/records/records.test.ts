@@ -4,25 +4,26 @@ import { deriveRecordId } from "../define-record";
 import { parsePatch } from "../parse-patch";
 import { sampleRecord } from "../samples";
 import { createSnapshot } from "../snapshot";
+import { uuidv5 } from "../uuid-v5";
 import { validateDefinitions } from "../validate-definitions";
 import { SCHEMA_VERSION } from "../version";
 import {
   accountRecord,
-  harvest,
-  harvestId,
-  PLANT_WISH_HISTORY_MAX,
+  GOAL_STAGE_COUNT,
+  goal,
   portfolio,
   RECORDS,
   rebalancingTask,
   recordTypesAt,
   settings,
+  wish,
 } from "./index";
 
 const ACCOUNT_ID = "0b5e4e8c-5f3a-4c7e-9a51-6f0f2d1e8a11";
 const REBALANCING_ID = "4f9d2c1a-7b3e-4e2f-8a6d-1c5b9e7f3a20";
 
 describe("record definitions", () => {
-  it("defines the ten record types of the sync design", () => {
+  it("defines the eleven record types of the sync design", () => {
     expect(RECORDS.map((r) => r.type)).toEqual([
       "account",
       "holding",
@@ -30,9 +31,10 @@ describe("record definitions", () => {
       "accountRecord",
       "portfolio",
       "allocation",
+      "goal",
+      "wish",
       "rebalancing",
       "rebalancingTask",
-      "harvest",
       "settings",
     ]);
   });
@@ -67,6 +69,8 @@ describe("record definitions", () => {
       accountRecord: ["date", "initialInvestment", "currentValue"],
       portfolio: ["name", "color"],
       allocation: ["market", "ticker", "name", "currency", "targetPercent"],
+      goal: ["seq", "stages"],
+      wish: ["text"],
       rebalancing: [
         "accountId",
         "accountName",
@@ -86,64 +90,36 @@ describe("record definitions", () => {
         "quantity",
         "done",
       ],
-      harvest: ["sourceId", "sourceName", "season", "plantKind", "goals", "harvestedAt"],
       settings: [],
     });
   });
 });
 
-describe("plant name and wish history", () => {
-  const wishes = (count: number) =>
-    Array.from({ length: count }, (_, i) => ({
-      wish: `소원 ${i}`,
-      at: "2026-11-28T00:00:00.000Z",
-    }));
+describe("goal", () => {
+  const stage = (amount: number) => ({ amount, reachedAt: null });
 
-  it.each([portfolio, harvest])("keeps up to the cap of wishes on a %s", (definition) => {
-    const result = parsePatch(
-      definition,
-      { wishHistory: wishes(PLANT_WISH_HISTORY_MAX) },
-      { op: "patch" }
-    );
-
-    expect(result.rejected).toEqual([]);
+  it("keeps the five stages of a goal", () => {
+    const stages = Array.from({ length: GOAL_STAGE_COUNT }, (_, i) => stage(i + 1));
+    expect(parsePatch(goal, { stages }, { op: "patch" }).rejected).toEqual([]);
   });
 
-  it.each([portfolio, harvest])("rejects more wishes than the cap on a %s", (definition) => {
-    const result = parsePatch(
-      definition,
-      { wishHistory: wishes(PLANT_WISH_HISTORY_MAX + 1) },
-      {
-        op: "patch",
-      }
-    );
-
-    expect(result.rejected.map((r) => r.field)).toEqual(["wishHistory"]);
+  it("rejects more than five stages", () => {
+    const stages = Array.from({ length: GOAL_STAGE_COUNT + 1 }, (_, i) => stage(i + 1));
+    expect(parsePatch(goal, { stages }, { op: "patch" }).rejected.map((r) => r.field)).toEqual([
+      "stages",
+    ]);
   });
 
-  it.each([portfolio, harvest])(
-    "creates a %s without a plant name or wish history",
-    (definition) => {
-      const { plantName: _name, wishHistory: _history, ...fields } = sampleRecord(definition);
-
-      const result = parsePatch(definition, fields, { op: "create" });
-
-      expect(result.patch).toMatchObject({ plantName: "", wishHistory: [] });
-    }
-  );
+  it("starts in progress (no end) with an unknown plant kind", () => {
+    const result = parsePatch(goal, { seq: 1, stages: [stage(100)] }, { op: "create" });
+    expect(result.patch).toMatchObject({ endedAt: null, plantKind: null, startedAt: null });
+  });
 });
 
-describe("stage goals", () => {
-  it("keeps the five goals of a season", () => {
-    const result = parsePatch(portfolio, { stageGoals: [1, 2, 3, 4, 5] }, { op: "patch" });
-
-    expect(result.rejected).toEqual([]);
-  });
-
-  it("rejects more than five goals", () => {
-    const result = parsePatch(portfolio, { stageGoals: [1, 2, 3, 4, 5, 6] }, { op: "patch" });
-
-    expect(result.rejected.map((r) => r.field)).toEqual(["stageGoals"]);
+describe("wish", () => {
+  it("is written once and marked done later", () => {
+    const result = parsePatch(wish, { text: "제주 여행" }, { op: "create" });
+    expect(result.patch).toEqual({ text: "제주 여행", writtenAt: null, doneAt: null });
   });
 });
 
@@ -195,10 +171,11 @@ describe("deriveRecordId", () => {
     expect(first).not.toBe(second);
   });
 
-  it("gives the same harvest id for the same portfolio and season", () => {
-    expect(harvestId(ACCOUNT_ID, 1)).toBe(harvestId(ACCOUNT_ID, 1));
-    expect(harvestId(ACCOUNT_ID, 1)).not.toBe(harvestId(ACCOUNT_ID, 2));
-    expect(harvestId(ACCOUNT_ID, 1)).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-/);
+  it("gives the same goal id for the same portfolio and order", () => {
+    const goalId = (seq: number) => deriveRecordId(goal, { parentId: ACCOUNT_ID, fields: { seq } });
+    expect(goalId(1)).toBe(goalId(1));
+    expect(goalId(1)).not.toBe(goalId(2));
+    expect(goalId(1)).toBe(uuidv5(ACCOUNT_ID, "goal:1"));
   });
 
   it("uses the user id for settings", () => {
