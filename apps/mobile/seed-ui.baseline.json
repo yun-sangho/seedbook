@@ -3,22 +3,6 @@
     "mr-[6px]",
     "size-[10px]"
   ],
-  "app/home/_components/garden-overview-list.tsx": [
-    "-right-[2px]",
-    "-top-[2px]",
-    "<button>",
-    "mt-[2px]",
-    "mt-[2px]"
-  ],
-  "app/home/_components/garden-sheet.tsx": [
-    "<button>",
-    "rounded-t-[20px]",
-    "shadow-[0_-4px_16px_rgba(0,0,0,0.18)]",
-    "z-[1]"
-  ],
-  "app/home/_components/home-mobile.tsx": [
-    "<button>"
-  ],
   "app/portfolios/_components/portfolio-list-mobile.tsx": [
     "<button>",
     "min-h-[60dvh]"
@@ -196,7 +180,6 @@
     "#ddf4d2"
   ],
   "features/garden/components/goal-bar.tsx": [
-    "h-[6px]",
     "role=\"progressbar\" on <span>"
   ],
   "features/garden/components/plant-avatar.tsx": [
@@ -211,11 +194,6 @@
     "#e2f4df",
     "#f0c070",
     "#ffe3b0"
-  ],
-  "features/garden/components/rebalance-mark.tsx": [
-    "border-[1.5px]",
-    "border-white",
-    "text-white"
   ],
   "features/investments/components/stock-search-sheet.tsx": [
     "max-h-[90dvh]",

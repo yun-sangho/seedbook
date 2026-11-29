@@ -6,7 +6,8 @@ export function RebalanceMark({ size = 18 }: { size?: number }) {
     <span
       role="img"
       aria-label="기준 벗어남"
-      className="inline-flex shrink-0 items-center justify-center rounded-full border-[1.5px] border-white font-bold leading-none text-white"
+      // seed-ignore: SEED 에 테두리 두께 토큰이 없다 — 정원 3D `!` 배지와 같은 1.5px 흰 테두리
+      className="inline-flex shrink-0 items-center justify-center rounded-full border-[1.5px] border-palette-static-white font-bold leading-none text-palette-static-white"
       style={{
         width: size,
         height: size,
