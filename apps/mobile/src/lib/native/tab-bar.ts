@@ -16,7 +16,7 @@ import { COVER_ATTRIBUTE, isOverlayOpen } from "./overlay";
  */
 
 /** 네이티브 아이콘 이름. 더하면 iOS·Android 플러그인과 app-tab-bar.tsx 의 ICONS 를 같이 고친다. */
-export type TabIcon = "house" | "linechart" | "arrows" | "barchart" | "more";
+export type TabIcon = "house" | "linechart" | "arrows" | "barchart" | "more" | "person";
 
 export interface TabBarItem {
   key: string;

@@ -324,6 +324,27 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@24.19.2)(@vitest/ui@5.1.0)(jsdom@31.0.1)(vite@8.3.8)
 
+  packages/copy:
+    devDependencies:
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@seedbook/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@24.19.2)(vite@8.3.8)
+
   packages/database:
     dependencies:
       '@seedbook/domain':

@@ -7,6 +7,7 @@ import {
   IconDot3HorizontalFill,
   IconHouseFill,
   IconLinechartUpXaxisFill,
+  IconPersonFill,
 } from "@karrotmarket/react-monochrome-icon";
 import { nativeTabBar, type TabBarItem, type TabIcon } from "@mobile/lib/native/tab-bar";
 import { cn } from "@mobile/lib/utils";
@@ -24,6 +25,7 @@ const ICONS: Record<TabIcon, ReactElement> = {
   arrows: <IconArrowUpArrowDownFill />,
   barchart: <IconBarchartSquareFill />,
   more: <IconDot3HorizontalFill />,
+  person: <IconPersonFill />,
 };
 
 interface AppTabBarProps {

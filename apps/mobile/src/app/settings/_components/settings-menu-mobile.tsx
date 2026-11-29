@@ -26,6 +26,7 @@ import { getStorageMode, type StorageMode } from "@mobile/lib/storage-mode";
 import { ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
 import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 import { AppVersionItem } from "./app-version-item";
 import { MenuCard } from "./menu-card";
@@ -33,13 +34,13 @@ import { THEME_LABEL } from "./theme-settings-mobile";
 
 const chevron = <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />;
 
-const STORAGE_MODE_LABEL: Record<StorageMode, string> = {
-  local: "이 기기에만 저장",
-  cloud: "클라우드에 저장",
+const STORAGE_MODE_LABEL: Record<StorageMode, () => string> = {
+  local: m.settings_storage_local_title,
+  cloud: m.settings_storage_cloud_title,
 };
 
 /**
- * 설정 메뉴 (앱바 프로필 버튼). 회색 바탕에 프로필 카드 → 앱 · 데이터 · 계정 · 정보 카드.
+ * 설정 메뉴 (하단 탭 "내 정보"). 회색 바탕에 프로필 카드 → 앱 · 데이터 · 계정 · 정보 카드.
  * 하위 설정은 화면을 push 하고(꺾쇠), 바로 실행되는 항목(로그아웃·앱 잠금 등)은 꺾쇠가 없다.
  */
 export function SettingsMenuMobile() {
@@ -69,25 +70,25 @@ export function SettingsMenuMobile() {
           <span className="t6-bold text-fg-neutral truncate">
             {user?.name || ANONYMOUS_USER_NAME}
           </span>
-          <span className="t3-regular text-fg-neutral-muted">아바타·닉네임 바꾸기</span>
+          <span className="t3-regular text-fg-neutral-muted">{m.settings_menu_profile_edit()}</span>
         </span>
         {chevron}
       </button>
 
-      <MenuCard title="앱">
+      <MenuCard title={m.settings_menu_section_app()}>
         {installMode === "prompt" && (
           <ListButtonItem
             prefix={<Icon svg={<IconPlusSquareLine />} />}
-            title="홈 화면에 앱 설치"
-            detail="앱처럼 전체 화면으로 바로 열 수 있어요"
+            title={m.settings_menu_install_title()}
+            detail={m.settings_menu_install_detail()}
             onClick={() => void install()}
           />
         )}
         {installMode === "ios-manual" && (
           <ListItem
             prefix={<Icon svg={<IconPlusSquareLine />} />}
-            title="홈 화면에 앱 설치"
-            detail="Safari 하단 공유 버튼 → '홈 화면에 추가'를 눌러주세요"
+            title={m.settings_menu_install_title()}
+            detail={m.settings_menu_install_ios_detail()}
           />
         )}
         <BiometricSettingItem />
@@ -95,11 +96,11 @@ export function SettingsMenuMobile() {
         {notifications && (
           <ListButtonItem
             prefix={<Icon svg={<IconBellLine />} />}
-            title="알림"
+            title={m.settings_menu_notifications_title()}
             detail={
               storageMode === "local"
-                ? "클라우드에 저장할 때 받을 수 있어요"
-                : "목표 도달, 기준 벗어남, 리밸런싱"
+                ? m.settings_menu_notifications_local_detail()
+                : m.settings_menu_notifications_detail()
             }
             suffix={chevron}
             onClick={() => push("Notifications", {})}
@@ -107,20 +108,20 @@ export function SettingsMenuMobile() {
         )}
         <ListButtonItem
           prefix={<Icon svg={<IconMoonLine />} />}
-          title="화면 모드"
-          detail={THEME_LABEL[theme]}
+          title={m.settings_theme_title()}
+          detail={THEME_LABEL[theme]()}
           suffix={chevron}
           onClick={() => push("Theme", {})}
         />
       </MenuCard>
 
-      <MenuCard title="데이터">
+      <MenuCard title={m.settings_menu_section_data()}>
         <ListButtonItem
           prefix={<Icon svg={<IconArrow2ClockwiseCircularLine />} />}
-          title="저장 위치"
+          title={m.settings_menu_storage_title()}
           detail={
             storageMode
-              ? [STORAGE_MODE_LABEL[storageMode], storageNotice].filter(Boolean).join(" · ")
+              ? [STORAGE_MODE_LABEL[storageMode](), storageNotice].filter(Boolean).join(" · ")
               : undefined
           }
           suffix={chevron}
@@ -128,35 +129,35 @@ export function SettingsMenuMobile() {
         />
         <ListButtonItem
           prefix={<Icon svg={<IconDocumentTrayLine />} />}
-          title="백업"
-          detail="내보내기, 가져오기"
+          title={m.settings_menu_backup_title()}
+          detail={m.settings_menu_backup_detail()}
           suffix={chevron}
           onClick={() => push("DataBackup", {})}
         />
       </MenuCard>
 
-      <MenuCard title="계정">
+      <MenuCard title={m.settings_menu_section_account()}>
         <ListButtonItem
           prefix={<Icon svg={<IconKeyholeShieldLine />} />}
-          title="로그인 수단"
-          detail="다른 로그인 수단을 같은 계정에 연결해요"
+          title={m.settings_menu_login_methods_title()}
+          detail={m.settings_menu_login_methods_detail()}
           suffix={chevron}
           onClick={() => push("LoginMethods", {})}
         />
         <ListButtonItem
           prefix={<Icon svg={<IconArrowLeftBracketRightLine />} />}
-          title="로그아웃"
+          title={m.settings_menu_sign_out()}
           onClick={signOutAndReload}
         />
         <ListButtonItem
           prefix={<Icon svg={<IconTrashcanLine />} />}
-          title="탈퇴하기"
+          title={m.settings_menu_delete_account()}
           suffix={chevron}
           onClick={() => push("DeleteAccount", {})}
         />
       </MenuCard>
 
-      <MenuCard title="정보">
+      <MenuCard title={m.settings_menu_section_info()}>
         {LEGAL_DOCUMENTS.map(({ id, title }) => {
           // 시행일 전 개정이 있으면 함께 알린다 (홈 배너를 닫아도 여기엔 남는다).
           const notice = legalNotices.find((n) => n.document === id);
@@ -165,7 +166,11 @@ export function SettingsMenuMobile() {
               key={id}
               prefix={<Icon svg={<IconDocumentLine />} />}
               title={title}
-              detail={notice ? `${koreanDate(notice.effectiveDate)}부터 바뀌어요` : undefined}
+              detail={
+                notice
+                  ? m.settings_menu_legal_changes({ date: koreanDate(notice.effectiveDate) })
+                  : undefined
+              }
               suffix={chevron}
               onClick={() => push(id === "terms" ? "Terms" : "Privacy", {})}
             />

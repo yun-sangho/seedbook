@@ -63,11 +63,6 @@ vi.mock("../accounts/[id]/_components/account-detail-mobile", () => ({
   AccountDetailMobile: ({ id }: { id: string }) => <p>계좌 {id}</p>,
 }));
 vi.mock("@mobile/components/mobile/profile-menu", () => ({
-  ProfileButton: ({ onClick }: { onClick: () => void }) => (
-    <button type="button" onClick={onClick}>
-      내 프로필
-    </button>
-  ),
   ProfileEditor: () => <p>프로필 편집</p>,
   useSessionUser: () => undefined,
 }));
@@ -204,34 +199,70 @@ describe("root app bar (SEED Root Top Navigation)", () => {
     await open("/home");
 
     expect(screen.queryByRole("button", { name: "알림" })).toBeNull();
-    expect(screen.getByRole("button", { name: "내 프로필" })).toBeTruthy();
   });
 });
 
 describe("tab bar", () => {
-  it("lists the four tabs without a 더보기 item", async () => {
+  it("lists the four tabs and 내 정보 last", async () => {
     await open("/home");
 
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
     const labels = [...nav.querySelectorAll("button")].map((button) => button.textContent);
-    expect(labels).toEqual(["홈", "계좌", "리밸런싱", "포트폴리오"]);
+    expect(labels).toEqual(["홈", "계좌", "리밸런싱", "포트폴리오", "내 정보"]);
   });
 });
 
 describe("settings entry points", () => {
-  it("opens the settings menu from the app bar profile button and goes back to the tab", async () => {
-    const { actions } = await open("/portfolios");
+  it("opens the settings menu as a tab from 내 정보, without a back button or browser history", async () => {
+    await open("/portfolios");
+    const length = window.history.length;
 
-    fireEvent.click(screen.getByRole("button", { name: "내 프로필" }));
+    fireEvent.click(tabButton("내 정보"));
     await settle();
+
     expect(screen.queryByText("설정 화면")).not.toBeNull();
     expect(screen.queryByText("프로필 편집")).toBeNull();
+    expect(screen.queryByRole("button", { name: "뒤로" })).toBeNull();
     expect(window.location.pathname).toBe("/settings/");
+    expect(window.history.length).toBe(length);
+  });
+
+  it("keeps the other tabs alive and switches back from the settings tab", async () => {
+    await open("/portfolios");
+    fireEvent.change(screen.getByRole("textbox", { name: "portfolios" }), {
+      target: { value: "그대로" },
+    });
+
+    fireEvent.click(tabButton("내 정보"));
+    await settle();
+    fireEvent.click(tabButton("포트폴리오"));
+    await settle();
+
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "portfolios" }).value).toBe(
+      "그대로"
+    );
+    expect(window.location.pathname).toBe("/portfolios/");
+  });
+
+  it("shows no app bar title on the settings tab (the profile card is at the top)", async () => {
+    await open("/settings");
+
+    expect(screen.queryByText("내 정보", { selector: "[class*=app-bar-main__title]" })).toBeNull();
+    expect(screen.queryByText("설정", { selector: "[class*=app-bar-main__title]" })).toBeNull();
+  });
+
+  it("stacks a settings screen over the settings tab and goes back to it", async () => {
+    const { actions } = await open("/settings");
+
+    act(() => actions.push("Theme", {}));
+    await settle();
+    expect(screen.queryByText("화면 모드 화면")).not.toBeNull();
+    expect(window.location.pathname).toBe("/settings/theme/");
 
     act(() => actions.pop());
     await settle();
-    expect(screen.queryByText("설정 화면")).toBeNull();
-    expect(window.location.pathname).toBe("/portfolios/");
+    expect(screen.queryByText("설정 화면")).not.toBeNull();
+    expect(window.location.pathname).toBe("/settings/");
   });
 
   it.each([
@@ -270,7 +301,7 @@ describe("opening an address", () => {
     expect(live.size).toBe(1);
   });
 
-  it("opens settings, not a tab, on /settings", async () => {
+  it("opens the settings tab on /settings", async () => {
     await open("/settings");
 
     expect(screen.queryByText("설정 화면")).not.toBeNull();

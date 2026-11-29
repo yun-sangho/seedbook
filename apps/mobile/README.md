@@ -318,6 +318,13 @@ gh secret set ANDROID_UPLOAD_STORE_PASSWORD; gh secret set ANDROID_UPLOAD_KEY_AL
   7번 연달아 누르면 그 기기만 beta ↔ production 이 바뀐다.
 - **네이티브 호환**: 번들은 `minNative ≤ 바이너리 버전 ≤ 번들의 앱 버전` 인 앱에만 간다. 기본 `minNative` 는
   `package.json` `version` — 네이티브 플러그인·설정이 바뀐 화면은 OTA 로 내지 않는다 (스토어 릴리스).
+- **권한·생체인증 흐름은 JS 가 정한다 (네이티브는 플러그인만)**: 알림을 묻는 시점(`features/notifications/utils/notification-asks.ts`)·
+  푸시 등록(`lib/native/notifications.ts`)·조용한 알림(provisional)·알림 설정 열기(`lib/native/notification-settings.ts`)·생체 인증
+  문구와 금고 접근 제어(`lib/native/biometric.ts`)·앱 잠금 시간(`lib/native/app-lock.ts` `APP_LOCK_GRACE_MS`)·생체 인증 제안 시점
+  (`lib/native/biometric-login.ts`)·앱 전환기 가리기(`lib/native/privacy-screen.ts`)는 모두 앱 코드라 OTA 로 바꾼다. 네이티브
+  (`AppDelegate`·`MainActivity`·`capacitor.config.ts`)는 앱 시작 때 권한을 묻거나 푸시를 등록하지 않는다 — 그런 코드를 더하지
+  않는다. 바이너리에 고정된 것은 Info.plist 의 `NSFaceIDUsageDescription` 문구, `aps-environment`, Android 권한 선언,
+  포그라운드 푸시 표시(`PushNotifications.presentationOptions`)뿐이다.
 - **운영** (`.github/workflows/app-bundle.yml`, 수동, main 머지 때 자동 OTA 없음):
 
 ```bash
@@ -355,4 +362,4 @@ openssl rand -hex 32 | gh secret set APP_BUNDLE_ADMIN_TOKEN   # 운영자 API �
 | 서명      | 위 "릴리스" — 배포 인증서 Secret + API 키 프로필                             | 업로드 키 생성 → Play App Signing                                                 |
 | 개인정보  | App Privacy 라벨, 개인정보처리방침 URL `https://seedbook.boogie.ing/privacy` | 데이터 보안 양식, 같은 URL, 계정 삭제 URL/설명                                    |
 | 심사 메모 | 송금·거래 기능 없는 자산 기록 도구, 테스트 계정, 앱 전용 기능(4.2) 설명      | 금융 기능 신고서: 해당 없음(기록 도구)                                            |
-| 계정 삭제 | 앱 안 프로필 버튼 → 설정 → 탈퇴하기                                          | 동일 + 웹 URL                                                                     |
+| 계정 삭제 | 앱 안 하단 탭 "내 정보" → 탈퇴하기                                           | 동일 + 웹 URL                                                                     |

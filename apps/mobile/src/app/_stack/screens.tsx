@@ -4,7 +4,6 @@ import { Activity, type ReactNode, useEffect, useState } from "react";
 import { AppTabBar, TAB_BAR_CONTENT_INSET } from "@mobile/components/mobile/app-tab-bar";
 import { BottomActionSlotContext } from "@mobile/components/mobile/bottom-action";
 import { HeaderActionSlotContext } from "@mobile/components/mobile/header-action";
-import { ProfileButton } from "@mobile/components/mobile/profile-menu";
 import { NotificationBell } from "@mobile/features/notifications/components/notification-bell";
 import { notificationsSupported } from "@mobile/lib/native/dev-notifications";
 import type { TabBarItem } from "@mobile/lib/native/tab-bar";
@@ -18,6 +17,7 @@ import {
 import { AppScreen, AppScreenContent } from "@mobile/seed-design/ui/app-screen";
 import { VStack } from "@seed-design/react";
 import { AppBar as SeedAppBar } from "@seed-design/stackflow";
+import { m } from "@seedbook/domain/copy";
 import { useActivity, useFlow } from "@stackflow/react";
 import { switchTab } from "./stack-control";
 import { TAB_KEYS, type TabKey } from "./tabs";
@@ -27,10 +27,14 @@ const TABS: (TabBarItem & { key: TabKey })[] = [
   { key: "accounts", label: "계좌", icon: "linechart" },
   { key: "rebalancing", label: "리밸런싱", icon: "arrows" },
   { key: "portfolios", label: "포트폴리오", icon: "barchart" },
+  { key: "settings", label: m.settings_tab_label(), icon: "person" },
 ];
 
-function tabLabel(key: TabKey): string {
-  return TABS.find((tab) => tab.key === key)?.label ?? "씨드북";
+/** 앱바 제목. 설정 탭은 제목 없이 둔다 (맨 위 프로필 카드가 그 자리다). */
+const TITLES: Partial<Record<TabKey, string>> = { settings: "" };
+
+function tabTitle(key: TabKey): string {
+  return TITLES[key] ?? TABS.find((tab) => tab.key === key)?.label ?? "씨드북";
 }
 
 interface TabsScreenProps {
@@ -41,20 +45,22 @@ interface TabsScreenProps {
    * 바깥에서 스크롤하지 않고 세로 flex 로 채운다.
    */
   fixedHeight?: readonly TabKey[];
+  /** 카드 섹션을 회색 바탕에 얹는 탭 (설정 메뉴). */
+  basement?: readonly TabKey[];
 }
 
 /**
- * 하단 탭 화면 4개. 한 번 연 탭은 숨겨도 화면(스크롤·입력)이 남는다 — 숨은 탭은 `<Activity>` 가
+ * 하단 탭 화면 5개 (홈·계좌·리밸런싱·포트폴리오·설정). 한 번 연 탭은 숨겨도 화면(스크롤·입력)이 남는다 — 숨은 탭은 `<Activity>` 가
  * effect 를 멈춰 시세 갱신·store 구독이 돌지 않고, 다시 보일 때 최신 값으로 그린다.
  *
  * 스택 맨 아래(루트)일 때는 SEED "Root Top Navigation" 처럼 앱바 제목을 왼쪽에 두고 오른쪽에 알림 벨(앱에서만,
- * → 알림함)·프로필 버튼(→ 설정 메뉴)을, 아래에 하단 탭바를 둔다. 다른 화면에서 push 된 경우
+ * → 알림함)을, 아래에 하단 탭바를 둔다 (마지막 탭 "내 정보" 가 설정 메뉴). 다른 화면에서 push 된 경우
  * (예: 리밸런싱 상세 → 포트폴리오)는 일반 상세처럼 뒤로가기와 가운데 제목을 단다.
  *
  * 화면 전환·스와이프는 activity 마다 첫 번째 레이어만 움직이므로, 레이어(AppScreenContent)는
  * 하나만 두고 그 안에서 탭마다 따로 스크롤한다.
  */
-export function TabsScreen({ current, screens, fixedHeight = [] }: TabsScreenProps) {
+export function TabsScreen({ current, screens, fixedHeight = [], basement = [] }: TabsScreenProps) {
   const { isRoot, isTop } = useActivity();
   const [opened, setOpened] = useState<readonly TabKey[]>([current]);
   if (!opened.includes(current)) setOpened([...opened, current]);
@@ -70,18 +76,17 @@ export function TabsScreen({ current, screens, fixedHeight = [] }: TabsScreenPro
       <AppBar>
         {isRoot ? (
           // 루트 탭: 제목 왼쪽 정렬 (SEED 의 android 배치를 제목에만 쓴다).
-          <AppBarMain title={tabLabel(current)} theme="android" />
+          <AppBarMain title={tabTitle(current)} theme="android" />
         ) : (
           <>
             <AppBarLeft>
               <AppBarBackButton />
             </AppBarLeft>
-            <AppBarMain title={tabLabel(current)} />
+            <AppBarMain title={tabTitle(current)} />
           </>
         )}
         <AppBarRight>
           {isRoot && showBell && <NotificationBell onClick={() => push("NotificationInbox", {})} />}
-          {isRoot && <ProfileButton onClick={() => push("Settings", {})} />}
         </AppBarRight>
       </AppBar>
       <AppScreenContent style={{ overflowY: "hidden" }}>
@@ -92,7 +97,9 @@ export function TabsScreen({ current, screens, fixedHeight = [] }: TabsScreenPro
                 {screens[key]}
               </div>
             ) : (
-              <div className="h-full overflow-y-auto [&::-webkit-scrollbar]:hidden">
+              <div
+                className={`h-full overflow-y-auto [&::-webkit-scrollbar]:hidden ${basement.includes(key) ? "bg-bg-layer-basement" : ""}`}
+              >
                 <div style={{ paddingBottom: bottomInset }}>{screens[key]}</div>
               </div>
             )}

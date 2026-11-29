@@ -25,7 +25,6 @@ import {
   RebalancingPlanActivity,
   RebalancingSessionActivity,
   RebalancingTradeActivity,
-  SettingsActivity,
   StorageModeActivity,
   TabsActivity,
   TermsActivity,
@@ -36,7 +35,7 @@ import { stackControlPlugin } from "./stack-control";
 import { type TabKey, type TabsParams, tabOf, tabParams, tabPath } from "./tabs";
 
 /**
- * 앱 화면 스택. 하단 탭 4개는 루트 activity `Tabs` 하나에 담아
+ * 앱 화면 스택. 하단 탭 5개(설정 포함)는 루트 activity `Tabs` 하나에 담아
  * 탭을 옮겨도 화면이 남고(stack-control.ts 의 `switchTab`), 상세 화면은 `push` 로 쌓는다.
  *
  * URL 은 구역별 최상위 경로다 (`/home`·`/accounts/:id`·`/settings/...`, 규칙은 `lib/device.ts`). 웹 서버가
@@ -55,7 +54,6 @@ declare module "@stackflow/config" {
     RebalancingSession: { id: string };
     RebalancingTrade: { id: string; taskId: string };
     PortfolioDetail: { id: string };
-    Settings: Record<string, never>;
     Profile: Record<string, never>;
     StorageMode: Record<string, never>;
     Theme: Record<string, never>;
@@ -77,10 +75,8 @@ function underTab(tab: TabKey) {
   return () => [{ activityName: "Tabs" as const, activityParams: tabParams(tab) }];
 }
 
-/** 설정의 하위 화면: 바로 들어와도 뒤로가기가 설정 메뉴 → 홈으로 간다. */
-function underSettings() {
-  return [...underTab("home")(), { activityName: "Settings" as const, activityParams: {} }];
-}
+/** 설정의 하위 화면: 바로 들어와도 뒤로가기가 설정 탭으로 간다. */
+const underSettings = underTab("settings");
 
 const config = defineConfig({
   activities: [
@@ -137,10 +133,6 @@ const config = defineConfig({
       route: { path: "/portfolios/:id", defaultHistory: underTab("portfolios") },
     },
     {
-      name: "Settings",
-      route: { path: "/settings", defaultHistory: underTab("home") },
-    },
-    {
       // 로그인 수단 연결은 제공자 화면을 다녀와 이 주소로 돌아온다 (`lib/login-methods.ts`).
       name: "LoginMethods",
       route: { path: "/settings/login-methods", defaultHistory: underSettings },
@@ -194,7 +186,7 @@ const config = defineConfig({
       route: { path: "/settings/privacy(/:version)", defaultHistory: underSettings },
     },
     {
-      // `/<탭>`. 정적 경로(`/settings`)가 먼저 매칭된다 (history-sync 정렬). 모르는 탭은 홈으로 연다.
+      // `/<탭>` (설정 탭 `/settings` 포함). 더 긴 정적 경로(`/settings/theme` 등)는 따로 매칭된다. 모르는 탭은 홈으로 연다.
       name: "Tabs",
       route: {
         path: "/:tab",
@@ -218,7 +210,6 @@ export const { Stack, actions } = stackflow({
     RebalancingSession: RebalancingSessionActivity,
     RebalancingTrade: RebalancingTradeActivity,
     PortfolioDetail: PortfolioDetailActivity,
-    Settings: SettingsActivity,
     LoginMethods: LoginMethodsActivity,
     Profile: ProfileActivity,
     StorageMode: StorageModeActivity,

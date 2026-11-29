@@ -1,0 +1,474 @@
+// 생성 파일 — 고치지 않는다. 원본은 packages/copy/messages/*.json,
+// `pnpm --filter @seedbook/copy generate` 로 다시 만든다 (packages/copy/scripts/catalog.ts).
+// database(CJS)·stock-crawler 가 node 로 바로 읽는다 — import 는 같은 패키지 이름(@seedbook/domain/…)으로만.
+
+import { type CopyOptions, type CopyValue, copyText, registerBundledCopy } from "@seedbook/domain/copy-runtime";
+
+registerBundledCopy("ko", {
+  common_cancel: "취소",
+  common_close: "닫기",
+  common_confirm: "확인",
+  common_retry: "다시 시도",
+  notify_repeat_daily: "매일",
+  notify_repeat_every_days: "{days}일마다",
+  notify_repeat_once: "반복 안 함",
+  settings_backup_check_failed: "파일을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+  settings_backup_confirm_description: "파일에 담긴 항목은 지금 데이터를 덮어써요. 필요하면 먼저 내보내기로 백업해 두세요.",
+  settings_backup_confirm_title: "데이터를 가져올까요?",
+  settings_backup_device_save_failed: "이 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.",
+  settings_backup_export_detail: "계좌 {accounts} · 포트폴리오 {portfolios} · 리밸런싱 {rebalancings}개를 JSON 파일로 저장해요",
+  settings_backup_export_title: "데이터 내보내기",
+  settings_backup_import_detail: "내보낸 JSON 파일의 항목으로 지금 데이터를 바꿔요",
+  settings_backup_import_title: "데이터 가져오기",
+  settings_backup_load_failed_title: "불러오지 못했어요",
+  settings_backup_not_backup_file: "씨드북에서 내보낸 데이터 파일이 아니에요.",
+  settings_backup_overwrite: "덮어쓰기",
+  settings_backup_read_failed: "파일을 읽지 못했어요. 내보낸 JSON 파일인지 확인해 주세요.",
+  settings_backup_restored_description: "확인을 누르면 화면을 새로 불러와요.",
+  settings_backup_restored_title: "데이터를 불러왔어요",
+  settings_backup_save_failed: "데이터를 저장하지 못했어요. 다시 시도해 주세요.",
+  settings_backup_too_new: "더 새 버전의 앱에서 내보낸 파일이에요. 앱을 업데이트한 뒤 불러오세요.",
+  settings_delete_agree: "안내 내용을 확인했어요",
+  settings_delete_notice_plants: "키운 식물과 프로필(아바타·닉네임)도 함께 지워져요",
+  settings_delete_notice_records: "계좌·포트폴리오·리밸런싱 기록과 설정이 서버와 이 기기에서 모두 지워지고 되돌릴 수 없어요",
+  settings_delete_notice_rejoin: "같은 로그인 수단으로 다시 가입하면 새 계정으로 시작해요",
+  settings_delete_title: "{name}님, 탈퇴하기 전에 확인해 주세요",
+  settings_drift_by_portfolio_section: "포트폴리오별",
+  settings_drift_intro: "기준을 벗어난 날 장이 끝나면 알려요.",
+  settings_drift_portfolio_detail: "{rule} 넘게 벗어나면",
+  settings_drift_repeat_section: "알림 반복",
+  settings_login_intro: "여러 로그인 수단을 연결해 두면 어느 쪽으로 로그인해도 같은 계정이에요. 연결하지 않은 수단으로 로그인하면 새 계정이 만들어지고 데이터가 따로 저장돼요.",
+  settings_login_link: "연결",
+  settings_login_link_label: "{provider} 연결",
+  settings_login_linked: "연결됨",
+  settings_login_linked_only_method: "연결됨 · 하나뿐인 로그인 수단은 해제할 수 없어요",
+  settings_login_load_failed: "로그인 수단을 불러오지 못했어요.",
+  settings_login_loading: "로그인 수단을 불러오는 중",
+  settings_login_not_linked: "연결 안 됨",
+  settings_login_reauth_title: "다시 로그인이 필요해요",
+  settings_login_sign_in_again: "다시 로그인",
+  settings_login_unlink: "해제",
+  settings_login_unlink_confirm: "해제하기",
+  settings_login_unlink_confirm_description: "해제하면 {provider}로 이 계정에 로그인할 수 없어요. 연결해 둔 다른 수단으로 로그인해 주세요.",
+  settings_login_unlink_confirm_title: "{provider} 연결을 해제할까요?",
+  settings_login_unlink_failed_title: "해제하지 못했어요",
+  settings_login_unlink_label: "{provider} 연결 해제",
+  settings_login_unlinked: "{provider} 연결을 해제했어요.",
+  settings_menu_backup_detail: "내보내기, 가져오기",
+  settings_menu_backup_title: "백업",
+  settings_menu_delete_account: "탈퇴하기",
+  settings_menu_install_detail: "앱처럼 전체 화면으로 바로 열 수 있어요",
+  settings_menu_install_ios_detail: "Safari 하단 공유 버튼 → '홈 화면에 추가'를 눌러주세요",
+  settings_menu_install_title: "홈 화면에 앱 설치",
+  settings_menu_legal_changes: "{date}부터 바뀌어요",
+  settings_menu_login_methods_detail: "다른 로그인 수단을 같은 계정에 연결해요",
+  settings_menu_login_methods_title: "로그인 수단",
+  settings_menu_notifications_detail: "목표 도달, 기준 벗어남, 리밸런싱",
+  settings_menu_notifications_local_detail: "클라우드에 저장할 때 받을 수 있어요",
+  settings_menu_notifications_title: "알림",
+  settings_menu_profile_edit: "아바타·닉네임 바꾸기",
+  settings_menu_section_account: "계정",
+  settings_menu_section_app: "앱",
+  settings_menu_section_data: "데이터",
+  settings_menu_section_info: "정보",
+  settings_menu_sign_out: "로그아웃",
+  settings_menu_storage_title: "저장 위치",
+  settings_notifications_app_only: "알림은 씨드북 앱에서 받을 수 있어요.",
+  settings_notifications_blocked: "알림이 꺼져 있어요. 휴대폰 설정 → 씨드북 → 알림에서 허용해 주세요.",
+  settings_notifications_blocked_in_app: "휴대폰에서 씨드북 알림이 꺼져 있어요. 켜야 아래 알림을 받을 수 있어요.",
+  settings_notifications_change_storage: "저장 위치 바꾸기",
+  settings_notifications_drift_detail: "기준을 벗어난 날 장이 끝나면 알려요",
+  settings_notifications_drift_portfolio_count: "포트폴리오 {total}개 중 {notified}개",
+  settings_notifications_drift_rule_title: "알림 기준",
+  settings_notifications_drift_section: "포트폴리오",
+  settings_notifications_drift_title: "기준을 벗어났을 때",
+  settings_notifications_enable_detail: "허용하면 아래에서 고른 알림을 받아요",
+  settings_notifications_enable_title: "알림 켜기",
+  settings_notifications_footer: "평일 장 마감 뒤 종가로 계산해서 알려요. 하루에 한 번만, 여러 개면 묶어서 보내요. 밤 {quietStart}시부터 아침 {quietEnd}시까지는 보내지 않아요. 알림 설정은 이 계정의 모든 기기에 적용돼요.",
+  settings_notifications_goal_detail: "평가금액이 다음 목표에 닿으면 알려요",
+  settings_notifications_goal_section: "목표",
+  settings_notifications_goal_title: "목표에 닿았을 때",
+  settings_notifications_local_notice: "알림은 클라우드에 저장할 때 받을 수 있어요. 서버가 장 마감 뒤 종가로 계산해서 알려 드려요.",
+  settings_notifications_open_phone_settings: "휴대폰 설정 열기",
+  settings_notifications_rebalancing_detail: "시작하고 {days}일이 지나도 남아 있으면 알려요",
+  settings_notifications_rebalancing_section: "리밸런싱",
+  settings_notifications_rebalancing_title: "할 일이 남았을 때",
+  settings_notifications_title: "알림 설정",
+  settings_profile_title: "프로필",
+  settings_storage_cloud_detail: "같은 계정이면 어느 기기에서든 같은 데이터를 봐요",
+  settings_storage_cloud_title: "클라우드에 저장",
+  settings_storage_last_sync: "마지막 동기화: {time}",
+  settings_storage_last_sync_none: "마지막 동기화: 아직 없어요",
+  settings_storage_local_detail: "이 기기에만 두고 다른 기기와 맞추지 않아요",
+  settings_storage_local_title: "이 기기에만 저장",
+  settings_storage_moving_to_cloud: "클라우드로 옮기는 중",
+  settings_storage_moving_to_local: "이 기기로 옮기는 중",
+  settings_storage_separate_notice: "{notice}. 클라우드에 저장하면 어디서든 같은 데이터를 볼 수 있어요.",
+  settings_storage_switch_failed_title: "저장 위치를 바꾸지 못했어요",
+  settings_storage_to_cloud_confirm: "클라우드로 바꾸기",
+  settings_storage_to_cloud_description: "이 기기의 데이터를 클라우드에 올려요. 클라우드에 있던 데이터와 합쳐지고 지워지는 항목은 없어요. 같은 항목은 이 기기의 내용으로 맞춰요.",
+  settings_storage_to_cloud_title: "클라우드 저장으로 바꿀까요?",
+  settings_storage_to_local_confirm: "이 기기로 바꾸기",
+  settings_storage_to_local_description: "클라우드 데이터를 이 기기로 받아요. 이 기기의 데이터와 합쳐지고 지워지는 항목은 없어요. 같은 항목은 이 기기의 내용을 유지해요.",
+  settings_storage_to_local_title: "이 기기에만 저장할까요?",
+  settings_tab_label: "내 정보",
+  settings_theme_dark: "어둡게",
+  settings_theme_light: "밝게",
+  settings_theme_system: "기기 설정에 맞추기",
+  settings_theme_system_detail: "기기가 어두운 모드면 어둡게 보여요",
+  settings_theme_title: "화면 모드",
+  settings_version_beta: "베타 업데이트 받는 중",
+  settings_version_build: "빌드 {build}",
+  settings_version_title: "버전 {version}",
+});
+
+/** 문구 — `m.<키>(매개변수)`. 지금 언어의 지금 문구(서버) → 사본 순으로 찾는다. */
+export const m = {
+  /** 취소 */
+  common_cancel: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_cancel", inputs, options),
+  /** 닫기 */
+  common_close: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_close", inputs, options),
+  /** 확인 */
+  common_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_confirm", inputs, options),
+  /** 다시 시도 */
+  common_retry: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_retry", inputs, options),
+  /** 매일 */
+  notify_repeat_daily: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("notify_repeat_daily", inputs, options),
+  /** {days}일마다 */
+  notify_repeat_every_days: (inputs: { days: CopyValue }, options?: CopyOptions): string =>
+    copyText("notify_repeat_every_days", inputs, options),
+  /** 반복 안 함 */
+  notify_repeat_once: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("notify_repeat_once", inputs, options),
+  /** 파일을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요. */
+  settings_backup_check_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_check_failed", inputs, options),
+  /** 파일에 담긴 항목은 지금 데이터를 덮어써요. 필요하면 먼저 내보내기로 백업해 두세요. */
+  settings_backup_confirm_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_confirm_description", inputs, options),
+  /** 데이터를 가져올까요? */
+  settings_backup_confirm_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_confirm_title", inputs, options),
+  /** 이 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요. */
+  settings_backup_device_save_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_device_save_failed", inputs, options),
+  /** 계좌 {accounts} · 포트폴리오 {portfolios} · 리밸런싱 {rebalancings}개를 JSON 파일로 저장해요 */
+  settings_backup_export_detail: (inputs: { accounts: CopyValue; portfolios: CopyValue; rebalancings: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_backup_export_detail", inputs, options),
+  /** 데이터 내보내기 */
+  settings_backup_export_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_export_title", inputs, options),
+  /** 내보낸 JSON 파일의 항목으로 지금 데이터를 바꿔요 */
+  settings_backup_import_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_import_detail", inputs, options),
+  /** 데이터 가져오기 */
+  settings_backup_import_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_import_title", inputs, options),
+  /** 불러오지 못했어요 */
+  settings_backup_load_failed_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_load_failed_title", inputs, options),
+  /** 씨드북에서 내보낸 데이터 파일이 아니에요. */
+  settings_backup_not_backup_file: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_not_backup_file", inputs, options),
+  /** 덮어쓰기 */
+  settings_backup_overwrite: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_overwrite", inputs, options),
+  /** 파일을 읽지 못했어요. 내보낸 JSON 파일인지 확인해 주세요. */
+  settings_backup_read_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_read_failed", inputs, options),
+  /** 확인을 누르면 화면을 새로 불러와요. */
+  settings_backup_restored_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_restored_description", inputs, options),
+  /** 데이터를 불러왔어요 */
+  settings_backup_restored_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_restored_title", inputs, options),
+  /** 데이터를 저장하지 못했어요. 다시 시도해 주세요. */
+  settings_backup_save_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_save_failed", inputs, options),
+  /** 더 새 버전의 앱에서 내보낸 파일이에요. 앱을 업데이트한 뒤 불러오세요. */
+  settings_backup_too_new: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_too_new", inputs, options),
+  /** 안내 내용을 확인했어요 */
+  settings_delete_agree: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_delete_agree", inputs, options),
+  /** 키운 식물과 프로필(아바타·닉네임)도 함께 지워져요 */
+  settings_delete_notice_plants: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_delete_notice_plants", inputs, options),
+  /** 계좌·포트폴리오·리밸런싱 기록과 설정이 서버와 이 기기에서 모두 지워지고 되돌릴 수 없어요 */
+  settings_delete_notice_records: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_delete_notice_records", inputs, options),
+  /** 같은 로그인 수단으로 다시 가입하면 새 계정으로 시작해요 */
+  settings_delete_notice_rejoin: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_delete_notice_rejoin", inputs, options),
+  /** {name}님, 탈퇴하기 전에 확인해 주세요 */
+  settings_delete_title: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_delete_title", inputs, options),
+  /** 포트폴리오별 */
+  settings_drift_by_portfolio_section: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_drift_by_portfolio_section", inputs, options),
+  /** 기준을 벗어난 날 장이 끝나면 알려요. */
+  settings_drift_intro: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_drift_intro", inputs, options),
+  /** {rule} 넘게 벗어나면 */
+  settings_drift_portfolio_detail: (inputs: { rule: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_drift_portfolio_detail", inputs, options),
+  /** 알림 반복 */
+  settings_drift_repeat_section: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_drift_repeat_section", inputs, options),
+  /** 여러 로그인 수단을 연결해 두면 어느 쪽으로 로그인해도 같은 계정이에요. 연결하지 않은 수단으로 로그인하면 새 계정이 만들어지고 데이터가 따로 저장돼요. */
+  settings_login_intro: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_intro", inputs, options),
+  /** 연결 */
+  settings_login_link: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_link", inputs, options),
+  /** {provider} 연결 */
+  settings_login_link_label: (inputs: { provider: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_login_link_label", inputs, options),
+  /** 연결됨 */
+  settings_login_linked: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_linked", inputs, options),
+  /** 연결됨 · 하나뿐인 로그인 수단은 해제할 수 없어요 */
+  settings_login_linked_only_method: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_linked_only_method", inputs, options),
+  /** 로그인 수단을 불러오지 못했어요. */
+  settings_login_load_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_load_failed", inputs, options),
+  /** 로그인 수단을 불러오는 중 */
+  settings_login_loading: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_loading", inputs, options),
+  /** 연결 안 됨 */
+  settings_login_not_linked: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_not_linked", inputs, options),
+  /** 다시 로그인이 필요해요 */
+  settings_login_reauth_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_reauth_title", inputs, options),
+  /** 다시 로그인 */
+  settings_login_sign_in_again: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_sign_in_again", inputs, options),
+  /** 해제 */
+  settings_login_unlink: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_unlink", inputs, options),
+  /** 해제하기 */
+  settings_login_unlink_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_unlink_confirm", inputs, options),
+  /** 해제하면 {provider}로 이 계정에 로그인할 수 없어요. 연결해 둔 다른 수단으로 로그인해 주세요. */
+  settings_login_unlink_confirm_description: (inputs: { provider: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_login_unlink_confirm_description", inputs, options),
+  /** {provider} 연결을 해제할까요? */
+  settings_login_unlink_confirm_title: (inputs: { provider: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_login_unlink_confirm_title", inputs, options),
+  /** 해제하지 못했어요 */
+  settings_login_unlink_failed_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_login_unlink_failed_title", inputs, options),
+  /** {provider} 연결 해제 */
+  settings_login_unlink_label: (inputs: { provider: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_login_unlink_label", inputs, options),
+  /** {provider} 연결을 해제했어요. */
+  settings_login_unlinked: (inputs: { provider: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_login_unlinked", inputs, options),
+  /** 내보내기, 가져오기 */
+  settings_menu_backup_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_backup_detail", inputs, options),
+  /** 백업 */
+  settings_menu_backup_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_backup_title", inputs, options),
+  /** 탈퇴하기 */
+  settings_menu_delete_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_delete_account", inputs, options),
+  /** 앱처럼 전체 화면으로 바로 열 수 있어요 */
+  settings_menu_install_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_install_detail", inputs, options),
+  /** Safari 하단 공유 버튼 → '홈 화면에 추가'를 눌러주세요 */
+  settings_menu_install_ios_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_install_ios_detail", inputs, options),
+  /** 홈 화면에 앱 설치 */
+  settings_menu_install_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_install_title", inputs, options),
+  /** {date}부터 바뀌어요 */
+  settings_menu_legal_changes: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_menu_legal_changes", inputs, options),
+  /** 다른 로그인 수단을 같은 계정에 연결해요 */
+  settings_menu_login_methods_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_login_methods_detail", inputs, options),
+  /** 로그인 수단 */
+  settings_menu_login_methods_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_login_methods_title", inputs, options),
+  /** 목표 도달, 기준 벗어남, 리밸런싱 */
+  settings_menu_notifications_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_notifications_detail", inputs, options),
+  /** 클라우드에 저장할 때 받을 수 있어요 */
+  settings_menu_notifications_local_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_notifications_local_detail", inputs, options),
+  /** 알림 */
+  settings_menu_notifications_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_notifications_title", inputs, options),
+  /** 아바타·닉네임 바꾸기 */
+  settings_menu_profile_edit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_profile_edit", inputs, options),
+  /** 계정 */
+  settings_menu_section_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_section_account", inputs, options),
+  /** 앱 */
+  settings_menu_section_app: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_section_app", inputs, options),
+  /** 데이터 */
+  settings_menu_section_data: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_section_data", inputs, options),
+  /** 정보 */
+  settings_menu_section_info: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_section_info", inputs, options),
+  /** 로그아웃 */
+  settings_menu_sign_out: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_sign_out", inputs, options),
+  /** 저장 위치 */
+  settings_menu_storage_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_menu_storage_title", inputs, options),
+  /** 알림은 씨드북 앱에서 받을 수 있어요. */
+  settings_notifications_app_only: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_app_only", inputs, options),
+  /** 알림이 꺼져 있어요. 휴대폰 설정 → 씨드북 → 알림에서 허용해 주세요. */
+  settings_notifications_blocked: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_blocked", inputs, options),
+  /** 휴대폰에서 씨드북 알림이 꺼져 있어요. 켜야 아래 알림을 받을 수 있어요. */
+  settings_notifications_blocked_in_app: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_blocked_in_app", inputs, options),
+  /** 저장 위치 바꾸기 */
+  settings_notifications_change_storage: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_change_storage", inputs, options),
+  /** 기준을 벗어난 날 장이 끝나면 알려요 */
+  settings_notifications_drift_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_drift_detail", inputs, options),
+  /** 포트폴리오 {total}개 중 {notified}개 */
+  settings_notifications_drift_portfolio_count: (inputs: { total: CopyValue; notified: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_notifications_drift_portfolio_count", inputs, options),
+  /** 알림 기준 */
+  settings_notifications_drift_rule_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_drift_rule_title", inputs, options),
+  /** 포트폴리오 */
+  settings_notifications_drift_section: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_drift_section", inputs, options),
+  /** 기준을 벗어났을 때 */
+  settings_notifications_drift_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_drift_title", inputs, options),
+  /** 허용하면 아래에서 고른 알림을 받아요 */
+  settings_notifications_enable_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_enable_detail", inputs, options),
+  /** 알림 켜기 */
+  settings_notifications_enable_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_enable_title", inputs, options),
+  /** 평일 장 마감 뒤 종가로 계산해서 알려요. 하루에 한 번만, 여러 개면 묶어서 보내요. 밤 {quietStart}시부터 아침 {quietEnd}시까지는 보내지 않아요. 알림 설정은 이 계정의 모든 기기에 적용돼요. */
+  settings_notifications_footer: (inputs: { quietStart: CopyValue; quietEnd: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_notifications_footer", inputs, options),
+  /** 평가금액이 다음 목표에 닿으면 알려요 */
+  settings_notifications_goal_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_goal_detail", inputs, options),
+  /** 목표 */
+  settings_notifications_goal_section: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_goal_section", inputs, options),
+  /** 목표에 닿았을 때 */
+  settings_notifications_goal_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_goal_title", inputs, options),
+  /** 알림은 클라우드에 저장할 때 받을 수 있어요. 서버가 장 마감 뒤 종가로 계산해서 알려 드려요. */
+  settings_notifications_local_notice: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_local_notice", inputs, options),
+  /** 휴대폰 설정 열기 */
+  settings_notifications_open_phone_settings: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_open_phone_settings", inputs, options),
+  /** 시작하고 {days}일이 지나도 남아 있으면 알려요 */
+  settings_notifications_rebalancing_detail: (inputs: { days: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_notifications_rebalancing_detail", inputs, options),
+  /** 리밸런싱 */
+  settings_notifications_rebalancing_section: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_rebalancing_section", inputs, options),
+  /** 할 일이 남았을 때 */
+  settings_notifications_rebalancing_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_rebalancing_title", inputs, options),
+  /** 알림 설정 */
+  settings_notifications_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_title", inputs, options),
+  /** 프로필 */
+  settings_profile_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_profile_title", inputs, options),
+  /** 같은 계정이면 어느 기기에서든 같은 데이터를 봐요 */
+  settings_storage_cloud_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_cloud_detail", inputs, options),
+  /** 클라우드에 저장 */
+  settings_storage_cloud_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_cloud_title", inputs, options),
+  /** 마지막 동기화: {time} */
+  settings_storage_last_sync: (inputs: { time: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_storage_last_sync", inputs, options),
+  /** 마지막 동기화: 아직 없어요 */
+  settings_storage_last_sync_none: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_last_sync_none", inputs, options),
+  /** 이 기기에만 두고 다른 기기와 맞추지 않아요 */
+  settings_storage_local_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_local_detail", inputs, options),
+  /** 이 기기에만 저장 */
+  settings_storage_local_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_local_title", inputs, options),
+  /** 클라우드로 옮기는 중 */
+  settings_storage_moving_to_cloud: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_moving_to_cloud", inputs, options),
+  /** 이 기기로 옮기는 중 */
+  settings_storage_moving_to_local: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_moving_to_local", inputs, options),
+  /** {notice}. 클라우드에 저장하면 어디서든 같은 데이터를 볼 수 있어요. */
+  settings_storage_separate_notice: (inputs: { notice: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_storage_separate_notice", inputs, options),
+  /** 저장 위치를 바꾸지 못했어요 */
+  settings_storage_switch_failed_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_switch_failed_title", inputs, options),
+  /** 클라우드로 바꾸기 */
+  settings_storage_to_cloud_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_to_cloud_confirm", inputs, options),
+  /** 이 기기의 데이터를 클라우드에 올려요. 클라우드에 있던 데이터와 합쳐지고 지워지는 항목은 없어요. 같은 항목은 이 기기의 내용으로 맞춰요. */
+  settings_storage_to_cloud_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_to_cloud_description", inputs, options),
+  /** 클라우드 저장으로 바꿀까요? */
+  settings_storage_to_cloud_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_to_cloud_title", inputs, options),
+  /** 이 기기로 바꾸기 */
+  settings_storage_to_local_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_to_local_confirm", inputs, options),
+  /** 클라우드 데이터를 이 기기로 받아요. 이 기기의 데이터와 합쳐지고 지워지는 항목은 없어요. 같은 항목은 이 기기의 내용을 유지해요. */
+  settings_storage_to_local_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_to_local_description", inputs, options),
+  /** 이 기기에만 저장할까요? */
+  settings_storage_to_local_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_to_local_title", inputs, options),
+  /** 내 정보 */
+  settings_tab_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_tab_label", inputs, options),
+  /** 어둡게 */
+  settings_theme_dark: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_theme_dark", inputs, options),
+  /** 밝게 */
+  settings_theme_light: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_theme_light", inputs, options),
+  /** 기기 설정에 맞추기 */
+  settings_theme_system: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_theme_system", inputs, options),
+  /** 기기가 어두운 모드면 어둡게 보여요 */
+  settings_theme_system_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_theme_system_detail", inputs, options),
+  /** 화면 모드 */
+  settings_theme_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_theme_title", inputs, options),
+  /** 베타 업데이트 받는 중 */
+  settings_version_beta: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_version_beta", inputs, options),
+  /** 빌드 {build} */
+  settings_version_build: (inputs: { build: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_version_build", inputs, options),
+  /** 버전 {version} */
+  settings_version_title: (inputs: { version: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_version_title", inputs, options),
+};
+
+export type CopyKey = keyof typeof m;

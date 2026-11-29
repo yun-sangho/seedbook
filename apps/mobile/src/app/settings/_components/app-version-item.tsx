@@ -7,6 +7,7 @@ import { getLiveUpdate, type LiveUpdate } from "@mobile/lib/native/live-update";
 import { ListButtonItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
 import type { AppBundleChannel } from "@seedbook/domain/app-bundle";
+import { m } from "@seedbook/domain/copy";
 
 /** 숨은 beta 채널 토글: 버전 줄을 이만큼 연달아 누른다. */
 const TAPS_TO_TOGGLE = 7;
@@ -40,7 +41,10 @@ export function AppVersionItem() {
   if (!liveUpdate || !channel) return null;
 
   const build = (process.env.SEEDBOOK_APP_BUILD ?? "").slice(0, 7);
-  const detail = [build && `빌드 ${build}`, channel === "beta" && "베타 업데이트 받는 중"]
+  const detail = [
+    build && m.settings_version_build({ build }),
+    channel === "beta" && m.settings_version_beta(),
+  ]
     .filter(Boolean)
     .join(" · ");
 
@@ -59,7 +63,7 @@ export function AppVersionItem() {
   return (
     <ListButtonItem
       prefix={<Icon svg={<IconILowercaseSerifCircleLine />} />}
-      title={`버전 ${APP_VERSION}`}
+      title={m.settings_version_title({ version: APP_VERSION })}
       detail={detail || undefined}
       onClick={() => void onTap()}
     />

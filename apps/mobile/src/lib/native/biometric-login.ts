@@ -282,7 +282,8 @@ export function clearSignedOutMark(storage: KeyValueStorage): void {
  * 앱 잠금은 기기 단위, 생체 인증 로그인은 계정 단위다.
  */
 
-const PROTECTION_REASON = "Face ID로 앱 잠금과 로그인을 켭니다";
+/** 시스템 프롬프트가 인증 방법(Face ID·Touch ID·지문)을 따로 보여 주므로 이름을 넣지 않는다. */
+const PROTECTION_REASON = "앱 잠금과 로그인을 켭니다";
 
 export type ProtectionResult = { status: "cancelled" } | { status: "enabled"; login: EnrollResult };
 

@@ -151,6 +151,7 @@ public class SeedbookTabBarPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate
         case "arrows": return "arrow.up.arrow.down"
         case "barchart": return "chart.bar.xaxis"
         case "more": return "ellipsis"
+        case "person": return "person.fill"
         default: return "circle.fill"
         }
     }

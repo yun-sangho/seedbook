@@ -241,6 +241,8 @@ public class SeedbookTabBarPlugin extends Plugin {
                 return R.drawable.ic_tab_arrows;
             case "barchart":
                 return R.drawable.ic_tab_barchart;
+            case "person":
+                return R.drawable.ic_tab_person;
             default:
                 return R.drawable.ic_tab_more;
         }
