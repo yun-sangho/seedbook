@@ -5,6 +5,9 @@ import { APP_HOME } from "@mobile/lib/device";
  * 이 파일만 고친다 (경로 규칙은 `lib/device.ts`).
  */
 
+/** 알림함 경로 (`app/_stack/stackflow.ts` 의 `NotificationInbox`, 루트 탭 앱바의 알림 벨). */
+export const NOTIFICATION_INBOX_PATH = `${APP_HOME}/notifications`;
+
 /** 설정 → 알림 화면 경로 (`app/_stack/stackflow.ts` 의 `Notifications`). */
 export const NOTIFICATION_SETTINGS_PATH = "/settings/notifications";
 

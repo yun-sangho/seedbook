@@ -23,8 +23,8 @@ import { notificationTarget } from "../utils/notification-links";
 /** 권한을 새로 받았을 때(알림 안내·설정 화면) 등록을 다시 하라는 이벤트. */
 export const NOTIFICATIONS_CHANGED_EVENT = "seedbook:notifications-changed";
 
-/** 알림을 눌러 열면 그 알림의 화면으로 (`notification-links.ts`). */
-function openNotification(tap: NotificationTap) {
+/** 알림(푸시·알림함)을 누르면 그 알림의 화면으로 (`notification-links.ts`). */
+export function openNotification(tap: NotificationTap) {
   const target = notificationTarget(tap, {
     portfolio: (id) => usePortfolioStore.getState().portfolios.some((p) => p.id === id),
     rebalancing: (id) => useRebalancingStore.getState().sessions.some((s) => s.id === id),

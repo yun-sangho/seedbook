@@ -32,6 +32,9 @@ vi.mock("../settings/_components/settings-menu-mobile", () => ({
 vi.mock("../settings/_components/storage-mode-mobile", () => ({
   StorageModeMobile: () => <p>저장 위치 화면</p>,
 }));
+vi.mock("@mobile/features/notifications/components/notification-inbox", () => ({
+  NotificationInbox: () => <p>알림함 화면</p>,
+}));
 vi.mock("../settings/_components/notification-settings-mobile", () => ({
   NotificationSettingsMobile: () => <p>알림 설정 화면</p>,
 }));
@@ -171,26 +174,33 @@ describe("root app bar (SEED Root Top Navigation)", () => {
 
     const backs = screen.getAllByRole("button", { name: "뒤로" });
     expect(backs.length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "알림 설정" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "알림" })).toBeNull();
   });
 
-  it("opens notification settings from the bell in the app, and goes back to the tab", async () => {
+  it("opens the inbox from the bell in the app, and goes back to the tab", async () => {
     device.nativeApp = true;
     const { actions } = await open("/portfolios");
 
-    fireEvent.click(screen.getByRole("button", { name: "알림 설정" }));
+    fireEvent.click(screen.getByRole("button", { name: "알림" }));
     await settle();
-    expect(screen.queryByText("알림 설정 화면")).not.toBeNull();
+    expect(screen.queryByText("알림함 화면")).not.toBeNull();
+    expect(window.location.pathname).toBe("/home/notifications/");
 
     act(() => actions.pop());
     await settle();
     expect(window.location.pathname).toBe("/portfolios/");
   });
 
+  it("opens the inbox by its address, over the home tab", async () => {
+    await open("/home/notifications");
+
+    expect(screen.queryByText("알림함 화면")).not.toBeNull();
+  });
+
   it("shows no bell in the browser (notifications come only to the app)", async () => {
     await open("/home");
 
-    expect(screen.queryByRole("button", { name: "알림 설정" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "알림" })).toBeNull();
     expect(screen.getByRole("button", { name: "내 프로필" })).toBeTruthy();
   });
 });

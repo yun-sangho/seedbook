@@ -47,6 +47,9 @@ const REPEAT_LABELS: Record<DriftRepeat, string> = {
 
 const daysLabel = (days: number) => (days === 0 ? "바로" : `${days}일`);
 
+/** 시트 본문의 좌우 여백만큼 목록을 넓혀, 목록 행의 글자를 시트의 다른 글자와 맞춘다. */
+const SHEET_LIST_STYLE = { marginInline: "calc(var(--seed-dimension-x4) * -1)" };
+
 const chevron = <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />;
 
 function usePermission() {
@@ -247,7 +250,7 @@ export function NotificationSettingsMobile() {
                 ))}
               </SegmentedControl>
             </div>
-            <List>
+            <List style={SHEET_LIST_STYLE}>
               <ListSwitchItem
                 suffix={<Switchmark />}
                 title="크게 벗어나면 바로 알리기"
@@ -259,7 +262,7 @@ export function NotificationSettingsMobile() {
             {portfolios.length > 0 && (
               <>
                 <p className="t4-medium text-fg-neutral-muted pt-x3">포트폴리오별</p>
-                <List>
+                <List style={SHEET_LIST_STYLE}>
                   {portfolios.map((portfolio) => (
                     <ListSwitchItem
                       key={portfolio.id}

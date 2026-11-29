@@ -1,4 +1,7 @@
-import { NOTIFICATION_SETTINGS_PATH } from "@mobile/features/notifications/utils/notification-links";
+import {
+  NOTIFICATION_INBOX_PATH,
+  NOTIFICATION_SETTINGS_PATH,
+} from "@mobile/features/notifications/utils/notification-links";
 import type { LinkResultParams } from "@mobile/lib/login-methods";
 import { type SeedPluginOptions, seedPlugin } from "@seed-design/stackflow";
 import { defineConfig } from "@stackflow/config";
@@ -10,6 +13,7 @@ import {
   DataBackupActivity,
   DeleteAccountActivity,
   LoginMethodsActivity,
+  NotificationInboxActivity,
   NotificationsActivity,
   PortfolioDetailActivity,
   PrivacyActivity,
@@ -53,6 +57,7 @@ declare module "@stackflow/config" {
     StorageMode: Record<string, never>;
     DataBackup: Record<string, never>;
     Notifications: Record<string, never>;
+    NotificationInbox: Record<string, never>;
     DeleteAccount: Record<string, never>;
     /** 버전이 없으면 지금 시행 중인 버전. */
     Terms: { version?: string };
@@ -148,6 +153,11 @@ const config = defineConfig({
       route: { path: "/settings/data", defaultHistory: underSettings },
     },
     {
+      // 알림함 (루트 탭 앱바의 알림 벨). `/:tab` 보다 먼저 매칭된다.
+      name: "NotificationInbox",
+      route: { path: NOTIFICATION_INBOX_PATH, defaultHistory: underTab("home") },
+    },
+    {
       name: "Notifications",
       route: { path: NOTIFICATION_SETTINGS_PATH, defaultHistory: underSettings },
     },
@@ -195,6 +205,7 @@ export const { Stack, actions } = stackflow({
     StorageMode: StorageModeActivity,
     DataBackup: DataBackupActivity,
     Notifications: NotificationsActivity,
+    NotificationInbox: NotificationInboxActivity,
     DeleteAccount: DeleteAccountActivity,
     Terms: TermsActivity,
     Privacy: PrivacyActivity,

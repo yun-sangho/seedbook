@@ -1,0 +1,95 @@
+import { __resetAccountForTests, activateAccount } from "@mobile/lib/account-storage";
+import type { InboxNotification } from "@seedbook/domain/notifications";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useNotificationInboxStore } from "./notification-inbox-store";
+
+const item = (key: string, read = false): InboxNotification => ({
+  key,
+  kind: "goal",
+  title: `제목 ${key}`,
+  body: "본문",
+  portfolioId: "p1",
+  rebalancingId: null,
+  createdAt: "2026-11-27T07:50:00.000Z",
+  read,
+});
+
+let inbox: { items: InboxNotification[]; unread: number };
+const posts: unknown[] = [];
+
+beforeEach(async () => {
+  __resetAccountForTests();
+  await activateAccount("u-1");
+  useNotificationInboxStore.setState({ items: [], unread: 0, status: "idle" });
+  inbox = { items: [item("a"), item("b", true)], unread: 1 };
+  posts.length = 0;
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if ((init?.method ?? "GET") === "GET") return Response.json(inbox);
+    posts.push({ url, body: JSON.parse(String(init?.body)) });
+    return Response.json({ ok: true });
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("notification inbox store", () => {
+  it("loads the alerts and the unread count from the server", async () => {
+    await useNotificationInboxStore.getState().load();
+
+    const state = useNotificationInboxStore.getState();
+    expect(state.status).toBe("ready");
+    expect(state.items.map((i) => i.key)).toEqual(["a", "b"]);
+    expect(state.unread).toBe(1);
+  });
+
+  it("marks one alert read right away and tells the server", async () => {
+    await useNotificationInboxStore.getState().load();
+
+    await useNotificationInboxStore.getState().markRead(["a"]);
+
+    const state = useNotificationInboxStore.getState();
+    expect(state.items.find((i) => i.key === "a")?.read).toBe(true);
+    expect(state.unread).toBe(0);
+    expect(posts).toEqual([{ url: "/api/me/notifications/read", body: { keys: ["a"] } }]);
+  });
+
+  it("does not call the server for alerts already read", async () => {
+    await useNotificationInboxStore.getState().load();
+
+    await useNotificationInboxStore.getState().markRead(["b"]);
+
+    expect(posts).toEqual([]);
+  });
+
+  it("marks everything read", async () => {
+    inbox = { items: [item("a"), item("c")], unread: 5 };
+    await useNotificationInboxStore.getState().load();
+
+    await useNotificationInboxStore.getState().markAllRead();
+
+    const state = useNotificationInboxStore.getState();
+    expect(state.items.every((i) => i.read)).toBe(true);
+    expect(state.unread).toBe(0);
+    expect(posts).toEqual([{ url: "/api/me/notifications/read", body: { all: true } }]);
+  });
+
+  it("keeps what it had when the server cannot be reached", async () => {
+    await useNotificationInboxStore.getState().load();
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("offline");
+    });
+
+    await useNotificationInboxStore.getState().load();
+
+    const state = useNotificationInboxStore.getState();
+    expect(state.items).toHaveLength(2);
+    expect(state.status).toBe("ready");
+  });
+
+  it("reports an error when nothing could be loaded", async () => {
+    vi.stubGlobal("fetch", async () => new Response("", { status: 500 }));
+
+    await useNotificationInboxStore.getState().load();
+
+    expect(useNotificationInboxStore.getState().status).toBe("error");
+  });
+});

@@ -40,6 +40,8 @@ export const APP_SECTIONS = [APP_HOME, "/accounts", "/portfolios", "/rebalancing
 
 const APP_PAGE_PATTERNS = [
   /^\/home$/,
+  // 알림함 (루트 탭 앱바의 알림 벨).
+  /^\/home\/notifications$/,
   /^\/accounts$/,
   /^\/accounts\/[^/]+$/,
   /^\/portfolios$/,

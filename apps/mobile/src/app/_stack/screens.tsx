@@ -1,17 +1,16 @@
 "use client";
 
 import { Activity, type ReactNode, useEffect, useState } from "react";
-import { IconBellLine } from "@karrotmarket/react-monochrome-icon";
 import { AppTabBar, TAB_BAR_CONTENT_INSET } from "@mobile/components/mobile/app-tab-bar";
 import { BottomActionSlotContext } from "@mobile/components/mobile/bottom-action";
 import { HeaderActionSlotContext } from "@mobile/components/mobile/header-action";
 import { ProfileButton } from "@mobile/components/mobile/profile-menu";
+import { NotificationBell } from "@mobile/features/notifications/components/notification-bell";
 import { notificationsSupported } from "@mobile/lib/native/dev-notifications";
 import type { TabBarItem } from "@mobile/lib/native/tab-bar";
 import {
   AppBar,
   AppBarBackButton,
-  AppBarIconButton,
   AppBarLeft,
   AppBarMain,
   AppBarRight,
@@ -48,8 +47,8 @@ interface TabsScreenProps {
  * 하단 탭 화면 4개. 한 번 연 탭은 숨겨도 화면(스크롤·입력)이 남는다 — 숨은 탭은 `<Activity>` 가
  * effect 를 멈춰 시세 갱신·store 구독이 돌지 않고, 다시 보일 때 최신 값으로 그린다.
  *
- * 스택 맨 아래(루트)일 때는 SEED "Root Top Navigation" 처럼 앱바 제목을 왼쪽에 두고 오른쪽에 알림(앱에서만,
- * → 알림 설정)·프로필 버튼(→ 설정 메뉴)을, 아래에 하단 탭바를 둔다. 다른 화면에서 push 된 경우
+ * 스택 맨 아래(루트)일 때는 SEED "Root Top Navigation" 처럼 앱바 제목을 왼쪽에 두고 오른쪽에 알림 벨(앱에서만,
+ * → 알림함)·프로필 버튼(→ 설정 메뉴)을, 아래에 하단 탭바를 둔다. 다른 화면에서 push 된 경우
  * (예: 리밸런싱 상세 → 포트폴리오)는 일반 상세처럼 뒤로가기와 가운데 제목을 단다.
  *
  * 화면 전환·스와이프는 activity 마다 첫 번째 레이어만 움직이므로, 레이어(AppScreenContent)는
@@ -81,11 +80,7 @@ export function TabsScreen({ current, screens, fixedHeight = [] }: TabsScreenPro
           </>
         )}
         <AppBarRight>
-          {isRoot && showBell && (
-            <AppBarIconButton aria-label="알림 설정" onClick={() => push("Notifications", {})}>
-              <IconBellLine />
-            </AppBarIconButton>
-          )}
+          {isRoot && showBell && <NotificationBell onClick={() => push("NotificationInbox", {})} />}
           {isRoot && <ProfileButton onClick={() => push("Settings", {})} />}
         </AppBarRight>
       </AppBar>
