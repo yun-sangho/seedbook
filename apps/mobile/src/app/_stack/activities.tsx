@@ -22,6 +22,7 @@ import { RebalancingSessionMobile } from "../rebalancing/sessions/[id]/_componen
 import { TradeEntryMobile } from "../rebalancing/sessions/[id]/_components/trade-entry-mobile";
 import { DataBackupMobile } from "../settings/_components/data-backup-mobile";
 import { DeleteAccountMobile } from "../settings/_components/delete-account-mobile";
+import { DriftNotificationSettingsMobile } from "../settings/_components/drift-notification-settings-mobile";
 import { LoginMethodsMobile } from "../settings/_components/login-methods-mobile";
 import { NotificationSettingsMobile } from "../settings/_components/notification-settings-mobile";
 import { SettingsMenuMobile } from "../settings/_components/settings-menu-mobile";
@@ -253,6 +254,15 @@ export function NotificationInboxActivity() {
   return (
     <DetailScreen title="알림">
       <NotificationInbox />
+    </DetailScreen>
+  );
+}
+
+/** 알림 설정 → 포트폴리오 → 알림 기준. */
+export function NotificationDriftSettingsActivity() {
+  return (
+    <DetailScreen title="알림 기준">
+      <DriftNotificationSettingsMobile />
     </DetailScreen>
   );
 }

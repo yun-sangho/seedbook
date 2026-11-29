@@ -57,6 +57,8 @@ const APP_PAGE_PATTERNS = [
   /^\/settings$/,
   // 설정 하위 화면. 로그인 수단 연결은 제공자 화면을 다녀와 이 주소로 돌아온다.
   /^\/settings\/(login-methods|profile|storage|data|notifications|delete-account|terms|privacy)$/,
+  // 알림 설정 → 포트폴리오 알림 기준.
+  /^\/settings\/notifications\/drift$/,
   // 이용약관·개인정보처리방침의 한 버전.
   /^\/settings\/(terms|privacy)\/[^/]+$/,
 ];

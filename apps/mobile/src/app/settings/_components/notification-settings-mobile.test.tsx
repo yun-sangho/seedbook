@@ -30,9 +30,10 @@ vi.mock("@mobile/lib/device", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@mobile/lib/device")>()),
   isIosAppUserAgent: () => native.ios,
 }));
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("@stackflow/react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@stackflow/react")>()),
-  useFlow: () => ({ push: vi.fn() }),
+  useFlow: () => ({ push }),
 }));
 
 beforeEach(async () => {
@@ -68,30 +69,41 @@ describe("NotificationSettingsMobile", () => {
 
     const section = (name: string) => within(screen.getByRole("region", { name }));
     expect(section("목표").getByRole("switch", { name: /목표에 닿았을 때/ })).toBeTruthy();
-    expect(section("비중").getByRole("switch", { name: /기준을 벗어났을 때/ })).toBeTruthy();
+    expect(section("포트폴리오").getByRole("switch", { name: /기준을 벗어났을 때/ })).toBeTruthy();
     expect(section("리밸런싱").getByRole("switch", { name: /할 일이 남았을 때/ })).toBeTruthy();
   });
 
   it("keeps the drift switch and its criteria together, with the details behind one row", async () => {
     await renderScreen();
 
-    const drift = within(screen.getByRole("region", { name: "비중" }));
+    const drift = within(screen.getByRole("region", { name: "포트폴리오" }));
     expect(drift.getByRole("button", { name: /알림 기준/ })).toBeTruthy();
-    expect(drift.getByText("7일째 · 한 번만 · 포트폴리오 1개 중 1개")).toBeTruthy();
+    expect(drift.getByText("한 번만 · 포트폴리오 1개 중 1개")).toBeTruthy();
     expect(screen.getAllByRole("switch")).toHaveLength(3);
     expect(screen.queryByText("며칠째에")).toBeNull();
   });
 
-  it("opens the drift details in a sheet", async () => {
+  it("opens the criteria page (repeat and per portfolio) from the row", async () => {
+    push.mockReset();
+    await renderScreen();
+
+    fireEvent.click(screen.getByRole("button", { name: /알림 기준/ }));
+
+    expect(push).toHaveBeenCalledWith("NotificationDriftSettings", {});
+  });
+
+  it("turns every portfolio back on when drift alerts are turned on", async () => {
+    serverSettings = { ...DEFAULT_NOTIFICATION_SETTINGS, drift: false, mutedPortfolioIds: ["p1"] };
+    useNotificationSettingsStore.setState({ drift: false, mutedPortfolioIds: ["p1"] });
     await renderScreen();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /알림 기준/ }));
+      fireEvent.click(switchOf("기준을 벗어났을 때"));
     });
 
-    expect(screen.getByText("며칠째에")).toBeTruthy();
-    expect(screen.getByText("크게 벗어나면 바로 알리기")).toBeTruthy();
-    expect(screen.getByText("안정형")).toBeTruthy();
+    const settings = useNotificationSettingsStore.getState();
+    expect(settings.drift).toBe(true);
+    expect(settings.mutedPortfolioIds).toEqual([]);
   });
 
   it("hides the drift details item when drift alerts are off", async () => {

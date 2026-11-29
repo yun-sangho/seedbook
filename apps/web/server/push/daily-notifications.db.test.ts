@@ -184,10 +184,11 @@ describe("sendDailyNotifications: goal reached", () => {
 
   it("does not notify while the allocation is off its target (the app would not grow it)", async () => {
     // 종목 100% 목표인데 예수금이 절반 — 이격 초과.
+    // (비중 이탈은 벗어난 날 바로 알리므로 그 알림만 간다.)
     const { token } = await setup({ goalAmount: 1_000_000, cash: 1_000_000 });
     const { sender, sent } = fakeSender();
     await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
-    expect(sent.some((s) => s.target.token === token)).toBe(false);
+    expect(sentTo(sent, token).map((m) => m.data?.kind)).toEqual(["drift"]);
   });
 
   it("does not notify local-mode users, devices without the kind or users who turned it off", async () => {
@@ -247,11 +248,8 @@ const sentTo = (sent: ReturnType<typeof fakeSender>["sent"], token: string) =>
   sent.filter((s) => s.target.token === token).map((s) => s.message);
 
 describe("sendDailyNotifications: allocation drift", () => {
-  it("notifies on the first day when the user chose to be told right away", async () => {
-    const { userId, token, portfolioId } = await setup({
-      ...DRIFTING,
-      settings: { driftDays: 0 },
-    });
+  it("notifies on the first day of a drift", async () => {
+    const { userId, token, portfolioId } = await setup(DRIFTING);
     const { sender, sent } = fakeSender();
     await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
 
@@ -268,31 +266,36 @@ describe("sendDailyNotifications: allocation drift", () => {
     });
   });
 
-  it("waits until the chosen day and then notifies once", async () => {
-    const { token } = await setup(DRIFTING);
-    const first = fakeSender();
-    await sendDailyNotifications(db, DAY, first.sender, AFTER_CLOSE);
-    const seventh = fakeSender();
-    await sendDailyNotifications(db, "2026-12-04", seventh.sender, AFTER_CLOSE);
-    const later = fakeSender();
-    await sendDailyNotifications(db, "2026-12-07", later.sender, AFTER_CLOSE);
+  it("ignores the old 'n-th day' and 'big drift' choices: one alert on the first day", async () => {
+    const { token } = await setup({ ...DRIFTING, settings: { driftDays: 7, driftBig: true } });
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
 
-    expect(sentTo(first.sent, token)).toEqual([]);
-    expect(sentTo(seventh.sent, token).map((m) => m.body)).toEqual([
-      "비중이 기준을 벗어난 지 7일째예요. 가장 많이 벗어난 것: 예수금 비중 16.7% (목표 0%)",
+    expect(sentTo(sent, token).map((m) => m.body)).toEqual([
+      "비중이 기준을 벗어났어요. 가장 많이 벗어난 것: 예수금 비중 16.7% (목표 0%)",
     ]);
+  });
+
+  it("notifies once per drift by default", async () => {
+    const { token } = await setup(DRIFTING);
+    await sendDailyNotifications(db, DAY, fakeSender().sender, AFTER_CLOSE);
+    const later = fakeSender();
+    await sendDailyNotifications(db, "2026-12-04", later.sender, AFTER_CLOSE);
+
     expect(sentTo(later.sent, token)).toEqual([]);
   });
 
-  it("repeats every 7 days when chosen", async () => {
-    const { token } = await setup({ ...DRIFTING, settings: { driftRepeat: "weekly" } });
-    for (const date of [DAY, "2026-12-04"]) {
-      await sendDailyNotifications(db, date, fakeSender().sender, AFTER_CLOSE);
-    }
-    const next = fakeSender();
-    await sendDailyNotifications(db, "2026-12-11", next.sender, AFTER_CLOSE);
-    expect(sentTo(next.sent, token).map((m) => m.body)).toEqual([
-      expect.stringContaining("14일째"),
+  it("repeats every 3 days when chosen", async () => {
+    const { token } = await setup({ ...DRIFTING, settings: { driftRepeat: "every3days" } });
+    await sendDailyNotifications(db, DAY, fakeSender().sender, AFTER_CLOSE);
+    const nextDay = fakeSender();
+    await sendDailyNotifications(db, "2026-11-28", nextDay.sender, AFTER_CLOSE);
+    const third = fakeSender();
+    await sendDailyNotifications(db, "2026-11-30", third.sender, AFTER_CLOSE);
+
+    expect(sentTo(nextDay.sent, token)).toEqual([]);
+    expect(sentTo(third.sent, token).map((m) => m.body)).toEqual([
+      expect.stringContaining("3일째"),
     ]);
   });
 
@@ -316,15 +319,6 @@ describe("sendDailyNotifications: allocation drift", () => {
       driftSince: null,
       lastOkOn: "2026-11-30",
     });
-  });
-
-  it("notifies a big drift right away when chosen", async () => {
-    const { token } = await setup({ ...DRIFTING, settings: { driftBig: true } });
-    const { sender, sent } = fakeSender();
-    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
-    expect(sentTo(sent, token).map((m) => m.body)).toEqual([
-      expect.stringContaining("비중이 기준의 2배 넘게 벗어났어요."),
-    ]);
   });
 
   it("skips muted portfolios, turned-off drift and old app devices", async () => {

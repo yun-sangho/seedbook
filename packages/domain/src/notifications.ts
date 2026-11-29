@@ -3,8 +3,8 @@
  * 오후 job, `packages/database/src/push/`). 앱이 꺼져 있어도 오고, 기기 로컬 예약은 없다.
  *
  * - `goal` (목표 도달): 앱과 같은 성장 조건(`plant-goal-check.ts`)으로 다음 목표에 닿았는지 읽기만 해서 판단한다.
- * - `drift` (비중 이탈): 포트폴리오 이격 기준(앱 비중 카드·식물 시듦과 같음)을 벗어난 지 `driftDays` 일째 (달력일).
- *   한 번만 또는 7일마다. "크게 벗어나면 바로" 를 켜면 기준의 2배를 넘은 날 바로 (같은 이탈 동안 한 번).
+ * - `drift` (비중 이탈): 포트폴리오 이격 기준(앱 비중 카드·식물 시듦과 같음)을 벗어난 날 바로. 계속 벗어나 있으면
+ *   한 번만 또는 매일·3일마다·7일마다 (`driftRepeat`). 포트폴리오마다 끌 수 있다.
  * - `rebalancing` (리밸런싱 할 일 남음): 시작한 지 3일이 지나도 끝나지 않고 할 일이 남은 리밸런싱, 세션마다 한 번.
  *
  * 사용자당 하루 최대 1건 (여러 개면 묶는다), 밤(21~08시 KST)에는 보내지 않는다. 문구는 계산 결과만 말한다
@@ -59,15 +59,25 @@ export function kstDaysBetween(from: string, to: string): number {
 
 // ─── 알림 설정 (계정) ────────────────────────────────────────────────────────
 
-/** 비중이 기준을 벗어난 지 며칠째에 알릴지 (0 = 바로, 벗어난 첫날). 7일째부터 식물이 시들기 시작한다. */
-export const DRIFT_REMINDER_DAYS: readonly number[] = [0, 3, 7, 14];
-/** 계속 벗어나 있으면 다시 보낼지 — 한 번만 / 7일마다. */
-export const DRIFT_REPEATS = ["once", "weekly"] as const;
+/**
+ * 계속 벗어나 있으면 다시 보낼지 — 한 번만 / 매일 / 3일마다 / 7일마다. 첫 알림은 벗어난 날 바로 보낸다.
+ * 서버 열은 text 라 값을 더해도 마이그레이션이 없다 (옛 앱은 모르는 값을 기본값으로 읽는다).
+ */
+export const DRIFT_REPEATS = ["once", "daily", "every3days", "weekly"] as const;
 export type DriftRepeat = (typeof DRIFT_REPEATS)[number];
-/** `weekly` 의 간격 (일). */
-export const DRIFT_REPEAT_DAYS = 7;
-/** "크게 벗어나면 바로" — 포트폴리오 기준의 몇 배를 넘으면. */
-export const BIG_DRIFT_FACTOR = 2;
+/** 반복 간격 (일). `once` 는 다시 보내지 않는다. */
+export const DRIFT_REPEAT_INTERVAL: Record<Exclude<DriftRepeat, "once">, number> = {
+  daily: 1,
+  every3days: 3,
+  weekly: 7,
+};
+
+/** 반복 선택지 이름 — "한 번만" · "매일" · "3일마다" · "7일마다". */
+export function driftRepeatLabel(repeat: DriftRepeat): string {
+  if (repeat === "once") return "한 번만";
+  const days = DRIFT_REPEAT_INTERVAL[repeat];
+  return days === 1 ? "매일" : `${days}일마다`;
+}
 /** 리밸런싱을 시작하고 할 일이 남은 채 며칠이 지나면 알릴지. */
 export const REBALANCING_REMINDER_DAYS = 3;
 /** 알림을 끈 포트폴리오를 몇 개까지 기억하는지. */
@@ -76,10 +86,10 @@ export const MAX_MUTED_PORTFOLIOS = 200;
 export interface NotificationSettings {
   goal: boolean;
   drift: boolean;
-  /** 비중 이탈 며칠째에 알릴지 (`DRIFT_REMINDER_DAYS`). */
+  /** 옛 설정 "며칠째에" — 지금은 쓰지 않는다 (벗어난 날 바로 알린다). 옛 앱이 보내므로 남겨 둔다. */
   driftDays: number;
   driftRepeat: DriftRepeat;
-  /** 기준의 `BIG_DRIFT_FACTOR` 배를 넘으면 기간과 상관없이 그날 알린다. */
+  /** 옛 설정 "크게 벗어나면 바로" — 지금은 쓰지 않는다 (벗어난 날 바로 알린다). 옛 앱이 보내므로 남겨 둔다. */
   driftBig: boolean;
   rebalancing: boolean;
   /** 비중 이탈 알림을 끈 포트폴리오 id. */
@@ -89,12 +99,15 @@ export interface NotificationSettings {
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   goal: true,
   drift: true,
-  driftDays: 7,
+  driftDays: 0,
   driftRepeat: "once",
   driftBig: false,
   rebalancing: true,
   mutedPortfolioIds: [],
 };
+
+/** 옛 앱의 "며칠째에" 값 (읽기·검증에만). */
+const OLD_DRIFT_DAYS: readonly number[] = [0, 3, 7, 14];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -113,7 +126,7 @@ export function readNotificationSettings(value: unknown): NotificationSettings {
   return {
     goal: flag("goal"),
     drift: flag("drift"),
-    driftDays: DRIFT_REMINDER_DAYS.includes(raw.driftDays as number)
+    driftDays: OLD_DRIFT_DAYS.includes(raw.driftDays as number)
       ? (raw.driftDays as number)
       : DEFAULT_NOTIFICATION_SETTINGS.driftDays,
     driftRepeat: (DRIFT_REPEATS as readonly unknown[]).includes(raw.driftRepeat)
@@ -156,19 +169,19 @@ export function driftNotificationsOn(settings: NotificationSettings, portfolioId
 // ─── 비중 이탈 (서버) ────────────────────────────────────────────────────────
 
 /**
- * 이번 이탈에서 지금 알릴 차례(벗어난 지 며칠째)인지. 이탈한 지 `elapsedDays` 일이 지났고 지난번에
- * `notifiedDays` 일째로 알렸다(없으면 null). 그날이 주말이었으면 다음 판단 날 실제 일수로 보낸다 — 차례는
- * 지난 가장 최근 것 (`driftDays`, 7일마다면 + 7·14…). 알릴 차례가 아니면 null.
+ * 이번 이탈에서 지금 알릴 차례(벗어난 지 며칠째)인지. 이탈한 지 `elapsedDays` 일이 지났고 지난번에 `notifiedDays`
+ * 일째로 알렸다(없으면 null). 첫 알림은 벗어난 날(0일째), 반복하면 간격(`DRIFT_REPEAT_INTERVAL`)마다. 그날이
+ * 주말이었으면 다음 판단 날 보낸다 — 차례는 지난 가장 최근 것. 알릴 차례가 아니면 null.
  */
 export function dueDriftDays(
-  settings: Pick<NotificationSettings, "driftDays" | "driftRepeat">,
+  settings: Pick<NotificationSettings, "driftRepeat">,
   elapsedDays: number,
   notifiedDays: number | null
 ): number | null {
-  if (elapsedDays < settings.driftDays) return null;
-  if (settings.driftRepeat === "once") return notifiedDays === null ? settings.driftDays : null;
-  const steps = Math.floor((elapsedDays - settings.driftDays) / DRIFT_REPEAT_DAYS);
-  const due = settings.driftDays + steps * DRIFT_REPEAT_DAYS;
+  if (elapsedDays < 0) return null;
+  if (settings.driftRepeat === "once") return notifiedDays === null ? 0 : null;
+  const interval = DRIFT_REPEAT_INTERVAL[settings.driftRepeat];
+  const due = Math.floor(elapsedDays / interval) * interval;
   return notifiedDays === null || due > notifiedDays ? due : null;
 }
 
@@ -180,7 +193,7 @@ export interface DriftTrackState {
   lastOkOn: string | null;
   /** 이번 이탈에서 마지막으로 알린 "며칠째". */
   notifiedDays: number | null;
-  /** 이번 이탈에서 "크게 벗어남" 을 알렸는지. */
+  /** 옛 "크게 벗어남" 알림을 했는지 — 지금은 쓰지 않는다 (서버 열이 남아 있어 그대로 둔다). */
   bigNotified: boolean;
 }
 
@@ -214,19 +227,9 @@ export function trackDrift(
   };
 }
 
-/** 크게 벗어났는지 — |이격률| 이 기준의 `BIG_DRIFT_FACTOR` 배를 넘는다. */
-export function isBigDrift(driftPercent: number, thresholdPercent: number): boolean {
-  return Math.abs(driftPercent) > thresholdPercent * BIG_DRIFT_FACTOR;
-}
-
 /** 비중 이탈 알림의 중복 방지 키 — 이탈(시작일)·차례마다 한 번. */
 export function driftNotificationKey(portfolioId: string, driftSince: string, days: number) {
   return `drift:${portfolioId}:${driftSince}:${days}`;
-}
-
-/** "크게 벗어남" 알림의 중복 방지 키 — 이탈마다 한 번. */
-export function bigDriftNotificationKey(portfolioId: string, driftSince: string) {
-  return `drift-big:${portfolioId}:${driftSince}`;
 }
 
 /** 리밸런싱 할 일 알림의 중복 방지 키 — 세션마다 한 번. */
@@ -299,8 +302,6 @@ export interface DriftNotice {
   label: string;
   /** 벗어난 지 며칠째 (0 = 첫날). */
   days: number;
-  /** 기준의 2배를 넘어 바로 알리는 것. */
-  big: boolean;
   /** 가장 많이 벗어난 종목 이름. 예수금이면 null. */
   worstName: string | null;
   /** 그 행의 이격률 (%, `driftMode` 기준, 부호 있음). */
@@ -354,7 +355,6 @@ function worstDriftLabel(drift: DriftNotice): string {
 }
 
 function driftLead(drift: DriftNotice): string {
-  if (drift.big) return `비중이 기준의 ${BIG_DRIFT_FACTOR}배 넘게 벗어났어요.`;
   if (drift.days === 0) return "비중이 기준을 벗어났어요.";
   return `비중이 기준을 벗어난 지 ${drift.days}일째예요.`;
 }
@@ -377,7 +377,6 @@ function shortLabel(item: NotificationItem): string {
     case "goal":
       return `${item.goal.label} 목표 도달`;
     case "drift":
-      if (item.drift.big) return `${item.drift.label} 비중 크게 이탈`;
       return item.drift.days === 0
         ? `${item.drift.label} 비중 이탈`
         : `${item.drift.label} 비중 이탈 ${item.drift.days}일째`;
@@ -386,11 +385,11 @@ function shortLabel(item: NotificationItem): string {
   }
 }
 
-/** 묶는 순서: 목표 도달 → 크게 벗어남 → 비중 이탈 → 리밸런싱. */
+/** 묶는 순서: 목표 도달 → 비중 이탈 → 리밸런싱. */
 function itemOrder(item: NotificationItem): number {
   if (item.kind === "goal") return 0;
-  if (item.kind === "drift") return item.drift.big ? 1 : 2;
-  return 3;
+  if (item.kind === "drift") return 1;
+  return 2;
 }
 
 /** 오늘 알릴 것을 한 건으로 (하루 1건). 없으면 null. */

@@ -11,6 +11,9 @@ export const NOTIFICATION_INBOX_PATH = `${APP_HOME}/notifications`;
 /** 설정 → 알림 화면 경로 (`app/_stack/stackflow.ts` 의 `Notifications`). */
 export const NOTIFICATION_SETTINGS_PATH = "/settings/notifications";
 
+/** 알림 설정 → 포트폴리오 → 알림 기준 화면 경로 (`NotificationDriftSettings`). */
+export const NOTIFICATION_DRIFT_SETTINGS_PATH = `${NOTIFICATION_SETTINGS_PATH}/drift`;
+
 /** 알림에 실린 값 (`@seedbook/domain/notifications` `NotificationData`). */
 export interface NotificationTapData {
   kind?: string;

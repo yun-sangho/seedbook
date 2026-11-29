@@ -85,7 +85,7 @@ export const NOTIFICATION_ASK_COPY: Record<
   drift: {
     title: "비중이 기준을 벗어나면 알려 드릴까요?",
     description:
-      "지금 비중이 목표 비중에서 포트폴리오 기준보다 벗어나면 알려 드려요. 며칠째에 받을지는 설정에서 고를 수 있어요.",
+      "비중이 포트폴리오 기준을 벗어난 날 알려 드려요. 계속 벗어나 있으면 다시 알릴지는 설정에서 고를 수 있어요.",
   },
   rebalancing: {
     title: "할 일이 남으면 알려 드릴까요?",

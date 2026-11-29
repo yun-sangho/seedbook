@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
+  DRIFT_REPEATS,
   type DriftNotice,
+  driftRepeatLabel,
   dueDriftDays,
   goalReachedMessage,
-  isBigDrift,
   isQuietHour,
   kstDaysBetween,
   type NotificationItem,
@@ -40,7 +41,12 @@ describe("readNotificationSettings", () => {
   it("falls back to defaults for missing or broken values", () => {
     expect(readNotificationSettings(null)).toEqual(DEFAULT_NOTIFICATION_SETTINGS);
     expect(
-      readNotificationSettings({ driftDays: 5, driftRepeat: "daily", goal: "yes", reminderHour: 9 })
+      readNotificationSettings({
+        driftDays: 5,
+        driftRepeat: "monthly",
+        goal: "yes",
+        reminderHour: 9,
+      })
     ).toEqual(DEFAULT_NOTIFICATION_SETTINGS);
   });
   it("keeps valid choices and reads the old device settings", () => {
@@ -74,41 +80,49 @@ describe("parseNotificationSettings", () => {
 });
 
 describe("dueDriftDays", () => {
-  const once = { driftDays: 7, driftRepeat: "once" as const };
-  const weekly = { driftDays: 7, driftRepeat: "weekly" as const };
+  const once = { driftRepeat: "once" as const };
 
-  it("waits until the chosen day", () => {
-    expect(dueDriftDays(once, 6, null)).toBeNull();
-    expect(dueDriftDays(once, 7, null)).toBe(7);
+  it("sends on the first day of a drift", () => {
+    expect(dueDriftDays(once, 0, null)).toBe(0);
   });
   it("sends a missed day (weekend) on the next check", () => {
-    expect(dueDriftDays(once, 9, null)).toBe(7);
+    expect(dueDriftDays(once, 2, null)).toBe(0);
   });
   it("sends once per drift when repeat is once", () => {
-    expect(dueDriftDays(once, 30, 7)).toBeNull();
+    expect(dueDriftDays(once, 30, 0)).toBeNull();
   });
-  it("sends every 7 days when repeat is weekly", () => {
-    expect(dueDriftDays(weekly, 13, 7)).toBeNull();
-    expect(dueDriftDays(weekly, 14, 7)).toBe(14);
-    expect(dueDriftDays(weekly, 16, 14)).toBeNull();
-    expect(dueDriftDays(weekly, 22, 14)).toBe(21);
+  it("ignores the old 'n-th day' choice — the first alert is always right away", () => {
+    expect(dueDriftDays({ driftRepeat: "once", driftDays: 7 } as never, 0, null)).toBe(0);
   });
-  it("sends on the first day with 0 days", () => {
-    expect(dueDriftDays({ driftDays: 0, driftRepeat: "once" }, 0, null)).toBe(0);
+  it("repeats every day, every 3 days or every 7 days while still off", () => {
+    expect(dueDriftDays({ driftRepeat: "daily" }, 1, 0)).toBe(1);
+    expect(dueDriftDays({ driftRepeat: "daily" }, 1, 1)).toBeNull();
+    expect(dueDriftDays({ driftRepeat: "every3days" }, 2, 0)).toBeNull();
+    expect(dueDriftDays({ driftRepeat: "every3days" }, 3, 0)).toBe(3);
+    expect(dueDriftDays({ driftRepeat: "weekly" }, 6, 0)).toBeNull();
+    expect(dueDriftDays({ driftRepeat: "weekly" }, 9, 0)).toBe(7);
+    expect(dueDriftDays({ driftRepeat: "weekly" }, 16, 14)).toBeNull();
   });
 });
 
-describe("isBigDrift", () => {
-  it("is more than twice the threshold", () => {
-    expect(isBigDrift(10, 5)).toBe(false);
-    expect(isBigDrift(-10.1, 5)).toBe(true);
+describe("drift repeat settings", () => {
+  it("reads the new repeat choices and keeps unknown ones at the default", () => {
+    expect(readNotificationSettings({ driftRepeat: "every3days" }).driftRepeat).toBe("every3days");
+    expect(readNotificationSettings({ driftRepeat: "hourly" }).driftRepeat).toBe("once");
+  });
+  it("labels each choice", () => {
+    expect(DRIFT_REPEATS.map((r) => driftRepeatLabel(r))).toEqual([
+      "한 번만",
+      "매일",
+      "3일마다",
+      "7일마다",
+    ]);
   });
 });
 
 const drift = (changes: Partial<DriftNotice> = {}): DriftNotice => ({
   label: "몽글이",
   days: 7,
-  big: false,
   worstName: "삼성전자",
   worstDriftPercent: 6.24,
   worstActualPercent: 36.24,
@@ -143,16 +157,6 @@ describe("notificationMessage", () => {
     };
     expect(notificationMessage([item])?.body).toBe(
       "비중이 기준을 벗어났어요. 가장 많이 벗어난 것: 예수금 비중 8.1% (목표 0%)"
-    );
-  });
-  it("says a big drift without the day count", () => {
-    const item: NotificationItem = {
-      kind: "drift",
-      portfolioId: "p1",
-      drift: drift({ big: true, worstDriftPercent: 11.3 }),
-    };
-    expect(notificationMessage([item])?.body).toBe(
-      "비중이 기준의 2배 넘게 벗어났어요. 가장 많이 벗어난 종목: 삼성전자 +11.3%p (기준 ±5%p)"
     );
   });
   it("reports remaining rebalancing tasks", () => {
@@ -302,5 +306,15 @@ describe("readNotificationInbox", () => {
       unread: 0,
     });
     expect(readNotificationInbox(null)).toEqual({ items: [], unread: 0 });
+  });
+});
+
+describe("parseNotificationSettings with the new repeat choices", () => {
+  it("accepts every repeat choice the app can send", () => {
+    for (const driftRepeat of DRIFT_REPEATS) {
+      expect(
+        parseNotificationSettings({ ...DEFAULT_NOTIFICATION_SETTINGS, driftRepeat })
+      ).not.toBeNull();
+    }
   });
 });

@@ -1,6 +1,5 @@
 import { type Database, schema } from "@seedbook/database";
 import {
-  DRIFT_REPEAT_DAYS,
   INBOX_LIMIT,
   type InboxNotification,
   NOTIFICATION_KINDS,
@@ -125,8 +124,7 @@ export async function addSampleNotifications(
       portfolioId,
       drift: {
         label,
-        days: DRIFT_REPEAT_DAYS,
-        big: false,
+        days: 3,
         worstName: "삼성전자",
         worstDriftPercent: 6.2,
         worstActualPercent: 36.2,

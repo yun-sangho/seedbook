@@ -1,4 +1,5 @@
 import {
+  NOTIFICATION_DRIFT_SETTINGS_PATH,
   NOTIFICATION_INBOX_PATH,
   NOTIFICATION_SETTINGS_PATH,
 } from "@mobile/features/notifications/utils/notification-links";
@@ -13,6 +14,7 @@ import {
   DataBackupActivity,
   DeleteAccountActivity,
   LoginMethodsActivity,
+  NotificationDriftSettingsActivity,
   NotificationInboxActivity,
   NotificationsActivity,
   PortfolioDetailActivity,
@@ -58,6 +60,7 @@ declare module "@stackflow/config" {
     DataBackup: Record<string, never>;
     Notifications: Record<string, never>;
     NotificationInbox: Record<string, never>;
+    NotificationDriftSettings: Record<string, never>;
     DeleteAccount: Record<string, never>;
     /** 버전이 없으면 지금 시행 중인 버전. */
     Terms: { version?: string };
@@ -158,6 +161,16 @@ const config = defineConfig({
       route: { path: NOTIFICATION_INBOX_PATH, defaultHistory: underTab("home") },
     },
     {
+      name: "NotificationDriftSettings",
+      route: {
+        path: NOTIFICATION_DRIFT_SETTINGS_PATH,
+        defaultHistory: () => [
+          ...underSettings(),
+          { activityName: "Notifications" as const, activityParams: {} },
+        ],
+      },
+    },
+    {
       name: "Notifications",
       route: { path: NOTIFICATION_SETTINGS_PATH, defaultHistory: underSettings },
     },
@@ -206,6 +219,7 @@ export const { Stack, actions } = stackflow({
     DataBackup: DataBackupActivity,
     Notifications: NotificationsActivity,
     NotificationInbox: NotificationInboxActivity,
+    NotificationDriftSettings: NotificationDriftSettingsActivity,
     DeleteAccount: DeleteAccountActivity,
     Terms: TermsActivity,
     Privacy: PrivacyActivity,
