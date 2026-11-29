@@ -538,13 +538,11 @@ function DriftRows({
       <div className="flex flex-col gap-x1 px-x4 pt-x5 pb-x3">
         <h2 className="t7-bold">
           {breached.length === 0
-            ? "모든 종목이 정한 비중 안에 있어요"
-            : `정한 비중에서 많이 벗어난 종목 ${breached.length}개`}
+            ? "모든 종목이 기준 안에 있어요"
+            : `기준을 벗어난 종목 ${breached.length}개`}
         </h2>
         <p className="t4-regular text-fg-neutral-subtle">
-          {breached.length === 0
-            ? `${describeDriftRule(rule)} 벗어나면 여기에 보여요.`
-            : `${describeDriftRule(rule)} 벗어난 종목이에요.`}
+          {`기준: ${describeDriftRule(rule)} 벗어나면`}
         </p>
       </div>
       {breached.length > 0 && <List>{breached.map(renderRow)}</List>}

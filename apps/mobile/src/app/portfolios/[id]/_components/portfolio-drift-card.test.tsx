@@ -26,7 +26,7 @@ describe("PortfolioDriftRow", () => {
         onEdit={noop}
       />
     );
-    expect(screen.getByText("2곳 벗어남")).toBeTruthy();
+    expect(screen.getByText("기준 벗어남")).toBeTruthy();
   });
 
   it("says all is well when every linked account is within the rule", () => {
@@ -38,6 +38,6 @@ describe("PortfolioDriftRow", () => {
         onEdit={noop}
       />
     );
-    expect(screen.getByText("정상")).toBeTruthy();
+    expect(screen.getByText("기준 안")).toBeTruthy();
   });
 });

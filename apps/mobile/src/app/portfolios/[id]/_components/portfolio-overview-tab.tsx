@@ -32,7 +32,7 @@ import { Divider, Icon } from "@seed-design/react";
 import { useFlow } from "@stackflow/react";
 
 const STOCK_SORT_OPTIONS: SortOptionList<PortfolioStockSortOption> = [
-  { value: "driftDesc", label: "많이 벗어난 순" },
+  { value: "driftDesc", label: "기준에서 먼 순" },
   { value: "evalDesc", label: "평가액 높은 순" },
   { value: "evalAsc", label: "평가액 낮은 순" },
   { value: "nameAsc", label: "이름 오름차순" },
@@ -173,14 +173,14 @@ function RebalancingBadge({ status }: { status: LinkedPortfolioStatus | null }) 
   if (status?.state === "needs-rebalancing") {
     return (
       <Badge tone="warning" variant="solid" className="shrink-0">
-        비중 벗어남
+        기준 벗어남
       </Badge>
     );
   }
   if (status?.state === "ok") {
     return (
       <Badge tone="positive" variant="weak" className="shrink-0">
-        정상
+        기준 안
       </Badge>
     );
   }

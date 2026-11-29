@@ -5,7 +5,7 @@ export function RebalanceMark({ size = 18 }: { size?: number }) {
   return (
     <span
       role="img"
-      aria-label="비중 벗어남"
+      aria-label="기준 벗어남"
       className="inline-flex shrink-0 items-center justify-center rounded-full border-[1.5px] border-white font-bold leading-none text-white"
       style={{
         width: size,
