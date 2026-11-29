@@ -59,8 +59,8 @@ function rowButton(plant: PortfolioPlantView): { label: string; action: PlantRow
 }
 
 /**
- * 포트폴리오 상세 상단 요약의 식물 줄: 단계 이름 + 상태(시듦·비·열매) + 목표 도달 막대(정원 목록과 같은
- * 모양) + 목표 상태에 맞는 버튼, 그 아래 하고 싶은 일 (누르면 고치기·이력). 식물 이름이 있으면 단계 앞에
+ * 포트폴리오 상세 목표 탭의 식물 줄: 단계 이름 + 상태(시듦·비·열매) + 목표 도달 막대(정원 목록과 같은
+ * 모양) + 목표 상태에 맞는 버튼, 그 아래 목표 금액·남은 금액과 하고 싶은 일 (누르면 고치기·이력). 식물 이름이 있으면 단계 앞에
  * 둔다. 식물 그림은 상단 금액 옆 아바타가 보여준다.
  */
 export function PortfolioPlantRow({
@@ -121,6 +121,7 @@ export function PortfolioPlantRow({
           {button.label}
         </ActionButton>
       </div>
+      <PlantGoalAmounts plant={plant} />
       {/* 빈 화분은 씨앗 심기에서 소원을 적는다. 심은 뒤에는 언제든 고친다 (이력이 남는다). */}
       {!plant.empty && (
         <button
@@ -137,6 +138,39 @@ export function PortfolioPlantRow({
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * 목표 금액(이번 수확까지의 최종 목표)과 다음 단계까지 남은 금액. 다음 단계가 마지막이면 "목표까지".
+ * 금액은 닿았는데 기준을 벗어나 자라지 못하면 "닿았어요". 목표가 없으면 아무것도 없다.
+ */
+function PlantGoalAmounts({ plant }: { plant: PortfolioPlantView }) {
+  const { goalAmount, finalGoalAmount, remainingToNextStage } = plant;
+  if (goalAmount === null || finalGoalAmount === null || remainingToNextStage === null) return null;
+  const toNext =
+    goalAmount < finalGoalAmount ? `다음 단계 ${numberToKorean(goalAmount)}까지` : "목표까지";
+  return (
+    <div className="t3-regular py-x1 tabular-nums">
+      <AmountLine label="목표 금액" value={numberToKorean(finalGoalAmount)} />
+      <AmountLine
+        label={toNext}
+        value={
+          remainingToNextStage > 0
+            ? numberToKorean(remainingToNextStage) || "1만원 미만"
+            : "닿았어요"
+        }
+      />
+    </div>
+  );
+}
+
+function AmountLine({ label, value }: { label: string; value: string }) {
+  return (
+    <p className="flex items-center justify-between gap-x2 py-[2px]">
+      <span className="text-fg-neutral-subtle min-w-0 truncate">{label}</span>
+      <span className="t3-bold shrink-0">{value}</span>
+    </p>
   );
 }
 

@@ -50,6 +50,54 @@ describe("PortfolioPlantRow", () => {
     expect(actionButton().textContent).toBe("수정");
   });
 
+  it("shows the final goal and what is left to the next stage", () => {
+    render(
+      <PortfolioPlantRow
+        plant={plant({
+          goalAmount: 55_000_000,
+          finalGoalAmount: 100_000_000,
+          remainingToNextStage: 7_200_000,
+        })}
+        onAction={vi.fn()}
+      />
+    );
+    expect(screen.getByText("목표 금액").nextElementSibling?.textContent).toBe("1억원");
+    expect(screen.getByText("다음 단계 5,500만원까지").nextElementSibling?.textContent).toBe(
+      "720만원"
+    );
+  });
+
+  it("says what is left to the goal when the next stage is the last one", () => {
+    render(<PortfolioPlantRow plant={plant()} onAction={vi.fn()} />);
+    expect(screen.getByText("목표 금액").nextElementSibling?.textContent).toBe("1,000만원");
+    expect(screen.getByText("목표까지").nextElementSibling?.textContent).toBe("200만원");
+  });
+
+  it("says the amount is reached when only the weights hold the plant back", () => {
+    render(
+      <PortfolioPlantRow
+        plant={plant({ goalState: "blocked-by-drift", drifting: true, remainingToNextStage: 0 })}
+        onAction={vi.fn()}
+      />
+    );
+    expect(screen.getByText("목표까지").nextElementSibling?.textContent).toBe("닿았어요");
+  });
+
+  it("shows no amounts without a goal", () => {
+    render(
+      <PortfolioPlantRow
+        plant={plant({
+          goalState: "needs-goal",
+          goalAmount: null,
+          finalGoalAmount: null,
+          remainingToNextStage: null,
+        })}
+        onAction={vi.fn()}
+      />
+    );
+    expect(screen.queryByText("목표 금액")).toBeNull();
+  });
+
   it("uses the fern stage names", () => {
     render(<PortfolioPlantRow plant={plant({ kind: "fern", stage: 2 })} onAction={vi.fn()} />);
     expect(screen.getByText("어린 잎")).toBeTruthy();

@@ -48,7 +48,7 @@ export function RebalancingDetailMobile({
       >
         <ResultSection
           title="연결된 포트폴리오가 없어요"
-          description="포트폴리오의 적용 계좌에 이 계좌를 추가하면 목표 비중대로 리밸런싱할 수 있어요."
+          description="포트폴리오의 계좌 탭에서 이 계좌를 연결하면 목표 비중대로 리밸런싱할 수 있어요."
           primaryActionProps={{
             children: "포트폴리오로 이동",
             onClick: () => push("Tabs", tabParams("portfolios")),

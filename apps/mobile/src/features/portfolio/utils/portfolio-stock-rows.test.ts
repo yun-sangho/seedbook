@@ -2,7 +2,7 @@ import type { InvestmentItem, StockHolding } from "@mobile/features/investments/
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
 import { describe, expect, it } from "vitest";
 import type { PortfolioAllocation } from "../types/types";
-import { portfolioStockRows } from "./portfolio-stock-rows";
+import { portfolioStockRows, withAllocationIds } from "./portfolio-stock-rows";
 
 function holding(ticker: string, name: string, quantity: number): StockHolding {
   return {
@@ -98,5 +98,42 @@ describe("portfolioStockRows", () => {
       value: 5_000,
       targetPercent: null,
     });
+  });
+});
+
+describe("withAllocationIds", () => {
+  it("links each target stock row to its allocation for editing", () => {
+    const rows = portfolioStockRows([allocation("005930", "삼성전자", 60)], [], new Map());
+    expect(withAllocationIds(rows, [allocation("005930", "삼성전자", 60)])).toEqual([
+      expect.objectContaining({ key: "KOSPI:005930", allocationId: "005930" }),
+    ]);
+  });
+
+  it("leaves held stocks outside the targets without an allocation", () => {
+    const rows = portfolioStockRows(
+      [],
+      [account([holding("000660", "SK하이닉스", 1)])],
+      new Map([["KOSPI:000660", price(100_000)]])
+    );
+    expect(withAllocationIds(rows, [])).toEqual([
+      expect.objectContaining({ key: "KOSPI:000660", allocationId: null, targetPercent: null }),
+    ]);
+  });
+
+  it("keeps allocations without a chosen stock at the end so they can still be edited", () => {
+    const blank: PortfolioAllocation = {
+      id: "blank",
+      market: "",
+      ticker: "",
+      name: "",
+      currency: "KRW",
+      targetPercent: 10,
+    };
+    const rows = portfolioStockRows([allocation("005930", "삼성전자", 60), blank], [], new Map());
+    const listed = withAllocationIds(rows, [allocation("005930", "삼성전자", 60), blank]);
+    expect(listed.map((row) => row.allocationId)).toEqual(["005930", "blank"]);
+    expect(listed[1]).toEqual(
+      expect.objectContaining({ key: "blank", targetPercent: 10, value: 0, percent: 0 })
+    );
   });
 });

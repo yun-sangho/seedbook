@@ -1,10 +1,8 @@
 "use client";
 
-import { type CSSProperties, Fragment, useMemo, useState } from "react";
-import { IconArrowDownHorizlineLine, IconPlusLine } from "@karrotmarket/react-monochrome-icon";
+import { useMemo, useState } from "react";
 import { switchTab } from "@mobile/app/_stack/stack-control";
 import { usePopThenRemove } from "@mobile/app/_stack/use-pop-then-remove";
-import { EditHint, EmptyLine, TabToolbar } from "@mobile/components/mobile/detail-layout";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { HoldingsPriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
@@ -18,41 +16,28 @@ import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-s
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { exampleTargetPercent } from "@mobile/features/portfolio/utils/drift-percent";
 import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
-import {
-  accountPortfolioMap,
-  otherLinkedPortfolio,
-  sortLinkedElsewhereLast,
-} from "@mobile/features/portfolio/utils/portfolio-links";
 import { portfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { resolvePortfolioAccounts } from "@mobile/features/portfolio/utils/resolve-portfolio-accounts";
 import { summarizePortfolioDrift } from "@mobile/features/portfolio/utils/summarize-portfolio-drift";
 import { useHourlyNow } from "@mobile/features/portfolio/utils/use-portfolio-plants";
 import { validateAllocations } from "@mobile/features/portfolio/utils/validate-allocations";
 import { getStorageMode } from "@mobile/lib/storage-mode";
-import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
-import { Badge } from "@mobile/seed-design/ui/badge";
-import { Callout } from "@mobile/seed-design/ui/callout";
-import { Checkmark } from "@mobile/seed-design/ui/checkbox";
 import {
   ChipTabsContent,
   ChipTabsList,
   ChipTabsRoot,
   ChipTabsTrigger,
 } from "@mobile/seed-design/ui/chip-tabs";
-import { List, ListButtonItem, ListCheckItem, ListDivider } from "@mobile/seed-design/ui/list";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
-import { TextField, TextFieldTextarea } from "@mobile/seed-design/ui/text-field";
 import { formatReturnRate, formatWithCommas, numberToKorean } from "@mobile/utils/number-format";
 import { formatProfitWon } from "@mobile/utils/profit-color";
-import { Icon } from "@seed-design/react";
 import { useFlow } from "@stackflow/react";
 import { AddAllocationFlow, EditAllocationSheet } from "./allocation-sheets";
 import { ImportAllocationsSheet } from "./import-allocations-sheet";
-import { type AccountMove, MoveAccountSheet } from "./move-account-sheet";
+import { PortfolioAccountsTab } from "./portfolio-accounts-tab";
 import { PortfolioDriftRow } from "./portfolio-drift-card";
 import { EditDriftThresholdSheet, PortfolioSettingsSheet } from "./portfolio-edit-sheets";
-import { PortfolioOverviewTab } from "./portfolio-overview-tab";
 import {
   EditPlantGoalSheet,
   EditPlantWishSheet,
@@ -61,8 +46,9 @@ import {
   PortfolioPlantRow,
   plantSeasonSheetText,
 } from "./portfolio-plant-card";
+import { PortfolioStocksTab } from "./portfolio-stocks-tab";
 
-type Tab = "overview" | "allocations" | "accounts" | "memo";
+type Tab = "goal" | "stocks" | "accounts";
 
 type Editing =
   | { kind: "settings" }
@@ -75,23 +61,6 @@ type Editing =
   | { kind: "add-allocation" }
   | { kind: "import-allocations" }
   | { kind: "allocation"; id: string };
-
-// 종목 행: 계좌 상세의 보유 종목 행과 같은 여백.
-const ROW_STYLE: CSSProperties = {
-  paddingTop: "var(--seed-dimension-x4)",
-  paddingBottom: "var(--seed-dimension-x4)",
-};
-const ROW_DIVIDER_STYLE: CSSProperties = {
-  marginLeft: "var(--seed-dimension-x4)",
-  marginRight: "var(--seed-dimension-x4)",
-};
-
-/** 합계 상태별 글자 색 (초과 critical / 미달 warning / 100% positive). */
-function totalToneClass(totalPct: number, hasAllocations: boolean): string {
-  if (totalPct > 100) return "text-fg-critical";
-  if (totalPct < 100 && hasAllocations) return "text-fg-warning";
-  return "text-fg-positive";
-}
 
 /** 모바일 포트폴리오 상세 (`/portfolios/[id]`). 계좌 상세와 같은 레이아웃. */
 export function PortfolioDetailMobile({ id }: { id: string }) {
@@ -117,7 +86,7 @@ export function PortfolioDetailMobile({ id }: { id: string }) {
 }
 
 function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>("goal");
   const [editing, setEditing] = useState<Editing | null>(null);
   const mutedPortfolioIds = useNotificationSettingsStore((s) => s.mutedPortfolioIds);
   const updateNotifications = useNotificationSettingsStore((s) => s.update);
@@ -132,24 +101,14 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   const addAllocation = usePortfolioStore((s) => s.addAllocation);
   const updateAllocation = usePortfolioStore((s) => s.updateAllocation);
   const removeAllocation = usePortfolioStore((s) => s.removeAllocation);
-  const toggleAccountLink = usePortfolioStore((s) => s.toggleAccountLink);
   const setDriftThreshold = usePortfolioStore((s) => s.setDriftThreshold);
   const setDriftMode = usePortfolioStore((s) => s.setDriftMode);
   const setPlantGoal = usePortfolioStore((s) => s.setPlantGoal);
   const startPlantSeason = usePortfolioStore((s) => s.startPlantSeason);
   const harvestPlant = usePortfolioStore((s) => s.harvestPlant);
   const setPlantWish = usePortfolioStore((s) => s.setPlantWish);
-  const investments = useInvestmentStore((s) => s.investments);
-  const portfolios = usePortfolioStore((s) => s.portfolios);
-  // 한 계좌는 하나의 포트폴리오에만 연결된다 — 다른 포트폴리오에 연결된 계좌는 확인 후 옮겨온다.
-  const portfolioByAccount = useMemo(() => accountPortfolioMap(portfolios), [portfolios]);
-  const [pendingMove, setPendingMove] = useState<AccountMove | null>(null);
-  // 다른 포트폴리오에 연결된 계좌는 목록 끝에.
-  const accountsForLinking = useMemo(
-    () => sortLinkedElsewhereLast(investments, portfolioByAccount, portfolio.id),
-    [investments, portfolioByAccount, portfolio.id]
-  );
 
+  const investments = useInvestmentStore((s) => s.investments);
   const validation = useMemo(
     () => validateAllocations(portfolio.allocations),
     [portfolio.allocations]
@@ -163,7 +122,6 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
       ),
     [portfolio.allocations]
   );
-  const linkedIds = useMemo(() => new Set(portfolio.accountIds), [portfolio.accountIds]);
   // 삭제된 계좌는 연결 목록에 남아 있어도 빠진다.
   const storedLinkedAccounts = useMemo(
     () => resolvePortfolioAccounts(portfolio, investments),
@@ -173,7 +131,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   const linkedAccounts = useLiveAccounts(storedLinkedAccounts);
   const linkedCount = linkedAccounts.length;
   const linkedTotals = useMemo(() => summarizeAccounts(linkedAccounts), [linkedAccounts]);
-  // 계좌별 리밸런싱 필요 여부 — 상단 이격 카드와 현황 탭의 계좌 목록이 같은 판정을 쓴다.
+  // 계좌별 기준 안/기준 벗어남 — 목표 탭의 기준 줄과 계좌 탭의 목록이 같은 판정을 쓴다.
   const linkedHoldings = useMemo(
     () => linkedAccounts.flatMap((inv) => inv.holdings ?? []),
     [linkedAccounts]
@@ -222,7 +180,6 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   };
 
   const totalPct = validation.totalPercent;
-  const totalClass = totalToneClass(totalPct, portfolio.allocations.length > 0);
   const editingAllocation =
     editing?.kind === "allocation"
       ? portfolio.allocations.find((a) => a.id === editing.id)
@@ -268,19 +225,10 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
               </>
             ) : (
               <p className="t3-regular text-fg-neutral-subtle mt-x1">
-                연결된 계좌가 없어요. 적용 계좌 탭에서 연결하세요.
+                연결된 계좌가 없어요. 계좌 탭에서 연결하세요.
               </p>
             )}
           </div>
-        </div>
-        <div className="border-stroke-neutral-muted rounded-r3 divide-stroke-neutral-muted mt-x4 divide-y border px-x4">
-          <PortfolioDriftRow
-            portfolio={portfolio}
-            summary={driftSummary}
-            linkedCount={linkedCount}
-            onEdit={() => setEditing({ kind: "drift" })}
-          />
-          <PortfolioPlantRow plant={plant} onAction={onPlantAction} />
         </div>
       </section>
 
@@ -292,167 +240,51 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
       >
         <div className="pt-x3">
           <ChipTabsList>
-            <ChipTabsTrigger value="overview">현황</ChipTabsTrigger>
-            <ChipTabsTrigger value="allocations">
-              종목 비중 {portfolio.allocations.length}
-            </ChipTabsTrigger>
-            <ChipTabsTrigger value="accounts">적용 계좌 {linkedCount}</ChipTabsTrigger>
-            <ChipTabsTrigger value="memo">메모</ChipTabsTrigger>
+            <ChipTabsTrigger value="goal">목표</ChipTabsTrigger>
+            <ChipTabsTrigger value="stocks">종목 {portfolio.allocations.length}</ChipTabsTrigger>
+            <ChipTabsTrigger value="accounts">계좌 {linkedCount}</ChipTabsTrigger>
           </ChipTabsList>
         </div>
 
-        <ChipTabsContent value="overview">
-          <PortfolioOverviewTab
+        <ChipTabsContent value="goal">
+          {/* 목표: 식물(단계·도달 막대·목표 금액·남은 금액·소원)과 포트폴리오 기준(기준 안/기준 벗어남). */}
+          <div className="px-x4 pt-x3">
+            <div className="border-stroke-neutral-muted rounded-r3 divide-stroke-neutral-muted divide-y border px-x4">
+              <PortfolioPlantRow plant={plant} onAction={onPlantAction} />
+              <PortfolioDriftRow
+                portfolio={portfolio}
+                summary={driftSummary}
+                linkedCount={linkedCount}
+                onEdit={() => setEditing({ kind: "drift" })}
+                // 식물 줄이 이미 "리밸런싱 보기" 를 보여주면 한 번만.
+                onRebalance={
+                  plant.goalState === "blocked-by-drift"
+                    ? undefined
+                    : () => switchTab("rebalancing")
+                }
+              />
+            </div>
+          </div>
+        </ChipTabsContent>
+
+        <ChipTabsContent value="stocks">
+          <PortfolioStocksTab
             portfolio={portfolio}
             linkedAccounts={linkedAccounts}
             prices={prices}
-            accountStatuses={accountStatuses}
+            validation={validation}
+            onEditAllocation={(id) => setEditing({ kind: "allocation", id })}
+            onAdd={() => setEditing({ kind: "add-allocation" })}
+            onImport={() => setEditing({ kind: "import-allocations" })}
           />
-        </ChipTabsContent>
-
-        <ChipTabsContent value="allocations">
-          <TabToolbar
-            meta={
-              portfolio.allocations.length > 0 ? (
-                <>
-                  {portfolio.allocations.length}종목 · 남은 비중{" "}
-                  {Math.max(0, 100 - totalPct).toFixed(1)}% ·{" "}
-                  <span className={cn("tabular-nums", totalClass)}>
-                    합계 {totalPct.toFixed(1)}%
-                  </span>
-                </>
-              ) : undefined
-            }
-          />
-          {validation.code !== "OK" && portfolio.allocations.length > 0 && (
-            <div className="px-x4 pb-x2">
-              <Callout
-                tone={validation.code === "UNDER_100" ? "warning" : "critical"}
-                description={validation.message}
-              />
-            </div>
-          )}
-          {portfolio.allocations.length === 0 ? (
-            <EmptyLine>아직 추가된 종목이 없습니다.</EmptyLine>
-          ) : (
-            <List>
-              {portfolio.allocations.map((a, index) => (
-                <Fragment key={a.id}>
-                  {index > 0 && <ListDivider style={ROW_DIVIDER_STYLE} />}
-                  <ListButtonItem
-                    title={<span className="t5-medium">{a.name || "(종목 미선택)"}</span>}
-                    detail={
-                      <span className="t4-regular text-fg-neutral-muted mt-[2px] inline-flex items-center gap-x1">
-                        {a.market && a.ticker ? `${a.market} · ${a.ticker}` : "종목 미선택"}
-                        <EditHint />
-                      </span>
-                    }
-                    suffix={
-                      <span className="t5-bold text-fg-neutral tabular-nums">
-                        {a.targetPercent}%
-                      </span>
-                    }
-                    alignItems="center"
-                    rootProps={{ style: ROW_STYLE }}
-                    aria-label={`${a.name || "종목"} 비중 수정`}
-                    onClick={() => setEditing({ kind: "allocation", id: a.id })}
-                  />
-                </Fragment>
-              ))}
-            </List>
-          )}
-          {/* 종목 추가는 목록 맨 아래에 둔다 (계좌 상세와 같은 흐름). 검색 또는 계좌·포트폴리오에서 가져오기. */}
-          <div className="flex justify-center gap-x2 pt-x2">
-            <ActionButton
-              variant="ghost"
-              size="medium"
-              onClick={() => setEditing({ kind: "add-allocation" })}
-            >
-              <Icon svg={<IconPlusLine />} />
-              종목 추가
-            </ActionButton>
-            <ActionButton
-              variant="ghost"
-              size="medium"
-              onClick={() => setEditing({ kind: "import-allocations" })}
-            >
-              <Icon svg={<IconArrowDownHorizlineLine />} />
-              가져오기
-            </ActionButton>
-          </div>
         </ChipTabsContent>
 
         <ChipTabsContent value="accounts">
-          <TabToolbar
-            meta={
-              investments.length > 0
-                ? `${investments.length}개 중 ${linkedCount}개 연결 · 체크하면 이 비중으로 리밸런싱`
-                : undefined
-            }
+          <PortfolioAccountsTab
+            portfolio={portfolio}
+            linkedAccounts={linkedAccounts}
+            accountStatuses={accountStatuses}
           />
-          {investments.length === 0 ? (
-            <EmptyLine>투자 계좌를 먼저 추가한 뒤 연결할 수 있습니다.</EmptyLine>
-          ) : (
-            <List as="fieldset">
-              {accountsForLinking.map((inv) => {
-                const other = otherLinkedPortfolio(portfolioByAccount, inv.id, portfolio.id);
-                return (
-                  <ListCheckItem
-                    key={inv.id}
-                    title={inv.accountName || "이름 없는 계좌"}
-                    detail={linkedElsewhereDetail(other)}
-                    // 다른 포트폴리오에 연결된 계좌는 흐리게 — 체크하면 이동 확인 시트가 뜬다.
-                    className={cn(other && "opacity-50")}
-                    prefix={
-                      <span
-                        className="size-x3 block rounded-full"
-                        style={{ backgroundColor: inv.color }}
-                        aria-hidden
-                      />
-                    }
-                    suffix={
-                      <div className="flex items-center gap-x2">
-                        {inv.accountType && <Badge variant="weak">{inv.accountType}</Badge>}
-                        <Checkmark tone="neutral" size="large" />
-                      </div>
-                    }
-                    checked={linkedIds.has(inv.id)}
-                    onCheckedChange={() => {
-                      if (other) {
-                        setPendingMove({
-                          accountId: inv.id,
-                          accountName: inv.accountName || "이름 없는 계좌",
-                          fromPortfolioName: other.name || "다른 포트폴리오",
-                        });
-                        return;
-                      }
-                      toggleAccountLink(portfolio.id, inv.id);
-                    }}
-                  />
-                );
-              })}
-            </List>
-          )}
-          <MoveAccountSheet
-            move={pendingMove}
-            toPortfolioName={portfolio.name}
-            onConfirm={(accountId) => toggleAccountLink(portfolio.id, accountId)}
-            onClose={() => setPendingMove(null)}
-          />
-        </ChipTabsContent>
-
-        <ChipTabsContent value="memo">
-          <div className="px-x4 pt-x3">
-            <TextField
-              value={portfolio.note}
-              onValueChange={({ value }) => updatePortfolio(portfolio.id, "note", value)}
-            >
-              <TextFieldTextarea
-                aria-label="메모"
-                placeholder="리밸런싱 기준, 매매 규칙 등을 기록"
-              />
-            </TextField>
-          </div>
         </ChipTabsContent>
       </ChipTabsRoot>
 
@@ -560,10 +392,4 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
       )}
     </div>
   );
-}
-
-/** 다른 포트폴리오에 연결된 계좌라면 그 사실을 알려준다 (체크하면 이동 확인 시트가 뜬다). */
-function linkedElsewhereDetail(linked: PortfolioItem | undefined): string | undefined {
-  if (!linked) return undefined;
-  return `${linked.name || "다른 포트폴리오"}에 연결됨`;
 }
