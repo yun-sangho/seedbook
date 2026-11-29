@@ -445,7 +445,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
     name: "drifting",
     label: "비중 이탈 7·14·28일째",
     description:
-      "비중이 크게 벗어난 화분 세 개가 7·14·28일째 시든다. 알림 설정을 바꿔 두었고(3일째·매주·크게 벗어나면 바로, 28일째 화분은 끔) 서버 이탈 상태도 있다.",
+      "기준을 크게 벗어난 화분 세 개가 7·14·28일째 시든다. 알림 설정을 바꿔 두었고(3일째·매주·크게 벗어나면 바로, 28일째 화분은 끔) 서버 이탈 상태도 있다.",
     consented: true,
     profile: { nickname: "시든잎", avatar: avatar("sprout", 1, "olive") },
     storage: "cloud",
@@ -584,7 +584,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
     name: "rebalancing",
     label: "리밸런싱 진행 중",
     description:
-      "비중이 벗어난 계좌의 리밸런싱을 이틀 전에 시작했다: 매도 1건 체결, 매수 1건 주문, 매수 1건 대기. 화면 설정(정렬)도 바꿔 두었다.",
+      "기준을 벗어난 계좌의 리밸런싱을 이틀 전에 시작했다: 매도 1건 체결, 매수 1건 주문, 매수 1건 대기. 화면 설정(정렬)도 바꿔 두었다.",
     consented: true,
     profile: { nickname: "균형", avatar: avatar("pot", 2, "mint") },
     storage: "cloud",
