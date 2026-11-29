@@ -7,7 +7,8 @@
 //
 // 사용:
 //   node scripts/worktree.mjs env <web|mobile|test-db> '<command>'  # apps/web 의 dev·test:db, apps/mobile 의 dev 가 쓰는 래퍼
-//   pnpm db:seed:reset      슬롯 DB 의 dev 사용자를 시나리오로 되돌린다 (슬롯 0 은 기존처럼 crawler 컨테이너에서)
+//   pnpm db:seed:reset [이름…]  슬롯 DB 의 dev 시나리오를 처음 상태로 (이름이 없으면 모두). db:seed:scenarios·
+//                           db:seed:backup·db:seed:list 도 같은 길 (apps/web/scripts/dev-scenarios.ts)
 //   pnpm wt:info            이 워크트리의 슬롯·URL·DB (없으면 배정)
 //   pnpm wt:stop            이 워크트리 슬롯의 web·API 포트를 듣는 dev 서버만 끈다 (DB·슬롯은 그대로)
 //   pnpm wt:down            이 워크트리의 dev 서버를 끄고 슬롯 DB 2개를 지운 뒤 슬롯 반납
@@ -317,6 +318,23 @@ async function dropDatabases(names) {
   });
 }
 
+function runWebScript(args, env) {
+  execFileSync("pnpm", ["--filter", "@seedbook/web", ...args], {
+    cwd: ROOT,
+    stdio: "inherit",
+    env,
+  });
+}
+
+/** 없는 dev 시나리오 사용자를 만든다. 실패해도 dev 서버는 띄운다 (빠른 로그인이 다시 만든다) */
+function ensureScenarios(env) {
+  try {
+    runWebScript(["dev-scenarios", "ensure"], env);
+  } catch {
+    warn("dev 시나리오 사용자를 만들지 못했다 — DB 가 떠 있는지 보고 pnpm db:seed:scenarios");
+  }
+}
+
 function runDatabaseScript(script, env) {
   execFileSync("pnpm", ["--filter", "@seedbook/database", script], {
     cwd: ROOT,
@@ -339,7 +357,7 @@ async function stocksMissing(url) {
 
 /**
  * 슬롯 DB 를 준비한다: 없으면 만들고, drizzle 마이그레이션을 적용하고 (매번 — 브랜치가 바뀌었을 수 있다),
- * 종목이 비어 있으면 fixture 를 재생한다 (NODE_ENV=development 라 dev 사용자·시나리오 데이터 포함)
+ * 종목이 비어 있으면 fixture 를 재생한다. dev 사용자 시나리오는 `pnpm dev` 가 따로 (`ensureScenarios`)
  */
 async function prepareSlotDatabase(slot, env) {
   await ensurePostgres();
@@ -357,7 +375,7 @@ async function prepareSlotDatabase(slot, env) {
   if (created) log(`DB ${dev} 를 만들었다`);
   runDatabaseScript("db:migrate", env);
   if (await stocksMissing(env.DATABASE_URL)) {
-    log(`DB ${dev} 에 시드를 넣는다 (fixture + dev 사용자 시나리오)`);
+    log(`DB ${dev} 에 종목 시드를 넣는다 (fixture)`);
     runDatabaseScript("db:seed", { ...env, NODE_ENV: "development" });
   }
 }
@@ -424,6 +442,8 @@ async function run(kind, command) {
     if (kind === "web" && injected.DATABASE_URL) await prepareSlotDatabase(slot, env);
     if (kind === "test-db") await ensurePostgres();
   }
+  // 슬롯 0 은 메인 DB (docker:dev 의 crawler 가 마이그레이션한다) 에 만든다
+  if (kind === "web") ensureScenarios(env);
   // 자식(sh -c '…')을 자기 프로세스 그룹으로 띄우고 신호를 그룹 전체에 보낸다 — sh 에만 보내면 손자(next dev)가
   // 고아로 남는다. 별도 그룹은 tty 를 읽으면 멈추므로(SIGTTIN) stdin 은 넘기지 않는다
   const child = spawn(command, {
@@ -452,34 +472,20 @@ async function run(kind, command) {
   child.on("exit", (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
 }
 
-/** 슬롯 0 은 기존처럼 crawler 이미지로 일회용 컨테이너를 띄워 메인 DB 를, 슬롯 N 은 호스트 tsx 로 슬롯 DB 를 리셋 */
-async function dbReset() {
-  const slot = await ensureSlot();
-  if (slot === 0) {
-    execFileSync(
-      "docker",
-      [
-        "compose",
-        "-f",
-        "docker-compose.dev.yml",
-        "run",
-        "--rm",
-        "--no-deps",
-        "--entrypoint",
-        "./node_modules/.bin/tsx",
-        "-w",
-        "/app/packages/database",
-        "stock-crawler",
-        "scripts/reset-dev-user.ts",
-      ],
-      { cwd: ROOT, stdio: "inherit" }
-    );
+/**
+ * dev 사용자 시나리오 명령 (`apps/web/scripts/dev-scenarios.ts`: ensure | reset [이름…] | backup <이름> [파일] | list) 을
+ * 이 슬롯 DB 로 돌린다. 슬롯 N 은 슬롯 DB 를 먼저 준비하고, 슬롯 0 은 메인 DB (.env.local) 를 그대로 쓴다
+ */
+async function dbScenarios(args) {
+  if (args[0] === "list") {
+    runWebScript(["dev-scenarios", ...args], process.env);
     return;
   }
+  const slot = await ensureSlot();
   const { injected, env } = envForSlot(slot);
   if (injected.DATABASE_URL) await prepareSlotDatabase(slot, env);
-  log(`slot ${slot}: DB ${slotDatabases(slot).dev} 의 dev 사용자를 시나리오로 되돌린다`);
-  runDatabaseScript("db:seed:reset", env);
+  log(`slot ${slot}: DB ${slotDatabases(slot).dev} — dev 시나리오 ${args.join(" ")}`);
+  runWebScript(["dev-scenarios", ...args], env);
 }
 
 async function info() {
@@ -814,14 +820,14 @@ async function down() {
 const [command, ...rest] = process.argv.slice(2);
 try {
   if (command === "env") await run(rest[0], rest.slice(1).join(" "));
-  else if (command === "db-reset") await dbReset();
+  else if (command === "db-scenarios") await dbScenarios(rest);
   else if (command === "info") await info();
   else if (command === "stop") await stop();
   else if (command === "down") await down();
   else if (command === "gc") await gc({ dryRun: rest.includes("--dry-run") });
   else {
     console.error(
-      "usage: worktree.mjs <env <web|mobile|test-db> <command> | db-reset | info | stop | down | gc [--dry-run]>"
+      "usage: worktree.mjs <env <web|mobile|test-db> <command> | db-scenarios <ensure|reset|backup|list> [args] | info | stop | down | gc [--dry-run]>"
     );
     process.exit(2);
   }
