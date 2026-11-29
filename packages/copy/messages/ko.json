@@ -6,7 +6,7 @@
   "notify_repeat_once": "반복 안 함",
   "notify_repeat_daily": "매일",
   "notify_repeat_every_days": "{days}일마다",
-  "settings_menu_title": "설정",
+  "settings_tab_label": "내 정보",
   "settings_profile_title": "프로필",
   "settings_menu_profile_edit": "아바타·닉네임 바꾸기",
   "settings_menu_section_app": "앱",

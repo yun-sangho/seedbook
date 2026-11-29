@@ -707,7 +707,7 @@
     "연결된 포트폴리오 없음"
   ],
   "apps/mobile/src/components/mobile/money-field.tsx": ["금액", "원", "초기화"],
-  "apps/mobile/src/components/mobile/profile-menu.tsx": ["내 프로필", "저장"],
+  "apps/mobile/src/components/mobile/profile-menu.tsx": ["저장"],
   "apps/mobile/src/components/mobile/sync-problem-banner.tsx": ["저장 위치에서 확인해 주세요"],
   "apps/mobile/src/components/profile-editor.tsx": [
     "닉네임",

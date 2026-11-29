@@ -25,23 +25,6 @@ export function SessionUserAvatar({ size }: { size: number }) {
 }
 
 /**
- * 앱바 오른쪽의 계정 버튼 → 설정 메뉴 (프로필 편집은 맨 위 프로필 카드에서). 하단 탭의 최상위
- * 화면에서만 보인다 (상세 화면은 같은 자리에 "수정" 버튼).
- */
-export function ProfileButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label="내 프로필"
-      onClick={onClick}
-      className="flex size-x10 items-center justify-center"
-    >
-      <SessionUserAvatar size={28} />
-    </button>
-  );
-}
-
-/**
  * 프로필(아바타·닉네임) 편집 화면 본문. 세션의 지금 값으로 시작하고, 저장 버튼은 화면 하단에 고정한다
  * (`BottomAction`). 저장하면 `onSaved` (화면을 닫는다).
  */

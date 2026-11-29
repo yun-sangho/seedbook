@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- IconPersonFill (@karrotmarket/react-monochrome-icon, Apache-2.0) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M 6.848 6.5 C 6.848 3.66 9.157 1.351 11.997 1.351 C 14.837 1.351 17.146 3.66 17.146 6.5 C 17.146 9.34 14.837 11.649 11.997 11.649 C 9.157 11.649 6.848 9.34 6.848 6.5 Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M 12.001 14.25 C 7.613 14.25 3.817 16.812 2.63 19.977 C 2.348 20.728 2.549 21.456 3.001 21.967 C 3.439 22.46 4.102 22.75 4.801 22.75 H 19.201 C 19.899 22.75 20.563 22.46 21 21.967 C 21.453 21.456 21.654 20.728 21.372 19.977 C 20.185 16.812 16.389 14.25 12.001 14.25 Z" />
+</vector>

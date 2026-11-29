@@ -40,7 +40,7 @@ const STORAGE_MODE_LABEL: Record<StorageMode, () => string> = {
 };
 
 /**
- * 설정 메뉴 (앱바 프로필 버튼). 회색 바탕에 프로필 카드 → 앱 · 데이터 · 계정 · 정보 카드.
+ * 설정 메뉴 (하단 탭 "내 정보"). 회색 바탕에 프로필 카드 → 앱 · 데이터 · 계정 · 정보 카드.
  * 하위 설정은 화면을 push 하고(꺾쇠), 바로 실행되는 항목(로그아웃·앱 잠금 등)은 꺾쇠가 없다.
  */
 export function SettingsMenuMobile() {
