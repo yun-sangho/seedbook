@@ -15,6 +15,7 @@ import {
   enableBiometricProtection,
   shouldOfferBiometricLogin,
 } from "@mobile/lib/native/biometric-login";
+import { syncPrivacyScreenWithAppLock } from "@mobile/lib/native/privacy-screen";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   AlertDialogAction,
@@ -90,6 +91,7 @@ export function BiometricLoginOffer() {
   const enable = async () => {
     setBusy(true);
     const result = await enableBiometricProtection(deps, userId);
+    void syncPrivacyScreenWithAppLock();
     setBusy(false);
     // 취소하면 다이얼로그를 그대로 둔다. 켰으면 (로그인 등록이 안 됐어도) 닫고 다시 묻지 않는다.
     if (result.status === "enabled") close();
@@ -158,10 +160,12 @@ export function BiometricSettingItem() {
     setMessage(null);
     if (enabled) {
       await disableBiometricProtection(deps, userId);
+      void syncPrivacyScreenWithAppLock();
       setEnabled(false);
       return;
     }
     const result = await enableBiometricProtection(deps, userId);
+    void syncPrivacyScreenWithAppLock();
     if (result.status === "cancelled") return;
     setEnabled(true);
     setMessage(loginFailureMessage(result.login));

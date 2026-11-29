@@ -4,6 +4,7 @@ import { accountFetch } from "@mobile/lib/account-storage";
 import { getDeviceStorage } from "@mobile/lib/device-storage";
 import type { ServerNotificationKind } from "@seedbook/domain/notifications";
 import { currentDevNotificationState, setDevNotificationState } from "./dev-notifications";
+import { openNotificationSettings } from "./notification-settings";
 
 /**
  * 네이티브 앱 알림 래퍼 — 원격 푸시(`@capacitor/push-notifications`, 지금은 iOS APNs 만). 알림은 모두 서버가
@@ -78,10 +79,13 @@ export async function requestNotificationPermission(): Promise<boolean> {
 }
 
 /**
- * 휴대폰 설정 앱의 Seedbook 화면을 연다 — iOS 앱만 (`isIosAppUserAgent` 일 때 부른다). 앱 주소가 아닌 최상위
- * 이동은 Capacitor 가 막고 시스템에 넘기므로(`WebViewDelegationHandler`), `app-settings:` 가 설정 앱을 연다.
+ * 휴대폰 설정 앱에서 Seedbook 알림 설정을 연다 — iOS 앱만 (`isIosAppUserAgent` 일 때 부른다). 바이너리의
+ * `SeedbookNotificationSettings` 플러그인이 알림 설정 화면을 바로 연다. 그 플러그인이 없는 바이너리에서는 앱 설정
+ * 화면으로: 앱 주소가 아닌 최상위 이동은 Capacitor 가 막고 시스템에 넘기므로(`WebViewDelegationHandler`),
+ * `app-settings:` 가 설정 앱을 연다.
  */
-export function openAppSettings(): void {
+export async function openAppSettings(): Promise<void> {
+  if (await openNotificationSettings()) return;
   window.location.href = "app-settings:";
 }
 
