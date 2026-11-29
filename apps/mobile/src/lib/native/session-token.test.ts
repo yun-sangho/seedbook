@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  createPreviewSessionTokenStore,
   createSessionTokenStore,
   SESSION_TOKEN_KEY,
   type SecureStoragePlugin,
@@ -95,5 +96,37 @@ describe("createSessionTokenStore", () => {
     const store = createSessionTokenStore(async () => ({ plugin: proxy }));
 
     expect(await store.read()).toBe("tok.sig");
+  });
+});
+
+describe("createPreviewSessionTokenStore (copy studio preview, dev)", () => {
+  function memory() {
+    const map = new Map<string, string>();
+    return {
+      map,
+      getItem: (key: string) => map.get(key) ?? null,
+      setItem: (key: string, value: string) => void map.set(key, value),
+      removeItem: (key: string) => void map.delete(key),
+    };
+  }
+
+  it("is always on and keeps the token in the given storage", async () => {
+    const storage = memory();
+    const store = createPreviewSessionTokenStore(storage);
+
+    await store.save("token-1");
+
+    expect(store.enabled()).toBe(true);
+    expect(await store.read()).toBe("token-1");
+    expect([...storage.map.values()]).toEqual(["token-1"]);
+  });
+
+  it("forgets the token when cleared", async () => {
+    const store = createPreviewSessionTokenStore(memory());
+    await store.save("token-1");
+
+    await store.clear();
+
+    expect(await store.read()).toBeNull();
   });
 });

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { IconILowercaseSerifCircleLine } from "@karrotmarket/react-monochrome-icon";
 import { APP_VERSION } from "@mobile/lib/app-update";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { getLiveUpdate, type LiveUpdate } from "@mobile/lib/native/live-update";
 import { ListButtonItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
@@ -20,6 +21,7 @@ const TAP_WINDOW_MS = 1500;
  * 다음 확인부터 적용, `lib/native/live-update.ts`).
  */
 export function AppVersionItem() {
+  useCopyVersion();
   const [liveUpdate, setLiveUpdate] = useState<LiveUpdate | null>(null);
   const [channel, setChannel] = useState<AppBundleChannel | null>(null);
   const taps = useRef<{ count: number; at: number }>({ count: 0, at: 0 });

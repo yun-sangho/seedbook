@@ -5,13 +5,19 @@
 export { type CopyKey, m } from "@seedbook/domain/copy.generated";
 export {
   BASE_COPY_LOCALE,
+  bundledCopy,
   type CopyOptions,
+  type CopyTexts,
   type CopyValue,
+  checkCopyEdit,
   checkCopyText,
+  clearCopyPreview,
   copyText,
   getCopyLocale,
   getCopyVersion,
   setCopyLocale,
+  setCopyPreview,
   setLiveCopy,
   subscribeCopy,
+  trackCopyRenders,
 } from "@seedbook/domain/copy-runtime";

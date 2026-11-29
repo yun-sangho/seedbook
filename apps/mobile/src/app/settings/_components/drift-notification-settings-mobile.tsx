@@ -7,6 +7,7 @@ import {
 } from "@mobile/features/notifications/stores/notification-settings-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { describeDriftRuleShort } from "@mobile/features/portfolio/utils/drift-percent";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { getStorageMode } from "@mobile/lib/storage-mode";
 import { List, ListRadioItem, ListSwitchItem } from "@mobile/seed-design/ui/list";
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
@@ -40,6 +41,7 @@ function Section({ title, children }: { title: string; children: (titleId: strin
  * 벗어났는지는 포트폴리오마다 정한 기준(포트폴리오 화면)으로 본다.
  */
 export function DriftNotificationSettingsMobile() {
+  useCopyVersion();
   const settings = useNotificationSettingsStore();
   const portfolios = usePortfolioStore((s) => s.portfolios);
   useEffect(() => {

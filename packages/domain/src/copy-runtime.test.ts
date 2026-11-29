@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  bundledCopy,
+  checkCopyEdit,
+  checkCopyText,
+  clearCopyPreview,
   copyText,
   copyVariables,
   formatCopy,
@@ -9,8 +13,10 @@ import {
   registerBundledCopy,
   resetCopyForTests,
   setCopyLocale,
+  setCopyPreview,
   setLiveCopy,
   subscribeCopy,
+  trackCopyRenders,
 } from "./copy-runtime";
 
 describe("formatCopy", () => {
@@ -145,5 +151,130 @@ describe("copy tables", () => {
 
   it("returns the key when no table has it", () => {
     expect(copyText("missing_key_x")).toBe("missing_key_x");
+  });
+});
+
+describe("checkCopyText", () => {
+  beforeEach(() => {
+    resetCopyForTests();
+    registerBundledCopy("ko", { notify_repeat_every_days: "{days}일마다" });
+  });
+
+  it("accepts a text with the same variables", () => {
+    expect(checkCopyText("notify_repeat_every_days", "{days}일에 한 번")).toBeNull();
+  });
+
+  it("rejects an unknown key", () => {
+    expect(checkCopyText("missing_key_x", "x")).toBe("모르는 키");
+  });
+
+  it("rejects a variable the base text does not have", () => {
+    expect(checkCopyText("notify_repeat_every_days", "{count}일마다")).toBe(
+      "기본 문구에 없는 매개변수 {count}"
+    );
+  });
+});
+
+describe("checkCopyEdit (the catalog itself — code passes exactly the declared variables)", () => {
+  it("accepts the same variables in other words", () => {
+    expect(checkCopyEdit("{days}일마다", "{days}일에 한 번")).toBeNull();
+  });
+
+  it("rejects a variable the declared text does not have", () => {
+    expect(checkCopyEdit("{days}일마다", "{count}일마다")).toBe(
+      "기본 문구에 없는 매개변수 {count}"
+    );
+  });
+
+  it("rejects dropping a declared variable (the generated signature would change)", () => {
+    expect(checkCopyEdit("{days}일마다", "자주")).toBe("매개변수 {days} 가 빠졌다");
+  });
+
+  it("rejects changing a variable's kind", () => {
+    expect(checkCopyEdit("{n}개", "{n, plural, other {#개}}")).toBe("{n} 의 종류가 바뀌었다");
+  });
+
+  it("rejects broken syntax", () => {
+    expect(checkCopyEdit("취소", "취소 {x")).toMatch(/닫히지 않은/);
+  });
+});
+
+describe("bundledCopy", () => {
+  beforeEach(() => resetCopyForTests());
+
+  it("returns only the bundled texts, not the live ones", () => {
+    registerBundledCopy("ko", { common_cancel: "취소" });
+    setLiveCopy("ko", { common_cancel: "그만두기" });
+    expect(bundledCopy("ko")).toEqual({ common_cancel: "취소" });
+  });
+
+  it("returns null for a locale without a bundle", () => {
+    expect(bundledCopy("en")).toBeNull();
+  });
+});
+
+describe("copy preview (copy studio, dev)", () => {
+  beforeEach(() => {
+    resetCopyForTests();
+    registerBundledCopy("ko", { common_cancel: "취소", notify_repeat_every_days: "{days}일마다" });
+  });
+
+  it("shows a previewed text over the live and bundled ones", () => {
+    setLiveCopy("ko", { common_cancel: "그만" });
+
+    expect(setCopyPreview("common_cancel", "그만두기")).toBeNull();
+
+    expect(copyText("common_cancel")).toBe("그만두기");
+  });
+
+  it("rejects a preview the app could not show and keeps the text", () => {
+    expect(setCopyPreview("notify_repeat_every_days", "{n}일마다")).toBe(
+      "기본 문구에 없는 매개변수 {n}"
+    );
+    expect(copyText("notify_repeat_every_days", { days: 2 })).toBe("2일마다");
+  });
+
+  it("goes back to the normal text when cleared", () => {
+    setCopyPreview("common_cancel", "그만두기");
+
+    clearCopyPreview();
+
+    expect(copyText("common_cancel")).toBe("취소");
+  });
+
+  it("tells subscribers so screens re-render", () => {
+    const seen: number[] = [];
+    subscribeCopy(() => seen.push(getCopyVersion()));
+
+    setCopyPreview("common_cancel", "그만두기");
+    clearCopyPreview();
+
+    expect(seen).toHaveLength(2);
+  });
+});
+
+describe("trackCopyRenders (copy studio, dev)", () => {
+  beforeEach(() => {
+    resetCopyForTests();
+    registerBundledCopy("ko", { notify_repeat_every_days: "{days}일마다" });
+  });
+
+  it("reports each key with the text it rendered", () => {
+    const seen: [string, string][] = [];
+    trackCopyRenders((key, text) => seen.push([key, text]));
+
+    copyText("notify_repeat_every_days", { days: 3 });
+
+    expect(seen).toEqual([["notify_repeat_every_days", "3일마다"]]);
+  });
+
+  it("stops reporting when cleared", () => {
+    const seen: string[] = [];
+    trackCopyRenders((key) => seen.push(key));
+    trackCopyRenders(null);
+
+    copyText("notify_repeat_every_days", { days: 3 });
+
+    expect(seen).toEqual([]);
   });
 });

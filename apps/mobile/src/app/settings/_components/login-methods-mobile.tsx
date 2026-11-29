@@ -5,6 +5,7 @@ import { useAppleSignInEnabled } from "@mobile/components/apple-sign-in-button";
 import { authClient } from "@mobile/lib/auth-client";
 import { getDeviceStorage } from "@mobile/lib/device-storage";
 import { forgetLastLoginMethod, type SocialProvider } from "@mobile/lib/last-login-method";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import {
   type LinkedAccount,
   type LinkResultParams,
@@ -66,6 +67,7 @@ export function LoginMethodsMobile({
   /** 안내를 띄운 뒤 주소에서 결과를 지운다 — 새로고침해도 다시 나오지 않게. */
   onReturnParamsShown: () => void;
 }) {
+  useCopyVersion();
   const appleEnabled = useAppleSignInEnabled();
   const [accounts, setAccounts] = useState<LinkedAccount[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);

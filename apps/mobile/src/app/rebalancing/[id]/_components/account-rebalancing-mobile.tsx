@@ -49,6 +49,7 @@ import {
   rebalancingStartBlock,
   type UnpricedStock,
 } from "@mobile/features/rebalancing/utils/start-block";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
@@ -90,6 +91,7 @@ export function AccountRebalancingMobile({
   account: InvestmentItem;
   step: RebalancingStep;
 }) {
+  useCopyVersion();
   const holdings = useMemo(() => account.holdings ?? [], [account.holdings]);
   const { prices } = useStockPrices(holdings);
   const outsideHoldings = useMemo(

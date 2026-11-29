@@ -4,6 +4,7 @@ import { useState } from "react";
 import { BottomAction } from "@mobile/components/mobile/bottom-action";
 import { useSessionUser } from "@mobile/components/mobile/profile-menu";
 import { DELETE_ACCOUNT_COPY, useDeleteAccount } from "@mobile/hooks/use-delete-account";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { Checkbox } from "@mobile/seed-design/ui/checkbox";
@@ -22,6 +23,7 @@ export const DELETE_ACCOUNT_NOTICES = [
  * 로그인한 지 오래돼 서버가 거절하면 같은 화면이 재로그인 안내로 바뀐다 (`useDeleteAccount`).
  */
 export function DeleteAccountMobile() {
+  useCopyVersion();
   const user = useSessionUser();
   const { pending, outcome, confirmDelete, signOutToReauthenticate } = useDeleteAccount();
   const [agreed, setAgreed] = useState(false);

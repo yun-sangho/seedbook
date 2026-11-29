@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   BottomSheetBody,
@@ -34,6 +35,7 @@ export function StartRebalancingSheet({
   onOpenChange: (open: boolean) => void;
   onStart: () => void;
 }) {
+  useCopyVersion();
   const [agreed, setAgreed] = useState<ReadonlySet<number>>(new Set());
   const allAgreed = agreed.size === START_AGREEMENTS.length;
   const toggle = (index: number, next: boolean) =>
