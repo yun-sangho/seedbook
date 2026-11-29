@@ -6,6 +6,7 @@ import { usePopThenRemove } from "@mobile/app/_stack/use-pop-then-remove";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { HoldingsPriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
+import { useHarvestStore } from "@mobile/features/garden/stores/harvest-store";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { summarizeAccounts } from "@mobile/features/investments/utils/summarize-accounts";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
@@ -14,6 +15,7 @@ import { useNotificationSettingsStore } from "@mobile/features/notifications/sto
 import { PortfolioPlantAvatar } from "@mobile/features/portfolio/components/portfolio-plant-avatar";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { achievedGoals } from "@mobile/features/portfolio/utils/achieved-goals";
 import { exampleTargetPercent } from "@mobile/features/portfolio/utils/drift-percent";
 import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { portfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
@@ -37,6 +39,7 @@ import { AddAllocationFlow, EditAllocationSheet } from "./allocation-sheets";
 import { ImportAllocationsSheet } from "./import-allocations-sheet";
 import { PortfolioAccountsTab } from "./portfolio-accounts-tab";
 import { EditDriftThresholdSheet, PortfolioSettingsSheet } from "./portfolio-edit-sheets";
+import { PortfolioGoalTab } from "./portfolio-goal-tab";
 import {
   EditPlantGoalSheet,
   EditPlantWishSheet,
@@ -44,11 +47,10 @@ import {
   PlantSeasonSheet,
   plantSeasonSheetText,
 } from "./portfolio-plant-card";
-import { PortfolioPlantTab } from "./portfolio-plant-tab";
 import { PortfolioRuleSection } from "./portfolio-rule-section";
 import { PortfolioStocksTab } from "./portfolio-stocks-tab";
 
-type Tab = "plant" | "stocks" | "accounts";
+type Tab = "goal" | "stocks" | "accounts";
 
 type Editing =
   | { kind: "settings" }
@@ -86,7 +88,7 @@ export function PortfolioDetailMobile({ id }: { id: string }) {
 }
 
 function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
-  const [tab, setTab] = useState<Tab>("plant");
+  const [tab, setTab] = useState<Tab>("goal");
   const [editing, setEditing] = useState<Editing | null>(null);
   const mutedPortfolioIds = useNotificationSettingsStore((s) => s.mutedPortfolioIds);
   const updateNotifications = useNotificationSettingsStore((s) => s.update);
@@ -156,6 +158,16 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   const plant = useMemo(
     () => portfolioPlantView(portfolio, linkedAccounts, prices, now),
     [portfolio, linkedAccounts, prices, now]
+  );
+  // 이룬 목표 — 지금 수확 주기와, 이 포트폴리오의 지난 수확 기록.
+  const harvests = useHarvestStore((s) => s.harvests);
+  const achieved = useMemo(
+    () =>
+      achievedGoals(
+        { kind: plant.kind, goalHistory: portfolio.goalHistory, fruitGoal: portfolio.fruitGoal },
+        harvests.filter((h) => h.sourceId === portfolio.id)
+      ),
+    [plant.kind, portfolio.goalHistory, portfolio.fruitGoal, portfolio.id, harvests]
   );
   const onPlantAction = (action: PlantRowAction) => {
     switch (action) {
@@ -250,14 +262,14 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
       >
         <div className="pt-x3">
           <ChipTabsList>
-            <ChipTabsTrigger value="plant">식물</ChipTabsTrigger>
+            <ChipTabsTrigger value="goal">목표</ChipTabsTrigger>
             <ChipTabsTrigger value="stocks">종목 {portfolio.allocations.length}</ChipTabsTrigger>
             <ChipTabsTrigger value="accounts">계좌 {linkedCount}</ChipTabsTrigger>
           </ChipTabsList>
         </div>
 
-        <ChipTabsContent value="plant">
-          <PortfolioPlantTab plant={plant} onPlantAction={onPlantAction} />
+        <ChipTabsContent value="goal">
+          <PortfolioGoalTab plant={plant} achieved={achieved} onPlantAction={onPlantAction} />
         </ChipTabsContent>
 
         <ChipTabsContent value="stocks">

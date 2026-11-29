@@ -1,7 +1,8 @@
+import type { AchievedGoal } from "@mobile/features/portfolio/utils/achieved-goals";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { PortfolioPlantTab } from "./portfolio-plant-tab";
+import { PortfolioGoalTab } from "./portfolio-goal-tab";
 
 function plant(partial: Partial<PortfolioPlantView> = {}): PortfolioPlantView {
   return {
@@ -35,18 +36,22 @@ function plant(partial: Partial<PortfolioPlantView> = {}): PortfolioPlantView {
 
 function renderTab({
   plantView = plant(),
+  achieved = [],
   onPlantAction = vi.fn(),
 }: {
   plantView?: PortfolioPlantView;
+  achieved?: AchievedGoal[];
   onPlantAction?: () => void;
 } = {}) {
-  return render(<PortfolioPlantTab plant={plantView} onPlantAction={onPlantAction} />);
+  return render(
+    <PortfolioGoalTab plant={plantView} achieved={achieved} onPlantAction={onPlantAction} />
+  );
 }
 
 /** 그 제목 행의 글자 전체 (제목 + 옆 값). */
 const rowText = (title: string) => screen.getByText(title).closest("li")?.textContent;
 
-describe("PortfolioPlantTab", () => {
+describe("PortfolioGoalTab", () => {
   it("shows the stage name and fills the bar toward the goal", () => {
     renderTab();
     expect(screen.getByText("새싹")).toBeTruthy();
@@ -179,5 +184,30 @@ describe("PortfolioPlantTab", () => {
   it("invites a wish on a plant without one", () => {
     renderTab();
     expect(screen.getByText("아직 적지 않았어요")).toBeTruthy();
+  });
+
+  it("shows the goal in progress and the achieved goals as two sections", () => {
+    renderTab();
+    expect(screen.getByRole("region", { name: "지금 목표" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "이룬 목표" })).toBeTruthy();
+  });
+
+  it("lists the achieved goals with the day and what each one grew into", () => {
+    renderTab({
+      achieved: [
+        { key: "now:1", amount: 20_000_000, day: "2026.11.02", label: "묘목" },
+        { key: "now:0", amount: 10_000_000, day: "2026.10.01", label: "새싹" },
+      ],
+    });
+    const rows = screen.getByRole("region", { name: "이룬 목표" }).querySelectorAll("li");
+    expect([...rows].map((row) => row.textContent)).toEqual([
+      "2,000만원2026.11.02묘목",
+      "1,000만원2026.10.01새싹",
+    ]);
+  });
+
+  it("says no goal has been achieved yet", () => {
+    renderTab();
+    expect(screen.getByText("아직 이룬 목표가 없어요")).toBeTruthy();
   });
 });

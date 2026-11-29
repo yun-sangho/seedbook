@@ -1,12 +1,16 @@
 "use client";
 
+import { type ReactNode, useId } from "react";
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
+import { EmptyLine } from "@mobile/components/mobile/detail-layout";
 import { GoalBar } from "@mobile/features/garden/components/goal-bar";
 import { plantConditionLabel, plantStageLabel } from "@mobile/features/garden/utils/garden-home";
+import type { AchievedGoal } from "@mobile/features/portfolio/utils/achieved-goals";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { List, ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
+import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { numberToKorean } from "@mobile/utils/number-format";
 import { Icon } from "@seed-design/react";
 import type { PlantRowAction } from "./portfolio-plant-card";
@@ -35,22 +39,57 @@ function plantButton(plant: PortfolioPlantView): { label: string; action: PlantR
   }
 }
 
+/** SEED List 가이드의 "List Header 로 묶어서 사용하기" — 제목 + 그 묶음의 내용. */
+function GoalSection({ title, children }: { title: string; children: ReactNode }) {
+  const titleId = useId();
+  return (
+    <section aria-labelledby={titleId} className="pt-x2">
+      <ListHeader id={titleId} variant="boldSolid">
+        {title}
+      </ListHeader>
+      {children}
+    </section>
+  );
+}
+
 /**
- * 포트폴리오 상세 "식물" 탭 (탭 이름이 제목이라 List Header 는 두지 않는다): 이름·단계·상태와 목표 도달 막대, 목표 상태에 맞는 버튼,
- * 목표 금액(누르면 고치기)·다음 단계까지 남은 금액·이루면 하고 싶은 일(누르면 고치기·이력). 열매가 열렸으면
- * 수확만. 포트폴리오 기준은 탭 위(`PortfolioRuleSection`)에 있다.
+ * 포트폴리오 상세 "목표" 탭 — 씨드북은 목표를 정하고 이뤄 가는 앱이라 목표를 두 묶음(List Header)으로 보여준다:
+ * - 지금 목표: 식물 이름·단계·상태와 목표 도달 막대, 목표 상태에 맞는 버튼, 목표 금액(누르면 고치기)·다음
+ *   단계까지 남은 금액·이루면 하고 싶은 일(누르면 고치기·이력). 열매가 열렸으면 수확만.
+ * - 이룬 목표: 지금까지 이룬 목표(지난 수확 주기 포함), 최근 것이 앞 — 금액·이룬 날·그 목표로 무엇이 됐는지.
+ * 포트폴리오 기준은 탭 위(`PortfolioRuleSection`)에 있다.
  */
-export function PortfolioPlantTab({
+export function PortfolioGoalTab({
   plant,
+  achieved,
   onPlantAction,
 }: {
   plant: PortfolioPlantView;
+  achieved: AchievedGoal[];
   onPlantAction: (action: PlantRowAction) => void;
 }) {
   return (
-    <div className="pt-x2 pb-x4">
-      <PlantSummary plant={plant} onAction={onPlantAction} />
-      {!plant.ripe && <PlantGoalList plant={plant} onAction={onPlantAction} />}
+    <div className="pb-x4">
+      <GoalSection title="지금 목표">
+        <PlantSummary plant={plant} onAction={onPlantAction} />
+        {!plant.ripe && <PlantGoalList plant={plant} onAction={onPlantAction} />}
+      </GoalSection>
+      <GoalSection title="이룬 목표">
+        {achieved.length === 0 ? (
+          <EmptyLine>아직 이룬 목표가 없어요</EmptyLine>
+        ) : (
+          <List>
+            {achieved.map((goal) => (
+              <ListItem
+                key={goal.key}
+                title={<span className="t5-bold tabular-nums">{numberToKorean(goal.amount)}</span>}
+                detail={<span className="tabular-nums">{goal.day}</span>}
+                suffix={<span className="t4-regular text-fg-neutral-muted">{goal.label}</span>}
+              />
+            ))}
+          </List>
+        )}
+      </GoalSection>
     </div>
   );
 }
@@ -69,7 +108,7 @@ function PlantSummary({
     ? "열매가 열렸어요"
     : `${plant.plantName ? `${plant.plantName} · ` : ""}${plantStageLabel(plant.kind, plant.stage, plant.empty)}`;
   return (
-    <div className="px-x4 pt-x2 pb-x3">
+    <div className="px-x4 pt-x1 pb-x3">
       <p className="t6-bold">{title}</p>
       {condition && (
         <p
