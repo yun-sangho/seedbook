@@ -8,7 +8,6 @@ import {
   useNotificationSettingsStore,
 } from "@mobile/features/notifications/stores/notification-settings-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
-import { describeDriftRuleShort } from "@mobile/features/portfolio/utils/drift-percent";
 import { isIosAppUserAgent } from "@mobile/lib/device";
 import {
   type NotificationPermission,
@@ -23,10 +22,7 @@ import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { Switchmark } from "@mobile/seed-design/ui/switch";
 import { Icon } from "@seed-design/react";
 import {
-  DRIFT_REPEATS,
-  type DriftRepeat,
   driftRepeatLabel,
-  plantNotificationLabel,
   QUIET_END_HOUR,
   QUIET_START_HOUR,
   REBALANCING_REMINDER_DAYS,
@@ -126,10 +122,6 @@ export function NotificationSettingsMobile() {
 
   const muted = new Set(settings.mutedPortfolioIds);
   const notifiedCount = portfolios.filter((p) => !muted.has(p.id)).length;
-  const setPortfolioNotify = (portfolioId: string, notify: boolean) => {
-    const others = settings.mutedPortfolioIds.filter((id) => id !== portfolioId);
-    settings.update({ mutedPortfolioIds: notify ? others : [...others, portfolioId] });
-  };
   const driftSummary = [
     driftRepeatLabel(settings.driftRepeat),
     portfolios.length > 0 ? `포트폴리오 ${portfolios.length}개 중 ${notifiedCount}개` : null,
