@@ -77,7 +77,20 @@ describe("copy studio: list", () => {
       .studio.list()
       .find((e) => e.key === "common_cancel");
 
-    expect(entry?.usages).toEqual(["src/settings/menu.tsx:2"]);
+    expect(entry?.usages).toEqual([{ file: "src/settings/menu.tsx", line: 2, pages: [] }]);
+  });
+
+  it("counts a key passed as a function (m.key without a call)", () => {
+    fs.writeFileSync(
+      join(root, "src/settings/labels.ts"),
+      "export const L = { a: m.settings_menu_title };\n"
+    );
+
+    const entry = studio()
+      .studio.list()
+      .find((e) => e.key === "settings_menu_title");
+
+    expect(entry?.usages.map((u) => u.file)).toContain("src/settings/labels.ts");
   });
 
   it("shows the committed text next to an uncommitted edit", () => {
@@ -158,6 +171,63 @@ describe("copy studio: save", () => {
 
     expect(s.save("common_cancel", "취소").ok).toBe(true);
     expect(regenerate).not.toHaveBeenCalled();
+  });
+});
+
+describe("copy studio: review", () => {
+  function reviewFile(): Record<string, string> {
+    const path = join(root, "packages/copy/review.json");
+    return fs.existsSync(path) ? JSON.parse(fs.readFileSync(path, "utf8")) : {};
+  }
+
+  function status(s: ReturnType<typeof studio>["studio"], key: string) {
+    return s.list().find((e) => e.key === key)?.review;
+  }
+
+  it("starts every key as not reviewed", () => {
+    expect(status(studio().studio, "common_cancel")).toBe("pending");
+  });
+
+  it("marks a key reviewed with the text it had", () => {
+    const { studio: s } = studio();
+
+    expect(s.setReviewed("common_cancel", true).ok).toBe(true);
+
+    expect(status(s, "common_cancel")).toBe("approved");
+    expect(reviewFile()).toEqual({ common_cancel: "취소" });
+  });
+
+  it("goes back to not reviewed when the text changes outside the studio", () => {
+    const { studio: s } = studio();
+    s.setReviewed("common_cancel", true);
+    writeCatalog({ ...readCatalog(), common_cancel: "그만" });
+
+    expect(status(s, "common_cancel")).toBe("pending");
+  });
+
+  it("counts a text saved in the studio as reviewed", () => {
+    const { studio: s } = studio();
+
+    s.save("settings_menu_title", "설정 화면");
+
+    expect(status(s, "settings_menu_title")).toBe("approved");
+  });
+
+  it("can take the review back", () => {
+    const { studio: s } = studio();
+    s.setReviewed("common_cancel", true);
+
+    s.setReviewed("common_cancel", false);
+
+    expect(status(s, "common_cancel")).toBe("pending");
+    expect(reviewFile()).toEqual({});
+  });
+
+  it("rejects an unknown key", () => {
+    expect(studio().studio.setReviewed("settings_missing_title", true)).toEqual({
+      ok: false,
+      problems: ["모르는 키"],
+    });
   });
 });
 

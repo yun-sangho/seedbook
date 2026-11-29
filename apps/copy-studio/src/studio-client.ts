@@ -34,3 +34,15 @@ export async function saveEntry(key: string, text: string): Promise<SaveOutcome>
     problems: body.problems?.length ? body.problems : [`저장하지 못했어요 (${response.status})`],
   };
 }
+
+export async function setReviewed(key: string, approved: boolean): Promise<SaveOutcome> {
+  const response = await fetch(`/api/entries/${key}/review`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ approved }),
+  });
+  if (response.ok) {
+    return { ok: true, entry: (await readJson<{ entry: StudioEntry }>(response)).entry };
+  }
+  return { ok: false, problems: [`검수 상태를 바꾸지 못했어요 (${response.status})`] };
+}

@@ -1,6 +1,6 @@
 import type { StudioEntry } from "@seedbook/copy/studio";
 import { describe, expect, it } from "vitest";
-import { checkDraft, filterEntries, sectionsOf } from "./entries";
+import { checkDraft, type EntryFilter, filterEntries, pagesOf, sectionsOf } from "./entries";
 
 function entry(partial: Partial<StudioEntry> & { key: string }): StudioEntry {
   return {
@@ -10,15 +10,26 @@ function entry(partial: Partial<StudioEntry> & { key: string }): StudioEntry {
     variables: {},
     issues: [],
     usages: [],
+    pages: [],
+    review: "pending",
     ...partial,
   };
 }
 
+const SETTINGS_TAB = { id: "Tabs:settings", path: "/settings", title: "내 정보 탭" };
+const BACKUP = { id: "DataBackup", path: "/settings/data", title: "백업" };
+
 const ENTRIES = [
-  entry({ key: "common_cancel", text: "취소" }),
-  entry({ key: "settings_menu_title", text: "설정", committed: "설정 화면" }),
+  entry({ key: "common_cancel", text: "취소", review: "approved", pages: [SETTINGS_TAB, BACKUP] }),
+  entry({
+    key: "settings_menu_title",
+    text: "설정",
+    committed: "설정 화면",
+    pages: [SETTINGS_TAB],
+  }),
   entry({
     key: "settings_menu_sign_out",
+    pages: [SETTINGS_TAB],
     text: "로그아웃",
     issues: [
       { key: "settings_menu_sign_out", rule: "plain-words", severity: "warning", message: "w" },
@@ -26,28 +37,49 @@ const ENTRIES = [
   }),
 ];
 
+const ALL: EntryFilter = { query: "", section: "all", page: "all", show: "all", review: "all" };
+
 describe("filterEntries", () => {
+  it("filters by screen", () => {
+    expect(filterEntries(ENTRIES, { ...ALL, page: "DataBackup" }).map((e) => e.key)).toEqual([
+      "common_cancel",
+    ]);
+  });
+
+  it("filters by review status", () => {
+    expect(filterEntries(ENTRIES, { ...ALL, review: "approved" }).map((e) => e.key)).toEqual([
+      "common_cancel",
+    ]);
+    expect(filterEntries(ENTRIES, { ...ALL, review: "pending" })).toHaveLength(2);
+  });
+
+  it("searches screen names too", () => {
+    expect(filterEntries(ENTRIES, { ...ALL, query: "백업" }).map((e) => e.key)).toEqual([
+      "common_cancel",
+    ]);
+  });
+
   it("searches keys and texts", () => {
-    expect(filterEntries(ENTRIES, { query: "취소", section: "all", show: "all" })).toHaveLength(1);
-    expect(filterEntries(ENTRIES, { query: "MENU", section: "all", show: "all" })).toHaveLength(2);
+    expect(filterEntries(ENTRIES, { ...ALL, query: "취소" })).toHaveLength(1);
+    expect(filterEntries(ENTRIES, { ...ALL, query: "MENU" })).toHaveLength(2);
   });
 
   it("filters by section", () => {
-    expect(
-      filterEntries(ENTRIES, { query: "", section: "common", show: "all" }).map((e) => e.key)
-    ).toEqual(["common_cancel"]);
+    expect(filterEntries(ENTRIES, { ...ALL, section: "common" }).map((e) => e.key)).toEqual([
+      "common_cancel",
+    ]);
   });
 
   it("shows only edited (uncommitted) entries", () => {
-    expect(
-      filterEntries(ENTRIES, { query: "", section: "all", show: "edited" }).map((e) => e.key)
-    ).toEqual(["settings_menu_title"]);
+    expect(filterEntries(ENTRIES, { ...ALL, show: "edited" }).map((e) => e.key)).toEqual([
+      "settings_menu_title",
+    ]);
   });
 
   it("shows only entries with issues", () => {
-    expect(
-      filterEntries(ENTRIES, { query: "", section: "all", show: "issues" }).map((e) => e.key)
-    ).toEqual(["settings_menu_sign_out"]);
+    expect(filterEntries(ENTRIES, { ...ALL, show: "issues" }).map((e) => e.key)).toEqual([
+      "settings_menu_sign_out",
+    ]);
   });
 });
 
@@ -56,6 +88,15 @@ describe("sectionsOf", () => {
     expect(sectionsOf(ENTRIES)).toEqual([
       { section: "common", count: 1 },
       { section: "settings", count: 2 },
+    ]);
+  });
+});
+
+describe("pagesOf", () => {
+  it("lists screens with counts, by path", () => {
+    expect(pagesOf(ENTRIES)).toEqual([
+      { page: SETTINGS_TAB, count: 3 },
+      { page: BACKUP, count: 1 },
     ]);
   });
 });

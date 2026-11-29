@@ -12,7 +12,7 @@ export function copyStudioApi({ repoRoot }: { repoRoot: string }): Plugin {
     name: "seedbook:copy-studio-api",
     apply: "serve",
     configureServer(server) {
-      let backend: Promise<StudioBackend> | null = null;
+      // 요청마다 읽는다 — Vite 가 모듈을 캐시하고 파일이 바뀌면 새로 읽어, 서버를 다시 띄우지 않아도 된다.
       const load = async (): Promise<StudioBackend> => {
         // TS 패키지라 Vite 로 읽는다 (설정 파일은 Node 가 그대로 읽는다).
         const studio = (await server.ssrLoadModule(
@@ -37,7 +37,7 @@ export function copyStudioApi({ repoRoot }: { repoRoot: string }): Plugin {
         const url = new URL(req.url ?? "/", "http://localhost");
         if (!url.pathname.startsWith("/api/")) return next();
         try {
-          backend ??= load();
+          const backend = load();
           const body = req.method === "PUT" ? await readJson(req) : null;
           const result = handleStudioApi(await backend, req.method ?? "GET", url.pathname, body);
           res.statusCode = result.status;
@@ -45,7 +45,6 @@ export function copyStudioApi({ repoRoot }: { repoRoot: string }): Plugin {
           res.setHeader("cache-control", "no-store");
           res.end(JSON.stringify(result.body));
         } catch (error) {
-          backend = null;
           server.config.logger.error(`[copy-studio] ${String(error)}`);
           res.statusCode = 500;
           res.setHeader("content-type", "application/json; charset=utf-8");

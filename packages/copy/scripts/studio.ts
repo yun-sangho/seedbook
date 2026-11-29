@@ -3,17 +3,34 @@ import fs from "node:fs";
 import { join, relative } from "node:path";
 import { type CopyVariableKind, checkCopyEdit, copyVariables } from "@seedbook/domain/copy-runtime";
 import { type CopyIssue, keySection, lintCopy } from "../src/rules";
+import { type AppPage, createScreenResolver } from "./screens";
 
 /**
  * 문구 검수 앱(apps/copy-studio)의 서버 쪽 — dev 에서만 돈다 (검수 앱의 Vite dev 서버 미들웨어가 부른다).
  * 원본은 레포 카탈로그 `packages/copy/messages/ko.json` 이고, 저장하면 그 파일을 고친 뒤 생성 파일을 다시 만든다
  * (`catalog.ts`). 그래서 고친 내용은 git diff 로 남고, 커밋·PR 은 사람이 한다. 이력·되돌리기는 git 기준이다.
  *
+ * 검수 상태: `review.json` (키 → 확인한 문구). 확인한 뒤 문구가 바뀌면(코드에서든 검수 앱에서든) 다시 "검수 전" 이다.
+ * 검수 앱에서 저장한 문구는 확인한 것으로 본다. 화면: 사용처를 앱 화면으로 바꾼다 (`screens.ts`).
+ *
  * 저장 검사: 문법·매개변수(`checkCopyEdit` — 생성된 `m.<키>()` 의 타입이 바뀌지 않게 지금 문구와 매개변수가 같아야
  * 한다)와 문구 규칙(`src/rules.ts` 의 error). warning 은 저장을 막지 않고 보여만 준다.
  */
 
 export const CATALOG_PATH = "packages/copy/messages/ko.json";
+export const REVIEW_PATH = "packages/copy/review.json";
+
+export type { AppPage };
+
+export interface Usage {
+  /** 레포 기준 경로. */
+  file: string;
+  line: number;
+  /** 이 줄이 보이는 앱 화면 (`screens.ts`). */
+  pages: AppPage[];
+}
+
+export type ReviewStatus = "approved" | "pending";
 
 export interface StudioEntry {
   key: string;
@@ -24,11 +41,17 @@ export interface StudioEntry {
   committed: string | null;
   variables: Record<string, CopyVariableKind>;
   issues: CopyIssue[];
-  /** 코드에서 `m.<키>(` 를 쓰는 곳 (`경로:줄`). */
-  usages: string[];
+  /** 코드에서 `m.<키>(` 를 쓰는 곳. */
+  usages: Usage[];
+  /** 쓰는 곳들의 화면 (겹친 것 없이). */
+  pages: AppPage[];
+  /** 지금 문구를 확인했는가. */
+  review: ReviewStatus;
 }
 
 export type SaveResult = { ok: true; entry: StudioEntry } | { ok: false; problems: string[] };
+
+type Review = Record<string, string>;
 
 export interface HistoryItem {
   /** 커밋 sha. 아직 커밋하지 않은 지금 문구면 null. */
@@ -46,6 +69,8 @@ export interface CopyStudioOptions {
   regenerate: () => void;
   /** 이력을 볼 커밋 수. */
   historyDepth?: number;
+  /** `파일:줄` → 화면. 없으면 레포의 앱 코드로 찾는다 (`screens.ts`). */
+  pagesFor?: (file: string, line: number) => AppPage[];
 }
 
 type Catalog = Record<string, string>;
@@ -58,8 +83,26 @@ export function createCopyStudio({
   scanRoots,
   regenerate,
   historyDepth = 50,
+  pagesFor,
 }: CopyStudioOptions) {
   const catalogFile = join(repoRoot, CATALOG_PATH);
+  const reviewFile = join(repoRoot, REVIEW_PATH);
+
+  const readReview = (): Review =>
+    fs.existsSync(reviewFile) ? (JSON.parse(fs.readFileSync(reviewFile, "utf8")) as Review) : {};
+
+  /** 카탈로그 순서로, 카탈로그에 없는 키는 빼고 쓴다. */
+  const writeReview = (review: Review, catalog: Catalog) => {
+    const ordered: Review = {};
+    for (const key of Object.keys(catalog)) {
+      const text = review[key];
+      if (text !== undefined) ordered[key] = text;
+    }
+    fs.writeFileSync(reviewFile, `${JSON.stringify(ordered, null, 2)}\n`);
+  };
+
+  /** 화면을 찾는 함수 — 코드가 바뀌었을 수 있어 목록을 만들 때마다 새로 읽는다. */
+  const screens = () => pagesFor ?? createScreenResolver(repoRoot).pagesFor;
 
   const git = (...args: string[]): string | null => {
     try {
@@ -96,15 +139,17 @@ export function createCopyStudio({
   };
 
   /** 키 → 쓰는 곳. */
-  const usageIndex = (): Map<string, string[]> => {
-    const index = new Map<string, string[]>();
+  const usageIndex = (): Map<string, Usage[]> => {
+    const resolvePages = screens();
+    const index = new Map<string, Usage[]>();
     for (const file of scanRoots.flatMap((root) => sourceFiles(join(repoRoot, root)))) {
       const lines = fs.readFileSync(file, "utf8").split("\n");
       lines.forEach((line, i) => {
-        for (const match of line.matchAll(/\bm\.([a-z][a-z0-9_]*)\(/g)) {
+        for (const match of line.matchAll(/\bm\.([a-z][a-z0-9_]*)\b/g)) {
           const key = match[1] ?? "";
           const list = index.get(key) ?? [];
-          list.push(`${relative(repoRoot, file)}:${i + 1}`);
+          const path = relative(repoRoot, file);
+          list.push({ file: path, line: i + 1, pages: resolvePages(path, i + 1) });
           index.set(key, list);
         }
       });
@@ -116,7 +161,8 @@ export function createCopyStudio({
     key: string,
     text: string,
     committed: Catalog | null,
-    usages: Map<string, string[]>
+    usages: Map<string, Usage[]>,
+    review: Review
   ): StudioEntry => {
     let variables: Record<string, CopyVariableKind> = {};
     try {
@@ -132,6 +178,8 @@ export function createCopyStudio({
       variables,
       issues: lintCopy({ [key]: text }),
       usages: usages.get(key) ?? [],
+      pages: uniquePages((usages.get(key) ?? []).flatMap((usage) => usage.pages)),
+      review: review[key] === text ? "approved" : "pending",
     };
   };
 
@@ -139,9 +187,10 @@ export function createCopyStudio({
     const catalog = readCatalog();
     const committed = catalogAt("HEAD");
     const usages = usageIndex();
+    const review = readReview();
     return Object.entries(catalog)
       .filter(([key]) => key !== "$schema")
-      .map(([key, text]) => toEntry(key, text, committed, usages));
+      .map(([key, text]) => toEntry(key, text, committed, usages, review));
   };
 
   const save = (key: string, text: string): SaveResult => {
@@ -160,7 +209,22 @@ export function createCopyStudio({
       fs.writeFileSync(catalogFile, `${JSON.stringify(catalog, null, 2)}\n`);
       regenerate();
     }
-    return { ok: true, entry: toEntry(key, text, catalogAt("HEAD"), usageIndex()) };
+    // 검수 앱에서 쓴 문구는 확인한 것이다.
+    const review = { ...readReview(), [key]: text };
+    writeReview(review, catalog);
+    return { ok: true, entry: toEntry(key, text, catalogAt("HEAD"), usageIndex(), review) };
+  };
+
+  /** 지금 문구를 확인함 / 확인 취소. */
+  const setReviewed = (key: string, approved: boolean): SaveResult => {
+    const catalog = readCatalog();
+    const text = key === "$schema" ? undefined : catalog[key];
+    if (text === undefined) return { ok: false, problems: ["모르는 키"] };
+    const review = readReview();
+    if (approved) review[key] = text;
+    else delete review[key];
+    writeReview(review, catalog);
+    return { ok: true, entry: toEntry(key, text, catalogAt("HEAD"), usageIndex(), review) };
   };
 
   /** 그 키가 가졌던 문구 — 새것부터. 문구가 바뀐 커밋만, 맨 앞은 커밋하지 않은 지금 문구 (HEAD 와 다르면). */
@@ -190,5 +254,11 @@ export function createCopyStudio({
     return items.reverse();
   };
 
-  return { list, save, history };
+  return { list, save, setReviewed, history };
+}
+
+function uniquePages(pages: AppPage[]): AppPage[] {
+  const byId = new Map<string, AppPage>();
+  for (const page of pages) byId.set(page.id, page);
+  return [...byId.values()];
 }

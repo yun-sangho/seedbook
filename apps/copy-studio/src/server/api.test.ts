@@ -5,6 +5,7 @@ function backend(overrides: Partial<StudioBackend> = {}): StudioBackend {
   return {
     list: vi.fn(() => []),
     save: vi.fn(() => ({ ok: false as const, problems: ["모르는 키"] })),
+    setReviewed: vi.fn(() => ({ ok: false as const, problems: ["모르는 키"] })),
     history: vi.fn(() => []),
     ...overrides,
   };
@@ -39,6 +40,24 @@ describe("handleStudioApi", () => {
 
   it("answers 400 without a text", () => {
     expect(handleStudioApi(backend(), "PUT", "/api/entries/common_cancel", {}).status).toBe(400);
+  });
+
+  it("marks a key reviewed or not", () => {
+    const entry = { key: "common_cancel" };
+    const studio = backend({ setReviewed: vi.fn(() => ({ ok: true as const, entry }) as never) });
+
+    const result = handleStudioApi(studio, "PUT", "/api/entries/common_cancel/review", {
+      approved: true,
+    });
+
+    expect(studio.setReviewed).toHaveBeenCalledWith("common_cancel", true);
+    expect(result).toEqual({ status: 200, body: { entry } });
+  });
+
+  it("answers 400 to a review without approved", () => {
+    expect(handleStudioApi(backend(), "PUT", "/api/entries/common_cancel/review", {}).status).toBe(
+      400
+    );
   });
 
   it("returns a key's history", () => {
