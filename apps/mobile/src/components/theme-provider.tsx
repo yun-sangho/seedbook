@@ -7,7 +7,7 @@ import { applySystemBarsStyle } from "@mobile/lib/native/system-bars";
  * 앱(SPA) 화면 모드: 시스템(기본)·라이트·다크 (설정 → 화면 모드). `<html>` 에 거는 것:
  *   - `dark`/`light` 클래스와 `color-scheme` (Tailwind·브라우저 기본 색)
  *   - SEED 색 모드 속성 `data-seed-color-mode="system"` + `data-seed-user-color-scheme` (SEED 토큰)
- * 그리고 네이티브 앱의 상태바 글자색 (`lib/native/system-bars.ts`).
+ * 그리고 네이티브 앱의 상태바 글자색과 상태바 뒤 앱 배경 (`lib/native/system-bars.ts`).
  *
  * 고른 값은 **이 기기의 설정**이다 — 계정 설정 레코드(`settings`, 동기화)가 아니라 기기 저장소
  * (`getDeviceStorage()`, 브라우저 localStorage·앱 SQLite) 키 `seedbook.theme`. 기기마다 밝기 환경이 다르고,
@@ -126,7 +126,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: 시스템이 바뀔 때도 다시 건다 — Android 는 시스템 테마가 바뀌면 상태바를 시스템에 맞춰 되돌린다 (MainActivity.onConfigurationChanged).
   useEffect(() => {
-    applySystemBarsStyle(theme);
+    void applySystemBarsStyle(theme);
   }, [theme, system]);
 
   const setTheme = useCallback((next: Theme) => {
