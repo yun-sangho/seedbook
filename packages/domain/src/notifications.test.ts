@@ -135,7 +135,7 @@ describe("notificationMessage", () => {
   it("reports the drift day and the most drifted stock", () => {
     expect(notificationMessage([{ kind: "drift", portfolioId: "p1", drift: drift() }])).toEqual({
       title: "몽글이",
-      body: "비중이 기준을 벗어난 지 7일째예요. 가장 많이 벗어난 종목: 삼성전자 +6.2%p (기준 ±5%p)",
+      body: "비중이 정한 기준을 벗어난 지 7일째예요. 가장 많이 벗어난 종목: 삼성전자 목표보다 6.2%p 많아요 (기준 ±5%p)",
       data: { kind: "drift", portfolioId: "p1" },
     });
   });
@@ -146,7 +146,7 @@ describe("notificationMessage", () => {
       drift: drift({ driftMode: "relative", worstDriftPercent: -24, thresholdPercent: 15 }),
     };
     expect(notificationMessage([item])?.body).toBe(
-      "비중이 기준을 벗어난 지 7일째예요. 가장 많이 벗어난 종목: 삼성전자 목표 대비 -24.0% (기준 ±15%)"
+      "비중이 정한 기준을 벗어난 지 7일째예요. 가장 많이 벗어난 종목: 삼성전자 목표보다 24% 적어요 (기준 ±15%)"
     );
   });
   it("names cash when cash drifted most", () => {
@@ -156,7 +156,7 @@ describe("notificationMessage", () => {
       drift: drift({ days: 0, worstName: null, worstActualPercent: 8.1, worstDriftPercent: 8.1 }),
     };
     expect(notificationMessage([item])?.body).toBe(
-      "비중이 기준을 벗어났어요. 가장 많이 벗어난 것: 예수금 비중 8.1% (목표 0%)"
+      "비중이 정한 기준을 벗어났어요. 가장 많이 벗어난 것: 예수금 비중 8.1% (목표 0%)"
     );
   });
   it("reports remaining rebalancing tasks", () => {
@@ -191,7 +191,7 @@ describe("notificationMessage", () => {
       ])
     ).toEqual({
       title: "확인할 것이 3개 있어요",
-      body: "단풍이 목표 도달 · 노후 비중 이탈 7일째 · ISA 할 일 2개",
+      body: "단풍이 목표 도달 · 노후 비중 벗어남 7일째 · ISA 할 일 2개",
       data: { kind: "summary" },
     });
   });

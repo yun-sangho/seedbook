@@ -99,7 +99,7 @@ export function SettingsMenuMobile() {
             detail={
               storageMode === "local"
                 ? "클라우드에 저장할 때 받을 수 있어요"
-                : "목표 도달, 비중 이탈, 리밸런싱"
+                : "목표 도달, 비중 벗어남, 리밸런싱"
             }
             suffix={chevron}
             onClick={() => push("Notifications", {})}

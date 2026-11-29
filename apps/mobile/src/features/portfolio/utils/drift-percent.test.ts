@@ -55,19 +55,19 @@ describe("formatDriftPercent", () => {
 describe("describeDriftRule", () => {
   it("reads a relative rule as a share of the target weight", () => {
     expect(describeDriftRule({ driftMode: "relative", driftThresholdPercent: 15 })).toBe(
-      "목표 비중의 15% 넘게 벗어나면"
+      "목표 비중의 15% 넘게"
     );
   });
 
   it("reads an absolute rule as a %p difference in weight", () => {
     expect(describeDriftRule({ driftMode: "absolute", driftThresholdPercent: 5 })).toBe(
-      "비중이 5%p 넘게 차이 나면"
+      "목표 비중에서 5%p 넘게"
     );
   });
 
   it("keeps decimal thresholds", () => {
     expect(describeDriftRule({ driftMode: "absolute", driftThresholdPercent: 2.5 })).toBe(
-      "비중이 2.5%p 넘게 차이 나면"
+      "목표 비중에서 2.5%p 넘게"
     );
   });
 });
@@ -75,7 +75,7 @@ describe("describeDriftRule", () => {
 describe("describeDriftRuleShort", () => {
   it("reads an absolute rule as ±N%p", () => {
     expect(describeDriftRuleShort({ driftMode: "absolute", driftThresholdPercent: 5 })).toBe(
-      "±5%p"
+      "목표 ±5%p"
     );
   });
 
@@ -87,7 +87,7 @@ describe("describeDriftRuleShort", () => {
 
   it("keeps decimal thresholds", () => {
     expect(describeDriftRuleShort({ driftMode: "absolute", driftThresholdPercent: 2.5 })).toBe(
-      "±2.5%p"
+      "목표 ±2.5%p"
     );
   });
 });
