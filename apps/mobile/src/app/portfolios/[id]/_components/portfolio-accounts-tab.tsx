@@ -52,7 +52,7 @@ export function PortfolioAccountsTab({
   }
 
   return (
-    <div className="pt-x2">
+    <div>
       {linkedAccounts.length === 0 ? (
         <EmptyLine>연결된 계좌가 없어요. 연결한 계좌를 이 비중으로 리밸런싱해요.</EmptyLine>
       ) : (

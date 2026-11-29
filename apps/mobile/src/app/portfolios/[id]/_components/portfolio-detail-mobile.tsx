@@ -52,6 +52,9 @@ import { PortfolioStocksTab } from "./portfolio-stocks-tab";
 
 type Tab = "progress" | "stocks" | "accounts" | "goals";
 
+/** 탭 내용의 위 간격 — 모든 탭이 같은 높이에서 시작한다 (탭 안쪽에는 따로 두지 않는다). */
+const TAB_PANEL_CLASS = "pt-x2";
+
 type Editing =
   | { kind: "settings" }
   | { kind: "drift" }
@@ -261,11 +264,11 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
           </ChipTabsList>
         </div>
 
-        <ChipTabsContent value="progress">
+        <ChipTabsContent value="progress" className={TAB_PANEL_CLASS}>
           <PortfolioProgressTab plant={plant} onPlantAction={onPlantAction} />
         </ChipTabsContent>
 
-        <ChipTabsContent value="stocks">
+        <ChipTabsContent value="stocks" className={TAB_PANEL_CLASS}>
           <PortfolioStocksTab
             portfolio={portfolio}
             linkedAccounts={linkedAccounts}
@@ -277,7 +280,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
           />
         </ChipTabsContent>
 
-        <ChipTabsContent value="accounts">
+        <ChipTabsContent value="accounts" className={TAB_PANEL_CLASS}>
           <PortfolioAccountsTab
             portfolio={portfolio}
             linkedAccounts={linkedAccounts}
@@ -285,7 +288,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
           />
         </ChipTabsContent>
 
-        <ChipTabsContent value="goals">
+        <ChipTabsContent value="goals" className={TAB_PANEL_CLASS}>
           <PortfolioGoalsTab
             goals={goals}
             onOpenGoal={(goal) => push("PortfolioGoal", { id: portfolio.id, goal })}

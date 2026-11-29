@@ -43,12 +43,12 @@ describe("GoalDetail", () => {
     expect(rowText("이루면 하고 싶었던 일")).toBe("이루면 하고 싶었던 일비상금 모으기");
   });
 
-  it("lists the progress: each stage reached, its day and amount", () => {
+  it("lists the achievements newest first: each stage reached, its day and amount", () => {
     render(<GoalDetail goal={goal()} portfolioId="p" />);
-    const progress = screen.getByRole("region", { name: "진행 과정" });
-    expect([...progress.querySelectorAll("li")].map((row) => row.textContent)).toEqual([
-      "새싹2026.02.01300만원",
+    const records = screen.getByRole("region", { name: "달성 기록" });
+    expect([...records.querySelectorAll("li")].map((row) => row.textContent)).toEqual([
       "열매2026.06.01800만원",
+      "새싹2026.02.01300만원",
     ]);
   });
 

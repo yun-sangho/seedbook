@@ -196,8 +196,8 @@ describe("PortfolioProgressTab", () => {
     expect(screen.getByTestId("plant-3d")).toBeTruthy();
   });
 
-  it("always shows the goal in progress under 지금 목표", () => {
+  it("needs no 지금 목표 heading — the tab itself is the goal in progress", () => {
     renderTab();
-    expect(screen.getByRole("region", { name: "지금 목표" })).toBeTruthy();
+    expect(screen.queryByText("지금 목표")).toBeNull();
   });
 });

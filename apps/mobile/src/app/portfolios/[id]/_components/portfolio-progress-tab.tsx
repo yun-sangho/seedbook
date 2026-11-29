@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useId, useMemo } from "react";
+import { useMemo } from "react";
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { GoalBar } from "@mobile/features/garden/components/goal-bar";
 import { Plant3DView } from "@mobile/features/garden/components/plant-3d-view";
@@ -13,7 +13,6 @@ import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfo
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
-import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { numberToKorean } from "@mobile/utils/number-format";
 import { Icon } from "@seed-design/react";
 import type { PlantRowAction } from "./portfolio-plant-card";
@@ -42,21 +41,8 @@ function plantButton(plant: PortfolioPlantView): { label: string; action: PlantR
   }
 }
 
-/** SEED List 가이드의 "List Header 로 묶어서 사용하기" — 제목 + 그 묶음의 내용. */
-function GoalSection({ title, children }: { title: string; children: ReactNode }) {
-  const titleId = useId();
-  return (
-    <section aria-labelledby={titleId} className="pt-x3">
-      <ListHeader id={titleId} variant="boldSolid">
-        {title}
-      </ListHeader>
-      {children}
-    </section>
-  );
-}
-
 /**
- * 포트폴리오 상세 "진행 상황" 탭 (첫 탭) — 지금 목표를 늘 보여준다 (List Header "지금 목표"): 3D 식물, 식물
+ * 포트폴리오 상세 "진행 상황" 탭 (첫 탭) — 지금 목표를 늘 보여준다 (탭 이름이 곧 제목이라 머리글은 두지 않는다): 3D 식물, 식물
  * 이름·단계·상태·진행률과 목표 도달 막대(바로 아래 남은 금액), 목표 상태에 맞는 버튼, 목표 금액(누르면 고치기)·
  * 이루면 하고 싶은 일(누르면 고치기·이력). 열매가 열렸으면 수확만. 목표 목록(진행 중·이룬 목표)은 "목표" 탭,
  * 포트폴리오 기준은 탭 위(`PortfolioRuleSection`)에 있다.
@@ -70,11 +56,9 @@ export function PortfolioProgressTab({
 }) {
   return (
     <div className="pb-x4">
-      <GoalSection title="지금 목표">
-        <Plant3D plant={plant} />
-        <PlantSummary plant={plant} onAction={onPlantAction} />
-        {!plant.ripe && <PlantGoalList plant={plant} onAction={onPlantAction} />}
-      </GoalSection>
+      <Plant3D plant={plant} />
+      <PlantSummary plant={plant} onAction={onPlantAction} />
+      {!plant.ripe && <PlantGoalList plant={plant} onAction={onPlantAction} />}
     </div>
   );
 }

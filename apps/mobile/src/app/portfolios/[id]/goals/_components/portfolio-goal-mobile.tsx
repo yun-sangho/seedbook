@@ -44,10 +44,10 @@ function NotFound({ title }: { title: string }) {
 
 /**
  * 목표 하나 — 지금(지난 목표는 수확할 때) 모습의 3D 식물(정원과 같은 그림, 같은 화분), 목표 금액, 기간,
- * 이루면 하고 싶(었던) 일, 그리고 진행 과정(이룬 단계마다 이룬 날·금액).
+ * 이루면 하고 싶(었던) 일, 그리고 달성 기록(이룬 단계마다 이룬 날·금액, 최근 것부터).
  */
 export function GoalDetail({ goal, portfolioId }: { goal: SeasonGoal; portfolioId: string }) {
-  const progressId = useId();
+  const recordsId = useId();
   const options = useMemo<PlantOptions>(
     () => ({
       stage: goal.stage,
@@ -71,26 +71,19 @@ export function GoalDetail({ goal, portfolioId }: { goal: SeasonGoal; portfolioI
         <p className="t4-regular text-fg-neutral-subtle tabular-nums">{goalPeriod(goal)}</p>
       </div>
       <List>
-        <ListItem
-          title={wishTitle}
-          suffix={
-            goal.wish ? (
-              <span>{goal.wish}</span>
-            ) : (
-              <span className="text-fg-neutral-subtle">적지 않았어요</span>
-            )
-          }
-        />
+        {/* 소원은 길 수 있어(최대 100자) 옆 칸이 아니라 제목 아래(detail)에 — SEED List 가이드. */}
+        <ListItem title={wishTitle} detail={goal.wish || "적지 않았어요"} />
       </List>
-      <section aria-labelledby={progressId} className="pt-x3">
-        <ListHeader id={progressId} variant="boldSolid">
-          진행 과정
+      <section aria-labelledby={recordsId} className="pt-x3">
+        <ListHeader id={recordsId} variant="boldSolid">
+          달성 기록
         </ListHeader>
         {goal.steps.length === 0 ? (
           <EmptyLine>아직 이룬 단계가 없어요</EmptyLine>
         ) : (
           <List>
-            {goal.steps.map((step) => (
+            {/* 최근에 이룬 것부터 (날짜 내림차순). */}
+            {[...goal.steps].reverse().map((step) => (
               <ListItem
                 key={`${step.label}-${step.day}`}
                 title={

@@ -10,7 +10,7 @@ import { Icon } from "@seed-design/react";
 /**
  * 포트폴리오 상세 "목표" 탭 — 목표 목록. 목표 하나는 수확 주기 하나(새싹 ~ 열매 수확)이고 금액은 그 최종
  * 목표다. 맨 위가 지금 목표, 그 아래 지난 목표가 최근 것부터. 줄마다 금액과 기간("2026.09.01 ~ 진행 중"),
- * 누르면 그 목표의 페이지(3D 식물·하고 싶은 일·진행 과정)가 열린다.
+ * 누르면 그 목표의 페이지(3D 식물·하고 싶은 일·달성 기록)가 열린다.
  */
 export function PortfolioGoalsTab({
   goals,
@@ -22,8 +22,7 @@ export function PortfolioGoalsTab({
 }) {
   if (goals.length === 0) return <EmptyLine>아직 정한 목표가 없어요</EmptyLine>;
   return (
-    // 탭 바로 아래 붙지 않게 다른 탭(계좌)과 같은 위 간격.
-    <List className="pt-x2">
+    <List>
       {goals.map((goal) => (
         <ListButtonItem
           key={goal.key}
