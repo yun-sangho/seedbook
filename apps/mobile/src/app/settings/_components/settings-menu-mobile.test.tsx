@@ -1,3 +1,4 @@
+import { ThemeProvider } from "@mobile/components/theme-provider";
 import { type PwaInstall, PwaInstallContext } from "@mobile/hooks/use-pwa-install";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,7 +6,6 @@ import { SettingsMenuMobile } from "./settings-menu-mobile";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
-  biometryLabel: null as string | null,
   storageMode: "local" as "local" | "cloud",
 }));
 
@@ -14,9 +14,6 @@ vi.mock("@stackflow/react", () => ({ useFlow: () => ({ push: mocks.push }) }));
 vi.mock("@mobile/components/mobile/profile-menu", () => ({
   SessionUserAvatar: () => <span>아바타</span>,
   useSessionUser: () => ({ id: "u-1", name: "푸른 새싹", image: null }),
-}));
-vi.mock("@mobile/hooks/use-biometry-label", () => ({
-  useBiometryLabel: () => mocks.biometryLabel,
 }));
 vi.mock("@mobile/components/mobile/biometric-login", () => ({
   BiometricSettingItem: () => <li>Face ID 사용</li>,
@@ -33,9 +30,11 @@ const WEB: PwaInstall = {
 
 function renderMenu(pwa: Partial<PwaInstall> = {}) {
   return render(
-    <PwaInstallContext.Provider value={{ ...WEB, ...pwa }}>
-      <SettingsMenuMobile />
-    </PwaInstallContext.Provider>
+    <ThemeProvider>
+      <PwaInstallContext.Provider value={{ ...WEB, ...pwa }}>
+        <SettingsMenuMobile />
+      </PwaInstallContext.Provider>
+    </ThemeProvider>
   );
 }
 
@@ -46,15 +45,30 @@ const sectionTitles = () =>
 describe("SettingsMenuMobile", () => {
   beforeEach(() => {
     mocks.push.mockReset();
-    mocks.biometryLabel = null;
     mocks.storageMode = "local";
+    window.localStorage.clear();
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
   });
 
-  it("shows the profile card first, then data, account and info sections", () => {
+  it("shows the profile card first, then app, data, account and info sections", () => {
     renderMenu();
 
     expect(screen.getByRole("button", { name: /푸른 새싹/ })).toBeInTheDocument();
-    expect(sectionTitles()).toEqual(["데이터", "계정", "정보"]);
+    expect(sectionTitles()).toEqual(["앱", "데이터", "계정", "정보"]);
+  });
+
+  it("shows the screen mode in the app section, with the current choice", () => {
+    window.localStorage.setItem("seedbook.theme", "dark");
+    renderMenu();
+
+    expect(within(section("앱")).getByRole("button", { name: /화면 모드/ })).toHaveTextContent(
+      "어둡게"
+    );
   });
 
   it("lists each section's items", () => {
@@ -72,6 +86,7 @@ describe("SettingsMenuMobile", () => {
 
   it.each([
     [/푸른 새싹/, "Profile"],
+    [/화면 모드/, "Theme"],
     [/저장 위치/, "StorageMode"],
     [/백업/, "DataBackup"],
     [/로그인 수단/, "LoginMethods"],
@@ -101,8 +116,7 @@ describe("SettingsMenuMobile", () => {
     );
   });
 
-  it("adds one Face ID switch (app lock and biometric login together) when biometrics are available", () => {
-    mocks.biometryLabel = "Face ID";
+  it("puts the Face ID switch (app lock and biometric login together) in the app section", () => {
     renderMenu();
 
     expect(within(section("앱")).getByText("Face ID 사용")).toBeVisible();

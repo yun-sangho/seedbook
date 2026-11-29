@@ -4,8 +4,8 @@
    버튼은 브랜드 색을 쓰지 않는다 — `seed-design/ui/action-button.tsx` 기본 variant 가 neutralSolid.
 
    SEED 는 `:root[data-seed-color-mode="system"][data-seed-user-color-scheme=…]` (특이도 0,3,0) 로 라이트/다크를
-   고른다. 불러오는 순서와 상관없이 이기도록 `:root` 를 한 번 더 붙였다 (0,4,0). 앱은 "system" 모드만 쓴다
-   (`components/mobile/seed-color-scheme.tsx`). 모든 브랜드 토큰을 두 모드 다 덮는지는 `seed-brand.test.ts` 가 본다. */
+   고른다. 불러오는 순서와 상관없이 이기도록 `:root` 를 한 번 더 붙였다 (0,4,0). 앱·사이트 모두 "system" 모드만 쓰고
+   고른 화면 모드는 `data-seed-user-color-scheme` 로 건다 (`components/theme-provider.tsx`). 모든 브랜드 토큰을 두 모드 다 덮는지는 `seed-brand.test.ts` 가 본다. */
 
 :root:root,
 :root:root[data-seed-color-mode="system"][data-seed-user-color-scheme="light"] {
