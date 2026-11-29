@@ -11,7 +11,9 @@
       "!**/seed-data",
       "!packages/database/migrations",
       "!**/.claude",
-      "!apps/web/public"
+      "!apps/web/public",
+      "!packages/copy/src/paraglide",
+      "!packages/domain/src/copy.generated.ts"
     ]
   },
   "formatter": {

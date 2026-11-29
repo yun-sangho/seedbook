@@ -40,6 +40,7 @@
     "@seed-design/react": "^3.3.0",
     "@seed-design/stackflow": "^2.1.1",
     "@seed-design/tailwind4-theme": "^3.1.0",
+    "@seedbook/copy": "workspace:*",
     "@seedbook/domain": "workspace:*",
     "@seedbook/native-plugins": "workspace:*",
     "@stackflow/config": "^2.0.0",

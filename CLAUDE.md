@@ -81,7 +81,7 @@ dev 의 계정·자산 데이터는 **시나리오** 로 시딩한다 (`apps/web
 
 - `apps/mobile` — **앱 화면**: Vite + React 19 SPA (`src/`, 별칭 `@mobile/*`, SEED Design, stackflow) + Capacitor 네이티브 프로젝트 (`android/`·`ios/`). 앱은 `dist/` 를 바이너리에 담아 앱 origin(`capacitor://localhost`·`https://localhost`)에서 띄우고 API 는 운영 서버를 부른다 (`lib/native/bundled-app.ts`, `server.url` 은 dev live-reload `CAP_SERVER_URL` 때만). 번들 앱은 서버에 닿지 못해도 마지막으로 확인한 로그인으로 계정을 열고 서버가 세션이 없다고 답할 때만 닫으며 (`lib/offline-session.ts`), `/api/app-config` 의 `minSupportedVersion` 보다 낮으면 업데이트 화면으로 막힌다 (`apps/web/lib/app-config.ts`, 앱 버전 = `apps/mobile/package.json` `version`). 새로고침은 `reloadApp()` 으로만 (`lib/reload-guard.test.ts`). 시작점은 `index.html` → `src/main.tsx` (게이트 → `src/app/_stack` 스택이 URL 을 보고 화면을 그린다). **앱 경로**는 구역별 최상위 경로다 — `/home`(홈) · `/accounts(/:id)` · `/portfolios(/:id)` · `/rebalancing/...` · `/settings/...`, 규칙은 `lib/device.ts` (`APP_SECTIONS`, Next 페이지는 이 이름을 쓰지 않는다 — `apps/web/test/app-routes.test.ts`). 웹은 같은 도메인의 `/` 가 소개 페이지라 홈이 `/home` 이고, 번들 앱은 `/` 로 열려 `/home` 으로 옮긴다. 옛 경로 `/assets/...` (2026-11 까지) 는 서버·번들 앱 모두 새 경로로 보낸다 (`currentAppPath`, 설치 PWA·북마크·로그인 복귀·옛 번들 때문에 지우지 않는다). 화면 폴더는 `src/app/<구역>/`. 빌드(`vite build`)는 `dist/` 에 `index.html` + `_app/` (앱 경로와 겹치지 않게 번들 폴더 이름을 `_app` 으로). 앱 번들 빌드 값은 `process.env.SEEDBOOK_API_BASE_URL`·`SEEDBOOK_APP_BUILD`·`NODE_ENV` 를 `vite.config.ts` `define` 이 넣는다 (`import.meta.env` 는 쓰지 않는다 — 소개 사이트(Next)도 같은 파일을 쓴다). CSP 는 빌드가 `index.html` 의 meta 로 건다 (인라인 스크립트 없음, `lib/csp.ts` `buildAppContentSecurityPolicy`)
 - `apps/web` — Next.js 16 (App Router, Turbopack): API·인증·소개(`/`)·약관 서버, 그리고 운영에서 앱 화면을 서빙한다. 빌드(`scripts/copy-app.mjs`)가 `apps/mobile/dist` 를 `public/_app/` 에 복사하고, `proxy.ts` 가 휴대폰·태블릿·네이티브 앱의 앱 경로(`/home`·`/accounts/...` 등)를 URL 그대로 `/_app/index.html` 로 rewrite 한다 (nonce 없는 앱 CSP 헤더, `no-cache`). 데스크탑은 앱 경로에서 소개 페이지(`/`)로 redirect (`apps/mobile/src/lib/device.ts`, 데스크탑에서 쓰려면 `seedbook.view=mobile` 쿠키). PWA 서비스 워커는 `next build` 뒤 `serwist build` (`serwist.config.js`) 가 만들고 앱이 등록한다 (`lib/service-worker.ts`). 소개 사이트는 앱 코드(정원·SEED UI)를 `@mobile/*` 로 가져다 쓰고 스타일 원본도 `apps/mobile/src/globals.css` 하나다 — 서버 렌더에서 three 를 돌리지 않도록 3D 정원은 `app/(site)/_components/garden-canvas.tsx` (`next/dynamic` `ssr:false`) 로 감싼다
-- `packages/` — shared configs (tailwind, tsconfig), database (Drizzle ORM, 서버 전용), domain (서버·앱 공용 순수 TS — 동기화 레코드 정의, `v1/*-record.ts` 행 변환·검증, `kst`, `account-snapshot-values`, 약관 `legal`)
+- `packages/` — shared configs (tailwind, tsconfig), copy (문구 카탈로그, 아래 "문구"), database (Drizzle ORM, 서버 전용), domain (서버·앱 공용 순수 TS — 동기화 레코드 정의, `v1/*-record.ts` 행 변환·검증, `kst`, `account-snapshot-values`, 약관 `legal`)
 - **앱 코드는 웹 서버 코드를 import 하지 않는다** (앱 번들로 나간다): `apps/mobile/src` 에서 `@web/*`·`@seedbook/database`·node 모듈 금지 (타입 import 포함). 웹 서버가 앱 코드를 가져다 쓰는 것(`@mobile/*`)은 된다. 서버와 같이 쓰는 순수 로직은 `@seedbook/domain/<경로>` 에 두고 양쪽이 거기서 import 한다. biome `noRestrictedImports` (biome.json overrides) 가 직접 import 를, `apps/mobile/src/lib/client-imports-guard.test.ts` 가 간접으로 닿는 것(앱 밖 파일 전부)까지 막는다. 서버와 클라이언트 코드를 함께 쓰는 테스트(예: 동기화 엔진 ↔ 서버 `test/sync/*.db.test.ts`, 대조 테스트)는 apps/web 에 둔다.
 - database 패키지가 import 하는 domain 모듈 (`kst`·`anonymous-identity`·`account-snapshot-values`·`legal/types`·`legal/markdown`) 은 다른 모듈을 import 하지 않는다 — database dist 를 운영 stock-crawler 가 node 로 실행하는데, node 와 nodenext `tsc` 모두 확장자 없는 상대 import 를 못 푼다 (`packages/domain/src/database-imports.test.ts`). 여러 파일에 걸친 서버 전용 로직은 database 에 둔다.
 - 도구: TypeScript 7 (네이티브 `tsc`, `@types/*` 는 tsconfig `types` 에 적어야 포함된다), Biome (lint + format)
@@ -143,6 +143,18 @@ dev 의 계정·자산 데이터는 **시나리오** 로 시딩한다 (`apps/web
 **Monetary unit**: All amounts are in 원 (KRW) internally (레코드 정의의 `money` 필드). `numberToKorean()` converts 원 → 만원 display (만원 미만 절삭).
 
 **Portfolio links**: 한 계좌는 최대 하나의 포트폴리오에만 연결된다 (`features/portfolio/utils/portfolio-links.ts`, 서버 `investment_account.portfolioId`).
+
+## 문구 (카탈로그)
+
+사용자에게 보이는 문구는 **카탈로그 `packages/copy/messages/ko.json`** (Paraglide JS 2, 한국어 하나) 에 둔다. 지금은 설정 화면(`app/settings`, 설정 화면 제목)만 옮겼고 나머지 구역은 한 PR 씩 옮긴다.
+
+- **새 문구는 카탈로그에**: 키를 더하고 `pnpm --filter @seedbook/copy generate` → 화면은 `import { m } from "@seedbook/copy/messages"` 로 `m.<키>({ 매개변수 })`. 생성 파일(`packages/copy/src/paraglide/`, `packages/domain/src/copy.generated.ts`)은 고치지 않는다 — `generated.test.ts` 가 카탈로그와 같은지, 쓰지 않는 키가 없는지 본다.
+- **키 이름**: `<구역>_<화면>_<역할>` 소문자·`_` (예: `settings_storage_moving_to_cloud`). 구역은 앱 경로 구역(`home`·`accounts`·`portfolios`·`rebalancing`·`settings`)과 `common`(여러 화면이 같이 쓰는 버튼 말: 취소·확인·닫기)·`notify`·`push`(서버와 같이 쓰는 문구)·`site`·`error`.
+- **문장을 조각으로 잇지 않는다**: 바뀌는 값(금액·날짜·이름)은 코드에서 포맷해 `{매개변수}` 로 넘기고, 삼항으로 고르는 문장은 키 두 개로 나눈다. 문구 값은 문자열만 (variants·plural 은 다국어 때).
+- **서버와 같이 쓰는 문구** (`notify_*`·`push_*`): 생성기가 import 없는 `packages/domain/src/copy.generated.ts` 에도 쓴다. database 가 import 하는 domain 파일(`notifications.ts` 등)은 다른 모듈을 import 할 수 없지만, 이 파일만은 패키지 이름 `@seedbook/domain/copy.generated` 로 가져온다 (자기 참조라 node·nodenext 가 package exports 로 푼다, `database-imports.test.ts`).
+- **하드코딩 한글 가드** (`packages/copy/scripts/hardcoded-copy.test.ts`, CI): `apps/mobile/src`·`apps/web/app/(site)`·`packages/domain/src` 의 한글 문자열·JSX 텍스트를 파일별로 세어 기준선 `hardcoded-copy.baseline.json` 과 비교한다. 늘면 실패(문구를 카탈로그로), 줄면 `pnpm --filter @seedbook/copy baseline` 으로 기준선을 줄인다 (늘리는 `--allow-increase` 는 PR 에 이유를 적을 때만). 세지 않는 것: 주석·테스트·로그(`console.*`)·dev 전용(개발용 FAB·`(site)/dev`)·약관 문서. 고유명사 데이터처럼 꼭 코드에 둘 문구는 그 줄이나 윗줄에 `// copy-ignore: <이유>`.
+- **문구 규칙** (`packages/copy/src/rules.ts`, CI 와 검수 앱이 같이 쓴다): 한국어 문구 안의 서비스 이름은 "씨드북" (실패), 사고팔라고 권하거나 수익을 약속하는 말 금지 (실패, 푸시는 사고파는 말 자체 금지), 어려운 말 → 쉬운 말 (경고, 소개 사이트는 비유 금지 추가), 앞뒤·두 칸 공백 금지. 꼭 필요한 예외는 `ALLOWED` 에 이유와 함께.
+- **이전할 때는 글자 하나 바꾸지 않는다**: 화면 문구는 그대로, 기존 테스트는 고치지 않고 통과해야 한다. 문구 다듬기는 옮긴 뒤 따로 (`copy(...)` PR).
 
 ## Testing
 
@@ -250,4 +262,5 @@ Local dev: `pnpm docker:dev` 로 인프라(postgres + stock-crawler) 를 띄우�
 - Sync client: `apps/mobile/src/lib/sync/v2/` (record layer, store ↔ records, sync state, engine, mode switch, backup), `apps/mobile/src/lib/sync/record-sync.ts`
 - Sync server: `apps/web/server/sync/v2/` (push/pull, version gate, record repo)
 - OTA bundles: `apps/mobile/src/lib/native/live-update.ts`, `apps/web/server/app-bundles/`, `packages/domain/src/app-bundle.ts`, `scripts/app-bundle.mjs`
+- Copy catalog: `packages/copy/messages/ko.json`, `packages/copy/scripts/catalog.ts` (생성), `packages/copy/src/rules.ts` (문구 규칙)
 - Store storage + mode switching: `apps/mobile/src/lib/hybrid-storage.ts`, `apps/mobile/src/lib/storage-migration.ts`

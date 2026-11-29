@@ -13,6 +13,7 @@ import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { Radiomark } from "@mobile/seed-design/ui/radio-group";
 import { Switchmark } from "@mobile/seed-design/ui/switch";
 import { List as SeedList } from "@seed-design/react";
+import { m } from "@seedbook/copy/messages";
 import {
   DRIFT_REPEATS,
   type DriftRepeat,
@@ -53,10 +54,8 @@ export function DriftNotificationSettingsMobile() {
 
   return (
     <div className="pb-x6">
-      <p className="t4-regular text-fg-neutral-muted px-x4 pt-x4">
-        기준을 벗어난 날 장이 끝나면 알려요.
-      </p>
-      <Section title="알림 반복">
+      <p className="t4-regular text-fg-neutral-muted px-x4 pt-x4">{m.settings_drift_intro()}</p>
+      <Section title={m.settings_drift_repeat_section()}>
         {(titleId) => (
           <List asChild>
             <SeedList.RadioRoot
@@ -77,7 +76,7 @@ export function DriftNotificationSettingsMobile() {
         )}
       </Section>
       {portfolios.length > 0 && (
-        <Section title="포트폴리오별">
+        <Section title={m.settings_drift_by_portfolio_section()}>
           {() => (
             <List>
               {portfolios.map((portfolio) => (
@@ -85,7 +84,9 @@ export function DriftNotificationSettingsMobile() {
                   key={portfolio.id}
                   suffix={<Switchmark />}
                   title={plantNotificationLabel(portfolio.plantName, portfolio.name)}
-                  detail={`${describeDriftRuleShort(portfolio)} 넘게 벗어나면`}
+                  detail={m.settings_drift_portfolio_detail({
+                    rule: describeDriftRuleShort(portfolio),
+                  })}
                   checked={!muted.has(portfolio.id)}
                   onCheckedChange={(notify) => setPortfolioNotify(portfolio.id, notify)}
                 />
