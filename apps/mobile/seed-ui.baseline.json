@@ -3,22 +3,6 @@
     "mr-[6px]",
     "size-[10px]"
   ],
-  "app/accounts/_components/account-summary-card.tsx": [
-    "<button>"
-  ],
-  "app/accounts/_components/add-account-sheet.tsx": [
-    "max-h-[85dvh]"
-  ],
-  "app/accounts/_components/investment-mobile.tsx": [
-    "min-h-[60dvh]"
-  ],
-  "app/accounts/[id]/_components/account-detail-mobile.tsx": [
-    "min-h-[60dvh]",
-    "mt-[2px]"
-  ],
-  "app/accounts/[id]/_components/account-edit-sheets.tsx": [
-    "<button>"
-  ],
   "app/home/_components/garden-overview-list.tsx": [
     "-right-[2px]",
     "-top-[2px]",
@@ -71,8 +55,6 @@
     "#94a3b8",
     "#e2e8f0",
     "<button>",
-    "mt-[2px]",
-    "size-[10px]",
     "size-[10px]"
   ],
   "app/rebalancing/[id]/_components/rebalancing-detail-mobile.tsx": [
@@ -85,8 +67,6 @@
     "mt-[2px]"
   ],
   "app/rebalancing/sessions/[id]/_components/rebalancing-session-mobile.tsx": [
-    "gap-[2px]",
-    "gap-[2px]",
     "min-h-[60dvh]",
     "mt-[2px]"
   ],
@@ -275,10 +255,6 @@
     "#ef4444",
     "#f87171",
     "#facc15"
-  ],
-  "features/notifications/components/notification-inbox.tsx": [
-    "<button>",
-    "<button>"
   ],
   "features/onboarding/components/onboarding-step-layout.tsx": [
     "pb-[calc(env(safe-area-inset-bottom)+16px)]"

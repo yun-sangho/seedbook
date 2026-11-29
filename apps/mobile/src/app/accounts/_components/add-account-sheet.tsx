@@ -80,7 +80,6 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
           title="어떤 종목으로 시작할까요?"
           description={`${accountType} · 수량은 추가 후 입력합니다`}
           showHandle
-          className="!max-h-[85dvh]"
         >
           <BottomSheetBody>
             <List>

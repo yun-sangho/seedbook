@@ -5,6 +5,7 @@ import { LinkedPortfolioChip } from "@mobile/components/mobile/linked-portfolio-
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import type { LinkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
+import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { calculateReturnRate, formatReturnRate, numberToKorean } from "@mobile/utils/number-format";
 import { formatProfitKorean } from "@mobile/utils/profit-color";
 import { Icon } from "@seed-design/react";
@@ -34,28 +35,35 @@ export function AccountSummaryCard({ item, linkedPortfolio }: AccountSummaryCard
           aria-hidden
         />
       )}
-      <button
-        type="button"
-        onClick={() => push("AccountDetail", { id: item.id })}
-        className="active:bg-bg-layer-default-pressed flex w-full items-center gap-x3 px-x4 py-x4 text-left"
-      >
-        <span
-          className="size-x3 shrink-0 rounded-full"
-          style={{ backgroundColor: item.color }}
-          aria-hidden
+      <List>
+        <ListButtonItem
+          onClick={() => push("AccountDetail", { id: item.id })}
+          prefix={
+            <span
+              className="size-x3 block rounded-full"
+              style={{ backgroundColor: item.color }}
+              aria-hidden
+            />
+          }
+          title={
+            <span className="t5-bold block truncate">{item.accountName || "이름 없는 계좌"}</span>
+          }
+          detail={<span className="t3-regular text-fg-neutral-subtle">{item.accountType}</span>}
+          suffix={
+            <>
+              <span className="block text-right">
+                <span className="t5-bold text-fg-neutral block tabular-nums">
+                  {numberToKorean(item.currentValue) || "0원"}
+                </span>
+                <span className={`t3-medium block tabular-nums ${profitToneClass(profit)}`}>
+                  {formatProfitKorean(profit)} ({formatReturnRate(returnRate)})
+                </span>
+              </span>
+              <Icon svg={<IconChevronRightLine />} size="x4" color="fg.neutralSubtle" />
+            </>
+          }
         />
-        <div className="min-w-0 flex-1">
-          <p className="t5-bold truncate">{item.accountName || "이름 없는 계좌"}</p>
-          <p className="t3-regular text-fg-neutral-subtle">{item.accountType}</p>
-        </div>
-        <div className="text-right">
-          <p className="t5-bold tabular-nums">{numberToKorean(item.currentValue) || "0원"}</p>
-          <p className={`t3-medium tabular-nums ${profitToneClass(profit)}`}>
-            {formatProfitKorean(profit)} ({formatReturnRate(returnRate)})
-          </p>
-        </div>
-        <Icon svg={<IconChevronRightLine />} size="x4" color="fg.neutralSubtle" />
-      </button>
+      </List>
       <LinkedPortfolioChip accountId={item.id} status={linkedPortfolio} showEmpty />
     </section>
   );
