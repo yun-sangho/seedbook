@@ -102,6 +102,7 @@ describe("OnboardingGate", () => {
       await open();
       const preview = screen.getByRole("figure", { name: "프로필 미리보기" });
       expect(within(preview).queryByText("앱에서 이렇게 보여요")).toBeNull();
+      expect(screen.queryByText(/앱에서 보이는 이름이에요/)).toBeNull();
       const nickname = (screen.getByRole("textbox", { name: /닉네임/ }) as HTMLInputElement).value;
       expect(preview).toHaveTextContent(nickname);
       expect(within(preview).getByRole("img", { name: /동 동전/ })).toBeInTheDocument();

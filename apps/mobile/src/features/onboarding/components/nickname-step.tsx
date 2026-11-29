@@ -73,7 +73,6 @@ export function NicknameStep({
     <OnboardingStepLayout
       hero={<ProfilePreview avatar={avatar} name={nickname.trim() || "닉네임"} />}
       title="어떻게 불러 드릴까요?"
-      description="앱에서 보이는 이름이에요. 실명은 받지 않고, 프로필에서 언제든 바꿀 수 있어요."
       primary={{ label: "다음", onClick: next, loading: saving }}
       busy={saving}
       error={error}
