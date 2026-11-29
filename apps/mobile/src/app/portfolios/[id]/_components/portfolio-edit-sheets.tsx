@@ -12,7 +12,9 @@ import {
   BottomSheetFooter,
   BottomSheetRoot,
 } from "@mobile/seed-design/ui/bottom-sheet";
+import { List, ListSwitchItem } from "@mobile/seed-design/ui/list";
 import { SegmentedControl, SegmentedControlItem } from "@mobile/seed-design/ui/segmented-control";
+import { Switchmark } from "@mobile/seed-design/ui/switch";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { parseNumericString } from "@mobile/utils/number-format";
 import { DriftRuleExample } from "./portfolio-drift-card";
@@ -27,22 +29,29 @@ interface SheetProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** 이격률 계산 방식과 경고 임계 (%) 를 고치는 시트. */
+/**
+ * 이격률 계산 방식과 경고 임계 (%) 를 고치는 시트. `notify` 가 있으면(알림을 받을 수 있는 cloud 모드) 이
+ * 포트폴리오의 비중 이탈 알림을 켜고 끄는 스위치도 둔다 (설정 → 알림 → 포트폴리오별과 같은 값).
+ */
 export function EditDriftThresholdSheet({
   open,
   onOpenChange,
   mode,
   value,
   exampleTarget,
+  notify,
   onSave,
 }: SheetProps & {
   mode: DriftMode;
   value: number;
   /** 예시 범위에 쓸 목표 비중 (%). */
   exampleTarget: number;
-  onSave: (mode: DriftMode, value: number) => void;
+  /** 이 포트폴리오의 비중 이탈 알림을 받는지. null 이면 스위치를 두지 않는다. */
+  notify: boolean | null;
+  onSave: (mode: DriftMode, value: number, notify: boolean | null) => void;
 }) {
   const [modeDraft, setModeDraft] = useState(mode);
+  const [notifyDraft, setNotifyDraft] = useState(notify);
   const [draft, setDraft] = useState(String(value));
   const parsed = parseNumericString(draft);
   const parsedDraft = Number.isFinite(parsed) ? parsed : 0;
@@ -81,13 +90,23 @@ export function EditDriftThresholdSheet({
           >
             <TextFieldInput aria-label="이격률 경고 임계" inputMode="decimal" autoFocus />
           </TextField>
+          {notifyDraft !== null && (
+            <List className="-mx-x4 pt-x2">
+              <ListSwitchItem
+                suffix={<Switchmark />}
+                title="이 포트폴리오 비중 알림 받기"
+                checked={notifyDraft}
+                onCheckedChange={setNotifyDraft}
+              />
+            </List>
+          )}
         </BottomSheetBody>
         <BottomSheetFooter>
           <ActionButton
             size="large"
             className="w-full"
             onClick={() => {
-              onSave(modeDraft, parsedDraft);
+              onSave(modeDraft, parsedDraft, notifyDraft);
               onOpenChange(false);
             }}
           >

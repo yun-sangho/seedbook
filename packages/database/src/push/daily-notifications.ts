@@ -1,0 +1,479 @@
+import { type SnapshotPrice, snapshotPriceKey } from "@seedbook/domain/account-snapshot-values";
+import { kstDateString } from "@seedbook/domain/kst";
+import {
+  bigDriftNotificationKey,
+  type DriftTrackState,
+  driftNotificationKey,
+  driftNotificationsOn,
+  dueDriftDays,
+  goalNotificationKey,
+  isBigDrift,
+  isQuietHour,
+  kstDaysBetween,
+  type NotificationItem,
+  type NotificationSettings,
+  notificationMessage,
+  plantNotificationLabel,
+  REBALANCING_REMINDER_DAYS,
+  readNotificationSettings,
+  rebalancingNotificationKey,
+  type ServerNotificationKind,
+  trackDrift,
+} from "@seedbook/domain/notifications";
+import {
+  checkPlantGoal,
+  type GoalCheckAccount,
+  portfolioDrift,
+} from "@seedbook/domain/plant-goal-check";
+import { and, count, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { loadPrices } from "../account-snapshots";
+import type { Database } from "../client";
+import * as schema from "../schema";
+import type { PushSender } from "./apns";
+
+/**
+ * 하루 알림 (서버 푸시) — 목표 도달·비중 이탈·리밸런싱 할 일 (`@seedbook/domain/notifications`). stock-crawler 가
+ * 평일 오후 시세 수집·계좌 평가 기록 뒤 부른다.
+ *
+ * - 대상은 알림을 받을 기기(`push_device.kinds` 가 비어 있지 않음)가 있는 cloud 모드 사용자뿐이다. 기기마다 등록한
+ *   종류만 보낸다 — 기기 로컬 예약을 하던 옛 앱은 `goal` 만 등록해 비중·리밸런싱은 받지 않는다.
+ * - 판단은 앱과 같은 규칙이다 (`@seedbook/domain/plant-goal-check`). 식물·자산 필드는 읽기만 한다. 비중 이탈
+ *   시작일은 서버가 따로 기록한다 (`drift_notification_state`, 오늘 알림을 받은 사용자도 매일 갱신한다).
+ * - 같은 알림은 한 번 (`push_notification_log.key`), 사용자당 하루 1건 (여러 개면 묶는다), 조용한 시간(21~08시
+ *   KST)에는 보내지 않는다. 기록을 먼저 남기고 보낸다 — 실패해도 다시 보내지 않는다 (많이 보내는 것보다 낫다).
+ */
+
+export interface DailyNotificationsResult {
+  /** 조용한 시간이라 건너뛰었다. */
+  quiet: boolean;
+  /** 판단한 사용자 수. */
+  users: number;
+  /** 알림을 보낸 사용자 수. */
+  notifiedUsers: number;
+  /** 보낸 기기 수. */
+  sent: number;
+  /** 더는 유효하지 않아 지운 기기 수. */
+  removedDevices: number;
+}
+
+interface Device {
+  token: string;
+  userId: string;
+  appId: string;
+  environment: string;
+  kinds: string[];
+}
+
+/** 보낼 후보 하나 — 알림, 중복 방지 키, 받을 수 있는 기기 종류, 보내면 바꿀 이탈 상태. */
+interface Pending {
+  item: NotificationItem;
+  key: string;
+  kind: ServerNotificationKind;
+  driftUpdate?: { portfolioId: string; notifiedDays: number | null; bigNotified: boolean };
+}
+
+export async function sendDailyNotifications(
+  db: Database,
+  date: string,
+  sender: PushSender,
+  now: Date = new Date()
+): Promise<DailyNotificationsResult> {
+  const result: DailyNotificationsResult = {
+    quiet: false,
+    users: 0,
+    notifiedUsers: 0,
+    sent: 0,
+    removedDevices: 0,
+  };
+  if (isQuietHour(now)) return { ...result, quiet: true };
+
+  const devices = await selectDevices(db);
+  const userIds = [...new Set(devices.map((d) => d.userId))];
+  result.users = userIds.length;
+  if (userIds.length === 0) return result;
+
+  const log = schema.pushNotificationLog;
+  const [settingsByUser, notifiedToday, sentKeys] = await Promise.all([
+    loadSettings(db, userIds),
+    db
+      .select({ userId: log.userId })
+      .from(log)
+      .where(and(inArray(log.userId, userIds), eq(log.date, date)))
+      .then((rows) => new Set(rows.map((r) => r.userId))),
+    db
+      .select({ key: log.key })
+      .from(log)
+      .where(and(inArray(log.userId, userIds), inArray(log.kind, ["goal", "rebalancing"])))
+      .then((rows) => new Set(rows.map((r) => r.key))),
+  ]);
+  const settingsOf = (userId: string) =>
+    settingsByUser.get(userId) ?? readNotificationSettings(null);
+
+  const pending = new Map<string, Pending[]>();
+  const add = (userId: string, entry: Pending) => {
+    pending.set(userId, [...(pending.get(userId) ?? []), entry]);
+  };
+
+  for (const entry of await judgePortfolios(db, userIds, date)) {
+    const { userId, portfolio } = entry;
+    if (notifiedToday.has(userId)) continue;
+    const settings = settingsOf(userId);
+    const label = plantNotificationLabel(portfolio.plantName, portfolio.name);
+
+    const goal = entry.goal;
+    if (settings.goal && goal !== null) {
+      const key = goalNotificationKey(portfolio.id, portfolio.season, portfolio.growthStage);
+      if (!sentKeys.has(key)) {
+        add(userId, {
+          key,
+          kind: "goal",
+          item: {
+            kind: "goal",
+            portfolioId: portfolio.id,
+            goal: { label, goalAmount: goal, growthStage: portfolio.growthStage },
+          },
+        });
+      }
+    }
+
+    const drift = entry.drift;
+    if (drift === null || !driftNotificationsOn(settings, portfolio.id)) continue;
+    const { state, worst } = drift;
+    if (state.driftSince === null) continue;
+    const elapsed = kstDaysBetween(state.driftSince, date);
+    const due = dueDriftDays(settings, elapsed, state.notifiedDays);
+    const big =
+      settings.driftBig &&
+      !state.bigNotified &&
+      isBigDrift(worst.driftPercent, portfolio.driftThresholdPercent);
+    if (!big && due === null) continue;
+    add(userId, {
+      key: big
+        ? bigDriftNotificationKey(portfolio.id, state.driftSince)
+        : driftNotificationKey(portfolio.id, state.driftSince, due as number),
+      kind: "drift",
+      item: {
+        kind: "drift",
+        portfolioId: portfolio.id,
+        drift: {
+          label,
+          days: elapsed,
+          big,
+          worstName: worst.name,
+          worstDriftPercent: worst.driftPercent,
+          worstActualPercent: worst.actualPercent,
+          driftMode: portfolio.driftMode,
+          thresholdPercent: portfolio.driftThresholdPercent,
+        },
+      },
+      // 크게 벗어남을 알린 날 차례가 겹치면 그 차례도 알린 것으로 본다 (같은 포트폴리오를 두 번 말하지 않는다).
+      driftUpdate: {
+        portfolioId: portfolio.id,
+        notifiedDays: due ?? state.notifiedDays,
+        bigNotified: state.bigNotified || big,
+      },
+    });
+  }
+
+  const waitingUsers = userIds.filter((id) => !notifiedToday.has(id) && settingsOf(id).rebalancing);
+  for (const session of await openRebalancings(db, waitingUsers)) {
+    const days = kstDaysBetween(kstDateString(session.startedAt), date);
+    const key = rebalancingNotificationKey(session.id);
+    if (days < REBALANCING_REMINDER_DAYS || session.remaining <= 0 || sentKeys.has(key)) continue;
+    add(session.userId, {
+      key,
+      kind: "rebalancing",
+      item: {
+        kind: "rebalancing",
+        rebalancingId: session.id,
+        rebalancing: {
+          label: session.accountName || session.portfolioName,
+          days,
+          remaining: session.remaining,
+        },
+      },
+    });
+  }
+
+  for (const [userId, candidates] of pending) {
+    const userDevices = devices.filter((d) => d.userId === userId);
+    const deliverable = candidates.filter((c) => userDevices.some((d) => d.kinds.includes(c.kind)));
+    if (deliverable.length === 0) continue;
+    const inserted = new Set(
+      (
+        await db
+          .insert(log)
+          .values(deliverable.map((c) => ({ userId, key: c.key, kind: c.kind, date })))
+          .onConflictDoNothing()
+          .returning({ key: log.key })
+      ).map((row) => row.key)
+    );
+    const sending = deliverable.filter((c) => inserted.has(c.key));
+    if (sending.length === 0) continue;
+
+    for (const { driftUpdate } of sending) {
+      if (!driftUpdate) continue;
+      const s = schema.driftNotificationState;
+      await db
+        .update(s)
+        .set({
+          notifiedDays: driftUpdate.notifiedDays,
+          bigNotified: driftUpdate.bigNotified,
+          updatedAt: now,
+        })
+        .where(and(eq(s.userId, userId), eq(s.portfolioId, driftUpdate.portfolioId)));
+    }
+
+    result.notifiedUsers += 1;
+    for (const device of userDevices) {
+      const message = notificationMessage(
+        sending.filter((c) => device.kinds.includes(c.kind)).map((c) => c.item)
+      );
+      if (!message) continue;
+      const data: Record<string, string> = { kind: message.data.kind };
+      if (message.data.portfolioId) data.portfolioId = message.data.portfolioId;
+      if (message.data.rebalancingId) data.rebalancingId = message.data.rebalancingId;
+      const outcome = await sender.send(device, { title: message.title, body: message.body, data });
+      if (outcome === "sent") result.sent += 1;
+      if (outcome === "unregistered") {
+        await db.delete(schema.pushDevice).where(eq(schema.pushDevice.token, device.token));
+        result.removedDevices += 1;
+      }
+    }
+  }
+  return result;
+}
+
+/** 알림을 받을 기기가 있는 cloud 모드 사용자의 기기. */
+function selectDevices(db: Database): Promise<Device[]> {
+  const d = schema.pushDevice;
+  const pref = schema.userPreference;
+  return db
+    .select({
+      token: d.token,
+      userId: d.userId,
+      appId: d.appId,
+      environment: d.environment,
+      kinds: d.kinds,
+    })
+    .from(d)
+    .innerJoin(pref, and(eq(pref.userId, d.userId), eq(pref.storageMode, "cloud")))
+    .where(sql`cardinality(${d.kinds}) > 0`);
+}
+
+async function loadSettings(
+  db: Database,
+  userIds: string[]
+): Promise<Map<string, NotificationSettings>> {
+  const n = schema.notificationSetting;
+  const rows = await db
+    .select({
+      userId: n.userId,
+      goal: n.goal,
+      drift: n.drift,
+      driftDays: n.driftDays,
+      driftRepeat: n.driftRepeat,
+      driftBig: n.driftBig,
+      rebalancing: n.rebalancing,
+      mutedPortfolioIds: n.mutedPortfolioIds,
+    })
+    .from(n)
+    .where(inArray(n.userId, userIds));
+  return new Map(
+    rows.map(({ userId, ...settings }) => [userId, readNotificationSettings(settings)])
+  );
+}
+
+interface PortfolioJudgement {
+  userId: string;
+  portfolio: {
+    id: string;
+    name: string;
+    plantName: string;
+    season: number;
+    growthStage: number;
+    driftMode: "relative" | "absolute";
+    driftThresholdPercent: number;
+  };
+  /** 이번에 닿은 다음 목표 (원). 닿지 않았으면 null. */
+  goal: number | null;
+  /** 기준을 벗어나 있으면 서버 이탈 상태와 가장 많이 벗어난 행. 아니거나 판단할 수 없으면 null. */
+  drift: {
+    state: DriftTrackState;
+    worst: { name: string | null; driftPercent: number; actualPercent: number };
+  } | null;
+}
+
+/**
+ * 사용자들의 포트폴리오를 그날 종가로 판단한다 — 목표 도달과 비중 이탈. 이탈 시작일(`drift_notification_state`)은
+ * 시세가 다 온 평가에서만 바꾼다 (앱 `trackDriftSince` 와 같음).
+ */
+async function judgePortfolios(
+  db: Database,
+  userIds: string[],
+  date: string
+): Promise<PortfolioJudgement[]> {
+  const p = schema.portfolio;
+  const portfolios = await db
+    .select({
+      id: p.id,
+      userId: p.userId,
+      name: p.name,
+      plantName: p.plantName,
+      goalAmount: p.goalAmount,
+      stageGoals: p.stageGoals,
+      growthStage: p.growthStage,
+      season: p.season,
+      fruitGoal: p.fruitGoal,
+      driftMode: p.driftMode,
+      driftThresholdPercent: p.driftThresholdPercent,
+      driftSince: p.driftSince,
+    })
+    .from(p)
+    .where(and(inArray(p.userId, userIds), isNull(p.deletedAt)));
+  const portfolioIds = portfolios.map((row) => row.id);
+  if (portfolioIds.length === 0) return [];
+
+  const a = schema.investmentAccount;
+  const accounts = await db
+    .select({ id: a.id, portfolioId: a.portfolioId })
+    .from(a)
+    .where(
+      and(inArray(a.portfolioId, portfolioIds), isNull(a.deletedAt), isNotNull(a.portfolioId))
+    );
+  const accountIds = accounts.map((row) => row.id);
+
+  const h = schema.stockHolding;
+  const c = schema.cashItem;
+  const al = schema.portfolioAllocation;
+  const s = schema.driftNotificationState;
+  const [holdings, cashItems, allocations, states] = await Promise.all([
+    accountIds.length === 0
+      ? []
+      : db
+          .select({
+            accountId: h.accountId,
+            market: h.market,
+            ticker: h.ticker,
+            quantity: h.quantity,
+          })
+          .from(h)
+          .where(and(inArray(h.accountId, accountIds), isNull(h.deletedAt))),
+    accountIds.length === 0
+      ? []
+      : db
+          .select({ accountId: c.accountId, amount: c.amount })
+          .from(c)
+          .where(and(inArray(c.accountId, accountIds), isNull(c.deletedAt))),
+    db
+      .select({
+        portfolioId: al.portfolioId,
+        market: al.market,
+        ticker: al.ticker,
+        name: al.name,
+        targetPercent: al.targetPercent,
+      })
+      .from(al)
+      .where(and(inArray(al.portfolioId, portfolioIds), isNull(al.deletedAt))),
+    db
+      .select({
+        portfolioId: s.portfolioId,
+        driftSince: s.driftSince,
+        lastOkOn: s.lastOkOn,
+        notifiedDays: s.notifiedDays,
+        bigNotified: s.bigNotified,
+      })
+      .from(s)
+      .where(inArray(s.userId, userIds)),
+  ]);
+
+  const priceCache = new Map<string, SnapshotPrice | null>();
+  await loadPrices(db, date, holdings, priceCache);
+  const priceOf = (market: string, ticker: string) =>
+    priceCache.get(snapshotPriceKey(market, ticker))?.close ?? null;
+  const stateOf = new Map(states.map(({ portfolioId, ...state }) => [portfolioId, state]));
+
+  const judgements: PortfolioJudgement[] = [];
+  for (const portfolio of portfolios) {
+    const linked: GoalCheckAccount[] = accounts
+      .filter((acc) => acc.portfolioId === portfolio.id)
+      .map((acc) => ({
+        holdings: holdings.filter((row) => row.accountId === acc.id),
+        cashAmounts: cashItems
+          .filter((row) => row.accountId === acc.id)
+          .map((row) => Number(row.amount)),
+      }));
+    const targets = allocations.filter((row) => row.portfolioId === portfolio.id);
+    const check = checkPlantGoal(portfolio, linked, targets, portfolio, priceOf);
+    const drift = portfolioDrift(linked, targets, portfolio, priceOf);
+
+    const previous = stateOf.get(portfolio.id) ?? null;
+    let state = previous;
+    if (check.pricesComplete) {
+      state = trackDrift(
+        previous,
+        drift.state === "needs-rebalancing",
+        portfolio.driftSince ? kstDateString(portfolio.driftSince) : null,
+        date
+      );
+      if (state !== previous) await saveDriftState(db, portfolio.userId, portfolio.id, state);
+    }
+
+    const worst = drift.worst;
+    judgements.push({
+      userId: portfolio.userId,
+      portfolio,
+      goal: check.reached ? check.goalAmount : null,
+      drift:
+        check.pricesComplete && drift.state === "needs-rebalancing" && worst && state
+          ? {
+              state,
+              worst: {
+                name:
+                  worst.ticker === null
+                    ? null
+                    : targets.find((t) => t.market === worst.market && t.ticker === worst.ticker)
+                        ?.name || worst.ticker,
+                driftPercent: worst.driftPercent,
+                actualPercent: worst.actualPercent,
+              },
+            }
+          : null,
+    });
+  }
+  return judgements;
+}
+
+async function saveDriftState(
+  db: Database,
+  userId: string,
+  portfolioId: string,
+  state: DriftTrackState
+): Promise<void> {
+  const s = schema.driftNotificationState;
+  const values = { ...state, updatedAt: new Date() };
+  await db
+    .insert(s)
+    .values({ userId, portfolioId, ...values })
+    .onConflictDoUpdate({ target: [s.userId, s.portfolioId], set: values });
+}
+
+/** 끝나지 않은 리밸런싱과 남은(체결 안 된) 할 일 수. */
+async function openRebalancings(db: Database, userIds: string[]) {
+  if (userIds.length === 0) return [];
+  const r = schema.rebalancing;
+  const t = schema.rebalancingTask;
+  return db
+    .select({
+      id: r.id,
+      userId: r.userId,
+      accountName: r.accountName,
+      portfolioName: r.portfolioName,
+      startedAt: r.startedAt,
+      remaining: count(t.id),
+    })
+    .from(r)
+    .leftJoin(t, and(eq(t.rebalancingId, r.id), isNull(t.deletedAt), eq(t.done, false)))
+    .where(and(inArray(r.userId, userIds), isNull(r.deletedAt), isNull(r.completedAt)))
+    .groupBy(r.id);
+}

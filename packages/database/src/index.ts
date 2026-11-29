@@ -4,7 +4,7 @@ export * from "./client";
 export * from "./dev-auth";
 export * from "./ensure-dev-auth";
 export * from "./push/apns";
-export * from "./push/goal-notifications";
+export * from "./push/daily-notifications";
 export * from "./schema";
 export * from "./scrub-personal-info";
 export * from "./sync-state";

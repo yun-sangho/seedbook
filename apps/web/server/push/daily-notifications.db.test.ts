@@ -1,0 +1,448 @@
+import { randomUUID } from "node:crypto";
+import { schema, sendDailyNotifications } from "@seedbook/database";
+import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  type NotificationSettings,
+  type ServerNotificationKind,
+} from "@seedbook/domain/notifications";
+import { openTestDb } from "@web/test/db/test-db";
+import { and, eq } from "drizzle-orm";
+import { afterAll, describe, expect, it } from "vitest";
+import { writeNotificationSettings } from "./notification-settings";
+import { registerPushDevice } from "./push-devices";
+import { createTestSession, fakeSender, testToken } from "./push-test-fixtures";
+
+const { db, createTestUser, close } = openTestDb();
+
+// StockPrice 는 공용 표라 이 파일만 쓰는 시장 이름으로 넣고 끝에 지운다.
+const MARKET = `TEST-${randomUUID().slice(0, 8)}`;
+afterAll(async () => {
+  await db.delete(schema.stockPrice).where(eq(schema.stockPrice.stockMarket, MARKET));
+  await close();
+});
+
+const DAY = "2026-11-27";
+/** 16:50 KST — 오후 수집 뒤. */
+const AFTER_CLOSE = new Date("2026-11-27T07:50:00.000Z");
+const TICKER = "000001";
+const PRICE = 10_000;
+
+await db.insert(schema.stockPrice).values({
+  stockMarket: MARKET,
+  stockTicker: TICKER,
+  date: new Date(`${DAY}T00:00:00+09:00`),
+  open: BigInt(PRICE),
+  high: BigInt(PRICE),
+  low: BigInt(PRICE),
+  close: BigInt(PRICE),
+  volume: 0n,
+});
+
+interface Setup {
+  storageMode?: "cloud" | "local";
+  kinds?: ServerNotificationKind[];
+  settings?: Partial<NotificationSettings>;
+  /** 앱이 기록한 식물의 이탈 시작 시각. */
+  driftSince?: Date | null;
+  goalAmount?: number | null;
+  stageGoals?: number[];
+  growthStage?: number;
+  /** 보유 수량 (× 10,000원). */
+  quantity?: number;
+  cash?: number;
+  /** 목표 비중 (보유 종목 하나). */
+  targetPercent?: number;
+}
+
+async function setup({
+  storageMode = "cloud",
+  kinds = ["goal", "drift", "rebalancing"],
+  settings,
+  driftSince = null,
+  goalAmount = 1_000_000,
+  stageGoals = [],
+  growthStage = 0,
+  quantity = 100,
+  cash = 0,
+  targetPercent = 100,
+}: Setup = {}) {
+  const userId = await createTestUser();
+  await db.insert(schema.userPreference).values({ userId, storageMode });
+  if (settings) {
+    await writeNotificationSettings(
+      db,
+      userId,
+      { ...DEFAULT_NOTIFICATION_SETTINGS, ...settings },
+      AFTER_CLOSE
+    );
+  }
+  const token = testToken();
+  await registerPushDevice(
+    db,
+    { userId, sessionId: await createTestSession(db, userId) },
+    { token, platform: "ios", appId: "ing.boogie.seedbook", environment: "production", kinds },
+    AFTER_CLOSE
+  );
+
+  const portfolioId = randomUUID();
+  await db.insert(schema.portfolio).values({
+    id: portfolioId,
+    userId,
+    name: "연금",
+    color: "#111",
+    plantName: "몽글이",
+    goalAmount,
+    stageGoals,
+    growthStage,
+    goalHistory: Array.from({ length: growthStage }, () => ({ amount: 1, reachedAt: "" })),
+    driftMode: "absolute",
+    driftThresholdPercent: 5,
+    driftSince,
+  });
+  await db.insert(schema.portfolioAllocation).values({
+    id: randomUUID(),
+    portfolioId,
+    userId,
+    market: MARKET,
+    ticker: TICKER,
+    name: TICKER,
+    currency: "KRW",
+    targetPercent,
+  });
+  const accountId = randomUUID();
+  await db.insert(schema.investmentAccount).values({
+    id: accountId,
+    userId,
+    accountName: "계좌",
+    accountType: "일반",
+    currency: "KRW",
+    initialInvestment: 0n,
+    currentValue: 0n,
+    color: "#000",
+    portfolioId,
+  });
+  await db.insert(schema.stockHolding).values({
+    id: randomUUID(),
+    accountId,
+    userId,
+    market: MARKET,
+    ticker: TICKER,
+    name: TICKER,
+    currency: "KRW",
+    quantity,
+  });
+  const cashId = randomUUID();
+  await db
+    .insert(schema.cashItem)
+    .values({ id: cashId, accountId, userId, label: "예수금", amount: BigInt(cash) });
+  return { userId, token, portfolioId, cashId, accountId };
+}
+
+async function portfolioRow(id: string) {
+  const [row] = await db.select().from(schema.portfolio).where(eq(schema.portfolio.id, id));
+  return row!;
+}
+
+describe("sendDailyNotifications: goal reached", () => {
+  it("notifies a cloud user whose plant reached the next goal, without growing it", async () => {
+    const { token, portfolioId } = await setup({ goalAmount: 1_000_000, quantity: 100 });
+    const before = await portfolioRow(portfolioId);
+    const { sender, sent } = fakeSender();
+
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+
+    expect(sent.filter((s) => s.target.token === token)).toEqual([
+      {
+        target: expect.objectContaining({ token, appId: "ing.boogie.seedbook" }),
+        message: {
+          title: "몽글이",
+          body: "평가금액이 목표 100만원에 닿았어요. 정원에서 확인해 보세요.",
+          data: { kind: "goal", portfolioId },
+        },
+      },
+    ]);
+    expect(await portfolioRow(portfolioId)).toEqual(before);
+  });
+
+  it("uses the stage goal when the current goal is empty", async () => {
+    const { token } = await setup({
+      goalAmount: null,
+      stageGoals: [100_000, 900_000, 2_000_000, 3_000_000, 4_000_000],
+      growthStage: 1,
+    });
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    expect(sent.find((s) => s.target.token === token)?.message.body).toContain("90만원");
+  });
+
+  it("does not notify below the goal", async () => {
+    const { token } = await setup({ goalAmount: 1_000_001 });
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    expect(sent.some((s) => s.target.token === token)).toBe(false);
+  });
+
+  it("does not notify while the allocation is off its target (the app would not grow it)", async () => {
+    // 종목 100% 목표인데 예수금이 절반 — 이격 초과.
+    const { token } = await setup({ goalAmount: 1_000_000, cash: 1_000_000 });
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    expect(sent.some((s) => s.target.token === token)).toBe(false);
+  });
+
+  it("does not notify local-mode users, devices without the kind or users who turned it off", async () => {
+    const local = await setup({ storageMode: "local" });
+    const off = await setup({ kinds: [] });
+    const noGoal = await setup({ kinds: ["drift"] });
+    const accountOff = await setup({ settings: { goal: false } });
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    const tokens = [local.token, off.token, noGoal.token, accountOff.token];
+    expect(sent.some((s) => tokens.includes(s.target.token))).toBe(false);
+  });
+
+  it("notifies the same stage only once", async () => {
+    const { token } = await setup();
+    const first = fakeSender();
+    await sendDailyNotifications(db, DAY, first.sender, AFTER_CLOSE);
+    const next = fakeSender();
+    await sendDailyNotifications(db, "2026-11-28", next.sender, AFTER_CLOSE);
+    expect(first.sent.filter((s) => s.target.token === token)).toHaveLength(1);
+    expect(next.sent.some((s) => s.target.token === token)).toBe(false);
+  });
+
+  it("sends nothing in quiet hours (21~08 KST)", async () => {
+    const { token } = await setup();
+    const { sender, sent } = fakeSender();
+    const result = await sendDailyNotifications(db, DAY, sender, new Date("2026-11-27T13:00:00Z"));
+    expect(result.quiet).toBe(true);
+    expect(sent.some((s) => s.target.token === token)).toBe(false);
+  });
+
+  it("removes devices APNs reports as unregistered", async () => {
+    const { token } = await setup();
+    const { sender } = fakeSender([token]);
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    const rows = await db
+      .select()
+      .from(schema.pushDevice)
+      .where(eq(schema.pushDevice.token, token));
+    expect(rows).toEqual([]);
+  });
+});
+
+// 종목 100% 목표에 보유 100만원 + 예수금 20만원 → 예수금 16.7% (기준 ±5%p 의 2배도 넘는다).
+const DRIFTING = { goalAmount: null, cash: 200_000 } satisfies Setup;
+
+async function driftState(userId: string, portfolioId: string) {
+  const s = schema.driftNotificationState;
+  const [row] = await db
+    .select()
+    .from(s)
+    .where(and(eq(s.userId, userId), eq(s.portfolioId, portfolioId)));
+  return row ?? null;
+}
+
+const sentTo = (sent: ReturnType<typeof fakeSender>["sent"], token: string) =>
+  sent.filter((s) => s.target.token === token).map((s) => s.message);
+
+describe("sendDailyNotifications: allocation drift", () => {
+  it("notifies on the first day when the user chose to be told right away", async () => {
+    const { userId, token, portfolioId } = await setup({
+      ...DRIFTING,
+      settings: { driftDays: 0 },
+    });
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+
+    expect(sentTo(sent, token)).toEqual([
+      {
+        title: "몽글이",
+        body: "비중이 기준을 벗어났어요. 가장 많이 벗어난 것: 예수금 비중 16.7% (목표 0%)",
+        data: { kind: "drift", portfolioId },
+      },
+    ]);
+    expect(await driftState(userId, portfolioId)).toMatchObject({
+      driftSince: DAY,
+      notifiedDays: 0,
+    });
+  });
+
+  it("waits until the chosen day and then notifies once", async () => {
+    const { token } = await setup(DRIFTING);
+    const first = fakeSender();
+    await sendDailyNotifications(db, DAY, first.sender, AFTER_CLOSE);
+    const seventh = fakeSender();
+    await sendDailyNotifications(db, "2026-12-04", seventh.sender, AFTER_CLOSE);
+    const later = fakeSender();
+    await sendDailyNotifications(db, "2026-12-07", later.sender, AFTER_CLOSE);
+
+    expect(sentTo(first.sent, token)).toEqual([]);
+    expect(sentTo(seventh.sent, token).map((m) => m.body)).toEqual([
+      "비중이 기준을 벗어난 지 7일째예요. 가장 많이 벗어난 것: 예수금 비중 16.7% (목표 0%)",
+    ]);
+    expect(sentTo(later.sent, token)).toEqual([]);
+  });
+
+  it("repeats every 7 days when chosen", async () => {
+    const { token } = await setup({ ...DRIFTING, settings: { driftRepeat: "weekly" } });
+    for (const date of [DAY, "2026-12-04"]) {
+      await sendDailyNotifications(db, date, fakeSender().sender, AFTER_CLOSE);
+    }
+    const next = fakeSender();
+    await sendDailyNotifications(db, "2026-12-11", next.sender, AFTER_CLOSE);
+    expect(sentTo(next.sent, token).map((m) => m.body)).toEqual([
+      expect.stringContaining("14일째"),
+    ]);
+  });
+
+  it("counts from the day the app first saw the drift", async () => {
+    const { token } = await setup({
+      ...DRIFTING,
+      driftSince: new Date("2026-11-19T15:00:00.000Z"), // 2026-11-20 00:00 KST
+    });
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    expect(sentTo(sent, token).map((m) => m.body)).toEqual([expect.stringContaining("7일째")]);
+  });
+
+  it("starts over after the allocation is back in range", async () => {
+    const { userId, portfolioId, cashId } = await setup(DRIFTING);
+    await sendDailyNotifications(db, DAY, fakeSender().sender, AFTER_CLOSE);
+    await db.update(schema.cashItem).set({ amount: 0n }).where(eq(schema.cashItem.id, cashId));
+    await sendDailyNotifications(db, "2026-11-30", fakeSender().sender, AFTER_CLOSE);
+
+    expect(await driftState(userId, portfolioId)).toMatchObject({
+      driftSince: null,
+      lastOkOn: "2026-11-30",
+    });
+  });
+
+  it("notifies a big drift right away when chosen", async () => {
+    const { token } = await setup({ ...DRIFTING, settings: { driftBig: true } });
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    expect(sentTo(sent, token).map((m) => m.body)).toEqual([
+      expect.stringContaining("비중이 기준의 2배 넘게 벗어났어요."),
+    ]);
+  });
+
+  it("skips muted portfolios, turned-off drift and old app devices", async () => {
+    const muted = await setup({ ...DRIFTING, settings: { driftDays: 0 } });
+    await writeNotificationSettings(
+      db,
+      muted.userId,
+      { ...DEFAULT_NOTIFICATION_SETTINGS, driftDays: 0, mutedPortfolioIds: [muted.portfolioId] },
+      AFTER_CLOSE
+    );
+    const off = await setup({ ...DRIFTING, settings: { driftDays: 0, drift: false } });
+    const oldApp = await setup({ ...DRIFTING, kinds: ["goal"], settings: { driftDays: 0 } });
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    const tokens = [muted.token, off.token, oldApp.token];
+    expect(sent.some((s) => tokens.includes(s.target.token))).toBe(false);
+  });
+});
+
+async function addRebalancing(
+  userId: string,
+  {
+    startedAt,
+    completedAt = null,
+    done,
+  }: { startedAt: Date; completedAt?: Date | null; done: boolean[] }
+) {
+  const id = randomUUID();
+  await db.insert(schema.rebalancing).values({
+    id,
+    userId,
+    accountId: "acc",
+    accountName: "ISA",
+    portfolioId: "p",
+    portfolioName: "연금",
+    cashDelta: 0n,
+    startedAt,
+    completedAt,
+    updatedAt: startedAt,
+  });
+  if (done.length > 0) {
+    await db.insert(schema.rebalancingTask).values(
+      done.map((isDone, i) => ({
+        id: randomUUID(),
+        userId,
+        rebalancingId: id,
+        allocationId: `al-${i}`,
+        market: MARKET,
+        ticker: TICKER,
+        name: TICKER,
+        action: "매수" as const,
+        amount: 1,
+        done: isDone,
+      }))
+    );
+  }
+  return id;
+}
+
+describe("sendDailyNotifications: rebalancing tasks left", () => {
+  // 2026-11-24 10:00 KST — 3일 전.
+  const THREE_DAYS_AGO = new Date("2026-11-24T01:00:00.000Z");
+
+  it("notifies remaining tasks three days after starting, once", async () => {
+    const { userId, token } = await setup({ goalAmount: null });
+    const id = await addRebalancing(userId, { startedAt: THREE_DAYS_AGO, done: [true, false] });
+    const first = fakeSender();
+    await sendDailyNotifications(db, DAY, first.sender, AFTER_CLOSE);
+    const next = fakeSender();
+    await sendDailyNotifications(db, "2026-11-30", next.sender, AFTER_CLOSE);
+
+    expect(sentTo(first.sent, token)).toEqual([
+      {
+        title: "ISA",
+        body: "리밸런싱을 시작한 지 3일이 지났고 할 일이 1개 남았어요.",
+        data: { kind: "rebalancing", rebalancingId: id },
+      },
+    ]);
+    expect(sentTo(next.sent, token)).toEqual([]);
+  });
+
+  it("does not notify finished, too recent or fully done rebalancing", async () => {
+    const { userId, token } = await setup({ goalAmount: null });
+    await addRebalancing(userId, {
+      startedAt: THREE_DAYS_AGO,
+      completedAt: AFTER_CLOSE,
+      done: [false],
+    });
+    await addRebalancing(userId, { startedAt: new Date("2026-11-25T01:00:00Z"), done: [false] });
+    await addRebalancing(userId, { startedAt: THREE_DAYS_AGO, done: [true] });
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    expect(sentTo(sent, token)).toEqual([]);
+  });
+});
+
+describe("sendDailyNotifications: one a day", () => {
+  it("merges everything due today into one notification", async () => {
+    const { userId, token } = await setup({ goalAmount: 1_000_000 });
+    await addRebalancing(userId, { startedAt: new Date("2026-11-24T01:00:00Z"), done: [false] });
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    expect(sentTo(sent, token)).toEqual([
+      {
+        title: "확인할 것이 2개 있어요",
+        body: "몽글이 목표 도달 · ISA 할 일 1개",
+        data: { kind: "summary" },
+      },
+    ]);
+  });
+
+  it("gives an old app device only the kinds it registered", async () => {
+    const { userId, token } = await setup({ goalAmount: 1_000_000, kinds: ["goal"] });
+    await addRebalancing(userId, { startedAt: new Date("2026-11-24T01:00:00Z"), done: [false] });
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    expect(sentTo(sent, token).map((m) => m.data)).toEqual([
+      { kind: "goal", portfolioId: expect.any(String) },
+    ]);
+  });
+});

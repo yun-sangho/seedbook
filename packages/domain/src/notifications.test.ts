@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
-  enabledServerKinds,
+  type DriftNotice,
+  dueDriftDays,
   goalReachedMessage,
+  isBigDrift,
   isQuietHour,
-  kstDayAt,
-  REMINDER_HOURS,
+  kstDaysBetween,
+  type NotificationItem,
+  notificationMessage,
+  parseNotificationSettings,
   readNotificationSettings,
+  trackDrift,
   wonLabel,
 } from "./notifications";
 
@@ -23,43 +28,185 @@ describe("isQuietHour", () => {
   });
 });
 
-describe("kstDayAt", () => {
-  it("counts days from the KST calendar day of the instant", () => {
-    // 2026-11-28 01:00 KST (= 11-27 16:00Z) → 3일 뒤 19시 KST = 2026-12-01 10:00Z
-    expect(kstDayAt(new Date("2026-11-27T16:00:00Z"), 3, 19).toISOString()).toBe(
-      "2026-12-01T10:00:00.000Z"
-    );
-  });
-});
-
-describe("REMINDER_HOURS", () => {
-  it("only offers hours outside quiet time", () => {
-    expect(REMINDER_HOURS[0]).toBe(8);
-    expect(REMINDER_HOURS.at(-1)).toBe(20);
+describe("kstDaysBetween", () => {
+  it("counts calendar days between KST dates", () => {
+    expect(kstDaysBetween("2026-11-27", "2026-12-04")).toBe(7);
+    expect(kstDaysBetween("2026-11-27", "2026-11-27")).toBe(0);
   });
 });
 
 describe("readNotificationSettings", () => {
   it("falls back to defaults for missing or broken values", () => {
     expect(readNotificationSettings(null)).toEqual(DEFAULT_NOTIFICATION_SETTINGS);
-    expect(readNotificationSettings({ driftDays: 5, reminderHour: 23, goal: "yes" })).toEqual(
-      DEFAULT_NOTIFICATION_SETTINGS
-    );
+    expect(
+      readNotificationSettings({ driftDays: 5, driftRepeat: "daily", goal: "yes", reminderHour: 9 })
+    ).toEqual(DEFAULT_NOTIFICATION_SETTINGS);
   });
-  it("keeps valid choices", () => {
+  it("keeps valid choices and reads the old device settings", () => {
     expect(readNotificationSettings({ drift: false, driftDays: 14, reminderHour: 9 })).toEqual({
       ...DEFAULT_NOTIFICATION_SETTINGS,
       drift: false,
       driftDays: 14,
-      reminderHour: 9,
     });
+  });
+  it("drops broken and repeated portfolio ids", () => {
+    expect(
+      readNotificationSettings({ mutedPortfolioIds: ["a", "a", 3, ""] }).mutedPortfolioIds
+    ).toEqual(["a"]);
   });
 });
 
-describe("enabledServerKinds", () => {
-  it("lists only server kinds that are on", () => {
-    expect(enabledServerKinds(DEFAULT_NOTIFICATION_SETTINGS)).toEqual(["goal"]);
-    expect(enabledServerKinds({ ...DEFAULT_NOTIFICATION_SETTINGS, goal: false })).toEqual([]);
+describe("parseNotificationSettings", () => {
+  it("accepts a complete valid body", () => {
+    const body = { ...DEFAULT_NOTIFICATION_SETTINGS, driftDays: 0, mutedPortfolioIds: ["p1"] };
+    expect(parseNotificationSettings(body)).toEqual(body);
+  });
+  it("rejects missing or invalid fields", () => {
+    expect(parseNotificationSettings({ goal: true })).toBeNull();
+    expect(
+      parseNotificationSettings({ ...DEFAULT_NOTIFICATION_SETTINGS, driftDays: 5 })
+    ).toBeNull();
+    expect(
+      parseNotificationSettings({ ...DEFAULT_NOTIFICATION_SETTINGS, mutedPortfolioIds: [1] })
+    ).toBeNull();
+  });
+});
+
+describe("dueDriftDays", () => {
+  const once = { driftDays: 7, driftRepeat: "once" as const };
+  const weekly = { driftDays: 7, driftRepeat: "weekly" as const };
+
+  it("waits until the chosen day", () => {
+    expect(dueDriftDays(once, 6, null)).toBeNull();
+    expect(dueDriftDays(once, 7, null)).toBe(7);
+  });
+  it("sends a missed day (weekend) on the next check", () => {
+    expect(dueDriftDays(once, 9, null)).toBe(7);
+  });
+  it("sends once per drift when repeat is once", () => {
+    expect(dueDriftDays(once, 30, 7)).toBeNull();
+  });
+  it("sends every 7 days when repeat is weekly", () => {
+    expect(dueDriftDays(weekly, 13, 7)).toBeNull();
+    expect(dueDriftDays(weekly, 14, 7)).toBe(14);
+    expect(dueDriftDays(weekly, 16, 14)).toBeNull();
+    expect(dueDriftDays(weekly, 22, 14)).toBe(21);
+  });
+  it("sends on the first day with 0 days", () => {
+    expect(dueDriftDays({ driftDays: 0, driftRepeat: "once" }, 0, null)).toBe(0);
+  });
+});
+
+describe("isBigDrift", () => {
+  it("is more than twice the threshold", () => {
+    expect(isBigDrift(10, 5)).toBe(false);
+    expect(isBigDrift(-10.1, 5)).toBe(true);
+  });
+});
+
+const drift = (changes: Partial<DriftNotice> = {}): DriftNotice => ({
+  label: "몽글이",
+  days: 7,
+  big: false,
+  worstName: "삼성전자",
+  worstDriftPercent: 6.24,
+  worstActualPercent: 36.24,
+  driftMode: "absolute",
+  thresholdPercent: 5,
+  ...changes,
+});
+
+describe("notificationMessage", () => {
+  it("reports the drift day and the most drifted stock", () => {
+    expect(notificationMessage([{ kind: "drift", portfolioId: "p1", drift: drift() }])).toEqual({
+      title: "몽글이",
+      body: "비중이 기준을 벗어난 지 7일째예요. 가장 많이 벗어난 종목: 삼성전자 +6.2%p (기준 ±5%p)",
+      data: { kind: "drift", portfolioId: "p1" },
+    });
+  });
+  it("uses the relative rule wording", () => {
+    const item: NotificationItem = {
+      kind: "drift",
+      portfolioId: "p1",
+      drift: drift({ driftMode: "relative", worstDriftPercent: -24, thresholdPercent: 15 }),
+    };
+    expect(notificationMessage([item])?.body).toBe(
+      "비중이 기준을 벗어난 지 7일째예요. 가장 많이 벗어난 종목: 삼성전자 목표 대비 -24.0% (기준 ±15%)"
+    );
+  });
+  it("names cash when cash drifted most", () => {
+    const item: NotificationItem = {
+      kind: "drift",
+      portfolioId: "p1",
+      drift: drift({ days: 0, worstName: null, worstActualPercent: 8.1, worstDriftPercent: 8.1 }),
+    };
+    expect(notificationMessage([item])?.body).toBe(
+      "비중이 기준을 벗어났어요. 가장 많이 벗어난 것: 예수금 비중 8.1% (목표 0%)"
+    );
+  });
+  it("says a big drift without the day count", () => {
+    const item: NotificationItem = {
+      kind: "drift",
+      portfolioId: "p1",
+      drift: drift({ big: true, worstDriftPercent: 11.3 }),
+    };
+    expect(notificationMessage([item])?.body).toBe(
+      "비중이 기준의 2배 넘게 벗어났어요. 가장 많이 벗어난 종목: 삼성전자 +11.3%p (기준 ±5%p)"
+    );
+  });
+  it("reports remaining rebalancing tasks", () => {
+    expect(
+      notificationMessage([
+        {
+          kind: "rebalancing",
+          rebalancingId: "r1",
+          rebalancing: { label: "ISA", days: 3, remaining: 2 },
+        },
+      ])
+    ).toEqual({
+      title: "ISA",
+      body: "리밸런싱을 시작한 지 3일이 지났고 할 일이 2개 남았어요.",
+      data: { kind: "rebalancing", rebalancingId: "r1" },
+    });
+  });
+  it("merges different kinds into one in a fixed order", () => {
+    expect(
+      notificationMessage([
+        {
+          kind: "rebalancing",
+          rebalancingId: "r1",
+          rebalancing: { label: "ISA", days: 3, remaining: 2 },
+        },
+        { kind: "drift", portfolioId: "p2", drift: drift({ label: "노후" }) },
+        {
+          kind: "goal",
+          portfolioId: "p1",
+          goal: { label: "단풍이", goalAmount: 1, growthStage: 1 },
+        },
+      ])
+    ).toEqual({
+      title: "확인할 것이 3개 있어요",
+      body: "단풍이 목표 도달 · 노후 비중 이탈 7일째 · ISA 할 일 2개",
+      data: { kind: "summary" },
+    });
+  });
+  it("keeps the goal wording for goals only", () => {
+    expect(
+      notificationMessage([
+        {
+          kind: "goal",
+          portfolioId: "p1",
+          goal: { label: "몽글이", goalAmount: 12_000_000, growthStage: 1 },
+        },
+      ])
+    ).toEqual({
+      title: "몽글이",
+      body: "평가금액이 목표 1,200만원에 닿았어요. 정원에서 확인해 보세요.",
+      data: { kind: "goal", portfolioId: "p1" },
+    });
+  });
+  it("is null with nothing to send", () => {
+    expect(notificationMessage([])).toBeNull();
   });
 });
 
@@ -98,5 +245,33 @@ describe("goalReachedMessage", () => {
   });
   it("is null with nothing reached", () => {
     expect(goalReachedMessage([])).toBeNull();
+  });
+});
+
+describe("trackDrift", () => {
+  const ok = { driftSince: null, lastOkOn: "2026-11-20", notifiedDays: null, bigNotified: false };
+
+  it("starts a drift today", () => {
+    expect(trackDrift(ok, true, null, "2026-11-27")).toEqual({ ...ok, driftSince: "2026-11-27" });
+  });
+  it("starts from the day the app saw the drift when it came after the last in-range day", () => {
+    expect(trackDrift(ok, true, "2026-11-24", "2026-11-27")?.driftSince).toBe("2026-11-24");
+    expect(trackDrift(null, true, "2026-11-24", "2026-11-27")?.driftSince).toBe("2026-11-24");
+  });
+  it("ignores an app drift older than the last in-range day", () => {
+    expect(trackDrift(ok, true, "2026-11-18", "2026-11-27")?.driftSince).toBe("2026-11-27");
+  });
+  it("keeps an ongoing drift as is", () => {
+    const drifting = { ...ok, driftSince: "2026-11-21", notifiedDays: 3 };
+    expect(trackDrift(drifting, true, null, "2026-11-27")).toBe(drifting);
+  });
+  it("ends the drift as soon as it is back in range", () => {
+    const drifting = { ...ok, driftSince: "2026-11-21", notifiedDays: 3, bigNotified: true };
+    expect(trackDrift(drifting, false, "2026-11-21", "2026-11-27")).toEqual({
+      driftSince: null,
+      lastOkOn: "2026-11-27",
+      notifiedDays: null,
+      bigNotified: false,
+    });
   });
 });

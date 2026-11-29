@@ -272,6 +272,54 @@ export const pushNotificationLog = seedbook.table(
 );
 
 /**
+ * 알림 설정 (계정에 하나, `/api/me/notification-settings`). 동기화 레코드가 아니다 — 저장소 모드와 상관없이
+ * 서버에 둔다. 행이 없으면 기본값 (`@seedbook/domain/notifications` `DEFAULT_NOTIFICATION_SETTINGS`).
+ */
+export const notificationSetting = seedbook.table("notification_setting", {
+  userId: text("userId")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
+  goal: boolean("goal").notNull().default(true),
+  drift: boolean("drift").notNull().default(true),
+  // 비중 이탈 며칠째에 알릴지 (0 = 바로).
+  driftDays: integer("driftDays").notNull().default(7),
+  // "once" | "weekly"
+  driftRepeat: text("driftRepeat").notNull().default("once"),
+  // 기준의 2배를 넘으면 바로 알린다.
+  driftBig: boolean("driftBig").notNull().default(false),
+  rebalancing: boolean("rebalancing").notNull().default(true),
+  // 비중 이탈 알림을 끈 포트폴리오 id.
+  mutedPortfolioIds: text("mutedPortfolioIds").array().notNull().default(sql`ARRAY[]::text[]`),
+  createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+});
+
+/**
+ * 서버가 매일 종가로 판정한 포트폴리오 비중 이탈 상태 (비중 이탈 알림용, `packages/database/src/push/`).
+ * 식물의 `portfolio.driftSince` (앱이 열릴 때 기록) 와 따로 둔다 — 서버는 식물·자산 필드를 쓰지 않는다.
+ * 알림을 받을 기기가 있는 사용자의 포트폴리오만 기록한다.
+ */
+export const driftNotificationState = seedbook.table(
+  "drift_notification_state",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    portfolioId: text("portfolioId").notNull(),
+    // 이번 이탈을 시작한 KST 날짜. 기준 안이면 null.
+    driftSince: date("driftSince", { mode: "string" }),
+    // 마지막으로 기준 안이라고 판정한 KST 날짜.
+    lastOkOn: date("lastOkOn", { mode: "string" }),
+    // 이번 이탈에서 마지막으로 알린 "며칠째". 아직 안 알렸으면 null.
+    notifiedDays: integer("notifiedDays"),
+    // 이번 이탈에서 "크게 벗어남" 을 알렸는지.
+    bigNotified: boolean("bigNotified").notNull().default(false),
+    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.portfolioId], name: "drift_notification_state_pkey" })]
+);
+
+/**
  * 약관·개인정보 동의 기록. 문서의 버전마다 한 행이라 개정 뒤 다시 동의해도 이전 기록이 남는다.
  * 버전은 `legal_document` 의 (document, version). IP·기기 정보는 두지 않는다.
  */

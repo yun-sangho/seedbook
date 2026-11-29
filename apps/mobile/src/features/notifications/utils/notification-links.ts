@@ -1,5 +1,4 @@
 import { APP_HOME } from "@mobile/lib/device";
-import type { NotificationKind } from "@seedbook/domain/notifications";
 
 /**
  * 알림이 여는 화면 — 알림 설정 화면 경로와, 알림을 눌렀을 때 갈 곳을 여기 한 곳에 둔다. 앱 경로가 바뀌면
@@ -9,19 +8,44 @@ import type { NotificationKind } from "@seedbook/domain/notifications";
 /** 설정 → 알림 화면 경로 (`app/_stack/stackflow.ts` 의 `Notifications`). */
 export const NOTIFICATION_SETTINGS_PATH = "/settings/notifications";
 
-export interface NotificationTarget {
-  /** 앱 경로 (지금 화면 구조에서의 주소). */
-  path: string;
-  /** 지금 스택에서 열 하단 탭. */
-  tab: "home" | "rebalancing";
+/** 알림에 실린 값 (`@seedbook/domain/notifications` `NotificationData`). */
+export interface NotificationTapData {
+  kind?: string;
+  portfolioId?: string;
+  rebalancingId?: string;
 }
+
+export type NotificationTarget =
+  | { path: string; tab: "home" | "rebalancing" }
+  | { path: string; tab: "portfolios"; screen: "PortfolioDetail"; id: string }
+  | { path: string; tab: "rebalancing"; screen: "RebalancingSession"; id: string };
 
 const HOME: NotificationTarget = { path: APP_HOME, tab: "home" };
 const REBALANCING: NotificationTarget = { path: "/rebalancing", tab: "rebalancing" };
 
-/** 알림 종류 → 눌렀을 때 열 화면. 목표·비중은 정원(홈), 리밸런싱은 리밸런싱 탭. 모르는 값은 홈. */
+/**
+ * 알림 → 눌렀을 때 열 화면. 비중 이탈은 그 포트폴리오 상세, 리밸런싱은 그 리밸런싱 진행 화면, 목표 도달·여러 개를
+ * 묶은 알림·모르는 값은 홈(정원). `exists` 가 그 포트폴리오·리밸런싱이 이 기기에 없다고 하면(지워짐) 홈·리밸런싱
+ * 탭으로.
+ */
 export function notificationTarget(
-  kind: NotificationKind | string | undefined
+  data: NotificationTapData,
+  exists: { portfolio: (id: string) => boolean; rebalancing: (id: string) => boolean }
 ): NotificationTarget {
-  return kind === "rebalancing" ? REBALANCING : HOME;
+  if (data.kind === "drift" && data.portfolioId) {
+    const id = data.portfolioId;
+    if (!exists.portfolio(id)) return HOME;
+    return { path: `/portfolios/${id}`, tab: "portfolios", screen: "PortfolioDetail", id };
+  }
+  if (data.kind === "rebalancing") {
+    const id = data.rebalancingId;
+    if (!id || !exists.rebalancing(id)) return REBALANCING;
+    return {
+      path: `/rebalancing/sessions/${id}`,
+      tab: "rebalancing",
+      screen: "RebalancingSession",
+      id,
+    };
+  }
+  return HOME;
 }

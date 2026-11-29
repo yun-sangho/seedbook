@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { IconCheckmarkLine } from "@karrotmarket/react-monochrome-icon";
 import { NOTIFICATIONS_CHANGED_EVENT } from "@mobile/features/notifications/components/notification-runner";
-import { useNotificationSettingsStore } from "@mobile/features/notifications/stores/notification-settings-store";
+import {
+  syncNotificationSettings,
+  useNotificationSettingsStore,
+} from "@mobile/features/notifications/stores/notification-settings-store";
+import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import { describeDriftRuleShort } from "@mobile/features/portfolio/utils/drift-percent";
 import {
   type NotificationPermission,
   notificationPermission,
@@ -19,22 +23,25 @@ import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem, ListSwitchItem } from "@mobile/seed-design/ui/list";
 import { SegmentedControl, SegmentedControlItem } from "@mobile/seed-design/ui/segmented-control";
 import { Switchmark } from "@mobile/seed-design/ui/switch";
-import { Icon } from "@seed-design/react";
 import {
+  BIG_DRIFT_FACTOR,
   DRIFT_REMINDER_DAYS,
+  DRIFT_REPEAT_DAYS,
+  DRIFT_REPEATS,
+  type DriftRepeat,
+  plantNotificationLabel,
   QUIET_END_HOUR,
   QUIET_START_HOUR,
   REBALANCING_REMINDER_DAYS,
-  REMINDER_HOURS,
 } from "@seedbook/domain/notifications";
 import { useFlow } from "@stackflow/react";
 
-/** 9 → "오전 9시", 12 → "낮 12시", 19 → "오후 7시". */
-export function koreanHour(hour: number): string {
-  if (hour < 12) return `오전 ${hour}시`;
-  if (hour === 12) return "낮 12시";
-  return `오후 ${hour - 12}시`;
-}
+const REPEAT_LABELS: Record<DriftRepeat, string> = {
+  once: "한 번만",
+  weekly: `${DRIFT_REPEAT_DAYS}일마다`,
+};
+
+const daysLabel = (days: number) => (days === 0 ? "바로" : `${days}일`);
 
 function usePermission() {
   const [permission, setPermission] = useState<NotificationPermission | null>(null);
@@ -60,15 +67,21 @@ function usePermission() {
 
 /**
  * 설정 → 알림. 알림은 클라우드 저장에서만 받는다 — 이 기기에만 저장하면 안내와 저장 위치로 가는 길만 보인다.
- * 종류별로 켜고 끄고, 비중 이탈은 며칠째에·몇 시에 받을지 고른다. 설정은 이 기기에만 둔다.
+ * 종류별로 켜고 끄고, 비중 이탈은 며칠째에·계속 벗어나면 다시 받을지·크게 벗어나면 바로 받을지·포트폴리오별로
+ * 고른다. 알림은 서버가 평일 장 마감 뒤 판단해 보내고, 설정은 계정에 하나라 모든 기기에 같이 적용된다.
  */
 export function NotificationSettingsMobile() {
   const { push } = useFlow();
   const settings = useNotificationSettingsStore();
   const [permission, setPermission] = usePermission();
   const [storageMode, setStorageMode] = useState<StorageMode | null>(null);
-  const [hourSheetOpen, setHourSheetOpen] = useState(false);
-  useEffect(() => setStorageMode(getStorageMode()), []);
+  const [portfoliosOpen, setPortfoliosOpen] = useState(false);
+  const portfolios = usePortfolioStore((s) => s.portfolios);
+  useEffect(() => {
+    const mode = getStorageMode();
+    setStorageMode(mode);
+    if (mode === "cloud") void syncNotificationSettings();
+  }, []);
 
   if (storageMode === null) return null;
 
@@ -78,7 +91,7 @@ export function NotificationSettingsMobile() {
         <div className="px-x4 pt-x4">
           <Callout
             tone="informative"
-            description="알림은 클라우드에 저장할 때 받을 수 있어요. 목표에 닿았는지는 서버가 장 마감 뒤 계산해서 알려 드려요."
+            description="알림은 클라우드에 저장할 때 받을 수 있어요. 서버가 장 마감 뒤 종가로 계산해서 알려 드려요."
           />
         </div>
         <List>
@@ -96,6 +109,13 @@ export function NotificationSettingsMobile() {
     const granted = await requestNotificationPermission();
     setPermission(granted ? "granted" : "denied");
     window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
+  };
+
+  const muted = new Set(settings.mutedPortfolioIds);
+  const notifiedCount = portfolios.filter((p) => !muted.has(p.id)).length;
+  const setPortfolioNotify = (portfolioId: string, notify: boolean) => {
+    const others = settings.mutedPortfolioIds.filter((id) => id !== portfolioId);
+    settings.update({ mutedPortfolioIds: notify ? others : [...others, portfolioId] });
   };
 
   return (
@@ -124,33 +144,71 @@ export function NotificationSettingsMobile() {
         <ListSwitchItem
           suffix={<Switchmark />}
           title="목표에 닿았을 때"
-          detail="평가금액이 다음 목표에 닿으면 장 마감 뒤에 알려요"
+          detail="평가금액이 다음 목표에 닿으면 알려요"
           checked={settings.goal}
           onCheckedChange={(goal) => settings.update({ goal })}
         />
         <ListSwitchItem
           suffix={<Switchmark />}
           title="비중이 기준을 벗어났을 때"
-          detail={`벗어난 지 ${settings.driftDays}일째 되는 날 알려요`}
+          detail={
+            settings.driftDays === 0
+              ? "벗어난 날 바로 알려요"
+              : `벗어난 지 ${settings.driftDays}일째에 알려요`
+          }
           checked={settings.drift}
           onCheckedChange={(drift) => settings.update({ drift })}
         />
       </List>
       {settings.drift && (
-        <div className="px-x4 pb-x2">
-          <SegmentedControl
-            aria-label="며칠째에 알릴지"
-            value={String(settings.driftDays)}
-            onValueChange={(value) => settings.update({ driftDays: Number(value) })}
-            className="w-full"
-          >
-            {DRIFT_REMINDER_DAYS.map((days) => (
-              <SegmentedControlItem key={days} value={String(days)}>
-                {days}일째
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-        </div>
+        <>
+          <div className="px-x4 pb-x3">
+            <p className="t4-medium text-fg-neutral-muted pb-x2">며칠째에</p>
+            <SegmentedControl
+              aria-label="며칠째에 알릴지"
+              value={String(settings.driftDays)}
+              onValueChange={(value) => settings.update({ driftDays: Number(value) })}
+              className="w-full"
+            >
+              {DRIFT_REMINDER_DAYS.map((days) => (
+                <SegmentedControlItem key={days} value={String(days)}>
+                  {daysLabel(days)}
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+          </div>
+          <div className="px-x4 pb-x2">
+            <p className="t4-medium text-fg-neutral-muted pb-x2">계속 벗어나 있으면</p>
+            <SegmentedControl
+              aria-label="계속 벗어나 있으면 다시 알릴지"
+              value={settings.driftRepeat}
+              onValueChange={(value) => settings.update({ driftRepeat: value as DriftRepeat })}
+              className="w-full"
+            >
+              {DRIFT_REPEATS.map((repeat) => (
+                <SegmentedControlItem key={repeat} value={repeat}>
+                  {REPEAT_LABELS[repeat]}
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+          </div>
+          <List>
+            <ListSwitchItem
+              suffix={<Switchmark />}
+              title="크게 벗어나면 바로 알리기"
+              detail={`기준의 ${BIG_DRIFT_FACTOR}배를 넘은 날 바로 알려요`}
+              checked={settings.driftBig}
+              onCheckedChange={(driftBig) => settings.update({ driftBig })}
+            />
+            {portfolios.length > 0 && (
+              <ListButtonItem
+                title="포트폴리오별"
+                detail={`${portfolios.length}개 중 ${notifiedCount}개 알림 받는 중`}
+                onClick={() => setPortfoliosOpen(true)}
+              />
+            )}
+          </List>
+        </>
       )}
       <List>
         <ListSwitchItem
@@ -160,36 +218,30 @@ export function NotificationSettingsMobile() {
           checked={settings.rebalancing}
           onCheckedChange={(rebalancing) => settings.update({ rebalancing })}
         />
-        <ListButtonItem
-          title="알림 시각"
-          detail={`${koreanHour(settings.reminderHour)} · 비중·리밸런싱 알림`}
-          disabled={!settings.drift && !settings.rebalancing}
-          onClick={() => setHourSheetOpen(true)}
-        />
       </List>
       <p className="t3-regular text-fg-neutral-subtle px-x4 pt-x2">
-        밤 {QUIET_START_HOUR - 12}시부터 아침 {QUIET_END_HOUR}시까지는 보내지 않아요. 알림 설정은 이
-        기기에만 적용돼요.
+        평일 장 마감 뒤 종가로 계산해서 알려요. 하루에 한 번만, 여러 개면 묶어서 보내요. 밤{" "}
+        {QUIET_START_HOUR - 12}시부터 아침 {QUIET_END_HOUR}시까지는 보내지 않아요. 알림 설정은 이
+        계정의 모든 기기에 적용돼요.
       </p>
 
-      <BottomSheetRoot open={hourSheetOpen} onOpenChange={setHourSheetOpen}>
-        <BottomSheetContent title="알림 시각" showHandle className="!max-h-[80dvh]">
+      <BottomSheetRoot open={portfoliosOpen} onOpenChange={setPortfoliosOpen}>
+        <BottomSheetContent
+          title="포트폴리오별 비중 알림"
+          description="기준은 포트폴리오 화면에서 바꿀 수 있어요."
+          showHandle
+          className="!max-h-[80dvh]"
+        >
           <BottomSheetBody>
             <List>
-              {REMINDER_HOURS.map((hour) => (
-                <ListButtonItem
-                  key={hour}
-                  title={koreanHour(hour)}
-                  aria-pressed={settings.reminderHour === hour}
-                  suffix={
-                    settings.reminderHour === hour ? (
-                      <Icon svg={<IconCheckmarkLine />} />
-                    ) : undefined
-                  }
-                  onClick={() => {
-                    settings.update({ reminderHour: hour });
-                    setHourSheetOpen(false);
-                  }}
+              {portfolios.map((portfolio) => (
+                <ListSwitchItem
+                  key={portfolio.id}
+                  suffix={<Switchmark />}
+                  title={plantNotificationLabel(portfolio.plantName, portfolio.name)}
+                  detail={`${describeDriftRuleShort(portfolio)} 넘게 벗어나면`}
+                  checked={!muted.has(portfolio.id)}
+                  onCheckedChange={(notify) => setPortfolioNotify(portfolio.id, notify)}
                 />
               ))}
             </List>

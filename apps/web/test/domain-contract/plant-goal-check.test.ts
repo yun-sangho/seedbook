@@ -3,10 +3,15 @@
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { advancePlant } from "@mobile/features/portfolio/utils/plant-season";
 import { readPlantProgress } from "@mobile/features/portfolio/utils/portfolio-plant";
 import { portfolioPlantEvaluation } from "@mobile/features/portfolio/utils/portfolio-plant-view";
-import { checkPlantGoal, type GoalCheckAccount } from "@seedbook/domain/plant-goal-check";
+import {
+  accountDrift,
+  checkPlantGoal,
+  type GoalCheckAccount,
+} from "@seedbook/domain/plant-goal-check";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -153,5 +158,41 @@ describe("plant goal check (server) matches the app growth rule", () => {
 
   it.each(cases.map((c, i) => [i, c] as const))("case %i", (_, c) => {
     expect(serverAnswer(c)).toEqual(appAnswer(c));
+  });
+});
+
+describe("account drift (server) matches the app drift status of each linked account", () => {
+  const rand = mulberry32(20261129);
+  const cases = Array.from({ length: 300 }, () => randomCase(rand));
+
+  function answers({ portfolio, accounts, prices }: ReturnType<typeof randomCase>) {
+    // 앱은 계좌가 연결된 포트폴리오로 판정한다 — 모든 계좌를 연결해 계좌마다 비교한다.
+    const linked = { ...portfolio, accountIds: accounts.map((a) => a.id) };
+    return accounts.map((account) => {
+      const app = linkedPortfolioStatus(account.id, [linked], accounts, prices);
+      const server = accountDrift(
+        { holdings: account.holdings, cashAmounts: account.cashItems.map((c) => c.amount) },
+        portfolio.allocations,
+        portfolio,
+        (market, ticker) => prices.get(`${market}:${ticker}`)?.close ?? null
+      );
+      return {
+        app: { state: app?.state, maxAbs: app?.maxAbsGapPercent ?? 0 },
+        server: { state: server.state, maxAbs: Math.abs(server.worst?.driftPercent ?? 0) },
+      };
+    });
+  }
+
+  it("covers drifting and in-range accounts", () => {
+    const states = cases.flatMap(answers).map((a) => a.app.state);
+    expect(states).toContain("needs-rebalancing");
+    expect(states).toContain("ok");
+  });
+
+  it.each(cases.map((c, i) => [i, c] as const))("case %i", (_, c) => {
+    for (const { app, server } of answers(c)) {
+      expect(server.state).toBe(app.state);
+      expect(server.maxAbs).toBeCloseTo(app.maxAbs, 9);
+    }
   });
 });
