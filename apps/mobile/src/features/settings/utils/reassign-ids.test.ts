@@ -5,12 +5,9 @@ import { describe, expect, it } from "vitest";
 import { type BackupSections, parseBackup } from "./data-backup";
 import { reassignIds } from "./reassign-ids";
 
-/** 테스트 시나리오 픽스처 (`packages/database/seed-data/user-data.json`). */
+/** 옛 백업 2.0 파일 (예전 dev 시드 픽스처 — 계좌·포트폴리오·연결이 섞여 있다). */
 const fixture = JSON.parse(
-  readFileSync(
-    resolve(__dirname, "../../../../../../packages/database/seed-data/user-data.json"),
-    "utf8"
-  )
+  readFileSync(resolve(__dirname, "legacy-backup.fixture.json"), "utf8")
 ) as unknown;
 const parsed = parseBackup(fixture);
 const data = parsed.ok ? parsed.data : {};

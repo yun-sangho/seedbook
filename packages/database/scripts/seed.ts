@@ -8,15 +8,15 @@
  *
  * 프로덕션 가드: NODE_ENV=production 에서는 기본적으로 no-op 이다. 강제로
  * 돌리려면 ALLOW_PROD_SEED=1.
+ *
+ * dev 사용자 시나리오(계좌·포트폴리오 등)는 여기서 넣지 않는다 — `apps/web/server/dev-scenarios/`
+ * (`pnpm db:seed:scenarios`, `pnpm dev` 가 시작할 때도 넣는다).
  */
 
 import { existsSync, readFileSync } from "node:fs";
 import path, { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { db, schema } from "../src/client";
-import { DEV_SESSION_ID, DEV_USER_EMAIL, DEV_USER_ID } from "../src/dev-auth";
-import { ensureDevAuth } from "../src/ensure-dev-auth";
-import { seedDevUserData } from "./dev-user-data";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SEED_DATA_DIR = resolve(__dirname, "../seed-data");
@@ -108,18 +108,8 @@ async function seedStockPrices(prices: StockPriceFixture[]): Promise<void> {
   );
 }
 
-async function seedDevAuth(): Promise<void> {
-  await ensureDevAuth();
-  console.log(`[seed] dev auth ensured: user=${DEV_USER_EMAIL}, session=${DEV_SESSION_ID}`);
-}
-
 async function main(): Promise<void> {
   if (shouldSkip()) return;
-
-  if (process.env.NODE_ENV === "development") {
-    await seedDevAuth();
-    await seedDevUserData(DEV_USER_ID);
-  }
 
   const stocksPath = resolve(SEED_DATA_DIR, "stocks.json");
   const pricesPath = resolve(SEED_DATA_DIR, "stock-prices.json");

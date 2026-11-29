@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AppleSignInActionButton } from "@mobile/components/apple-sign-in-action-button";
 import { BiometricSignInButton } from "@mobile/components/biometric-sign-in-button";
 import { BrandMark } from "@mobile/components/brand-mark";
+import { DEV_DEFAULT_SCENARIO, DevScenarioSelect } from "@mobile/components/dev-scenario-select";
 import { KakaoSignInButton } from "@mobile/components/kakao-sign-in-button";
 import { LegalDocumentViewer } from "@mobile/components/legal-document-viewer";
 import { useSocialSignIn } from "@mobile/hooks/use-social-sign-in";
@@ -54,6 +55,7 @@ export function LoginScreen() {
   const [lastLoginMethod] = useState(() => readLastLoginMethod(getDeviceStorage()));
   const [devPending, setDevPending] = useState(false);
   const [devFailed, setDevFailed] = useState(false);
+  const [devScenario, setDevScenario] = useState(DEV_DEFAULT_SCENARIO);
   const [viewing, setViewing] = useState<LegalDocumentId | null>(null);
 
   // 새로고침해도 지난 오류가 다시 나오지 않게 주소에서 지운다. history state 는
@@ -67,7 +69,11 @@ export function LoginScreen() {
     setDevPending(true);
     setDevFailed(false);
     void pendingSignOut.clear().catch(() => undefined);
-    const response = await apiFetch("/api/auth/dev-login", { method: "POST" }).catch(() => null);
+    const response = await apiFetch("/api/auth/dev-login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ scenario: devScenario }),
+    }).catch(() => null);
     if (response?.ok) {
       noteSignedInForAppLock();
       window.location.href = returnPath;
@@ -124,6 +130,9 @@ export function LoginScreen() {
           disabled={busy && pendingProvider !== "apple"}
           onClick={() => signIn("apple")}
         />
+        {isDevEnv && (
+          <DevScenarioSelect value={devScenario} onChange={setDevScenario} disabled={busy} />
+        )}
         {isDevEnv && (
           <ActionButton
             variant="neutralOutline"
