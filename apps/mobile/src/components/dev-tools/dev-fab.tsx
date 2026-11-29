@@ -238,7 +238,7 @@ const SCENARIO_GROUPS: { title: string; names: readonly string[] }[] = [
   { title: "가입", names: [SIGNED_OUT, "new-user", "consented"] },
   {
     title: "포트폴리오·식물",
-    names: ["empty-pot", "seed-planted", "near-goal", "drifting", "rain"],
+    names: ["empty-pot", "seed-planted", "near-goal", "drifting", "drift-relative", "rain"],
   },
 ];
 const OTHER_GROUP = "그 밖의 상태";
