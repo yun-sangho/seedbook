@@ -21,8 +21,8 @@ type GateState =
   | { kind: "open" };
 
 /**
- * 약관 동의 뒤의 가입 단계. 새 가입자(저장 방식을 고르지 않았고 쓰던 데이터도 없는 계정)는 첫
- * 포트폴리오까지 심는 흐름(`OnboardingFlow`)을 거친다. 기존 사용자에게는 이 흐름을 띄우지 않고
+ * 약관 동의 뒤의 가입 단계. 새 가입자(저장 방식을 고르지 않았고 쓰던 데이터도 없는 계정)는 닉네임 →
+ * 저장 방식 흐름(`OnboardingFlow`)을 거쳐 빈 홈으로 간다. 기존 사용자에게는 이 흐름을 띄우지 않고
  * 전처럼 필요한 것(씨앗 아바타·닉네임, 저장 방식)만 한 번 묻는다. 저장 방식을 확인하지 못하면
  * 앱을 연다 — 다음에 열 때 다시 묻는다.
  */
@@ -35,11 +35,11 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
     let cancelled = false;
     void fetchPendingStorageChoice().then((pending) => {
       if (cancelled) return;
+      clearOnboardingProgress();
       if (pending !== null && pending.current === null) {
         setState({ kind: "onboarding" });
         return;
       }
-      clearOnboardingProgress();
       setState({ kind: "existing", pending });
     });
     return () => {
