@@ -14,6 +14,7 @@ import {
   shouldLockOnReturn,
 } from "@mobile/lib/native/app-lock";
 import { BIOMETRY_WITH_RO, verifyBiometric } from "@mobile/lib/native/biometric";
+import { syncPrivacyScreenWithAppLock } from "@mobile/lib/native/privacy-screen";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Icon } from "@seed-design/react";
 
@@ -46,6 +47,11 @@ export function AppLockOverlay() {
     lockedRef.current = false;
     setLocked(false);
     recordAppLockSeen(appSessionStorage(), Date.now());
+  }, []);
+
+  // 앱 전환기 가리기를 앱 잠금 설정에 맞춘다 (켜고 끌 때는 그 스위치가 맞춘다).
+  useEffect(() => {
+    void syncPrivacyScreenWithAppLock();
   }, []);
 
   // 페이지를 새로 그렸을 때: 생체 인증을 쓸 수 있고 잠금이 켜져 있으면, 잠금이 풀린 화면이 유예 시간

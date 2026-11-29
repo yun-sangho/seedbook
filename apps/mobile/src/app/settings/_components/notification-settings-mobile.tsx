@@ -147,7 +147,7 @@ export function NotificationSettingsMobile() {
             }
             linkProps={
               canOpenPhoneSettings
-                ? { children: "휴대폰 설정 열기", onClick: () => openAppSettings() }
+                ? { children: "휴대폰 설정 열기", onClick: () => void openAppSettings() }
                 : undefined
             }
           />

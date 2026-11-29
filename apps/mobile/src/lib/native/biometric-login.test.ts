@@ -481,6 +481,20 @@ describe("enableBiometricProtection (one 'Face ID 사용' switch: app lock + bio
     expect(vault.verifyCalls).toBe(1);
   });
 
+  it("does not name Face ID in the prompt (Touch ID and fingerprint devices see it too)", async () => {
+    const { deps } = setup("ios");
+    const reasons: string[] = [];
+    deps.vault.verify = async (reason) => {
+      reasons.push(reason);
+      return true;
+    };
+
+    await enableBiometricProtection(deps, "user-1");
+
+    expect(reasons).toHaveLength(1);
+    expect(reasons[0]).not.toMatch(/Face ID|Touch ID|지문/);
+  });
+
   it("turns nothing on when the user cancels the prompt", async () => {
     const { deps, vault, server, storage } = setup();
     vault.verifyPasses = false;

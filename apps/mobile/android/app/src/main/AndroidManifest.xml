@@ -50,4 +50,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 알림·생체 인증 권한은 플러그인 manifest 병합(local-notifications·androidx.biometric)에만 기대지 않고 여기 둔다.
+         권한을 언제 묻고 쓸지는 웹(JS)이 정한다 — 네이티브는 앱 시작 때 묻지 않는다 (apps/mobile/README.md "OTA 번들"). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 </manifest>

@@ -25,6 +25,12 @@ import {
   type DevNotificationState,
   setDevNotificationState,
 } from "@mobile/lib/native/dev-notifications";
+import {
+  type NotificationAuthorization,
+  notificationAuthorization,
+  openNotificationSettings,
+  requestQuietNotifications,
+} from "@mobile/lib/native/notification-settings";
 import { signOutAndReload } from "@mobile/lib/sign-out";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Badge } from "@mobile/seed-design/ui/badge";
@@ -46,6 +52,8 @@ import { NOTIFICATION_KINDS } from "@seedbook/domain/notifications";
  *   (`POST /api/auth/dev-login`, `lib/dev-login.ts`).
  * - 알림: 권한 흉내(`lib/native/dev-notifications.ts`, 바꾸면 앱을 다시 연다), 알림 안내 다시 받기
  *   (`notification-asks.ts`), 예시 알림 넣기(`POST /api/dev/notifications`). 계정이 필요한 것은 로그인했을 때만.
+ *   네이티브 앱(Seedbook Dev, iOS)에서는 이 기기의 실제 권한과 조용한 알림 받기·휴대폰 알림 설정 열기
+ *   (`lib/native/notification-settings.ts`)도 보인다.
  *
  * 개발용 스위치를 더할 때는 `PAGES` 에 항목을 더한다 (설정 화면에 따로 두지 않는다).
  */
@@ -368,6 +376,15 @@ function NotificationPage() {
   const permissionId = useId();
   const [askReset, setAskReset] = useState(false);
   const [samples, setSamples] = useState<"idle" | "added" | "failed">("idle");
+  // 네이티브 앱(iOS)의 실제 권한 — 브라우저·플러그인이 없는 바이너리에서는 null 이라 숨긴다.
+  const [nativePermission, setNativePermission] = useState<NotificationAuthorization | null>(null);
+  useEffect(() => {
+    void notificationAuthorization().then(setNativePermission);
+  }, []);
+
+  const askQuietly = async () => {
+    setNativePermission((await requestQuietNotifications()) ?? (await notificationAuthorization()));
+  };
 
   const changeNotifications = (state: DevNotificationState) => {
     setDevNotificationState(state);
@@ -415,6 +432,24 @@ function NotificationPage() {
           ))}
         </SeedList.RadioRoot>
       </List>
+      {nativePermission && (
+        <ListHeader variant="mediumWeak" className="pt-x3">
+          이 기기의 알림 권한 · {nativePermission}
+        </ListHeader>
+      )}
+      {nativePermission && (
+        <List>
+          <ListButtonItem
+            title="조용한 알림 받기 (provisional)"
+            detail="팝업 없이 알림센터에만 와요. 이미 정한 권한은 그대로예요"
+            onClick={() => void askQuietly()}
+          />
+          <ListButtonItem
+            title="휴대폰 알림 설정 열기"
+            onClick={() => void openNotificationSettings()}
+          />
+        </List>
+      )}
       {user && (
         <ListHeader variant="mediumWeak" className="pt-x3">
           알림 안내·알림함

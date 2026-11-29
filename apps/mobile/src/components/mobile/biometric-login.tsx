@@ -15,11 +15,11 @@ import {
   enableBiometricProtection,
   shouldOfferBiometricLogin,
 } from "@mobile/lib/native/biometric-login";
+import { syncPrivacyScreenWithAppLock } from "@mobile/lib/native/privacy-screen";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   AlertDialogAction,
   AlertDialogContent,
-  AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogRoot,
@@ -90,6 +90,7 @@ export function BiometricLoginOffer() {
   const enable = async () => {
     setBusy(true);
     const result = await enableBiometricProtection(deps, userId);
+    void syncPrivacyScreenWithAppLock();
     setBusy(false);
     // 취소하면 다이얼로그를 그대로 둔다. 켰으면 (로그인 등록이 안 됐어도) 닫고 다시 묻지 않는다.
     if (result.status === "enabled") close();
@@ -101,10 +102,6 @@ export function BiometricLoginOffer() {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>다음부터 {withRo} 열까요?</AlertDialogTitle>
-          <AlertDialogDescription>
-            앱을 열 때 {withRo} 잠금을 풀고, 로그인이 풀려도 카카오 로그인 없이 바로 들어올 수
-            있어요.
-          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <div className="flex w-full gap-x2">
@@ -158,10 +155,12 @@ export function BiometricSettingItem() {
     setMessage(null);
     if (enabled) {
       await disableBiometricProtection(deps, userId);
+      void syncPrivacyScreenWithAppLock();
       setEnabled(false);
       return;
     }
     const result = await enableBiometricProtection(deps, userId);
+    void syncPrivacyScreenWithAppLock();
     if (result.status === "cancelled") return;
     setEnabled(true);
     setMessage(loginFailureMessage(result.login));
