@@ -50,7 +50,7 @@ async function open() {
 const option = (name: RegExp) => screen.getByRole("radio", { name });
 const LOCAL = /이 기기에만 저장/;
 const CLOUD = /클라우드에 저장/;
-const submit = () => screen.getByRole("button", { name: "이대로 시작하기" });
+const submit = () => screen.getByRole("button", { name: "시작하기" });
 const choose = async (name: RegExp) => {
   fireEvent.click(option(name));
   await act(async () => fireEvent.click(submit()));

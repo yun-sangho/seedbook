@@ -6,7 +6,7 @@ export function SiteBrand() {
   return (
     <HStack gap="x2" align="center">
       <Image src="/logo.svg" alt="" width={24} height={24} className="size-x6" unoptimized />
-      <Text textStyle="t5Bold">Seedbook</Text>
+      <Text textStyle="t5Bold">씨드북</Text>
     </HStack>
   );
 }

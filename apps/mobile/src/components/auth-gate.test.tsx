@@ -73,7 +73,7 @@ describe("AuthGate", () => {
       );
 
       expect(await screen.findByText("앱 콘텐츠")).toBeInTheDocument();
-      expect(screen.queryByRole("heading", { name: "Seedbook 로그인" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "씨드북 로그인" })).not.toBeInTheDocument();
     }
   );
 
@@ -194,7 +194,7 @@ describe("AuthGate", () => {
         </AuthGate>
       );
 
-      expect(screen.getByRole("heading", { name: "Seedbook 로그인" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "씨드북 로그인" })).toBeInTheDocument();
       expect(screen.queryByText("앱 콘텐츠")).not.toBeInTheDocument();
     }
   );

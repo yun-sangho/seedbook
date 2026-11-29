@@ -4,6 +4,8 @@ import {
   accountStorage,
   activateAccount,
 } from "@mobile/lib/account-storage";
+import { signUpAvatarFor } from "@mobile/lib/seed-identity/coin-avatar";
+import { seedAvatarId } from "@mobile/lib/seed-identity/seed-avatar";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ONBOARDING_PROGRESS_KEY } from "../utils/onboarding-flow";
@@ -101,6 +103,8 @@ describe("OnboardingGate", () => {
     it("previews the profile as the app shows it, with a coin avatar — not a pot", async () => {
       await open();
       const preview = screen.getByRole("figure", { name: "프로필 미리보기" });
+      expect(within(preview).queryByText("앱에서 이렇게 보여요")).toBeNull();
+      expect(screen.queryByText(/앱에서 보이는 이름이에요/)).toBeNull();
       const nickname = (screen.getByRole("textbox", { name: /닉네임/ }) as HTMLInputElement).value;
       expect(preview).toHaveTextContent(nickname);
       expect(within(preview).getByRole("img", { name: /동 동전/ })).toBeInTheDocument();
@@ -116,8 +120,38 @@ describe("OnboardingGate", () => {
       await open();
       expect(screen.queryByRole("progressbar")).toBeNull();
       await click("다음");
-      expect(heading()).toBe("자산 정보를 어디에 저장할까요?");
+      expect(heading()).toBe("어디에 저장할까요?");
       expect(screen.queryByRole("progressbar")).toBeNull();
+    });
+
+    it("picks the first profile coin from the nickname and saves that one", async () => {
+      await open();
+      const field = screen.getByRole("textbox", { name: /닉네임/ });
+      const coinFor = async (name: string) => {
+        fireEvent.change(field, { target: { value: name } });
+        return within(screen.getByRole("figure", { name: "프로필 미리보기" }))
+          .getByRole("img")
+          .getAttribute("aria-label");
+      };
+      const names = [
+        "꾸준한 데이지",
+        "느긋한 단풍잎",
+        "부지런한 대나무",
+        "상냥한 클로버",
+        "말랑한 열매",
+        "새싹",
+      ];
+      const coins = new Set<string | null>();
+      for (const name of names) coins.add(await coinFor(name));
+      expect(coins.size).toBeGreaterThan(1);
+
+      const name = "느긋한 단풍잎";
+      expect(await coinFor(name)).toBe(await coinFor(name));
+      await click("다음");
+      expect(updateUser).toHaveBeenCalledWith({
+        name,
+        image: `seed:${seedAvatarId(signUpAvatarFor(name))}`,
+      });
     });
 
     it("asks where to save right after the nickname", async () => {
@@ -127,7 +161,7 @@ describe("OnboardingGate", () => {
         name: expect.any(String),
         image: expect.stringMatching(/^seed:/),
       });
-      expect(heading()).toBe("자산 정보를 어디에 저장할까요?");
+      expect(heading()).toBe("어디에 저장할까요?");
     });
 
     it("has no skip on the nickname — it starts filled with a suggested one", async () => {
@@ -138,21 +172,32 @@ describe("OnboardingGate", () => {
       expect(screen.queryByRole("button", { name: /나중에/ })).toBeNull();
     });
 
-    it("tells what cloud saving gives and that it can be changed any time", async () => {
+    it("lays out the pros and cons of both ways side by side, and that it can be changed later", async () => {
       session.user.image = "seed:sprout-2-mint";
       await open();
-      const cloud = screen.getByRole("radio", { name: /클라우드에 저장/ });
-      expect(cloud.closest("label") ?? document.body).toHaveTextContent(
-        /다른 기기에서도.*기기를 바꾸거나 앱을 지워도.*알림/
-      );
-      expect(screen.getByText(/설정에서 언제든 바꿀 수 있어요/)).toBeInTheDocument();
+      const points = (mode: RegExp) =>
+        within(screen.getByRole("radio", { name: mode }).closest("label") ?? document.body)
+          .getAllByRole("listitem")
+          .map((item) => item.textContent);
+      expect(points(/이 기기에만 저장/)).toEqual([
+        "장점자산 정보가 이 기기 밖으로 나가지 않아요",
+        "단점내 다른 기기에서는 볼 수 없어요",
+        "단점기기를 이동하면 직접 자산 파일을 옮겨야 해요",
+      ]);
+      expect(points(/클라우드에 저장/)).toEqual([
+        "단점자산 정보가 씨드북 서버에 저장돼요",
+        "장점내 다른 기기에서도 볼 수 있어요",
+        "장점기기를 바꾸거나 앱을 지워도 남아요",
+      ]);
+      expect(screen.getByText("저장 방식은 언제든 설정에서 바꿀 수 있어요.")).toBeInTheDocument();
+      expect(screen.queryByText(/신상 정보/)).toBeNull();
     });
 
     it("opens an empty home after choosing cloud", async () => {
       session.user.image = "seed:sprout-2-mint";
       await open();
       fireEvent.click(screen.getByRole("radio", { name: /클라우드에 저장/ }));
-      await click("이대로 시작하기");
+      await click("시작하기");
       expect(puts).toEqual([{ storageMode: "cloud", onlyIfUnchosen: true }]);
     });
 
@@ -161,7 +206,7 @@ describe("OnboardingGate", () => {
       await open();
       expect(screen.queryByRole("button", { name: /나중에/ })).toBeNull();
       fireEvent.click(screen.getByRole("radio", { name: /이 기기에만 저장/ }));
-      await click("이대로 시작하기");
+      await click("시작하기");
       expect(puts).toEqual([{ storageMode: "local", onlyIfUnchosen: true }]);
       expect(app()).toBeInTheDocument();
       expect(window.location.pathname).toBe("/home");
@@ -175,7 +220,7 @@ describe("OnboardingGate", () => {
         JSON.stringify({ step: "seed", portfolioId: "p-1", presetId: null })
       );
       await open();
-      expect(heading()).toBe("자산 정보를 어디에 저장할까요?");
+      expect(heading()).toBe("어디에 저장할까요?");
       expect(accountStorage.getItem(ONBOARDING_PROGRESS_KEY)).toBeNull();
     });
   });

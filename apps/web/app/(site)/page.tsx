@@ -14,7 +14,7 @@ import { LandingGarden } from "./_components/landing-garden";
 import { SiteBrand } from "./_components/site-brand";
 import { SiteHeader } from "./_components/site-header";
 
-const TITLE = "Seedbook - 내 자산의 목표를, 내 기준대로";
+const TITLE = "씨드북 - 내 자산의 목표를, 내 기준대로";
 const DESCRIPTION =
   "투자 포트폴리오, 저축, 적금, 대출처럼 자산마다 목표와 지킬 기준을 정하고 이뤄 가요. 지금 어디쯤인지 보여 주고, 기준에서 벗어나면 알려 주고, 이룬 목표는 눈에 보이게 쌓여요. 저축·적금·대출은 준비 중이에요.";
 
