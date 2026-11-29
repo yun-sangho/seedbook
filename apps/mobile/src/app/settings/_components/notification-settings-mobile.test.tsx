@@ -78,7 +78,7 @@ describe("NotificationSettingsMobile", () => {
 
     const drift = within(screen.getByRole("region", { name: "포트폴리오" }));
     expect(drift.getByRole("button", { name: /알림 기준/ })).toBeTruthy();
-    expect(drift.getByText("한 번만 · 포트폴리오 1개 중 1개")).toBeTruthy();
+    expect(drift.getByText("반복 안 함 · 포트폴리오 1개 중 1개")).toBeTruthy();
     expect(screen.getAllByRole("switch")).toHaveLength(3);
     expect(screen.queryByText("며칠째에")).toBeNull();
   });

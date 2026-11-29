@@ -34,9 +34,9 @@ describe("DriftNotificationSettingsMobile", () => {
   it("picks how often to repeat from a radio list", async () => {
     await renderPage();
 
-    const repeat = within(screen.getByRole("radiogroup", { name: "계속 벗어나 있으면" }));
+    const repeat = within(screen.getByRole("radiogroup", { name: "알림 반복" }));
     expect(repeat.getAllByRole("radio")).toHaveLength(4);
-    expect(repeat.getByRole("radio", { name: "한 번만" })).toHaveProperty("checked", true);
+    expect(repeat.getByRole("radio", { name: "반복 안 함" })).toHaveProperty("checked", true);
 
     await act(async () => {
       fireEvent.click(repeat.getByRole("radio", { name: "3일마다" }));

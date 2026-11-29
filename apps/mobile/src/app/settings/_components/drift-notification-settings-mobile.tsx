@@ -35,7 +35,7 @@ function Section({ title, children }: { title: string; children: (titleId: strin
 
 /**
  * 알림 설정 → 포트폴리오 → 알림 기준. 비중 이탈은 벗어난 날 바로 알리고, 여기서는 계속 벗어나 있으면 다시 받을지
- * (SEED List + Radiomark — 한 번만·매일·3일마다·7일마다)와 포트폴리오별로 받을지(스위치, 처음엔 모두 켬)를 고른다.
+ * ("알림 반복", SEED List + Radiomark — 반복 안 함·매일·3일마다·7일마다)와 포트폴리오별로 받을지(스위치, 처음엔 모두 켬)를 고른다.
  * 벗어났는지는 포트폴리오마다 정한 기준(포트폴리오 화면)으로 본다.
  */
 export function DriftNotificationSettingsMobile() {
@@ -54,9 +54,10 @@ export function DriftNotificationSettingsMobile() {
   return (
     <div className="pb-x6">
       <p className="t4-regular text-fg-neutral-muted px-x4 pt-x4">
-        비중이 포트폴리오 기준을 벗어난 날 바로 알려요.
+        비중이 포트폴리오 기준을 벗어난 날 바로 알려요. 그 뒤에도 벗어나 있으면 고른 간격으로 다시
+        알려요.
       </p>
-      <Section title="계속 벗어나 있으면">
+      <Section title="알림 반복">
         {(titleId) => (
           <List asChild>
             <SeedList.RadioRoot

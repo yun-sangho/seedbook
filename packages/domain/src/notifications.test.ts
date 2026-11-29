@@ -112,7 +112,7 @@ describe("drift repeat settings", () => {
   });
   it("labels each choice", () => {
     expect(DRIFT_REPEATS.map((r) => driftRepeatLabel(r))).toEqual([
-      "한 번만",
+      "반복 안 함",
       "매일",
       "3일마다",
       "7일마다",

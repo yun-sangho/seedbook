@@ -72,9 +72,9 @@ export const DRIFT_REPEAT_INTERVAL: Record<Exclude<DriftRepeat, "once">, number>
   weekly: 7,
 };
 
-/** 반복 선택지 이름 — "한 번만" · "매일" · "3일마다" · "7일마다". */
+/** 반복 선택지 이름 — "반복 안 함" · "매일" · "3일마다" · "7일마다" (설정 화면 "알림 반복"). */
 export function driftRepeatLabel(repeat: DriftRepeat): string {
-  if (repeat === "once") return "한 번만";
+  if (repeat === "once") return "반복 안 함";
   const days = DRIFT_REPEAT_INTERVAL[repeat];
   return days === 1 ? "매일" : `${days}일마다`;
 }
