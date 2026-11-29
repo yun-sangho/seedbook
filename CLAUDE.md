@@ -146,7 +146,7 @@ dev 의 계정·자산 데이터는 **시나리오** 로 시딩한다 (`apps/web
 
 ## 문구 (카탈로그)
 
-사용자에게 보이는 문구는 **카탈로그 `packages/copy/messages/ko.json`** (Paraglide JS 2, 한국어 하나) 에 둔다. 지금은 설정 화면(`app/settings`, 설정 화면 제목)만 옮겼고 나머지 구역은 한 PR 씩 옮긴다.
+사용자에게 보이는 문구는 **카탈로그 `packages/copy/messages/ko.json`** (Paraglide JS 3, 한국어 하나) 에 둔다. 지금은 설정 화면(`app/settings`, 설정 화면 제목)만 옮겼고 나머지 구역은 한 PR 씩 옮긴다.
 
 - **새 문구는 카탈로그에**: 키를 더하고 `pnpm --filter @seedbook/copy generate` → 화면은 `import { m } from "@seedbook/copy/messages"` 로 `m.<키>({ 매개변수 })`. 생성 파일(`packages/copy/src/paraglide/`, `packages/domain/src/copy.generated.ts`)은 고치지 않는다 — `generated.test.ts` 가 카탈로그와 같은지, 쓰지 않는 키가 없는지 본다.
 - **키 이름**: `<구역>_<화면>_<역할>` 소문자·`_` (예: `settings_storage_moving_to_cloud`). 구역은 앱 경로 구역(`home`·`accounts`·`portfolios`·`rebalancing`·`settings`)과 `common`(여러 화면이 같이 쓰는 버튼 말: 취소·확인·닫기)·`notify`·`push`(서버와 같이 쓰는 문구)·`site`·`error`.
