@@ -18,7 +18,6 @@ vi.mock("@mobile/lib/auth-client", () => ({
 }));
 
 const STABLE = "11111111-1111-4111-8111-111111111111";
-const GROWTH = "22222222-2222-4222-8222-222222222222";
 
 function portfolio(id: string, name: string, growthStage: PlantStage): PortfolioItem {
   return {
@@ -75,11 +74,23 @@ describe("ProfileEditor", () => {
     expect(screen.getByRole("button", { name: "저장" })).toBeDisabled();
   });
 
-  it("draws a different avatar but keeps the nickname", async () => {
+  it("shows the profile as a coin, even when there are portfolio plants", () => {
+    usePortfolioStore.setState({ portfolios: [portfolio(STABLE, "안정형", 3)] });
+    renderEditor(() => {});
+
+    expect(screen.getByRole("img", { name: /동 동전/ })).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).toBeNull();
+  });
+
+  it("switches to the other coin but keeps the nickname", async () => {
     const onSaved = vi.fn();
     renderEditor(onSaved);
+    const before = screen.getByRole("img", { name: /동 동전/ }).getAttribute("aria-label");
 
-    fireEvent.click(screen.getByRole("button", { name: "다시 뽑기" }));
+    fireEvent.click(screen.getByRole("button", { name: "다른 모양" }));
+    expect(screen.getByRole("img", { name: /동 동전/ }).getAttribute("aria-label")).not.toBe(
+      before
+    );
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
     await vi.waitFor(() => expect(onSaved).toHaveBeenCalled());
@@ -87,6 +98,17 @@ describe("ProfileEditor", () => {
     expect(body.name).toBe("푸른 새싹");
     expect(body.image).toMatch(/^seed:/);
     expect(body.image).not.toBe("seed:sprout-2-green");
+  });
+
+  it("drops a plant picked in the old app when saving", async () => {
+    mockImage = `plant:${STABLE}|seed:sprout-2-green`;
+    usePortfolioStore.setState({ portfolios: [portfolio(STABLE, "안정형", 3)] });
+    const onSaved = vi.fn();
+    renderEditor(onSaved);
+
+    fireEvent.change(screen.getByLabelText("닉네임"), { target: { value: "새 이름" } });
+
+    expect(await savedImage(onSaved)).toBe("seed:sprout-2-green");
   });
 
   it("shows why a banned nickname is not saved", async () => {
@@ -97,52 +119,5 @@ describe("ProfileEditor", () => {
 
     expect(await screen.findByText("쓸 수 없는 단어가 들어 있어요")).toBeInTheDocument();
     expect(mockUpdateUser).not.toHaveBeenCalled();
-  });
-});
-
-describe("ProfileEditor avatar picker", () => {
-  beforeEach(() => {
-    mockImage = "seed:sprout-2-green";
-    usePortfolioStore.setState({
-      portfolios: [portfolio(STABLE, "안정형", 1), portfolio(GROWTH, "성장형", 3)],
-    });
-    mockUpdateUser.mockReset();
-    mockUpdateUser.mockResolvedValue({ data: { status: true }, error: null });
-  });
-
-  it("lists auto and each plant with its stage instead of the seed reroll", () => {
-    renderEditor(() => {});
-
-    expect(screen.getByRole("radio", { name: "자동 · 가장 큰 식물" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "안정형 · 새싹" })).not.toBeChecked();
-    expect(screen.getByRole("radio", { name: "성장형 · 나무" })).not.toBeChecked();
-    expect(screen.queryByRole("button", { name: "다시 뽑기" })).not.toBeInTheDocument();
-  });
-
-  it("saves the picked plant with the original seed", async () => {
-    const onSaved = vi.fn();
-    renderEditor(onSaved);
-
-    fireEvent.click(screen.getByRole("radio", { name: "안정형 · 새싹" }));
-
-    expect(await savedImage(onSaved)).toBe(`plant:${STABLE}|seed:sprout-2-green`);
-  });
-
-  it("goes back to auto by dropping the plant from the image", async () => {
-    mockImage = `plant:${STABLE}|seed:sprout-2-green`;
-    const onSaved = vi.fn();
-    renderEditor(onSaved);
-    expect(screen.getByRole("radio", { name: "안정형 · 새싹" })).toBeChecked();
-
-    fireEvent.click(screen.getByRole("radio", { name: "자동 · 가장 큰 식물" }));
-
-    expect(await savedImage(onSaved)).toBe("seed:sprout-2-green");
-  });
-
-  it("checks auto when the picked portfolio is gone", () => {
-    mockImage = "plant:33333333-3333-4333-8333-333333333333|seed:sprout-2-green";
-    renderEditor(() => {});
-
-    expect(screen.getByRole("radio", { name: "자동 · 가장 큰 식물" })).toBeChecked();
   });
 });

@@ -4,7 +4,7 @@ import {
   accountStorage,
   activateAccount,
 } from "@mobile/lib/account-storage";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ONBOARDING_PROGRESS_KEY } from "../utils/onboarding-flow";
 import { OnboardingGate } from "./onboarding-gate";
@@ -98,11 +98,12 @@ describe("OnboardingGate", () => {
       expect(app()).toBeNull();
     });
 
-    it("previews the profile as the app shows it, with a seed or sprout avatar — not a pot", async () => {
+    it("previews the profile as the app shows it, with a coin avatar — not a pot", async () => {
       await open();
       const preview = screen.getByRole("figure", { name: "프로필 미리보기" });
       const nickname = (screen.getByRole("textbox", { name: /닉네임/ }) as HTMLInputElement).value;
       expect(preview).toHaveTextContent(nickname);
+      expect(within(preview).getByRole("img", { name: /동 동전/ })).toBeInTheDocument();
       expect(screen.queryByTestId("garden")).toBeNull();
       await click("다음");
       expect(updateUser).toHaveBeenCalledWith({

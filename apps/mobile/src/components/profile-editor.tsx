@@ -1,9 +1,10 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { IconArrowClockwiseCircularLine } from "@karrotmarket/react-monochrome-icon";
-import { SeedAvatar } from "@mobile/components/seed-avatar";
+import { CoinAvatar } from "@mobile/components/coin-avatar";
 import { authClient } from "@mobile/lib/auth-client";
+import { coinRimOf, otherCoinAvatar } from "@mobile/lib/seed-identity/coin-avatar";
 import {
   NICKNAME_ERROR_MESSAGES,
   NICKNAME_MAX_LENGTH,
@@ -11,41 +12,25 @@ import {
   normalizeNickname,
 } from "@mobile/lib/seed-identity/profile";
 import { profileImageKey } from "@mobile/lib/seed-identity/profile-image";
-import {
-  randomSeedAvatar,
-  type SeedAvatarVariant,
-  seedAvatarKey,
-} from "@mobile/lib/seed-identity/seed-avatar";
+import type { SeedAvatarVariant } from "@mobile/lib/seed-identity/seed-avatar";
 import { randomNickname } from "@mobile/lib/seed-identity/seed-nickname";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { PrefixIcon } from "@seed-design/react";
 
-/** 다시 뽑으면 지금과 다른 아바타가 나오게 한다. */
-function differentSeedAvatar(current: SeedAvatarVariant): SeedAvatarVariant {
-  const currentKey = seedAvatarKey(current);
-  let next = randomSeedAvatar();
-  while (seedAvatarKey(next) === currentKey) next = randomSeedAvatar();
-  return next;
-}
-
 /**
- * 아바타·닉네임 편집 상태. 저장은 `updateUser` — 서버도 같은 규칙으로 검사한다. 아바타로 고른
- * 식물(`plantPortfolioId`, null 이면 자동 — 가장 크게 자란 식물)은 씨앗을 바꿔도 그대로 둔다.
+ * 프로필(동전·닉네임) 편집 상태. 저장은 `updateUser` — 서버도 같은 규칙으로 검사한다. 동전은 아바타 키로
+ * 저장한다 (`lib/seed-identity/coin-avatar.ts`). 옛 앱에서 고른 식물(`plant:` 키)은 저장할 때 뺀다 —
+ * 프로필은 동전만 쓴다.
  */
-export function useProfileDraft(initial: {
-  avatar: SeedAvatarVariant;
-  nickname: string;
-  plantPortfolioId?: string | null;
-}) {
+export function useProfileDraft(initial: { avatar: SeedAvatarVariant; nickname: string }) {
   const [avatar, setAvatar] = useState(initial.avatar);
-  const [plantPortfolioId, setPlantPortfolioId] = useState(initial.plantPortfolioId ?? null);
   const [nickname, setNickname] = useState(initial.nickname);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const reroll = (options: { nickname: boolean }) => {
-    setAvatar(differentSeedAvatar(avatar));
+    setAvatar(otherCoinAvatar(avatar));
     if (options.nickname) {
       setNickname(randomNickname());
       setError(null);
@@ -69,10 +54,7 @@ export function useProfileDraft(initial: {
     try {
       const result = await authClient.updateUser({
         name: normalizeNickname(nickname),
-        image: profileImageKey({
-          seed: avatar,
-          plantPortfolioId,
-        }),
+        image: profileImageKey({ seed: avatar, plantPortfolioId: null }),
       });
       if (result?.error) throw new Error(result.error.message ?? "update failed");
       return true;
@@ -86,12 +68,10 @@ export function useProfileDraft(initial: {
 
   return {
     avatar,
-    plantPortfolioId,
     nickname,
     error,
     saving,
     reroll,
-    choosePlant: setPlantPortfolioId,
     changeNickname,
     save,
   };
@@ -99,35 +79,28 @@ export function useProfileDraft(initial: {
 
 export type ProfileDraft = ReturnType<typeof useProfileDraft>;
 
-/** 큰 아바타 + 다시 뽑기 (또는 `avatarPicker`) + 닉네임 입력. */
+/** 큰 동전 + 다른 모양(가입 단계는 닉네임도 함께 다시 뽑기) + 닉네임 입력. */
 export function ProfileFields({
   draft,
   rerollNickname,
   avatarSize,
-  avatarPicker,
 }: {
   draft: ProfileDraft;
   /** 다시 뽑기가 닉네임도 새로 뽑는지 (가입 단계). */
   rerollNickname: boolean;
   avatarSize: number;
-  /** 씨앗 아바타 + 다시 뽑기 대신 보일 아바타 고르기 (포트폴리오 식물이 있을 때). */
-  avatarPicker?: ReactNode;
 }) {
   return (
     <div className="flex w-full min-w-0 flex-col items-center gap-x5">
-      {avatarPicker ?? (
-        <>
-          <SeedAvatar variant={draft.avatar} size={avatarSize} />
-          <ActionButton
-            variant="neutralWeak"
-            size="small"
-            onClick={() => draft.reroll({ nickname: rerollNickname })}
-          >
-            <PrefixIcon svg={<IconArrowClockwiseCircularLine />} />
-            다시 뽑기
-          </ActionButton>
-        </>
-      )}
+      <CoinAvatar rim={coinRimOf(draft.avatar)} size={avatarSize} />
+      <ActionButton
+        variant="neutralWeak"
+        size="small"
+        onClick={() => draft.reroll({ nickname: rerollNickname })}
+      >
+        <PrefixIcon svg={<IconArrowClockwiseCircularLine />} />
+        {rerollNickname ? "다시 뽑기" : "다른 모양"}
+      </ActionButton>
       <div className="w-full">
         <TextField
           label="닉네임"
