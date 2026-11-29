@@ -238,6 +238,8 @@ export function formatCopy(pattern: string, inputs: CopyInputs, locale: string):
 
 const bundled = new Map<string, CopyTexts>();
 const live = new Map<string, CopyTexts>();
+/** 검수 앱이 고치는 중인 문구 (dev 전용 미리보기, 지금 언어). live 보다 앞선다. */
+const preview = new Map<string, string>();
 let currentLocale = BASE_COPY_LOCALE;
 let version = 0;
 const listeners = new Set<() => void>();
@@ -331,6 +333,24 @@ export function setLiveCopy(locale: string, texts: CopyTexts): { rejected: Rejec
   return { rejected };
 }
 
+/**
+ * 미리보기 — 검수 앱(dev)이 고치는 중인 문구를 이 화면에서 바로 보인다 (`components/dev-tools` 의 다리가 부른다).
+ * 앱이 쓸 수 없는 문구(`checkCopyText`)면 받지 않고 그 이유를 돌려준다.
+ */
+export function setCopyPreview(key: string, text: string): string | null {
+  const reason = checkCopyText(key, text);
+  if (reason !== null) return reason;
+  preview.set(key, text);
+  changed();
+  return null;
+}
+
+export function clearCopyPreview(): void {
+  if (preview.size === 0) return;
+  preview.clear();
+  changed();
+}
+
 export function setCopyLocale(locale: string): void {
   if (locale === currentLocale) return;
   currentLocale = locale;
@@ -353,6 +373,7 @@ export function subscribeCopy(listener: () => void): () => void {
 
 function lookup(key: string, locale: string): string | undefined {
   return (
+    preview.get(key) ??
     live.get(locale)?.[key] ??
     bundled.get(locale)?.[key] ??
     live.get(BASE_COPY_LOCALE)?.[key] ??
@@ -360,9 +381,17 @@ function lookup(key: string, locale: string): string | undefined {
   );
 }
 
-/** 키의 문구 (생성된 `m.<키>()` 가 부른다). */
-export function copyText(key: string, inputs?: CopyInputs, options?: CopyOptions): string {
-  const locale = options?.locale ?? currentLocale;
+let renderTracker: ((key: string, text: string) => void) | null = null;
+
+/**
+ * 키를 채울 때마다 그 키와 채운 문구를 알린다 — 검수 앱(dev)의 미리보기가 "지금 화면에 보이는 문구" 를 찾을 때 쓴다
+ * (`components/dev-tools/copy-preview-bridge.tsx`). null 이면 끈다.
+ */
+export function trackCopyRenders(tracker: ((key: string, text: string) => void) | null): void {
+  renderTracker = tracker;
+}
+
+function formatted(key: string, inputs: CopyInputs | undefined, locale: string): string {
   const text = lookup(key, locale);
   if (text === undefined) return key;
   try {
@@ -374,11 +403,20 @@ export function copyText(key: string, inputs?: CopyInputs, options?: CopyOptions
   }
 }
 
+/** 키의 문구 (생성된 `m.<키>()` 가 부른다). */
+export function copyText(key: string, inputs?: CopyInputs, options?: CopyOptions): string {
+  const result = formatted(key, inputs, options?.locale ?? currentLocale);
+  renderTracker?.(key, result);
+  return result;
+}
+
 /** 테스트 전용 — 표·언어를 처음 상태로. */
 export function resetCopyForTests(): void {
   bundled.clear();
   live.clear();
+  preview.clear();
   parsed.clear();
+  renderTracker = null;
   currentLocale = BASE_COPY_LOCALE;
   version = 0;
   listeners.clear();

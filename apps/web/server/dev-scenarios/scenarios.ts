@@ -226,136 +226,146 @@ function starterGarden(
   return { portfolioId, value };
 }
 
+/** 예전 dev 사용자 — 여러 모양의 계좌·포트폴리오를 모두 가진다. */
+const DEV_USER: DevScenario = {
+  name: "dev",
+  label: "기존 dev 사용자",
+  description:
+    "목표에 가까운 계좌·크게 벗어난 계좌·포트폴리오 밖 종목 계좌·예수금만 있는 계좌·연결 안 된 계좌·계좌 없는 포트폴리오",
+  consented: true,
+  profile: { nickname: "개발자", avatar: avatar("sprout", 2, "green") },
+  storage: "cloud",
+  build(b) {
+    const recordDate = kstDateString(daysAgo(b.ctx.now, 1));
+    const stableId = b.portfolioId("stable");
+    const growthId = b.portfolioId("growth");
+    b.portfolio("stable", {
+      name: "안정형",
+      color: "#3b82f6",
+      note: "채권·현금성 비중이 높은 배분. 비중 차이(%p)로 이격을 잰다.",
+      driftMode: "absolute",
+      driftThresholdPercent: 5,
+      allocations: [
+        { ticker: "379800", targetPercent: 20 },
+        { ticker: "305080", targetPercent: 12 },
+        { ticker: "357870", targetPercent: 20 },
+        { ticker: "365780", targetPercent: 12 },
+        { ticker: "294400", targetPercent: 10 },
+        { ticker: "283580", targetPercent: 10 },
+        { ticker: "0072R0", targetPercent: 16 },
+      ],
+    });
+    b.portfolio("growth", {
+      name: "성장형",
+      color: "#ef4444",
+      note: "미국 주식 위주. 목표 대비 비율로 이격을 잰다.",
+      driftMode: "relative",
+      driftThresholdPercent: 20,
+      allocations: [
+        { ticker: "379800", targetPercent: 35 },
+        { ticker: "133690", targetPercent: 35 },
+        { ticker: "294400", targetPercent: 20 },
+        { ticker: "0072R0", targetPercent: 10 },
+      ],
+    });
+    b.portfolio("dividend", {
+      name: "배당형",
+      color: "#16a34a",
+      note: "연결된 계좌가 없는 포트폴리오.",
+      driftMode: "absolute",
+      driftThresholdPercent: 5,
+      allocations: [
+        { ticker: "458730", targetPercent: 50 },
+        { ticker: "357870", targetPercent: 50 },
+      ],
+    });
+    const accounts = [
+      b.account("isa", {
+        name: "ISA 계좌",
+        color: "#60a5fa",
+        note: "시나리오: 목표 비중에 가까운 계좌 (안정형)",
+        portfolioId: stableId,
+        initialInvestment: 26_000_000,
+        cash: 300_000,
+        recordDate,
+        holdings: [
+          { ticker: "379800", quantity: 271 },
+          { ticker: "305080", quantity: 292 },
+          { ticker: "357870", quantity: 100 },
+          { ticker: "365780", quantity: 43 },
+          { ticker: "294400", quantity: 28 },
+          { ticker: "283580", quantity: 217 },
+          { ticker: "0072R0", quantity: 394 },
+        ],
+      }),
+      b.account("pension", {
+        name: "연금저축 계좌",
+        color: "#22c55e",
+        note: "시나리오: 목표에서 크게 벗어난 계좌 (안정형)",
+        portfolioId: stableId,
+        initialInvestment: 17_000_000,
+        cash: 500_000,
+        recordDate,
+        holdings: [
+          { ticker: "379800", quantity: 282 },
+          { ticker: "305080", quantity: 203 },
+          { ticker: "357870", quantity: 31 },
+          { ticker: "365780", quantity: 28 },
+          { ticker: "294400", quantity: 24 },
+          { ticker: "283580", quantity: 153 },
+          { ticker: "0072R0", quantity: 102 },
+        ],
+      }),
+      b.account("irp", {
+        name: "IRP 계좌",
+        color: "#a855f7",
+        note: "시나리오: 포트폴리오에 없는 종목을 보유한 계좌 (성장형)",
+        portfolioId: growthId,
+        initialInvestment: 13_000_000,
+        cash: 1_500_000,
+        recordDate,
+        holdings: [
+          { ticker: "379800", quantity: 218 },
+          { ticker: "133690", quantity: 25 },
+          { ticker: "294400", quantity: 28 },
+          { ticker: "411060", quantity: 61 },
+        ],
+      }),
+      b.account("cash-only", {
+        name: "일반 투자 계좌",
+        color: "#facc15",
+        note: "시나리오: 예수금만 있는 계좌 (성장형)",
+        portfolioId: growthId,
+        initialInvestment: 5_000_000,
+        cash: 5_000_000,
+        recordDate,
+        holdings: [],
+      }),
+      b.account("unlinked", {
+        name: "일반 투자 계좌 2",
+        color: "#f87171",
+        note: "시나리오: 포트폴리오에 연결하지 않은 계좌",
+        initialInvestment: 7_000_000,
+        cash: 800_000,
+        recordDate,
+        holdings: [
+          { ticker: "005930", quantity: 20 },
+          { ticker: "000660", quantity: 3 },
+        ],
+      }),
+    ];
+    return { accountSnapshots: valueHistory(b.ctx, accounts, 30) };
+  },
+};
+
 export const DEV_SCENARIOS: readonly DevScenario[] = [
+  DEV_USER,
   {
-    name: "dev",
-    label: "기존 dev 사용자",
+    ...DEV_USER,
+    name: "copy-preview",
+    label: "문구 검수 미리보기",
     description:
-      "목표에 가까운 계좌·크게 벗어난 계좌·포트폴리오 밖 종목 계좌·예수금만 있는 계좌·연결 안 된 계좌·계좌 없는 포트폴리오",
-    consented: true,
-    profile: { nickname: "개발자", avatar: avatar("sprout", 2, "green") },
-    storage: "cloud",
-    build(b) {
-      const recordDate = kstDateString(daysAgo(b.ctx.now, 1));
-      const stableId = b.portfolioId("stable");
-      const growthId = b.portfolioId("growth");
-      b.portfolio("stable", {
-        name: "안정형",
-        color: "#3b82f6",
-        note: "채권·현금성 비중이 높은 배분. 비중 차이(%p)로 이격을 잰다.",
-        driftMode: "absolute",
-        driftThresholdPercent: 5,
-        allocations: [
-          { ticker: "379800", targetPercent: 20 },
-          { ticker: "305080", targetPercent: 12 },
-          { ticker: "357870", targetPercent: 20 },
-          { ticker: "365780", targetPercent: 12 },
-          { ticker: "294400", targetPercent: 10 },
-          { ticker: "283580", targetPercent: 10 },
-          { ticker: "0072R0", targetPercent: 16 },
-        ],
-      });
-      b.portfolio("growth", {
-        name: "성장형",
-        color: "#ef4444",
-        note: "미국 주식 위주. 목표 대비 비율로 이격을 잰다.",
-        driftMode: "relative",
-        driftThresholdPercent: 20,
-        allocations: [
-          { ticker: "379800", targetPercent: 35 },
-          { ticker: "133690", targetPercent: 35 },
-          { ticker: "294400", targetPercent: 20 },
-          { ticker: "0072R0", targetPercent: 10 },
-        ],
-      });
-      b.portfolio("dividend", {
-        name: "배당형",
-        color: "#16a34a",
-        note: "연결된 계좌가 없는 포트폴리오.",
-        driftMode: "absolute",
-        driftThresholdPercent: 5,
-        allocations: [
-          { ticker: "458730", targetPercent: 50 },
-          { ticker: "357870", targetPercent: 50 },
-        ],
-      });
-      const accounts = [
-        b.account("isa", {
-          name: "ISA 계좌",
-          color: "#60a5fa",
-          note: "시나리오: 목표 비중에 가까운 계좌 (안정형)",
-          portfolioId: stableId,
-          initialInvestment: 26_000_000,
-          cash: 300_000,
-          recordDate,
-          holdings: [
-            { ticker: "379800", quantity: 271 },
-            { ticker: "305080", quantity: 292 },
-            { ticker: "357870", quantity: 100 },
-            { ticker: "365780", quantity: 43 },
-            { ticker: "294400", quantity: 28 },
-            { ticker: "283580", quantity: 217 },
-            { ticker: "0072R0", quantity: 394 },
-          ],
-        }),
-        b.account("pension", {
-          name: "연금저축 계좌",
-          color: "#22c55e",
-          note: "시나리오: 목표에서 크게 벗어난 계좌 (안정형)",
-          portfolioId: stableId,
-          initialInvestment: 17_000_000,
-          cash: 500_000,
-          recordDate,
-          holdings: [
-            { ticker: "379800", quantity: 282 },
-            { ticker: "305080", quantity: 203 },
-            { ticker: "357870", quantity: 31 },
-            { ticker: "365780", quantity: 28 },
-            { ticker: "294400", quantity: 24 },
-            { ticker: "283580", quantity: 153 },
-            { ticker: "0072R0", quantity: 102 },
-          ],
-        }),
-        b.account("irp", {
-          name: "IRP 계좌",
-          color: "#a855f7",
-          note: "시나리오: 포트폴리오에 없는 종목을 보유한 계좌 (성장형)",
-          portfolioId: growthId,
-          initialInvestment: 13_000_000,
-          cash: 1_500_000,
-          recordDate,
-          holdings: [
-            { ticker: "379800", quantity: 218 },
-            { ticker: "133690", quantity: 25 },
-            { ticker: "294400", quantity: 28 },
-            { ticker: "411060", quantity: 61 },
-          ],
-        }),
-        b.account("cash-only", {
-          name: "일반 투자 계좌",
-          color: "#facc15",
-          note: "시나리오: 예수금만 있는 계좌 (성장형)",
-          portfolioId: growthId,
-          initialInvestment: 5_000_000,
-          cash: 5_000_000,
-          recordDate,
-          holdings: [],
-        }),
-        b.account("unlinked", {
-          name: "일반 투자 계좌 2",
-          color: "#f87171",
-          note: "시나리오: 포트폴리오에 연결하지 않은 계좌",
-          initialInvestment: 7_000_000,
-          cash: 800_000,
-          recordDate,
-          holdings: [
-            { ticker: "005930", quantity: 20 },
-            { ticker: "000660", quantity: 3 },
-          ],
-        }),
-      ];
-      return { accountSnapshots: valueHistory(b.ctx, accounts, 30) };
-    },
+      "문구 검수 앱(apps/copy-studio)의 화면 미리보기가 자동으로 들어가는 계정 — dev 와 같은 데이터, 들어갈 때마다 처음 상태",
   },
   {
     name: "new-user",

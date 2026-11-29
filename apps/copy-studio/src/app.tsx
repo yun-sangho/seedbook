@@ -18,6 +18,8 @@ import {
   pagesOf,
   sectionsOf,
 } from "./entries";
+import { PhonePreview } from "./phone-preview";
+import { previewTargets } from "./preview-targets";
 import {
   fetchEntries,
   fetchHistory,
@@ -33,6 +35,8 @@ import {
  */
 
 const APP_URL = import.meta.env.SEEDBOOK_APP_URL;
+/** 미리보기를 처음 여는 화면 — 지금 카탈로그로 옮긴 화면(설정). */
+const DEFAULT_PREVIEW_PATH = "/settings";
 
 function keyFromHash(): string | null {
   const key = decodeURIComponent(window.location.hash.slice(1));
@@ -44,6 +48,9 @@ export function App() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(keyFromHash);
   const [filter, setFilter] = useState<EntryFilter>(NO_FILTER);
+  const [previewPath, setPreviewPath] = useState(DEFAULT_PREVIEW_PATH);
+  const [previewText, setPreviewText] = useState<string | null>(null);
+  const [screenKeys, setScreenKeys] = useState<string[]>([]);
 
   const reload = useCallback(async () => {
     try {
@@ -64,6 +71,13 @@ export function App() {
   const open = (key: string | null) => {
     window.history.replaceState(null, "", key ? `#${encodeURIComponent(key)}` : " ");
     setSelected(key);
+    setPreviewText(null);
+    // 지금 미리보기 화면에 없는 문구면 그 문구가 보이는 화면으로 옮긴다.
+    const next = entries?.find((e) => e.key === key);
+    if (next && !screenKeys.includes(next.key)) {
+      const target = previewTargets(next.pages)[0];
+      if (target) setPreviewPath(target.path);
+    }
   };
 
   const onChanged = (entry: StudioEntry) => {
@@ -72,6 +86,7 @@ export function App() {
 
   const shown = useMemo(() => (entries ? filterEntries(entries, filter) : []), [entries, filter]);
   const entry = entries?.find((e) => e.key === selected) ?? null;
+  const targets = useMemo(() => (entry ? previewTargets(entry.pages) : []), [entry]);
 
   if (loadError) {
     return (
@@ -86,9 +101,12 @@ export function App() {
     <div className="flex h-screen flex-col bg-bg-layer-default text-fg-neutral">
       <StudioHeader entries={entries} />
       <div className="flex min-h-0 flex-1">
-        <aside className="w-[260px] shrink-0 overflow-y-auto border-r border-stroke-neutral-muted pb-x6">
-          <Filters entries={entries} filter={filter} onFilter={setFilter} />
-        </aside>
+        {/* 문구를 고르는 동안은 거르기를 접어 표·고치기·미리보기가 한 화면에 들어오게 한다. */}
+        {!entry && (
+          <aside className="w-[260px] shrink-0 overflow-y-auto border-r border-stroke-neutral-muted pb-x6">
+            <Filters entries={entries} filter={filter} onFilter={setFilter} />
+          </aside>
+        )}
         <main className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center gap-x3 border-b border-stroke-neutral-muted px-x5 py-x3">
             <div className="max-w-[480px] flex-1">
@@ -106,19 +124,38 @@ export function App() {
             )}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <EntryTable entries={shown} selected={selected} onOpen={open} />
+            <EntryTable
+              entries={shown}
+              selected={selected}
+              onOpen={open}
+              compact={entry !== null}
+            />
           </div>
         </main>
         {entry && (
-          <aside className="w-[480px] shrink-0 overflow-y-auto border-l border-stroke-neutral-muted">
+          <aside className="shrink-0 overflow-y-auto border-l border-stroke-neutral-muted">
             <EntryDetail
               key={entry.key}
               entry={entry}
               onClose={() => open(null)}
               onChanged={onChanged}
+              onPreviewText={setPreviewText}
             />
           </aside>
         )}
+        <aside className="w-[420px] shrink-0 overflow-y-auto overflow-x-hidden border-l border-stroke-neutral-muted p-x4">
+          <PhonePreview
+            path={previewPath}
+            targets={targets}
+            onPath={setPreviewPath}
+            entry={entry}
+            text={entry ? (previewText ?? entry.text) : null}
+            entries={entries}
+            screenKeys={screenKeys}
+            onScreenKeys={setScreenKeys}
+            onOpen={open}
+          />
+        </aside>
       </div>
     </div>
   );
@@ -309,10 +346,13 @@ function EntryTable({
   entries,
   selected,
   onOpen,
+  compact,
 }: {
   entries: StudioEntry[];
   selected: string | null;
   onOpen: (key: string) => void;
+  /** 고치는 칸을 열었을 때 — 검수·문구만. */
+  compact: boolean;
 }) {
   if (entries.length === 0) {
     return <p className="t4-regular p-x8 text-center text-fg-neutral-muted">맞는 문구가 없어요</p>;
@@ -323,8 +363,8 @@ function EntryTable({
         <tr className="border-b border-stroke-neutral-muted">
           <th className="w-[92px] px-x5 py-x2 font-medium">검수</th>
           <th className="px-x3 py-x2 font-medium">문구</th>
-          <th className="w-[26%] px-x3 py-x2 font-medium">화면</th>
-          <th className="w-[120px] px-x3 py-x2 font-medium">상태</th>
+          {!compact && <th className="w-[26%] px-x3 py-x2 font-medium">화면</th>}
+          {!compact && <th className="w-[120px] px-x3 py-x2 font-medium">상태</th>}
         </tr>
       </thead>
       <tbody>
@@ -348,12 +388,16 @@ function EntryTable({
               </button>
               <span className="t2-regular font-mono text-fg-neutral-subtle">{entry.key}</span>
             </td>
-            <td className="t3-regular px-x3 py-x3 text-fg-neutral-muted">
-              <PageNames pages={entry.pages} />
-            </td>
-            <td className="px-x3 py-x3">
-              <StateBadges entry={entry} />
-            </td>
+            {!compact && (
+              <td className="t3-regular px-x3 py-x3 text-fg-neutral-muted">
+                <PageNames pages={entry.pages} />
+              </td>
+            )}
+            {!compact && (
+              <td className="px-x3 py-x3">
+                <StateBadges entry={entry} />
+              </td>
+            )}
           </tr>
         ))}
       </tbody>
@@ -377,10 +421,13 @@ function EntryDetail({
   entry,
   onClose,
   onChanged,
+  onPreviewText,
 }: {
   entry: StudioEntry;
   onClose: () => void;
   onChanged: (entry: StudioEntry) => void;
+  /** 앱 미리보기에 보일 문구 (고치는 중인 문구가 검사를 통과하면 그 문구, 아니면 지금 문구). */
+  onPreviewText: (text: string) => void;
 }) {
   const [draft, setDraft] = useState(entry.text);
   const [busy, setBusy] = useState(false);
@@ -398,6 +445,8 @@ function EntryDetail({
   }, [loadHistory]);
 
   const check = useMemo(() => checkDraft(entry.key, entry.text, draft), [entry, draft]);
+  const previewText = check.errors.length === 0 ? draft : entry.text;
+  useEffect(() => onPreviewText(previewText), [onPreviewText, previewText]);
   const changed = draft !== entry.text;
   const variables = Object.entries(entry.variables);
 
@@ -422,7 +471,7 @@ function EntryDetail({
   const save = (text: string) =>
     run(
       () => saveEntry(entry.key, text),
-      "ko.json 에 저장하고 확인함으로 표시했어요. 앱은 다시 앞으로 오거나 새로고침하면 바뀌어요."
+      "ko.json 에 저장하고 확인함으로 표시했어요. 다른 탭의 앱은 다시 앞으로 오거나 새로고침하면 바뀌어요."
     );
 
   const pagesByUsage = useMemo(() => {
@@ -440,161 +489,167 @@ function EntryDetail({
   }, [entry.usages]);
 
   return (
-    <div className="flex flex-col pb-x8">
-      <div className="flex items-start gap-x2 px-x5 pt-x4">
-        <div className="flex min-w-0 flex-1 flex-col gap-x1">
-          <h2 className="t5-bold break-all font-mono">{entry.key}</h2>
-          <p className="t3-regular text-fg-neutral-muted">
-            구역 {entry.section}
-            {variables.length > 0 &&
-              ` · 매개변수 ${variables.map(([name, kind]) => (kind === "value" ? `{${name}}` : `{${name}, ${kind}}`)).join(" ")}`}
-          </p>
-        </div>
-        <ActionButton variant="ghost" size="small" onClick={onClose}>
-          닫기
-        </ActionButton>
-      </div>
-
-      <section className="flex flex-col gap-x3 px-x5 pt-x4">
-        <div className="flex items-center gap-x2">
-          <ReviewBadge entry={entry} />
-          <ActionButton
-            variant="neutralWeak"
-            size="small"
-            disabled={busy || changed}
-            onClick={() =>
-              void run(
-                () => setReviewed(entry.key, entry.review !== "approved"),
-                entry.review === "approved" ? "확인을 취소했어요." : "확인함으로 표시했어요."
-              )
-            }
-          >
-            {entry.review === "approved" ? "확인 취소" : "이 문구 좋아요 (확인함)"}
+    <div className="flex">
+      <div className="flex w-[440px] flex-col pb-x8">
+        <div className="flex items-start gap-x2 px-x5 pt-x4">
+          <div className="flex min-w-0 flex-1 flex-col gap-x1">
+            <h2 className="t5-bold break-all font-mono">{entry.key}</h2>
+            <p className="t3-regular text-fg-neutral-muted">
+              구역 {entry.section}
+              {variables.length > 0 &&
+                ` · 매개변수 ${variables.map(([name, kind]) => (kind === "value" ? `{${name}}` : `{${name}, ${kind}}`)).join(" ")}`}
+            </p>
+          </div>
+          <ActionButton variant="ghost" size="small" onClick={onClose}>
+            닫기
           </ActionButton>
         </div>
 
-        {entry.committed !== null && entry.committed !== entry.text && (
-          <Callout tone="informative" title="커밋된 문구" description={entry.committed} />
-        )}
-
-        <TextField
-          label="지금 문구"
-          value={draft}
-          onValueChange={({ value }) => setDraft(value)}
-          invalid={check.errors.length > 0}
-          errorMessage={check.errors.join(" · ") || undefined}
-          description={
-            variables.length > 0
-              ? "매개변수는 이름·종류를 그대로 두어야 해요 (코드가 넘기는 값)."
-              : undefined
-          }
-          hideCharacterCount
-        >
-          <TextFieldTextarea autoresize />
-        </TextField>
-
-        {check.warnings.map((issue) => (
-          <Callout
-            key={`${issue.rule}-${issue.message}`}
-            tone="warning"
-            description={
-              issue.suggestion ? `${issue.message} → ${issue.suggestion}` : issue.message
-            }
-          />
-        ))}
-
-        {notice && <Callout tone={notice.tone} description={notice.text} />}
-
-        <div className="flex flex-wrap gap-x2">
-          <ActionButton
-            size="medium"
-            disabled={!changed || check.errors.length > 0}
-            loading={busy && changed}
-            onClick={() => void save(draft)}
-          >
-            저장
-          </ActionButton>
-          {changed && (
-            <ActionButton variant="neutralWeak" size="medium" onClick={() => setDraft(entry.text)}>
-              고친 것 버리기
-            </ActionButton>
-          )}
-          {entry.committed !== null && entry.committed !== entry.text && (
+        <section className="flex flex-col gap-x3 px-x5 pt-x4">
+          <div className="flex items-center gap-x2">
+            <ReviewBadge entry={entry} />
             <ActionButton
               variant="neutralWeak"
-              size="medium"
-              disabled={busy}
-              onClick={() => void save(entry.committed ?? entry.text)}
-            >
-              커밋된 문구로 되돌리기
-            </ActionButton>
-          )}
-        </div>
-      </section>
-
-      <ListHeader className="pt-x6">보이는 화면</ListHeader>
-      <List>
-        {pagesByUsage.length === 0 && <ListItem title="코드에서 쓰지 않아요" />}
-        {pagesByUsage.map(({ page, usages }) => {
-          const link = appLink(page?.path ?? null);
-          return (
-            <ListItem
-              key={page?.id ?? "none"}
-              title={page ? page.title : "화면을 찾지 못함"}
-              detail={
-                <span className="flex flex-col">
-                  {page?.path && <span>{page.path}</span>}
-                  {usages.map((usage) => (
-                    <span key={usage} className="font-mono text-fg-neutral-subtle">
-                      {usage}
-                    </span>
-                  ))}
-                </span>
+              size="small"
+              disabled={busy || changed}
+              onClick={() =>
+                void run(
+                  () => setReviewed(entry.key, entry.review !== "approved"),
+                  entry.review === "approved" ? "확인을 취소했어요." : "확인함으로 표시했어요."
+                )
               }
-              suffix={
-                link ? (
-                  <a
-                    className="t3-medium text-fg-neutral-muted underline"
-                    href={link}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    앱에서 열기
-                  </a>
-                ) : undefined
+            >
+              {entry.review === "approved" ? "확인 취소" : "이 문구 좋아요 (확인함)"}
+            </ActionButton>
+          </div>
+
+          {entry.committed !== null && entry.committed !== entry.text && (
+            <Callout tone="informative" title="커밋된 문구" description={entry.committed} />
+          )}
+
+          <TextField
+            label="지금 문구"
+            value={draft}
+            onValueChange={({ value }) => setDraft(value)}
+            invalid={check.errors.length > 0}
+            errorMessage={check.errors.join(" · ") || undefined}
+            description={
+              variables.length > 0
+                ? "매개변수는 이름·종류를 그대로 두어야 해요 (코드가 넘기는 값)."
+                : undefined
+            }
+            hideCharacterCount
+          >
+            <TextFieldTextarea autoresize />
+          </TextField>
+
+          {check.warnings.map((issue) => (
+            <Callout
+              key={`${issue.rule}-${issue.message}`}
+              tone="warning"
+              description={
+                issue.suggestion ? `${issue.message} → ${issue.suggestion}` : issue.message
               }
             />
-          );
-        })}
-      </List>
+          ))}
 
-      <ListHeader className="pt-x4">이력 (git)</ListHeader>
-      <List>
-        {history === null && <ListItem title="읽는 중…" />}
-        {history?.map((item) => (
-          <ListItem
-            key={item.commit ?? "working-tree"}
-            title={item.text}
-            detail={`${formatDate(item.date)}${item.subject ? ` · ${item.subject}` : ""}`}
-            suffix={
-              item.text !== entry.text ? (
-                <ActionButton
-                  variant="neutralWeak"
-                  size="xsmall"
-                  disabled={busy}
-                  onClick={() => void save(item.text)}
-                >
-                  이 문구로
-                </ActionButton>
-              ) : (
-                <Badge tone="neutral" variant="weak">
-                  지금
-                </Badge>
-              )
-            }
-          />
-        ))}
-      </List>
+          {notice && <Callout tone={notice.tone} description={notice.text} />}
+
+          <div className="flex flex-wrap gap-x2">
+            <ActionButton
+              size="medium"
+              disabled={!changed || check.errors.length > 0}
+              loading={busy && changed}
+              onClick={() => void save(draft)}
+            >
+              저장
+            </ActionButton>
+            {changed && (
+              <ActionButton
+                variant="neutralWeak"
+                size="medium"
+                onClick={() => setDraft(entry.text)}
+              >
+                고친 것 버리기
+              </ActionButton>
+            )}
+            {entry.committed !== null && entry.committed !== entry.text && (
+              <ActionButton
+                variant="neutralWeak"
+                size="medium"
+                disabled={busy}
+                onClick={() => void save(entry.committed ?? entry.text)}
+              >
+                커밋된 문구로 되돌리기
+              </ActionButton>
+            )}
+          </div>
+        </section>
+
+        <ListHeader className="pt-x6">보이는 화면</ListHeader>
+        <List>
+          {pagesByUsage.length === 0 && <ListItem title="코드에서 쓰지 않아요" />}
+          {pagesByUsage.map(({ page, usages }) => {
+            const link = appLink(page?.path ?? null);
+            return (
+              <ListItem
+                key={page?.id ?? "none"}
+                title={page ? page.title : "화면을 찾지 못함"}
+                detail={
+                  <span className="flex flex-col">
+                    {page?.path && <span>{page.path}</span>}
+                    {usages.map((usage) => (
+                      <span key={usage} className="font-mono text-fg-neutral-subtle">
+                        {usage}
+                      </span>
+                    ))}
+                  </span>
+                }
+                suffix={
+                  link ? (
+                    <a
+                      className="t3-medium text-fg-neutral-muted underline"
+                      href={link}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      앱에서 열기
+                    </a>
+                  ) : undefined
+                }
+              />
+            );
+          })}
+        </List>
+
+        <ListHeader className="pt-x4">이력 (git)</ListHeader>
+        <List>
+          {history === null && <ListItem title="읽는 중…" />}
+          {history?.map((item) => (
+            <ListItem
+              key={item.commit ?? "working-tree"}
+              title={item.text}
+              detail={`${formatDate(item.date)}${item.subject ? ` · ${item.subject}` : ""}`}
+              suffix={
+                item.text !== entry.text ? (
+                  <ActionButton
+                    variant="neutralWeak"
+                    size="xsmall"
+                    disabled={busy}
+                    onClick={() => void save(item.text)}
+                  >
+                    이 문구로
+                  </ActionButton>
+                ) : (
+                  <Badge tone="neutral" variant="weak">
+                    지금
+                  </Badge>
+                )
+              }
+            />
+          ))}
+        </List>
+      </div>
     </div>
   );
 }

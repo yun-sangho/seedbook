@@ -9,6 +9,7 @@ import {
   notificationPermission,
   requestNotificationPermission,
 } from "@mobile/lib/native/notifications";
+import { isCopyPreview } from "@mobile/lib/native/session-token";
 import { getStorageMode } from "@mobile/lib/storage-mode";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
@@ -59,6 +60,12 @@ function dueAsk(): NotificationKind | null {
  * 로그인 등)가 떠 있을 때도 미룬다.
  */
 export function NotificationPrompt() {
+  // 문구 검수 앱의 미리보기(dev)에서는 안내가 화면을 가리지 않게 묻지 않는다. 운영 빌드에서는 상수 false.
+  if (isCopyPreview()) return null;
+  return <NotificationAsk />;
+}
+
+function NotificationAsk() {
   const [ask, setAsk] = useState<NotificationKind | null>(null);
   const [busy, setBusy] = useState(false);
   /** 안내가 떠 있다 — 닫힐 때까지 다음 안내를 고르지 않는다. */
