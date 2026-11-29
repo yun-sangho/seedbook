@@ -56,6 +56,7 @@ const APP_PAGES = [
   "/accounts/acc-1",
   "/portfolios",
   "/portfolios/abc-123",
+  "/portfolios/abc-123/goals/now-1",
   "/rebalancing",
   "/rebalancing/new",
   "/rebalancing/acc-1",

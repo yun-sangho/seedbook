@@ -1,12 +1,63 @@
-import type { PlantProgress } from "@seedbook/domain/v1/portfolio-types";
+import type { GoalStage, PlantKind, PlantStage } from "@seedbook/domain/v1/portfolio-types";
 
-export type {
-  PlantGoal,
-  PlantKind,
-  PlantProgress,
-  PlantStage,
-  PlantWish,
-} from "@seedbook/domain/v1/portfolio-types";
+export type { GoalStage, PlantKind, PlantStage } from "@seedbook/domain/v1/portfolio-types";
+
+/** 이루면 하고 싶은 일 한 줄 (`wish` 레코드). 가장 최근에 적은 줄이 그 목표의 지금 소원. */
+export interface WishItem {
+  id: string;
+  text: string;
+  writtenAt: string | null;
+  doneAt: string | null;
+}
+
+/**
+ * 목표 한 건 (`goal` 레코드) — 씨앗을 심어 열매를 수확하기까지. `endedAt` 이 null 이면 진행 중이다.
+ * id = uuidv5(포트폴리오 id, "goal:<seq>") (`goalIdOf`).
+ */
+export interface GoalItem {
+  id: string;
+  seq: number;
+  stages: GoalStage[];
+  startValue: number | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  plantKind: PlantKind | null;
+  wishes: WishItem[];
+}
+
+/** 이룬 목표 하나 (단계). `amount` 는 원, `reachedAt` 은 이룬 ISO 시각. */
+export interface PlantGoal {
+  amount: number;
+  reachedAt: string;
+}
+
+/** 적은 소원 하나. `at` 이 null 이면 적은 때를 모른다. */
+export interface PlantWish {
+  wish: string;
+  at: string | null;
+}
+
+/**
+ * 진행 중 목표를 식물 성장 규칙(`plant-season.ts`)이 다루는 모양으로 본 것 (`goal-progress.ts` 가 목표 ↔ 이
+ * 모양을 옮긴다). 저장하지 않는다 — 원본은 `PortfolioItem.goals` 다.
+ */
+export interface PlantProgress {
+  /** 향하는 다음 단계 목표 (원). 목표가 없거나 열매가 열렸으면 null. */
+  goalAmount: number | null;
+  growthStage: PlantStage;
+  /** 이룬 단계 목표 (새싹~꽃, 최대 4). */
+  goalHistory: PlantGoal[];
+  /** 목표 순번 (`GoalItem.seq`). 목표가 없으면 다음에 심을 순번. */
+  season: number;
+  plantKind: PlantKind | null;
+  wish: string;
+  wishHistory: PlantWish[];
+  /** 이룬 열매 목표 (다섯 번째). 있으면 수확할 수 있다. */
+  fruitGoal: PlantGoal | null;
+  stageGoals: number[];
+  stageBase: number | null;
+  driftSince: string | null;
+}
 
 /**
  * 포트폴리오 종목 비중 항목.
@@ -36,7 +87,7 @@ export type DriftMode = "relative" | "absolute";
  * 사용자가 원하는 자산 배분(allocations) + 메타데이터를 묶는 단위.
  * asset-plan 처럼 여러 개를 만들고 비교할 수 있다.
  */
-export interface PortfolioItem extends PlantProgress {
+export interface PortfolioItem {
   id: string;
   name: string; // "안정형", "공격형", "AI 테마" 등
   color: string; // ACCOUNT_COLORS 에서 자동 할당
@@ -54,6 +105,10 @@ export interface PortfolioItem extends PlantProgress {
    */
   driftThresholdPercent: number;
   note: string;
+  /** 목표들 (오래된 순, `seq`). 진행 중은 `endedAt` 이 null 인 하나. */
+  goals: GoalItem[];
+  /** 비중 이탈을 처음 본 시각 (KST 날짜 시작). 기준 안이면 null. */
+  driftSince: string | null;
   createdAt: string; // ISO timestamp
   updatedAt: string; // ISO timestamp
 }

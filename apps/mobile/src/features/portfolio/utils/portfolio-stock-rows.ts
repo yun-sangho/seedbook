@@ -57,3 +57,42 @@ export function portfolioStockRows(
 
   return [...rows.values()].sort((a, b) => b.value - a.value);
 }
+
+/** 포트폴리오 상세 "종목" 탭의 행 — 목표 종목이면 비중을 고칠 수 있게 그 목표 비중 id 를 단다. */
+export interface PortfolioStockListRow extends PortfolioStockRow {
+  /** 목표 비중 id. 목표에 없는 보유 종목이면 null (고칠 목표가 없다). */
+  allocationId: string | null;
+}
+
+/**
+ * 종목별 행(정렬된 순서 그대로)에 목표 비중 id 를 붙인다. 종목을 아직 고르지 않은 목표 비중은
+ * 종목별 행에 없으므로 끝에 더해 그대로 고칠 수 있게 한다.
+ */
+export function withAllocationIds(
+  rows: readonly PortfolioStockRow[],
+  allocations: readonly PortfolioAllocation[]
+): PortfolioStockListRow[] {
+  const idByKey = new Map(
+    allocations
+      .filter((a) => a.market && a.ticker)
+      .map((a) => [stockPriceKey(a.market, a.ticker), a.id] as const)
+  );
+  const listed: PortfolioStockListRow[] = rows.map((row) => ({
+    ...row,
+    allocationId: idByKey.get(row.key) ?? null,
+  }));
+  for (const a of allocations) {
+    if (a.market && a.ticker) continue;
+    listed.push({
+      key: a.id,
+      market: a.market,
+      ticker: a.ticker,
+      name: a.name,
+      value: 0,
+      percent: 0,
+      targetPercent: a.targetPercent,
+      allocationId: a.id,
+    });
+  }
+  return listed;
+}

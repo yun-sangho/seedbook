@@ -1,3 +1,4 @@
+import { goalIdOf } from "@mobile/features/portfolio/utils/goal-progress";
 import type { BackupSections } from "./data-backup";
 
 // 바꾸면 같은 백업을 다시 가져올 때 전과 다른 id 가 나와 중복된다.
@@ -33,7 +34,13 @@ export async function reassignIds(
       ...(investments ?? [])
         .filter(changes)
         .flatMap((i) => [i, ...(i.holdings ?? []), ...(i.cashItems ?? [])]),
-      ...(portfolios ?? []).filter(changes).flatMap((p) => [p, ...(p.allocations ?? [])]),
+      ...(portfolios ?? [])
+        .filter(changes)
+        .flatMap((p) => [
+          p,
+          ...(p.allocations ?? []),
+          ...(p.goals ?? []).flatMap((g) => g.wishes ?? []),
+        ]),
       ...(rebalancingSessions ?? []).filter(changes),
     ].map((row) => row.id)
   );
@@ -60,6 +67,14 @@ export async function reassignIds(
       ...withNewId(p),
       ...(p.accountIds && { accountIds: p.accountIds.map(idOf) }),
       ...(p.allocations && { allocations: p.allocations.map(withNewId) }),
+      // 목표 id 는 포트폴리오 id·순번으로 정해진다 (결정적 키) — 새 포트폴리오 id 로 다시 만든다.
+      ...(p.goals && {
+        goals: p.goals.map((g) => ({
+          ...g,
+          id: goalIdOf(idOf(p.id), g.seq),
+          ...(g.wishes && { wishes: g.wishes.map(withNewId) }),
+        })),
+      }),
     }));
   }
   if (rebalancingSessions) {

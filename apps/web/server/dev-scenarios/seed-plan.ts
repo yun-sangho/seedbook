@@ -58,7 +58,15 @@ export const SEED_PLAN: Record<string, SeedPlanEntry> = {
   investment_account_snapshot: { by: "scenarios", note: "dev: 30일 평일 계좌 총액 기록" },
   portfolio: { by: "scenarios", note: "빈 화분·씨앗·자란 식물·이탈·비" },
   portfolio_allocation: { by: "scenarios", note: "목표 비중" },
-  plant_harvest: { by: "scenarios", note: "near-goal: 지난 수확 기록" },
+  portfolio_goal: {
+    by: "scenarios",
+    note: "식물 목표 — 진행 중(seed-planted·near-goal·drifting…)·지난 목표(near-goal)",
+  },
+  goal_wish: { by: "scenarios", note: "목표의 이루면 하고 싶은 일 (seed-planted·near-goal)" },
+  plant_harvest: {
+    by: "none",
+    reason: "v4 에서 portfolio_goal 로 옮겼다 (db:backfill:goals). 다음 PR 에서 지우는 옛 표",
+  },
   rebalancing: { by: "scenarios", note: "rebalancing: 진행 중 세션" },
   rebalancing_task: { by: "scenarios", note: "rebalancing: 체결·주문·대기 할 일" },
   user_sync_state: { by: "scenarios", note: "레코드를 쓸 때 changeSeq 번호 (reserveChangeSeqs)" },

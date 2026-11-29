@@ -3,15 +3,13 @@ import { RebalanceMark } from "@mobile/features/garden/components/rebalance-mark
 import { PLANT_STAGES } from "@mobile/features/garden/plant-3d/plant-options";
 import { plantKindOf, potForPortfolio } from "@mobile/features/garden/utils/garden-home";
 import type { PortfolioItem } from "../types/types";
+import { progressOf } from "../utils/goal-progress";
 
 /** 아바타 크기 대비 `!` 배지 크기 (정원 목록: 44px 아바타 → 16px 배지). */
 const BADGE_RATIO = 16 / 44;
 
 /** 2D 식물을 그리는 데 필요한 포트폴리오 값. */
-export type PortfolioPlantLook = Pick<
-  PortfolioItem,
-  "id" | "growthStage" | "goalAmount" | "plantKind" | "fruitGoal"
->;
+export type PortfolioPlantLook = Pick<PortfolioItem, "id" | "goals">;
 
 /**
  * 포트폴리오를 나타내는 2D 식물. 정원과 같은 규칙(단계, `potForPortfolio` 화분 색, `plantKindOf`
@@ -30,14 +28,16 @@ export function PortfolioPlantAvatar({
   /** 비 (시장 하락, `plantRain`). 식물 상태를 아는 화면만 넘긴다. */
   rain?: number;
 }) {
+  // 지금 식물 = 진행 중 목표 (없으면 빈 화분).
+  const plant = progressOf({ goals: portfolio.goals, driftSince: null });
   return (
     <span className="relative inline-flex shrink-0 align-middle">
       <PlantAvatar
-        stage={PLANT_STAGES[portfolio.growthStage]}
+        stage={PLANT_STAGES[plant.growthStage]}
         pot={potForPortfolio(portfolio.id)}
         kind={plantKindOf(portfolio)}
-        ripe={portfolio.fruitGoal !== null}
-        empty={portfolio.growthStage === 0 && portfolio.goalAmount === null}
+        ripe={plant.fruitGoal !== null}
+        empty={plant.growthStage === 0 && plant.goalAmount === null}
         rain={rain}
         size={size}
       />

@@ -17,6 +17,7 @@ import { AccountDetailMobile } from "../accounts/[id]/_components/account-detail
 import { HomeMobile } from "../home/_components/home-mobile";
 import { PortfolioListMobile } from "../portfolios/_components/portfolio-list-mobile";
 import { PortfolioDetailMobile } from "../portfolios/[id]/_components/portfolio-detail-mobile";
+import { PortfolioGoalMobile } from "../portfolios/[id]/goals/_components/portfolio-goal-mobile";
 import { RebalancingHomeMobile } from "../rebalancing/_components/rebalancing-home-mobile";
 import { RebalancingListMobile } from "../rebalancing/_components/rebalancing-list-mobile";
 import { RebalancingDetailMobile } from "../rebalancing/[id]/_components/rebalancing-detail-mobile";
@@ -156,6 +157,17 @@ export function PortfolioDetailActivity({ params }: DetailActivityProps) {
   return (
     <DetailScreen title={portfolio?.name || "포트폴리오"}>
       <PortfolioDetailMobile id={params.id} />
+    </DetailScreen>
+  );
+}
+
+/** 포트폴리오 목표 탭 → 목표 하나 (이룬 목표 또는 진행 중). */
+export function PortfolioGoalActivity({ params }: { params: { id: string; goal: string } }) {
+  useCopyVersion();
+  const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === params.id));
+  return (
+    <DetailScreen title={m.portfolios_goal_screen_title()} subtitle={portfolio?.name || undefined}>
+      <PortfolioGoalMobile id={params.id} goalKey={params.goal} />
     </DetailScreen>
   );
 }

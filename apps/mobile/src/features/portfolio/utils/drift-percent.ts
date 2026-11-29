@@ -1,3 +1,4 @@
+import { m } from "@seedbook/domain/copy";
 import type { DriftMode, PortfolioItem } from "../types/types";
 
 /**
@@ -44,14 +45,19 @@ export function describeDriftRule(rule: DriftRuleInput): string {
     : `목표 비중에서 ${threshold}%p 넘게`;
 }
 
-/** 벗어남 기준을 짧게 (한 줄 요약용). "목표 ±5%p" / "목표의 ±15%". */
+/**
+ * 벗어남 기준을 짧게 (한 줄 요약용). "비중 ±5%p" / "비중의 ±15%". 식물의 "목표" 와 헷갈리지 않게 비중 쪽
+ * 말에는 "목표" 를 쓰지 않는다 (사용자 결정 2026-11-30).
+ */
 export function describeDriftRuleShort(rule: DriftRuleInput): string {
   const threshold = formatPercentNumber(rule.driftThresholdPercent);
-  return rule.driftMode === "relative" ? `목표의 ±${threshold}%` : `목표 ±${threshold}%p`;
+  return rule.driftMode === "relative"
+    ? m.portfolios_detail_rule_relative_short({ threshold })
+    : m.portfolios_detail_rule_absolute_short({ threshold });
 }
 
 /**
- * 기준을 실제 숫자로 풀어 쓴 예시의 조각. 화면에서 "목표 20% → 17%~23% 밖이면 기준 벗어남" 로 쓰고
+ * 기준을 실제 숫자로 풀어 쓴 예시의 조각. 화면에서 "비중 20% → 17%~23% 밖이면 기준 벗어남" 로 쓰고
  * 범위를 강조한다. 범위는 0% ~ 100% 안으로 자르고, 임계값이 0 이면 범위가 없다 (`null` —
  * 조금만 달라도 기준 벗어남).
  */

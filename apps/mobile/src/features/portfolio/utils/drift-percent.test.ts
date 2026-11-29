@@ -95,19 +95,19 @@ describe("describeDriftRule", () => {
 describe("describeDriftRuleShort", () => {
   it("reads an absolute rule as ±N%p", () => {
     expect(describeDriftRuleShort({ driftMode: "absolute", driftThresholdPercent: 5 })).toBe(
-      "목표 ±5%p"
+      "비중 ±5%p"
     );
   });
 
   it("reads a relative rule as a share of the target", () => {
     expect(describeDriftRuleShort({ driftMode: "relative", driftThresholdPercent: 15 })).toBe(
-      "목표의 ±15%"
+      "비중의 ±15%"
     );
   });
 
   it("keeps decimal thresholds", () => {
     expect(describeDriftRuleShort({ driftMode: "absolute", driftThresholdPercent: 2.5 })).toBe(
-      "목표 ±2.5%p"
+      "비중 ±2.5%p"
     );
   });
 });

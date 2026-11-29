@@ -30,8 +30,11 @@ export function validateDefinitions(records: readonly RecordDefinition[]): strin
     if (definition.key.kind === "derived") {
       if (!definition.parent) errors.push(`${type}: derived 키는 부모가 있어야 한다`);
       const keySpec = definition.fields[definition.key.name]?.spec;
-      if (!keySpec || keySpec.nullable || !["text", "date"].includes(keySpec.kind)) {
-        errors.push(`${type}: 키 필드 ${definition.key.name} 는 null 이 아닌 text·date 여야 한다`);
+      if (!keySpec || keySpec.nullable || !["text", "date", "int"].includes(keySpec.kind)) {
+        errors.push(
+          // copy-ignore: 레코드 정의 검증 오류 — 개발자만 본다
+          `${type}: 키 필드 ${definition.key.name} 는 null 이 아닌 text·date·int 여야 한다`
+        );
       }
     }
     if (definition.key.kind === "singleton" && (definition.parent || definition.sortable)) {

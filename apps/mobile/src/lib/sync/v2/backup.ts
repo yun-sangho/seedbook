@@ -1,4 +1,5 @@
 import { SCHEMA_VERSION } from "@seedbook/domain";
+import { upgradeRecords } from "@seedbook/domain/upgrade";
 import { applyChangesToMap, planStoreChanges, type RecordChange } from "./changes";
 import { type LocalRecord, type RecordMap, recordKey, SYNCED_TYPES } from "./records";
 import {
@@ -93,7 +94,22 @@ function isBackupRecord(value: unknown): value is BackupRecord {
  * 버전 N → N+1 단계 (깨는 변경이 생기면 여기에 더한다, 설계 §7.3). 지우지 않는다 — 오래된 백업이
  * 여러 버전을 건너뛴다. 키는 올리기 전 버전.
  */
-const BACKUP_STEPS: Record<number, (records: BackupRecord[]) => BackupRecord[]> = {};
+const BACKUP_STEPS: Record<number, (records: BackupRecord[]) => BackupRecord[]> = {
+  // 3 → 4: 포트폴리오 식물 필드·수확 기록 → 목표·소원 (`@seedbook/domain/upgrade`, 기기·서버와 같은 함수).
+  3: (records) => {
+    const sortKeys = new Map(records.map((r) => [`${r.type}:${r.id}`, r.sortKey]));
+    return upgradeRecords(
+      records.map((r) => ({ type: r.type, id: r.id, parentId: r.parentId, values: r.fields })),
+      3
+    ).map((r) => ({
+      type: r.type,
+      id: r.id,
+      parentId: r.parentId,
+      sortKey: sortKeys.get(`${r.type}:${r.id}`) ?? null,
+      fields: r.values,
+    }));
+  },
+};
 
 /** 파일을 읽는다. 레코드 형식이면 앱 버전까지 올린 레코드. */
 export function parseBackupFile(raw: unknown): ParsedBackupFile {

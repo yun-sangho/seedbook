@@ -2,7 +2,7 @@ import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constan
 import type { PlantKind, PlantProgress } from "@mobile/features/portfolio/types/types";
 import { planStageGoals, setSeasonGoal } from "@mobile/features/portfolio/utils/plant-season";
 import type { SeedAvatarVariant } from "@mobile/lib/seed-identity/seed-avatar";
-import { harvest, harvestId, rebalancing, rebalancingTask, settings } from "@seedbook/domain";
+import { rebalancing, rebalancingTask, settings } from "@seedbook/domain";
 import { kstDateString, kstDayOfWeek, kstMidnight } from "@seedbook/domain/kst";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
@@ -69,7 +69,6 @@ const ceilWon = (amount: number) => Math.ceil(amount / WON_UNIT) * WON_UNIT;
 
 interface PlantInput {
   kind: PlantKind;
-  name: string;
   wish: string;
 }
 
@@ -79,7 +78,6 @@ function plantedSeed(ctx: ScenarioContext, value: number, plant: PlantInput): Pl
     {
       ...INITIAL_PLANT_PROGRESS,
       plantKind: plant.kind,
-      plantName: plant.name,
       wish: plant.wish,
       wishHistory: [{ wish: plant.wish, at: iso(daysAgo(ctx.now, 1)) }],
     },
@@ -104,7 +102,6 @@ function grownPlant(
   const growthStage = reached.length as PlantProgress["growthStage"];
   return {
     ...planted,
-    plantName: plant.name,
     wish: plant.wish,
     wishHistory: plant.wish
       ? [{ wish: plant.wish, at: iso(daysAgo(ctx.now, 10 * (growthStage + 1))) }]
@@ -403,9 +400,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
     profile: { nickname: "새싹", avatar: avatar("seed", 1, "green") },
     storage: "cloud",
     build(b) {
-      starterGarden(b, (value) =>
-        plantedSeed(b.ctx, value, { kind: "tree", name: "첫 나무", wish: "내 집 마련" })
-      );
+      starterGarden(b, (value) => plantedSeed(b.ctx, value, { kind: "tree", wish: "내 집 마련" }));
       return undefined;
     },
   },
@@ -413,7 +408,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
     name: "near-goal",
     label: "목표 도달 직전",
     description:
-      "단계 2 식물이 다음 단계 목표의 98% 에 왔다. 지난 수확 기록이 하나 있다 (두 번째 수확 주기).",
+      "단계 2 식물이 다음 단계 목표의 98% 에 왔다. 지난 목표(수확)가 하나 있다 (두 번째 목표).",
     consented: true,
     profile: { nickname: "열매", avatar: avatar("sprout", 3, "coral") },
     storage: "cloud",
@@ -421,7 +416,6 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
       const { portfolioId } = starterGarden(b, (value) => ({
         ...nearGoalPlant(b.ctx, value, {
           kind: "fern",
-          name: "두 번째 고사리",
           wish: "가족 여행",
           ratio: 0.98,
         }),
@@ -432,21 +426,20 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
         amount,
         reachedAt: iso(daysAgo(harvestedAt, 10 * (4 - i))),
       }));
-      b.add(harvest, {
-        id: harvestId(portfolioId, 1),
-        fields: {
-          sourceType: "portfolio",
-          sourceId: portfolioId,
-          sourceName: "첫 화분",
-          season: 1,
-          plantKind: "tree",
-          plantName: "첫 나무",
-          wish: "비상금 모으기",
-          wishHistory: [{ wish: "비상금 모으기", at: iso(daysAgo(harvestedAt, 60)) }],
-          goals,
-          harvestedAt: iso(harvestedAt),
-          doneAt: iso(daysAgo(harvestedAt, -1)),
-        },
+      // 지난 목표 하나 (첫 번째 수확 주기, 열매까지 이뤄 수확함).
+      b.pastGoal(portfolioId, {
+        seq: 1,
+        plantKind: "tree",
+        stages: goals,
+        startedAt: iso(daysAgo(harvestedAt, 60)),
+        endedAt: iso(harvestedAt),
+        wishes: [
+          {
+            text: "비상금 모으기",
+            writtenAt: iso(daysAgo(harvestedAt, 60)),
+            doneAt: iso(daysAgo(harvestedAt, -1)),
+          },
+        ],
       });
       return undefined;
     },
@@ -478,7 +471,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
           color: ["#3b82f6", "#8b5cf6", "#ef4444"][i] ?? "#3b82f6",
           driftMode: "absolute",
           driftThresholdPercent: 5,
-          ...midPlant(b.ctx, value, { kind: i === 1 ? "fern" : "tree", name: "", wish: "" }),
+          ...midPlant(b.ctx, value, { kind: i === 1 ? "fern" : "tree", wish: "" }),
           driftSince: iso(kstMidnight(daysAgo(now, days))),
           allocations: BALANCED,
         });
@@ -542,7 +535,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
           color: pot.color,
           driftMode: "relative",
           driftThresholdPercent: pot.threshold,
-          ...midPlant(b.ctx, value, { kind: "tree", name: "", wish: "" }),
+          ...midPlant(b.ctx, value, { kind: "tree", wish: "" }),
           allocations: BALANCED,
         });
       }
@@ -582,7 +575,6 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
         driftThresholdPercent: 5,
         ...midPlant(b.ctx, first.value + second.value, {
           kind: "tree",
-          name: "우산나무",
           wish: "",
         }),
         allocations: BALANCED,
@@ -616,7 +608,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
         color: "#14b8a6",
         driftMode: "absolute",
         driftThresholdPercent: 5,
-        ...midPlant(b.ctx, value, { kind: "tree", name: "균형나무", wish: "" }),
+        ...midPlant(b.ctx, value, { kind: "tree", wish: "" }),
         driftSince: iso(kstMidnight(daysAgo(now, 3))),
         allocations: BALANCED,
       });
@@ -694,9 +686,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
     profile: { nickname: "내기기", avatar: avatar("seed", 3, "lavender") },
     storage: "local",
     build(b) {
-      starterGarden(b, (value) =>
-        plantedSeed(b.ctx, value, { kind: "fern", name: "기기 고사리", wish: "노트북 사기" })
-      );
+      starterGarden(b, (value) => plantedSeed(b.ctx, value, { kind: "fern", wish: "노트북 사기" }));
       return undefined;
     },
   },

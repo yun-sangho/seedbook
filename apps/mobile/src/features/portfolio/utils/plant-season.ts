@@ -1,12 +1,4 @@
 import { numberToKorean } from "@mobile/utils/number-format";
-import {
-  harvestId,
-  type harvest as harvestRecord,
-  PLANT_WISH_HISTORY_MAX,
-  type RecordValues,
-  UUID_PATTERN,
-  uuidv5,
-} from "@seedbook/domain";
 import { kstMidnight } from "@seedbook/domain/kst";
 import { MAX_PLANT_STAGE } from "../types/constants";
 import type { PlantKind, PlantProgress, PlantStage, PlantWish } from "../types/types";
@@ -19,11 +11,11 @@ import { lastReachedGoal, type PortfolioValuation } from "./portfolio-plant";
  *   이어야 한다 (정할 때만). 최종 목표까지를 다섯 걸음(새싹·묘목·나무·꽃·열매)으로 나눈 단계 목표
  *   (`stageGoals`, `planStageGoals`)는 처음엔 좁고 갈수록 넓다 — 처음엔 빨리 자라고 목표에 가까울수록 오래 걸린다.
  * - 금액이 다음 단계 목표에 닿고 **포트폴리오가 기준 안** 이어야 자란다. 한 평가에 지난 단계를 모두 지나간다.
- *   최종 목표를 이루면 열매가 열리고 바로 수확할 수 있다 (익어 가는 단계는 없다). 수확하면 수확 기록을 남기고
+ *   최종 목표를 이루면 열매가 열리고 바로 수확할 수 있다 (익어 가는 단계는 없다). 수확하면 그 목표가 끝나고(기록으로 남는다)
  *   빈 화분으로 돌아간다.
  * - 단계 목표가 없는 식물(이 규칙 전에 심은 식물)은 예전처럼 단계마다 목표를 정한다 — 목표를 정하면 그때부터
  *   남은 단계를 나눈다.
- * - `season` 은 수확할 때마다 +1 되는 수확 주기 번호다. 화면에는 보이지 않고 수확 기록 id·병합·아바타
+ * - `season` 은 목표 순번(`goal.seq`)이다. 화면에는 보이지 않고 목표 id·아바타
  *   비교에만 쓴다.
  * - 비중 이탈을 처음 본 날(`driftSince`)부터 센 기간으로 시든다. 시듦은 보이기만 한다.
  * - 시장 하락은 비로만 보인다 (마지막 달성 목표보다 5% 넘게 낮거나, 연결 계좌 하나라도 원금 아래일 때 —
@@ -39,8 +31,6 @@ const GOAL_FLOOR_PERCENT = 110;
 const GOAL_FLOOR_UNIT = 10_000;
 /** 소원 최대 길이 (클라이언트 검사, 레코드 정의는 제한하지 않는다). */
 export const WISH_MAX_LENGTH = 100;
-/** 식물 이름 최대 글자 수. */
-export const PLANT_NAME_MAX_LENGTH = 20;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -425,66 +415,8 @@ export function computePlantStatus(
   };
 }
 
-// ─── 수확·다시 심기 ────────────────────────────────────────────────────────
-
-/**
- * UUID 가 아닌 (기기 안에서만 쓰던) 포트폴리오 id 의 수확 기록 id namespace. 그 포트폴리오는 동기화되지
- * 않지만 수확 기록은 레코드 키가 UUID 여야 한다.
- */
-const LEGACY_PORTFOLIO_HARVEST_NAMESPACE = "3f0d6f0e-6c1b-4b8e-9a43-5e2a7c9d1b60";
-
-function seasonHarvestId(portfolioId: string, season: number): string {
-  return UUID_PATTERN.test(portfolioId)
-    ? harvestId(portfolioId, season)
-    : uuidv5(LEGACY_PORTFOLIO_HARVEST_NAMESPACE, `${portfolioId}:season:${season}`);
-}
-
-/** 수확 기록 (`harvest` 레코드 + id). */
-export type HarvestItem = { id: string } & RecordValues<typeof harvestRecord>;
-
-/**
- * 열매가 열린 식물을 수확한다 — 수확 기록(식물 이름·소원 이력 포함)과 빈 화분 (`season + 1`, 단계·목표·
- * 열매·소원·식물 이름·소원 이력을 비운다.
- * 이탈 시작일은 수확과 무관해 그대로). 열매가 열리지 않았으면 null. `shownKind` 는 종류를 고른 적
- * 없을 때 화면에 보이던 종류 (`kindForPortfolio`).
- */
-export function harvestPlant<T extends PlantProgress & { id: string; name: string }>(
-  portfolio: T,
-  shownKind: PlantKind,
-  now: string
-): { harvest: HarvestItem; progress: T } | null {
-  const { fruitGoal } = portfolio;
-  if (fruitGoal === null) return null;
-  return {
-    harvest: {
-      id: seasonHarvestId(portfolio.id, portfolio.season),
-      sourceType: "portfolio",
-      sourceId: portfolio.id,
-      sourceName: portfolio.name,
-      season: portfolio.season,
-      plantKind: portfolio.plantKind ?? shownKind,
-      wish: portfolio.wish,
-      plantName: portfolio.plantName,
-      wishHistory: portfolio.wishHistory,
-      goals: [...portfolio.goalHistory, fruitGoal],
-      harvestedAt: now,
-      doneAt: null,
-    },
-    progress: {
-      ...portfolio,
-      season: portfolio.season + 1,
-      growthStage: 0,
-      goalAmount: null,
-      goalHistory: [],
-      fruitGoal: null,
-      stageGoals: [],
-      stageBase: null,
-      wish: "",
-      plantName: "",
-      wishHistory: [],
-    },
-  };
-}
+// ─── 씨앗 심기·소원 ────────────────────────────────────────────────────────
+// 수확은 진행 중 목표를 끝내는 것이다 (`goal-progress.ts` `endOpenGoal`) — 끝난 목표가 그 기록이다.
 
 export type WishError = "too-long";
 
@@ -493,32 +425,24 @@ export function wishError(wish: string): WishError | null {
   return wish.trim().length > WISH_MAX_LENGTH ? "too-long" : null;
 }
 
-export type PlantNameError = "too-long";
-
-/** 식물 이름 검사 — 비워 둘 수 있고 최대 20자. */
-export function plantNameError(name: string): PlantNameError | null {
-  return name.trim().length > PLANT_NAME_MAX_LENGTH ? "too-long" : null;
-}
-
-/** 소원 이력에 하나를 더한다 — 최근 `PLANT_WISH_HISTORY_MAX` 개만. */
+/** 소원 이력에 하나를 더한다 (소원은 줄마다 남는다 — `wish` 레코드). */
 function appendWish(history: readonly PlantWish[], entry: PlantWish): PlantWish[] {
-  return [...history, entry].slice(-PLANT_WISH_HISTORY_MAX);
+  return [...history, entry];
 }
 
 /**
- * 씨앗 심기 — 식물 종류·이름·소원을 정한다 (첫 목표는 `setPlantGoal`). 새 식물이라 소원 이력은 첫 소원부터
+ * 씨앗 심기 — 식물 종류·소원을 정한다 (첫 목표는 `setSeasonGoal`). 새 목표라 소원 이력은 첫 소원부터
  * 다시 시작한다 (소원을 비워 두면 빈 이력).
  */
 export function startPlantSeason<T extends PlantProgress>(
   progress: T,
-  input: { plantKind: PlantKind; plantName: string; wish: string },
+  input: { plantKind: PlantKind; wish: string },
   now: string
 ): T {
   const wish = input.wish.trim();
   return {
     ...progress,
     plantKind: input.plantKind,
-    plantName: input.plantName.trim(),
     wish,
     wishHistory: wish ? [{ wish, at: now }] : [],
   };

@@ -6,6 +6,7 @@ import {
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { progressOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import {
   accountLossRain,
@@ -252,27 +253,33 @@ describe("scenario states as the app sees them", () => {
   it("empty-pot has a pot without a seed", async () => {
     const { portfolios, investments } = await appState("empty-pot");
     expect(portfolios).toHaveLength(1);
-    expect(portfolios[0]).toMatchObject({ growthStage: 0, goalAmount: null, stageGoals: [] });
+    expect(portfolios[0]?.goals).toEqual([]);
     expect(portfolios[0]?.accountIds).toEqual([investments[0]?.id]);
   });
 
   it("seed-planted has a seed with a final goal 1.5x the value", async () => {
     const { portfolios, investments } = await appState("seed-planted");
     const value = investments[0]?.currentValue as number;
-    expect(portfolios[0]?.growthStage).toBe(0);
-    expect(portfolios[0]?.stageGoals.at(-1)).toBeGreaterThanOrEqual(value * 1.5);
-    expect(portfolios[0]?.goalAmount).toBe(portfolios[0]?.stageGoals[0]);
+    const plant = progressOf(portfolios[0] as PortfolioItem);
+    expect(plant.growthStage).toBe(0);
+    expect(plant.stageGoals.at(-1)).toBeGreaterThanOrEqual(value * 1.5);
+    expect(plant.goalAmount).toBe(plant.stageGoals[0]);
+    expect(plant.wish).toBe("내 집 마련");
   });
 
-  it("near-goal is at about 98% of the next stage goal, with an earlier harvest", async () => {
-    const { portfolios, investments, pulled } = await appState("near-goal");
+  it("near-goal is at about 98% of the next stage goal, with an earlier finished goal", async () => {
+    const { portfolios, investments } = await appState("near-goal");
     const value = investments[0]?.currentValue as number;
-    const plant = portfolios[0] as PortfolioItem;
+    const portfolio = portfolios[0] as PortfolioItem;
+    const plant = progressOf(portfolio);
     expect(plant.growthStage).toBe(2);
     expect(plant.season).toBe(2);
     expect(value / (plant.goalAmount as number)).toBeGreaterThan(0.95);
     expect(value / (plant.goalAmount as number)).toBeLessThan(1);
-    expect(pulled.filter((r) => r.type === "harvest")).toHaveLength(1);
+    // 지난 목표 하나 — 수확함, 그때 소원은 "했어요".
+    const [past] = portfolio.goals.filter((g) => g.endedAt !== null);
+    expect(past?.seq).toBe(1);
+    expect(past?.wishes.map((w) => [w.text, w.doneAt !== null])).toEqual([["비상금 모으기", true]]);
   });
 
   it("drifting plants wilt for 7, 14 and 28 days", async () => {
@@ -280,7 +287,7 @@ describe("scenario states as the app sees them", () => {
     const days = portfolios.map((p) => driftDays(p.driftSince, now.toISOString()));
     expect(days).toEqual([7, 14, 28]);
     expect(days.map(plantWilt)).toEqual([0.35, 0.7, 1]);
-    expect(portfolios.every((p) => p.growthStage > 0)).toBe(true);
+    expect(portfolios.every((p) => progressOf(p).growthStage > 0)).toBe(true);
   });
 
   it("drifting has changed notification settings and server drift states", async () => {

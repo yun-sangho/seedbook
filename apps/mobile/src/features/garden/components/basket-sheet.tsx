@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo } from "react";
+import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   BottomSheetBody,
   BottomSheetContent,
   BottomSheetRoot,
 } from "@mobile/seed-design/ui/bottom-sheet";
-import { useHarvestStore } from "../stores/harvest-store";
 import { type BasketCard, basketCards } from "../utils/basket";
 import { PlantAvatar } from "./plant-avatar";
 
@@ -22,9 +22,9 @@ export function BasketSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const harvests = useHarvestStore((s) => s.harvests);
-  const toggleDone = useHarvestStore((s) => s.toggleHarvestDone);
-  const cards = useMemo(() => basketCards(harvests), [harvests]);
+  const portfolios = usePortfolioStore((s) => s.portfolios);
+  const toggleDone = usePortfolioStore((s) => s.toggleWishDone);
+  const cards = useMemo(() => basketCards(portfolios), [portfolios]);
   return (
     <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
       <BottomSheetContent title="바구니" showHandle>
@@ -39,7 +39,7 @@ export function BasketSheet({
                 <BasketCardItem
                   key={card.id}
                   card={card}
-                  onToggleDone={() => toggleDone(card.id)}
+                  onToggleDone={() => toggleDone(card.portfolioId, card.id)}
                 />
               ))}
             </ul>

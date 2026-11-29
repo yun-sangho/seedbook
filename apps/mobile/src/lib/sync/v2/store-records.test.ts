@@ -2,6 +2,8 @@ import {
   ACCOUNT_A,
   ACCOUNT_B,
   ALLOCATION,
+  GOAL,
+  goalItem,
   HOLDING_A,
   HOLDING_B,
   holdingItem,
@@ -10,15 +12,15 @@ import {
   portfolioItem,
   rebalancingState,
   SESSION,
+  WISH,
 } from "@mobile/lib/native/device-db/testing/envelope-fixtures";
-import { harvestId, uuidv5 } from "@seedbook/domain";
+import { deriveRecordId, goal, uuidv5 } from "@seedbook/domain";
 import { describe, expect, it } from "vitest";
 import { applyChangesToMap, planStoreChanges, type RecordChange } from "./changes";
 import type { RecordMap } from "./records";
 import {
   composeStore,
   decomposeStore,
-  HARVEST_STORE,
   INVESTMENT_STORE,
   PORTFOLIO_STORE,
   REBALANCING_STORE,
@@ -118,26 +120,61 @@ describe("decompose / compose", () => {
     expect(composeStore(REBALANCING_STORE, map)).toEqual(state);
   });
 
-  it("gives back the same harvests after saving, newest first", () => {
-    const goal = (amount: number) => ({ amount, reachedAt: "2026-11-01T00:00:00.000Z" });
-    const harvest = (season: number) => ({
-      id: harvestId(PORTFOLIO, season),
-      sourceType: "portfolio",
-      sourceId: PORTFOLIO,
-      sourceName: "안정형",
-      season,
-      plantKind: "fern",
-      wish: "제주 여행",
-      goals: [1, 2, 3, 4, 5].map(goal),
-      harvestedAt: "2026-11-28T06:30:00.000Z",
-      doneAt: null,
+  it("gives back the same portfolio with its goals and wishes after saving", () => {
+    const state = { portfolios: [portfolioItem({ accountIds: [] })] };
+
+    const { map } = save(PORTFOLIO_STORE, state);
+
+    expect(composeStore(PORTFOLIO_STORE, map)).toEqual(state);
+  });
+
+  it("saves goals as children of the portfolio and wishes as children of the goal", () => {
+    const { map } = save(PORTFOLIO_STORE, { portfolios: [portfolioItem({ accountIds: [] })] });
+
+    expect(map.get(`goal:${GOAL}`)).toMatchObject({
+      parentId: PORTFOLIO,
+      fields: { seq: 1, plantKind: "tree", endedAt: null },
     });
-    const state = { harvests: [harvest(2), harvest(1)] };
+    expect(map.get(`wish:${WISH}`)).toMatchObject({
+      parentId: GOAL,
+      fields: { text: "제주 여행", doneAt: null },
+    });
+    expect(map.get(`portfolio:${PORTFOLIO}`)?.fields.goals).toBeUndefined();
+  });
 
-    const { map } = save(HARVEST_STORE, state);
+  it("gives back goals oldest first (by sequence), whatever order they were saved in", () => {
+    const second = goalItem({
+      id: deriveRecordId(goal, { parentId: PORTFOLIO, fields: { seq: 2 } }),
+      seq: 2,
+      wishes: [],
+    });
+    const first = goalItem({ endedAt: "2026-10-01T00:00:00.000Z" });
 
-    expect(map.get(`harvest:${harvestId(PORTFOLIO, 1)}`)?.parentId).toBeNull();
-    expect(composeStore(HARVEST_STORE, map)).toEqual(state);
+    const { map } = save(PORTFOLIO_STORE, {
+      portfolios: [portfolioItem({ accountIds: [], goals: [second, first] })],
+    });
+
+    const [portfolio] = composeStore(PORTFOLIO_STORE, map).portfolios as Array<{
+      goals: Array<{ seq: number }>;
+    }>;
+    expect(portfolio?.goals.map((g) => g.seq)).toEqual([1, 2]);
+  });
+
+  it("deletes a goal's wishes along with the goal", () => {
+    const { map } = save(PORTFOLIO_STORE, { portfolios: [portfolioItem({ accountIds: [] })] });
+
+    const { changes } = save(
+      PORTFOLIO_STORE,
+      { portfolios: [portfolioItem({ accountIds: [], goals: [] })] },
+      map
+    );
+
+    expect(changes).toEqual(
+      expect.arrayContaining([
+        { op: "delete", type: "goal", id: GOAL },
+        { op: "delete", type: "wish", id: WISH },
+      ])
+    );
   });
 
   it("does not save a session whose id cannot make task ids", () => {

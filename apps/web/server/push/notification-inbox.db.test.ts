@@ -104,7 +104,6 @@ describe("sample alerts for development", () => {
       userId,
       name: "연금",
       color: "#111",
-      plantName: "몽글이",
     });
 
     await addSampleNotifications(db, userId, new Date("2026-11-27T07:50:00Z"));
@@ -113,7 +112,7 @@ describe("sample alerts for development", () => {
     expect(unread).toBe(3);
     expect(items.map((i) => i.kind).sort()).toEqual(["drift", "goal", "rebalancing"]);
     expect(items.find((i) => i.kind === "goal")).toMatchObject({
-      title: "몽글이",
+      title: "연금",
       portfolioId,
     });
   });

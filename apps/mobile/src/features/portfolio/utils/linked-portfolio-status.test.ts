@@ -4,7 +4,6 @@ import {
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
 import { describe, expect, it } from "vitest";
-import { INITIAL_PLANT_PROGRESS } from "../types/constants";
 import type { PortfolioAllocation, PortfolioItem } from "../types/types";
 import { linkedPortfolioStatus } from "./linked-portfolio-status";
 
@@ -40,7 +39,8 @@ function portfolio(partial: Partial<PortfolioItem> & Pick<PortfolioItem, "id">):
     accountIds: [],
     driftMode: "absolute",
     driftThresholdPercent: 5,
-    ...INITIAL_PLANT_PROGRESS,
+    goals: [],
+    driftSince: null,
     note: "",
     createdAt: "",
     updatedAt: "",

@@ -5,13 +5,14 @@ import {
   allocation,
   assignListSortKeys,
   cash,
-  harvest,
+  goal,
   holding,
   portfolio,
   rebalancing,
   rebalancingTask,
   UUID_PATTERN,
   uuidv5,
+  wish,
 } from "@seedbook/domain";
 import { knownFields, type LocalRecord, type RecordMap, recordKey } from "./records";
 
@@ -29,14 +30,8 @@ import { knownFields, type LocalRecord, type RecordMap, recordKey } from "./reco
 export const INVESTMENT_STORE = "investment-storage";
 export const PORTFOLIO_STORE = "portfolio-storage";
 export const REBALANCING_STORE = "rebalancing-storage";
-export const HARVEST_STORE = "harvest-storage";
 
-export const RECORD_STORE_KEYS = [
-  INVESTMENT_STORE,
-  PORTFOLIO_STORE,
-  REBALANCING_STORE,
-  HARVEST_STORE,
-] as const;
+export const RECORD_STORE_KEYS = [INVESTMENT_STORE, PORTFOLIO_STORE, REBALANCING_STORE] as const;
 export type RecordStoreKey = (typeof RECORD_STORE_KEYS)[number];
 
 export function isRecordStoreKey(key: string): key is RecordStoreKey {
@@ -57,15 +52,11 @@ export const STORE_SHAPES: Record<RecordStoreKey, StoreShape> = {
   },
   [PORTFOLIO_STORE]: {
     listField: "portfolios",
-    types: [portfolio.type, allocation.type],
+    types: [portfolio.type, allocation.type, goal.type, wish.type],
   },
   [REBALANCING_STORE]: {
     listField: "sessions",
     types: [rebalancing.type, rebalancingTask.type],
-  },
-  [HARVEST_STORE]: {
-    listField: "harvests",
-    types: [harvest.type],
   },
 };
 
@@ -229,6 +220,10 @@ function decomposePortfolios(state: State, current: RecordMap): StorePlan | null
   );
   for (const item of portfolios) {
     out.add(childList(allocation.type, item.id, itemsWithId(item.allocations), current));
+    // 목표 (포트폴리오 하위) → 소원 (목표 하위).
+    const goals = itemsWithId(item.goals);
+    out.add(childList(goal.type, item.id, goals, current));
+    for (const g of goals) out.add(childList(wish.type, g.id, itemsWithId(g.wishes), current));
   }
 
   // 연결: 계좌 레코드의 portfolioId 를 포트폴리오 store 의 accountIds 에 맞춘다.
@@ -285,24 +280,6 @@ function decomposeRebalancings(state: State, current: RecordMap): StorePlan | nu
   return { records: out.records, invalid, links: [] };
 }
 
-function decomposeHarvests(state: State, current: RecordMap): StorePlan | null {
-  if (!Array.isArray(state.harvests)) return null;
-  const out = new Collector();
-  out.add(
-    withSortKeys(
-      itemsWithId(state.harvests).map((item) => ({
-        type: harvest.type,
-        id: item.id,
-        parentId: null,
-        sortKey: null,
-        fields: knownFields(harvest.type, item),
-      })),
-      current
-    )
-  );
-  return { records: out.records, invalid: [], links: [] };
-}
-
 /**
  * store 상태 → 이 store 가 저장할 레코드. 목록 필드가 없으면 null (그 상태로는 아무것도 지우지 않는다).
  * `current` 는 지금 기기 레코드 (sortKey 를 남기고, 연결을 비교하는 데 쓴다).
@@ -314,7 +291,6 @@ export function decomposeStore(
 ): StorePlan | null {
   if (key === INVESTMENT_STORE) return decomposeInvestments(state, current);
   if (key === PORTFOLIO_STORE) return decomposePortfolios(state, current);
-  if (key === HARVEST_STORE) return decomposeHarvests(state, current);
   return decomposeRebalancings(state, current);
 }
 
@@ -381,6 +357,8 @@ function composeInvestments(records: RecordMap): State {
 
 function composePortfolios(records: RecordMap): State {
   const allocations = childrenOf(records, allocation.type);
+  const goals = childrenOf(records, goal.type);
+  const wishes = childrenOf(records, wish.type);
   const linked = new Map<string, string[]>();
   for (const a of byType(records, account.type)) {
     const portfolioId = a.fields.portfolioId;
@@ -395,6 +373,13 @@ function composePortfolios(records: RecordMap): State {
       id: a.id,
       ...pickKnown(allocation.type, a),
     })),
+    goals: (goals.get(r.id) ?? [])
+      .map((g) => ({
+        id: g.id,
+        ...pickKnown(goal.type, g),
+        wishes: (wishes.get(g.id) ?? []).map((w) => ({ id: w.id, ...pickKnown(wish.type, w) })),
+      }))
+      .sort((a, b) => Number((a as Item).seq) - Number((b as Item).seq)),
     createdAt: isTimestamp(r.fields.createdAt) ? r.fields.createdAt : UNKNOWN_TIME,
     updatedAt: isTimestamp(r.fields.updatedAt) ? r.fields.updatedAt : UNKNOWN_TIME,
   }));
@@ -414,19 +399,10 @@ function composeRebalancings(records: RecordMap): State {
   return { sessions };
 }
 
-function composeHarvests(records: RecordMap): State {
-  const harvests = byType(records, harvest.type).map((r) => ({
-    id: r.id,
-    ...pickKnown(harvest.type, r),
-  }));
-  return { harvests };
-}
-
 /** 레코드 → store 상태 (persist `state`). */
 export function composeStore(key: RecordStoreKey, records: RecordMap): State {
   if (key === INVESTMENT_STORE) return composeInvestments(records);
   if (key === PORTFOLIO_STORE) return composePortfolios(records);
-  if (key === HARVEST_STORE) return composeHarvests(records);
   return composeRebalancings(records);
 }
 

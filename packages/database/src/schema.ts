@@ -593,10 +593,71 @@ export const portfolioAllocation = seedbook.table(
   ]
 );
 
+// ─── Portfolio goals ────────────────────────────────────────────────────────
+
+/**
+ * 목표 (동기화 v2 `goal` 레코드) — 포트폴리오의 목표 한 건 (씨앗을 심어 열매를 수확하기까지).
+ * id = uuidv5(portfolioId, `goal:<seq>`) (클라이언트가 만든다). 포트폴리오를 지우면 함께 톰스톤된다.
+ * 진행 중 목표는 `endedAt` 이 null 이다.
+ */
+export const portfolioGoal = seedbook.table(
+  "portfolio_goal",
+  {
+    id: uuid("id").primaryKey(),
+    portfolioId: uuid("portfolioId")
+      .notNull()
+      .references(() => portfolio.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    // 포트폴리오 안의 순번 (1부터).
+    seq: integer("seq").notNull(),
+    // 단계 목표 [{ amount, reachedAt }] (최대 5개, 마지막이 목표 금액). 이룬 단계만 reachedAt 이 있다.
+    stages: jsonb("stages").$type<Array<{ amount: number; reachedAt: string | null }>>().notNull(),
+    // 단계 목표를 나눈 출발 금액 (원, 심을 때의 평가금액).
+    startValue: bigint("startValue", { mode: "number" }),
+    // 심은 시각 (목표 시작일).
+    startedAt: timestamp("startedAt", { precision: 3, mode: "date" }),
+    // 수확한 시각. null 이면 진행 중.
+    endedAt: timestamp("endedAt", { precision: 3, mode: "date" }),
+    // 식물 종류 ("tree" | "fern", 값이 늘 수 있다). null 이면 포트폴리오 id 해시로 정한다.
+    plantKind: text("plantKind"),
+    ...childSyncColumns(),
+    sortKey: sortKeyColumn(),
+  },
+  (t) => [
+    index("portfolio_goal_portfolioId_idx").on(t.portfolioId),
+    index("portfolio_goal_userId_changeSeq_idx").on(t.userId, t.changeSeq),
+  ]
+);
+
+/**
+ * 이루면 하고 싶은 일 (동기화 v2 `wish` 레코드) — 목표의 하위. 적거나 고칠 때마다 한 줄, 가장 최근 줄이 지금
+ * 소원이다. 목표를 지우면 함께 톰스톤된다.
+ */
+export const goalWish = seedbook.table(
+  "goal_wish",
+  {
+    id: uuid("id").primaryKey(),
+    goalId: uuid("goalId")
+      .notNull()
+      .references(() => portfolioGoal.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    text: text("text").notNull(),
+    // 적은 시각 (옛 소원은 null 일 수 있다).
+    writtenAt: timestamp("writtenAt", { precision: 3, mode: "date" }),
+    // "했어요" 로 표시한 시각.
+    doneAt: timestamp("doneAt", { precision: 3, mode: "date" }),
+    ...childSyncColumns(),
+    sortKey: sortKeyColumn(),
+  },
+  (t) => [
+    index("goal_wish_goalId_idx").on(t.goalId),
+    index("goal_wish_userId_changeSeq_idx").on(t.userId, t.changeSeq),
+  ]
+);
+
 // ─── Plant harvests ─────────────────────────────────────────────────────────
 
 /**
- * 수확 기록 (동기화 v2 `harvest` 레코드). 식물(지금은 포트폴리오, `sourceType`)이 열매 목표까지 이룬
+ * 수확 기록 — v4 에서 `portfolio_goal` 로 옮겼다 (`db:backfill:goals`). 더 이상 읽고 쓰지 않으며 다음 PR 에서
+ * 지운다. 예전: 동기화 v2 `harvest` 레코드. 식물(지금은 포트폴리오, `sourceType`)이 열매 목표까지 이룬
  * 수확 주기 하나. 주인이 지워져도 남도록 FK 대신 id 와 이름을 함께 보관한다.
  * id = uuidv5(sourceId, `season:<season>`) (클라이언트가 만든다).
  */
@@ -888,6 +949,7 @@ export const cashItemRelations = relations(cashItem, ({ one }) => ({
 export const portfolioRelations = relations(portfolio, ({ one, many }) => ({
   user: one(user, { fields: [portfolio.userId], references: [user.id] }),
   allocations: many(portfolioAllocation),
+  goals: many(portfolioGoal),
   accounts: many(investmentAccount),
 }));
 
@@ -903,6 +965,21 @@ export const portfolioAllocationRelations = relations(portfolioAllocation, ({ on
   portfolio: one(portfolio, {
     fields: [portfolioAllocation.portfolioId],
     references: [portfolio.id],
+  }),
+}));
+
+export const portfolioGoalRelations = relations(portfolioGoal, ({ one, many }) => ({
+  portfolio: one(portfolio, {
+    fields: [portfolioGoal.portfolioId],
+    references: [portfolio.id],
+  }),
+  wishes: many(goalWish),
+}));
+
+export const goalWishRelations = relations(goalWish, ({ one }) => ({
+  goal: one(portfolioGoal, {
+    fields: [goalWish.goalId],
+    references: [portfolioGoal.id],
   }),
 }));
 

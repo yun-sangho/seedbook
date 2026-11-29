@@ -102,7 +102,7 @@ export async function addSampleNotifications(
   const r = schema.rebalancing;
   const [[portfolio], [rebalancing]] = await Promise.all([
     db
-      .select({ id: p.id, name: p.name, plantName: p.plantName })
+      .select({ id: p.id, name: p.name })
       .from(p)
       .where(and(eq(p.userId, userId), isNull(p.deletedAt)))
       .limit(1),
@@ -114,9 +114,7 @@ export async function addSampleNotifications(
   ]);
   // copy-ignore: dev 예시 알림 데이터 (POST /api/dev/notifications)
   const sampleLabel = "예시 식물";
-  const label = portfolio
-    ? plantNotificationLabel(portfolio.plantName, portfolio.name)
-    : sampleLabel;
+  const label = portfolio ? plantNotificationLabel(portfolio.name) : sampleLabel;
   const portfolioId = portfolio?.id ?? "sample";
   const rebalancingId = rebalancing?.id ?? "sample";
   const items: NotificationItem[] = [

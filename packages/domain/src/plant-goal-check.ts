@@ -11,23 +11,28 @@
 /** 마지막 성장 단계 (꽃). 이 단계의 목표를 이루면 열매가 열린다. */
 export const LAST_PLANT_STAGE = 4;
 
+/** 목표의 단계 — 단계 금액과 이룬 시각 (아직이면 null). `goal.stages` 와 같은 모양. */
+export interface PlantGoalStage {
+  amount: number;
+  reachedAt: string | null;
+}
+
+/** 진행 중 목표 (`goal` 레코드의 `stages`). */
 export interface PlantGoalInput {
-  goalAmount: number | null;
-  stageGoals: readonly number[];
-  growthStage: number;
-  /** 열린 열매 (있으면 수확을 기다린다 — 다음 목표 없음). */
-  fruitGoal: unknown;
+  stages: readonly PlantGoalStage[];
+}
+
+/** 이룬 단계 수 = 지금 식물 단계 (다섯을 모두 이루면 열매가 열린 것). */
+export function reachedStageCount(plant: PlantGoalInput): number {
+  return plant.stages.filter((s) => s.reachedAt !== null).length;
 }
 
 /**
- * 식물이 향하는 다음 목표 금액 (원). 앱 `withNextStageGoal` 과 같다 — 지금 목표, 비어 있으면 단계 목표의 그
- * 단계 금액. 열매가 열렸거나 목표가 없으면 null.
+ * 식물이 향하는 다음 목표 금액 (원) — 아직 이루지 않은 첫 단계의 금액. 모두 이뤘거나(열매가 열림) 단계가
+ * 없으면 null.
  */
 export function nextPlantGoalAmount(plant: PlantGoalInput): number | null {
-  if (plant.fruitGoal !== null && plant.fruitGoal !== undefined) return null;
-  if (plant.goalAmount !== null) return plant.goalAmount;
-  const next = plant.stageGoals[plant.growthStage];
-  return typeof next === "number" ? next : null;
+  return plant.stages.find((s) => s.reachedAt === null)?.amount ?? null;
 }
 
 export interface GoalCheckHolding {

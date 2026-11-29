@@ -13,15 +13,7 @@
     "min-h-[30dvh]"
   ],
   "app/portfolios/[id]/_components/portfolio-detail-mobile.tsx": [
-    "min-h-[60dvh]",
-    "mt-[2px]",
-    "mt-[2px]"
-  ],
-  "app/portfolios/[id]/_components/portfolio-overview-tab.tsx": [
-    "<button>"
-  ],
-  "app/portfolios/[id]/_components/portfolio-plant-card.tsx": [
-    "<button>"
+    "min-h-[60dvh]"
   ],
   "app/settings/_components/data-backup-mobile.tsx": [
     "<input>"

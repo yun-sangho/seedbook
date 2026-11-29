@@ -229,9 +229,9 @@ describe("notificationMessage", () => {
 });
 
 describe("plantNotificationLabel", () => {
-  it("falls back to the portfolio name, then to a placeholder", () => {
-    expect(plantNotificationLabel(" ", "노후")).toBe("노후");
-    expect(plantNotificationLabel("", " ")).toBe("이름 없는 포트폴리오");
+  it("is the portfolio name, or a placeholder without one", () => {
+    expect(plantNotificationLabel(" 노후 ")).toBe("노후");
+    expect(plantNotificationLabel(" ")).toBe("이름 없는 포트폴리오");
   });
 });
 

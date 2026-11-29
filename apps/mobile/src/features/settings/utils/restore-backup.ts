@@ -51,6 +51,8 @@ export async function prepareBackupImport(
     if (file.accountTag === (await backupAccountTag(context.userId))) {
       // 파일 버전에 없던 타입(예: v1 백업의 수확 기록)은 파일이 모르는 것이라 그대로 둔다.
       const known = new Set<string>(recordTypesAt(file.schemaVersion));
+      // 목표(v4) 전 파일의 포트폴리오 식물은 `up` 이 목표·소원으로 옮겼다 — 그 목표는 파일이 아는 것이다.
+      if (known.has("portfolio")) for (const type of ["goal", "wish"]) known.add(type);
       const types = SYNCED_TYPES.filter((type) => known.has(type));
       return { ok: true, plan: { records: file.records, types, relinks: [] } };
     }

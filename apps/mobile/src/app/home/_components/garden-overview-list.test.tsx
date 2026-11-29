@@ -1,5 +1,5 @@
-import { useHarvestStore } from "@mobile/features/garden/stores/harvest-store";
-import type { HarvestItem } from "@mobile/features/portfolio/utils/plant-season";
+import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -16,7 +16,6 @@ function plant(partial: Partial<PortfolioPlantView>): PortfolioPlantView {
     color: "#111",
     kind: "tree",
     season: 1,
-    plantName: "",
     wish: "",
     wishHistory: [],
     value: 0,
@@ -41,20 +40,41 @@ function plant(partial: Partial<PortfolioPlantView>): PortfolioPlantView {
 
 const noop = () => {};
 
-const harvest: HarvestItem = {
-  id: "h1",
-  sourceType: "portfolio",
-  sourceId: "p1",
-  sourceName: "안정형",
-  season: 1,
-  plantKind: "tree",
-  wish: "부모님과 제주 여행",
-  plantName: "",
-  wishHistory: [],
-  goals: [{ amount: 1_000_000, reachedAt: "2026-11-01T00:00:00.000Z" }],
-  harvestedAt: "2026-11-27T00:00:00.000Z",
-  doneAt: null,
-};
+/** 열매를 수확한 목표 하나가 있는 포트폴리오 (바구니에 담긴다). */
+function harvestedPortfolio(): PortfolioItem {
+  return {
+    id: "p1",
+    name: "안정형",
+    color: "#111",
+    allocations: [],
+    accountIds: [],
+    driftMode: "absolute",
+    driftThresholdPercent: 5,
+    goals: [
+      {
+        id: "g1",
+        seq: 1,
+        stages: [{ amount: 1_000_000, reachedAt: "2026-11-01T00:00:00.000Z" }],
+        startValue: null,
+        startedAt: "2026-10-01T00:00:00.000Z",
+        endedAt: "2026-11-27T00:00:00.000Z",
+        plantKind: "tree",
+        wishes: [
+          {
+            id: "w1",
+            text: "부모님과 제주 여행",
+            writtenAt: "2026-10-01T00:00:00.000Z",
+            doneAt: null,
+          },
+        ],
+      },
+    ],
+    driftSince: null,
+    note: "",
+    createdAt: "2026-10-01T00:00:00.000Z",
+    updatedAt: "2026-10-01T00:00:00.000Z",
+  };
+}
 
 describe("GardenOverviewList", () => {
   it("offers to plant the first seed when there are no portfolios", () => {
@@ -157,12 +177,11 @@ describe("GardenOverviewList", () => {
     expect(row.textContent?.match(/비가 와요/g)).toHaveLength(1);
   });
 
-  it("gives the plant name and portfolio name their own line, apart from the stage", () => {
-    renderRow({ plantName: "몽글이", rain: 1, wilt: 1 });
+  it("gives the portfolio name its own line, apart from the stage", () => {
+    renderRow({ rain: 1, wilt: 1 });
 
-    const title = screen.getByText("몽글이 · 안정형");
-    expect(title.textContent).toBe("몽글이 · 안정형");
-    expect(title.parentElement?.textContent).toBe("몽글이 · 안정형");
+    const title = screen.getByText("안정형");
+    expect(title.parentElement?.textContent).toBe("안정형");
   });
 
   it("names a ferns' stages", () => {
@@ -174,21 +193,22 @@ describe("GardenOverviewList", () => {
   });
 
   it("hides the basket until something is harvested", () => {
-    useHarvestStore.setState({ harvests: [] });
+    usePortfolioStore.setState({ portfolios: [{ ...harvestedPortfolio(), goals: [] }] });
     renderRow({});
 
     expect(screen.queryByRole("button", { name: /바구니/ })).toBeNull();
   });
 
   it("opens the basket and marks a wish as done", () => {
-    useHarvestStore.setState({ harvests: [harvest] });
+    usePortfolioStore.setState({ portfolios: [harvestedPortfolio()] });
     renderRow({});
 
     fireEvent.click(screen.getByRole("button", { name: /바구니 1/ }));
     expect(screen.getByText("부모님과 제주 여행")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "부모님과 제주 여행 했어요" }));
 
-    expect(useHarvestStore.getState().harvests[0]?.doneAt).not.toBeNull();
+    const [goal] = usePortfolioStore.getState().portfolios[0]?.goals ?? [];
+    expect(goal?.wishes[0]?.doneAt).not.toBeNull();
   });
 
   it("shows the value and return rate of a linked portfolio", () => {

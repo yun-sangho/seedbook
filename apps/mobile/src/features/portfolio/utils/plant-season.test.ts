@@ -1,4 +1,3 @@
-import { harvestId, PLANT_WISH_HISTORY_MAX } from "@seedbook/domain";
 import { describe, expect, it } from "vitest";
 import { INITIAL_PLANT_PROGRESS } from "../types/constants";
 import type { PlantProgress } from "../types/types";
@@ -7,13 +6,10 @@ import {
   advancePlant,
   changePlantWish,
   driftDays,
-  harvestPlant,
   NEXT_GOAL_ERROR_MESSAGES,
   nextGoalError,
   nextGoalFloor,
-  PLANT_NAME_MAX_LENGTH,
   planStageGoals,
-  plantNameError,
   plantRain,
   plantWilt,
   seasonGoalPercent,
@@ -26,7 +22,6 @@ import {
   wishHistoryNewestFirst,
 } from "./plant-season";
 
-const PORTFOLIO_ID = "6a1f8c2e-3b4d-4e5f-8a9b-0c1d2e3f4a5b";
 const NOW = "2026-11-28T06:30:00.000Z";
 /** 2026-11-28 00:00 KST. */
 const KST_TODAY = "2026-11-27T15:00:00.000Z";
@@ -397,116 +392,34 @@ describe("plantWilt", () => {
   });
 });
 
-describe("harvestPlant", () => {
-  const ripe = {
-    ...progress({
-      season: 2,
-      growthStage: 4,
-      goalHistory: FOUR_GOALS,
-      fruitGoal: { amount: 500_000, reachedAt: "2026-11-20T00:00:00.000Z" },
-      wish: "부모님과 제주 여행",
-      plantName: "몽글이",
-      wishHistory: [
-        { wish: "제주 여행", at: "2026-03-02T00:00:00.000Z" },
-        { wish: "부모님과 제주 여행", at: "2026-06-01T00:00:00.000Z" },
-      ],
-      plantKind: "fern",
-      driftSince: KST_TODAY,
-    }),
-    id: PORTFOLIO_ID,
-    name: "안정형",
-  };
-
-  it("records the season with its five goals, the wish, the plant name and the wish history", () => {
-    const result = harvestPlant(ripe, "tree", NOW);
-
-    expect(result?.harvest).toEqual({
-      id: harvestId(PORTFOLIO_ID, 2),
-      sourceType: "portfolio",
-      sourceId: PORTFOLIO_ID,
-      sourceName: "안정형",
-      season: 2,
-      plantKind: "fern",
-      wish: "부모님과 제주 여행",
-      plantName: "몽글이",
-      wishHistory: [
-        { wish: "제주 여행", at: "2026-03-02T00:00:00.000Z" },
-        { wish: "부모님과 제주 여행", at: "2026-06-01T00:00:00.000Z" },
-      ],
-      goals: [...FOUR_GOALS, { amount: 500_000, reachedAt: "2026-11-20T00:00:00.000Z" }],
-      harvestedAt: NOW,
-      doneAt: null,
-    });
-  });
-
-  it("uses the shown kind when the plant kind was never chosen", () => {
-    const result = harvestPlant({ ...ripe, plantKind: null }, "tree", NOW);
-
-    expect(result?.harvest.plantKind).toBe("tree");
-  });
-
-  it("starts the next season as a seed, keeping the drift day", () => {
-    const result = harvestPlant(ripe, "tree", NOW);
-
-    expect(result?.progress).toMatchObject({
-      season: 3,
-      growthStage: 0,
-      goalAmount: null,
-      goalHistory: [],
-      fruitGoal: null,
-      wish: "",
-      plantName: "",
-      wishHistory: [],
-      stageGoals: [],
-      stageBase: null,
-      plantKind: "fern",
-      driftSince: KST_TODAY,
-      id: PORTFOLIO_ID,
-      name: "안정형",
-    });
-  });
-
-  it("makes the same harvest id for a portfolio whose id is not a UUID", () => {
-    const legacy = { ...ripe, id: "legacy-1" };
-
-    const id = harvestPlant(legacy, "tree", NOW)?.harvest.id;
-
-    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-/);
-    expect(harvestPlant(legacy, "tree", NOW)?.harvest.id).toBe(id);
-  });
-
+describe("ripe fruit", () => {
+  // 수확은 진행 중 목표를 끝내는 것이다 (store `harvestPlant`) — 여기서는 열매가 열리면 바로 수확할 수 있는지만 본다.
   it("can harvest right after the fruit goal is reached (no ripening step)", () => {
-    const flowers = {
-      ...progress({ growthStage: 4, goalHistory: FOUR_GOALS, goalAmount: 500_000 }),
-      id: PORTFOLIO_ID,
-      name: "안정형",
-    };
+    const flowers = progress({ growthStage: 4, goalHistory: FOUR_GOALS, goalAmount: 500_000 });
 
     const fruit = advancePlant(flowers, evaluation(500_000), NOW);
 
-    expect(harvestPlant(fruit, "tree", NOW)?.harvest.goals).toHaveLength(5);
+    expect(seasonGoalState(fruit, evaluation(500_000))).toBe("ripe");
   });
 
-  it("cannot harvest before the fruit is ripe", () => {
-    expect(harvestPlant({ ...ripe, fruitGoal: null }, "tree", NOW)).toBeNull();
+  it("is not ripe before the fruit goal is reached", () => {
+    const flowers = progress({ growthStage: 4, goalHistory: FOUR_GOALS, goalAmount: 500_000 });
+
+    expect(seasonGoalState(flowers, evaluation(400_000))).toBe("set");
   });
 });
 
 describe("startPlantSeason", () => {
-  it("sets the plant kind, the plant name and the wish", () => {
-    const next = startPlantSeason(
-      progress(),
-      { plantKind: "fern", plantName: "  몽글이 ", wish: "  여행  " },
-      NOW
-    );
+  it("sets the plant kind and the wish", () => {
+    const next = startPlantSeason(progress(), { plantKind: "fern", wish: "  여행  " }, NOW);
 
-    expect(next).toMatchObject({ plantKind: "fern", plantName: "몽글이", wish: "여행" });
+    expect(next).toMatchObject({ plantKind: "fern", wish: "여행" });
   });
 
   it("starts the wish history with the first wish", () => {
     const next = startPlantSeason(
       progress({ wishHistory: [{ wish: "지난 소원", at: "2026-01-01T00:00:00.000Z" }] }),
-      { plantKind: "tree", plantName: "", wish: "여행" },
+      { plantKind: "tree", wish: "여행" },
       NOW
     );
 
@@ -514,11 +427,7 @@ describe("startPlantSeason", () => {
   });
 
   it("starts an empty wish history when no wish was written", () => {
-    const next = startPlantSeason(
-      progress(),
-      { plantKind: "tree", plantName: "", wish: "  " },
-      NOW
-    );
+    const next = startPlantSeason(progress(), { plantKind: "tree", wish: "  " }, NOW);
 
     expect(next.wishHistory).toEqual([]);
   });
@@ -549,22 +458,6 @@ describe("changePlantWish", () => {
 
   it("leaves the plant as it is when the wish did not change", () => {
     expect(changePlantWish(planted, " 여행 ", NOW)).toBe(planted);
-  });
-
-  it("keeps only the most recent wishes", () => {
-    const full = progress({
-      wish: "소원 19",
-      wishHistory: Array.from({ length: PLANT_WISH_HISTORY_MAX }, (_, i) => ({
-        wish: `소원 ${i}`,
-        at: "2026-11-01T00:00:00.000Z",
-      })),
-    });
-
-    const next = changePlantWish(full, "새 소원", NOW);
-
-    expect(next.wishHistory).toHaveLength(PLANT_WISH_HISTORY_MAX);
-    expect(next.wishHistory[0]?.wish).toBe("소원 1");
-    expect(next.wishHistory.at(-1)).toEqual({ wish: "새 소원", at: NOW });
   });
 
   it("keeps the wish written before the history existed", () => {
@@ -602,17 +495,6 @@ describe("wishHistoryNewestFirst", () => {
 
   it("is empty for a plant without a wish", () => {
     expect(wishHistoryNewestFirst(progress())).toEqual([]);
-  });
-});
-
-describe("plantNameError", () => {
-  it("accepts an empty name", () => {
-    expect(plantNameError("")).toBeNull();
-  });
-
-  it("rejects a name longer than the limit", () => {
-    expect(plantNameError("가".repeat(PLANT_NAME_MAX_LENGTH))).toBeNull();
-    expect(plantNameError("가".repeat(PLANT_NAME_MAX_LENGTH + 1))).toBe("too-long");
   });
 });
 

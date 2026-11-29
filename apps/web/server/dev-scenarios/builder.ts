@@ -1,9 +1,19 @@
+import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
+import type {
+  GoalItem,
+  GoalStage,
+  PlantKind,
+  PlantProgress,
+  PortfolioItem,
+} from "@mobile/features/portfolio/types/types";
+import { goalIdOf, withProgress } from "@mobile/features/portfolio/utils/goal-progress";
 import {
   account,
   accountRecord,
   allocation,
   cash,
   deriveRecordId,
+  goal,
   holding,
   parsePatch,
   portfolio,
@@ -12,6 +22,7 @@ import {
   type RecordType,
   type RecordValues,
   uuidv5,
+  wish,
 } from "@seedbook/domain";
 
 /**
@@ -128,13 +139,53 @@ export class ScenarioRecords {
     return this.id(`portfolio:${key}`);
   }
 
-  /** 포트폴리오 + 목표 비중 (식물 필드도 같이). */
+  /**
+   * 포트폴리오 + 목표 비중. 식물(`PlantProgress` 모양, 앱의 성장 계산 그대로)을 같이 주면 진행 중 목표·소원
+   * 레코드로 쓴다 — 앱이 저장할 때와 같은 `withProgress`.
+   */
   portfolio(
     key: string,
-    input: Values<typeof portfolio> & { allocations: AllocationInput[] }
+    input: Values<typeof portfolio> & { allocations: AllocationInput[] } & Partial<PlantProgress>
   ): { id: string; allocationIds: Record<string, string> } {
-    const { allocations, ...fields } = input;
+    const {
+      allocations,
+      goalAmount,
+      growthStage,
+      goalHistory,
+      season,
+      plantKind,
+      wish: wishText,
+      wishHistory,
+      fruitGoal,
+      stageGoals,
+      stageBase,
+      ...fields
+    } = input;
     const id = this.add(portfolio, { id: this.portfolioId(key), fields });
+    const plant: PlantProgress = {
+      ...INITIAL_PLANT_PROGRESS,
+      ...(goalAmount !== undefined && { goalAmount }),
+      ...(growthStage !== undefined && { growthStage }),
+      ...(goalHistory !== undefined && { goalHistory }),
+      ...(season !== undefined && { season }),
+      ...(plantKind !== undefined && { plantKind }),
+      ...(wishText !== undefined && { wish: wishText }),
+      ...(wishHistory !== undefined && { wishHistory }),
+      ...(fruitGoal !== undefined && { fruitGoal }),
+      ...(stageGoals !== undefined && { stageGoals }),
+      ...(stageBase !== undefined && { stageBase }),
+    };
+    // 심은 날: 첫 소원을 적은 때, 없으면 이룬 단계마다 열흘씩 거슬러.
+    const startedAt =
+      plant.wishHistory[0]?.at ??
+      new Date(this.ctx.now.getTime() - (plant.growthStage + 1) * 10 * 86_400_000).toISOString();
+    let wishCount = 0;
+    const empty = { id, goals: [], driftSince: null } as unknown as PortfolioItem;
+    for (const g of withProgress(empty, plant, startedAt, () =>
+      this.id(`wish:${key}:${wishCount++}`)
+    ).goals) {
+      this.addGoal(id, g);
+    }
     const allocationIds: Record<string, string> = {};
     for (const a of allocations) {
       const stock = this.ctx.stock(a.ticker);
@@ -151,6 +202,41 @@ export class ScenarioRecords {
       });
     }
     return { id, allocationIds };
+  }
+
+  /** 끝난(수확한) 목표 하나와 그 소원들. */
+  pastGoal(
+    portfolioId: string,
+    input: {
+      seq: number;
+      plantKind: PlantKind;
+      stages: GoalStage[];
+      startedAt: string;
+      endedAt: string;
+      wishes: Array<{ text: string; writtenAt: string; doneAt: string | null }>;
+    }
+  ): string {
+    const goalId = goalIdOf(portfolioId, input.seq);
+    this.addGoal(portfolioId, {
+      id: goalId,
+      seq: input.seq,
+      stages: input.stages,
+      startValue: null,
+      startedAt: input.startedAt,
+      endedAt: input.endedAt,
+      plantKind: input.plantKind,
+      wishes: input.wishes.map((w, i) => ({ id: this.id(`wish:${goalId}:${i}`), ...w })),
+    });
+    return goalId;
+  }
+
+  private addGoal(portfolioId: string, g: GoalItem) {
+    const { wishes, id, ...fields } = g;
+    this.add(goal, { id, parentId: portfolioId, fields });
+    for (const w of wishes) {
+      const { id: wishId, ...wishFields } = w;
+      this.add(wish, { id: wishId, parentId: id, fields: wishFields });
+    }
   }
 
   /** 계좌 + 보유 종목 + 예수금 (+ 금액 기록). 평가금액은 종가로 계산한다. */

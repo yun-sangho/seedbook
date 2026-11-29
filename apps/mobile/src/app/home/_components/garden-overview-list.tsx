@@ -13,17 +13,16 @@ import { GoalBar } from "@mobile/features/garden/components/goal-bar";
 import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
 import { RebalanceMark } from "@mobile/features/garden/components/rebalance-mark";
 import { PLANT_STAGES } from "@mobile/features/garden/plant-3d/plant-options";
-import { useHarvestStore } from "@mobile/features/garden/stores/harvest-store";
 import {
   type GardenRow,
   gardenRows,
   plantConditionLabel,
   plantStageLabel,
-  plantTitle,
 } from "@mobile/features/garden/utils/garden-home";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import { summarizeAccounts } from "@mobile/features/investments/utils/summarize-accounts";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
+import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { useRebalancingHomeTab } from "@mobile/features/rebalancing/stores/rebalancing-home-tab-store";
@@ -87,7 +86,10 @@ export function GardenOverviewList({
   onPlantFirstSeed: () => void;
 }) {
   const { push } = useFlow();
-  const harvestCount = useHarvestStore((s) => s.harvests.length);
+  // 바구니 = 끝난(수확한) 목표.
+  const harvestCount = usePortfolioStore((s) =>
+    s.portfolios.reduce((n, p) => n + p.goals.filter((g) => g.endedAt !== null).length, 0)
+  );
   const [basketOpen, setBasketOpen] = useState(false);
   // 저장된 평가금액이 아니라 지금 시세로 다시 계산한 금액 (계좌 상세와 같은 값).
   const liveInvestments = useLiveAccounts(investments);
@@ -172,11 +174,7 @@ export function GardenOverviewList({
                     </span>
                   }
                   // 식물 이름이 붙으면 길어져 제목은 한 줄을 다 쓰고, 단계·상태는 그 아래 줄에.
-                  title={
-                    <span className="t5-bold block min-w-0 truncate">
-                      {plantTitle(row.plantName, row.name)}
-                    </span>
-                  }
+                  title={<span className="t5-bold block min-w-0 truncate">{row.name}</span>}
                   detail={
                     <span className="block w-full min-w-0">
                       <span

@@ -245,9 +245,9 @@ export function rebalancingNotificationKey(rebalancingId: string) {
 /** 마지막 성장 단계 (꽃). 이 단계의 목표를 이루면 열매가 열린다. */
 const LAST_PLANT_STAGE = 4;
 
-/** 목표 도달 알림의 중복 방지 키 — 수확 주기·단계마다 한 번. */
-export function goalNotificationKey(portfolioId: string, season: number, growthStage: number) {
-  return `goal:${portfolioId}:${season}:${growthStage}`;
+/** 목표 도달 알림의 중복 방지 키 — 목표(`goal` id)·단계(이룬 단계 수)마다 한 번. */
+export function goalNotificationKey(goalId: string, stage: number) {
+  return `goal:${goalId}:${stage}`;
 }
 
 /** 원 → "1,200만원" (만원 미만 절삭, 앱 `numberToKorean` 과 같은 모양). */
@@ -266,9 +266,9 @@ export function wonLabel(won: number): string {
   return `${won < 0 ? "-" : ""}${parts.join("")}원`;
 }
 
-/** 알림에 쓰는 식물 이름 — 식물 이름, 없으면 포트폴리오 이름. */
-export function plantNotificationLabel(plantName: string, portfolioName: string): string {
-  return plantName.trim() || portfolioName.trim() || m.push_unnamed_portfolio();
+/** 알림에 쓰는 이름 — 포트폴리오 이름 (식물 이름은 없앴다). */
+export function plantNotificationLabel(portfolioName: string): string {
+  return portfolioName.trim() || m.push_unnamed_portfolio();
 }
 
 export interface NotificationMessage {

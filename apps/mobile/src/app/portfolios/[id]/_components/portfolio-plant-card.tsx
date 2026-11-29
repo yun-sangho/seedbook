@@ -3,25 +3,20 @@
 import { useState } from "react";
 import { formatMoneyDraft } from "@mobile/components/mobile/input-format";
 import { MoneyField } from "@mobile/components/mobile/money-field";
-import { GoalBar } from "@mobile/features/garden/components/goal-bar";
 import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
 import { PLANT_KIND_LABELS, PLANT_KINDS } from "@mobile/features/garden/plant-3d/plant-options";
 import { kstDay } from "@mobile/features/garden/utils/basket";
-import { plantConditionLabel, plantStageLabel } from "@mobile/features/garden/utils/garden-home";
 import type { PlantKind, PlantProgress } from "@mobile/features/portfolio/types/types";
 import {
   finalGoalOf,
   NEXT_GOAL_ERROR_MESSAGES,
   nextGoalError,
   nextGoalFloor,
-  PLANT_NAME_MAX_LENGTH,
-  plantNameError,
   WISH_MAX_LENGTH,
   wishError,
   wishHistoryNewestFirst,
 } from "@mobile/features/portfolio/utils/plant-season";
 import type { PortfolioValuation } from "@mobile/features/portfolio/utils/portfolio-plant";
-import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   BottomSheetBody,
@@ -34,111 +29,10 @@ import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { numberToKorean, parseNumericString } from "@mobile/utils/number-format";
 
 /**
- * 식물 줄에서 누를 수 있는 것 — 목표(열매 목표) 정하기, 리밸런싱 보기, 수확, 씨앗 심기(종류·이름·소원),
+ * 진행 상황 탭의 지금 목표에서 누를 수 있는 것 — 목표(열매 목표) 정하기, 리밸런싱 보기, 수확, 씨앗 심기(종류·목표·소원),
  * 소원 고치기(이력 보기).
  */
 export type PlantRowAction = "goal" | "rebalance" | "harvest" | "season" | "wish";
-
-/** 목표 상태별 버튼 문구와 할 일. */
-function rowButton(plant: PortfolioPlantView): { label: string; action: PlantRowAction } {
-  switch (plant.goalState) {
-    case "set":
-      return { label: "수정", action: "goal" };
-    case "needs-goal":
-      // 목표가 없는 씨앗은 아직 심지 않은 것 — 종류·이름·목표·소원을 함께 정한다.
-      return plant.stage === 0
-        ? { label: "씨앗 심기", action: "season" }
-        : { label: "목표 정하기", action: "goal" };
-    case "needs-fruit-goal":
-      return { label: "열매 목표 정하기", action: "goal" };
-    case "blocked-by-drift":
-      return { label: "리밸런싱 보기", action: "rebalance" };
-    case "ripe":
-      return { label: "수확하기", action: "harvest" };
-  }
-}
-
-/**
- * 포트폴리오 상세 상단 요약의 식물 줄: 단계 이름 + 상태(시듦·비·열매) + 목표 도달 막대(정원 목록과 같은
- * 모양) + 목표 상태에 맞는 버튼, 그 아래 하고 싶은 일 (누르면 고치기·이력). 식물 이름이 있으면 단계 앞에
- * 둔다. 식물 그림은 상단 금액 옆 아바타가 보여준다.
- */
-export function PortfolioPlantRow({
-  plant,
-  onAction,
-}: {
-  plant: PortfolioPlantView;
-  onAction: (action: PlantRowAction) => void;
-}) {
-  const condition = plantConditionLabel(plant);
-  const button = rowButton(plant);
-  // 수확할 수 있으면 그것만 — 단계·막대·소원은 수확 뒤 다시 심으면 보인다.
-  if (plant.ripe) {
-    return (
-      <div className="flex min-h-x12 items-center gap-x3 py-x2">
-        <span className="t4-bold min-w-0 flex-1">열매가 열렸어요</span>
-        <ActionButton
-          variant="neutralSolid"
-          size="xsmall"
-          onClick={() => onAction("harvest")}
-          aria-label="식물 수확하기"
-        >
-          수확하기
-        </ActionButton>
-      </div>
-    );
-  }
-  return (
-    <div className="py-x2">
-      <div className="flex min-h-x10 items-center gap-x3">
-        <span className="t4-bold min-w-0 shrink truncate">
-          {plant.plantName && `${plant.plantName} · `}
-          {plantStageLabel(plant.kind, plant.stage, plant.empty)}
-          {condition && (
-            <span
-              className={`t3-regular ${plant.wilt > 0 && !plant.ripe ? "text-fg-warning" : ""}`}
-            >
-              {" "}
-              · {condition}
-            </span>
-          )}
-        </span>
-        <GoalBar
-          className="min-w-0 flex-1"
-          stage={plant.stage}
-          goalState={plant.goalState}
-          goalPercent={plant.goalPercent}
-          wilt={plant.wilt}
-          rain={plant.rain}
-          ariaLabel="식물 목표 도달"
-        />
-        <ActionButton
-          variant="neutralWeak"
-          size="xsmall"
-          onClick={() => onAction(button.action)}
-          aria-label={`식물 ${button.label}`}
-        >
-          {button.label}
-        </ActionButton>
-      </div>
-      {/* 빈 화분은 씨앗 심기에서 소원을 적는다. 심은 뒤에는 언제든 고친다 (이력이 남는다). */}
-      {!plant.empty && (
-        <button
-          type="button"
-          className="t3-regular text-fg-neutral-subtle flex w-full min-w-0 items-center gap-x1 py-x1 text-left"
-          onClick={() => onAction("wish")}
-        >
-          <span className="min-w-0 truncate">
-            {plant.wish ? `🌱 이루면: ${plant.wish}` : "🌱 이루면 하고 싶은 일 적기"}
-          </span>
-          <span aria-hidden className="shrink-0">
-            ›
-          </span>
-        </button>
-      )}
-    </div>
-  );
-}
 
 /** 목표를 향해 어떻게 자라는지 (씨앗 심기·목표 수정 시트). */
 const GROWTH_HINT =
@@ -270,19 +164,13 @@ export function PlantSeasonSheet({
   initialWish: string;
   progress: Pick<PlantProgress, "goalHistory" | "fruitGoal">;
   valuation: Pick<PortfolioValuation, "value" | "pricesComplete">;
-  onSave: (input: {
-    plantKind: PlantKind;
-    plantName: string;
-    wish: string;
-    goalAmount: number;
-  }) => void;
+  onSave: (input: { plantKind: PlantKind; wish: string; goalAmount: number }) => void;
 }) {
   const [kind, setKind] = useState<PlantKind>(initialKind);
-  const [plantName, setPlantName] = useState("");
   const [wish, setWish] = useState(initialWish);
   const [goalDraft, setGoalDraft] = useState("");
   const [goalError, setGoalError] = useState<string | undefined>();
-  const invalid = wishError(wish) !== null || plantNameError(plantName) !== null;
+  const invalid = wishError(wish) !== null;
   const floor = nextGoalFloor(progress, valuation);
 
   const plant = () => {
@@ -292,7 +180,7 @@ export function PlantSeasonSheet({
       setGoalError(NEXT_GOAL_ERROR_MESSAGES[error](floor));
       return;
     }
-    onSave({ plantKind: kind, plantName: plantName.trim(), wish: wish.trim(), goalAmount });
+    onSave({ plantKind: kind, wish: wish.trim(), goalAmount });
     onOpenChange(false);
   };
 
@@ -317,18 +205,6 @@ export function PlantSeasonSheet({
                 </SegmentedControlItem>
               ))}
             </SegmentedControl>
-          </div>
-          <div className="pb-x3">
-            <TextField
-              label="식물 이름"
-              value={plantName}
-              onValueChange={({ value }) => setPlantName(value)}
-              description="비워 둬도 돼요"
-              maxGraphemeCount={PLANT_NAME_MAX_LENGTH}
-              invalid={plantNameError(plantName) !== null}
-            >
-              <TextFieldInput placeholder="예: 몽글이" maxLength={PLANT_NAME_MAX_LENGTH} />
-            </TextField>
           </div>
           <div className="pb-x3">
             <MoneyField

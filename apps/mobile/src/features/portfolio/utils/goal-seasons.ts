@@ -1,0 +1,95 @@
+import { PLANT_STAGES, type PlantStage } from "@mobile/features/garden/plant-3d/plant-options";
+import { kstDay } from "@mobile/features/garden/utils/basket";
+import { plantStageLabel, shownPlantKind } from "@mobile/features/garden/utils/garden-home";
+import { GOAL_STAGE_COUNT, MAX_PLANT_STAGE } from "@seedbook/domain";
+import { m } from "@seedbook/domain/copy";
+import type {
+  GoalItem,
+  PlantKind,
+  PlantStage as PlantStageNumber,
+  PortfolioItem,
+} from "../types/types";
+import { currentWishOf } from "./goal-progress";
+
+/** 목표 하나의 달성 기록 한 줄 — 이룬 단계(새싹·묘목·나무·꽃)나 열매. */
+export interface GoalStep {
+  label: string;
+  amount: number;
+  /** 이룬 날 (KST, "YYYY.MM.DD"). */
+  day: string;
+}
+
+/**
+ * 화면의 목표 한 건 (`goal` 레코드 하나 = 새싹 ~ 열매 수확). 금액은 마지막 단계(목표 금액)이고, 이룬 단계들이
+ * 달성 기록(`steps`)이다.
+ */
+export interface SeasonGoal {
+  /** 목표 id — 목표 페이지 주소(`/portfolios/:id/goals/:goal`)에 쓴다. */
+  key: string;
+  /** 목표 금액 (원, 마지막 단계). */
+  amount: number;
+  /** 진행 중 · 열매가 열려 수확할 수 있음 · 수확함. */
+  status: "in-progress" | "ripe" | "harvested";
+  /** 시작한 날 (심은 날, 모르면 null). */
+  startDay: string | null;
+  /** 수확한 날. 아직이면 null. */
+  endDay: string | null;
+  steps: GoalStep[];
+  /** 지금(끝난 목표는 수확할 때) 모습 — 2D·3D 식물. */
+  stage: PlantStage;
+  kind: PlantKind;
+  ripe: boolean;
+  /** 이루면 하고 싶은 일 (그 목표의 지금 소원). */
+  wish: string;
+}
+
+/** n 번째(0부터) 단계를 이뤄 된 것 — 단계 이름(4단계는 "꽃"), 다섯 번째는 열매. */
+function stepLabel(kind: PlantKind, index: number): string {
+  if (index >= GOAL_STAGE_COUNT - 1) return m.portfolios_goal_step_fruit();
+  if (index === MAX_PLANT_STAGE - 1) return m.portfolios_goal_step_flower();
+  return plantStageLabel(kind, (index + 1) as PlantStageNumber);
+}
+
+function seasonGoal(portfolioId: string, goal: GoalItem): SeasonGoal {
+  const kind = shownPlantKind(goal.plantKind, portfolioId);
+  const reached = goal.stages.filter(
+    (s): s is { amount: number; reachedAt: string } => s.reachedAt !== null
+  );
+  const ripe = reached.length >= GOAL_STAGE_COUNT;
+  const ended = goal.endedAt !== null;
+  return {
+    key: goal.id,
+    amount: goal.stages.at(-1)?.amount ?? 0,
+    status: ended ? "harvested" : ripe ? "ripe" : "in-progress",
+    startDay: goal.startedAt === null ? null : kstDay(goal.startedAt),
+    endDay: goal.endedAt === null ? null : kstDay(goal.endedAt),
+    steps: reached.map((s, i) => ({
+      label: stepLabel(kind, i),
+      amount: s.amount,
+      day: kstDay(s.reachedAt),
+    })),
+    stage: ended ? "bloom" : (PLANT_STAGES[Math.min(reached.length, MAX_PLANT_STAGE)] ?? "seed"),
+    kind,
+    ripe: ended || ripe,
+    wish: currentWishOf(goal)?.text ?? "",
+  };
+}
+
+/** 이 포트폴리오의 목표들 — 진행 중 목표가 맨 앞, 그 뒤로 끝난 목표가 최근 것부터. */
+export function goalSeasons(portfolio: Pick<PortfolioItem, "id" | "goals">): SeasonGoal[] {
+  const open = portfolio.goals.filter((g) => g.endedAt === null);
+  const ended = portfolio.goals
+    .filter((g): g is GoalItem & { endedAt: string } => g.endedAt !== null)
+    .sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt));
+  return [...open, ...ended].map((g) => seasonGoal(portfolio.id, g));
+}
+
+/** 목표의 기간 — "2026.09.01 ~ 진행 중" / "2026.01.01 ~ 2026.06.03". 시작을 모르면 끝만. */
+export function goalPeriod(goal: Pick<SeasonGoal, "startDay" | "endDay" | "status">): string {
+  const end =
+    goal.endDay ??
+    (goal.status === "ripe"
+      ? m.portfolios_goal_period_ripe()
+      : m.portfolios_goal_period_in_progress());
+  return goal.startDay ? `${goal.startDay} ~ ${end}` : `~ ${end}`;
+}

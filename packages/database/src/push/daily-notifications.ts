@@ -22,6 +22,7 @@ import {
   checkPlantGoal,
   type GoalCheckAccount,
   portfolioDrift,
+  reachedStageCount,
 } from "@seedbook/domain/plant-goal-check";
 import { and, count, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { loadPrices } from "../account-snapshots";
@@ -116,11 +117,11 @@ export async function sendDailyNotifications(
     const { userId, portfolio } = entry;
     if (notifiedToday.has(userId)) continue;
     const settings = settingsOf(userId);
-    const label = plantNotificationLabel(portfolio.plantName, portfolio.name);
+    const label = plantNotificationLabel(portfolio.name);
 
     const goal = entry.goal;
     if (settings.goal && goal !== null) {
-      const key = goalNotificationKey(portfolio.id, portfolio.season, portfolio.growthStage);
+      const key = goalNotificationKey(goal.goalId, goal.stage);
       if (!sentKeys.has(key)) {
         add(userId, {
           key,
@@ -128,7 +129,7 @@ export async function sendDailyNotifications(
           item: {
             kind: "goal",
             portfolioId: portfolio.id,
-            goal: { label, goalAmount: goal, growthStage: portfolio.growthStage },
+            goal: { label, goalAmount: goal.amount, growthStage: goal.stage },
           },
         });
       }
@@ -282,14 +283,14 @@ interface PortfolioJudgement {
   portfolio: {
     id: string;
     name: string;
-    plantName: string;
-    season: number;
-    growthStage: number;
     driftMode: "relative" | "absolute";
     driftThresholdPercent: number;
   };
-  /** 이번에 닿은 다음 목표 (원). 닿지 않았으면 null. */
-  goal: number | null;
+  /**
+   * 진행 중 목표에서 이번에 닿은 다음 단계 — 목표 id, 지금 단계(이룬 단계 수), 단계 금액(원). 닿지 않았으면
+   * null.
+   */
+  goal: { goalId: string; stage: number; amount: number } | null;
   /** 기준을 벗어나 있으면 서버 이탈 상태와 가장 많이 벗어난 행. 아니거나 판단할 수 없으면 null. */
   drift: {
     state: DriftTrackState;
@@ -312,12 +313,6 @@ async function judgePortfolios(
       id: p.id,
       userId: p.userId,
       name: p.name,
-      plantName: p.plantName,
-      goalAmount: p.goalAmount,
-      stageGoals: p.stageGoals,
-      growthStage: p.growthStage,
-      season: p.season,
-      fruitGoal: p.fruitGoal,
       driftMode: p.driftMode,
       driftThresholdPercent: p.driftThresholdPercent,
       driftSince: p.driftSince,
@@ -340,7 +335,8 @@ async function judgePortfolios(
   const c = schema.cashItem;
   const al = schema.portfolioAllocation;
   const s = schema.driftNotificationState;
-  const [holdings, cashItems, allocations, states] = await Promise.all([
+  const g = schema.portfolioGoal;
+  const [holdings, cashItems, allocations, states, openGoals] = await Promise.all([
     accountIds.length === 0
       ? []
       : db
@@ -378,7 +374,13 @@ async function judgePortfolios(
       })
       .from(s)
       .where(inArray(s.userId, userIds)),
+    // 진행 중 목표 (포트폴리오마다 하나 — 수확하지 않은 것).
+    db
+      .select({ id: g.id, portfolioId: g.portfolioId, stages: g.stages })
+      .from(g)
+      .where(and(inArray(g.portfolioId, portfolioIds), isNull(g.endedAt), isNull(g.deletedAt))),
   ]);
+  const openGoalOf = new Map(openGoals.map((row) => [row.portfolioId, row]));
 
   const priceCache = new Map<string, SnapshotPrice | null>();
   await loadPrices(db, date, holdings, priceCache);
@@ -397,7 +399,14 @@ async function judgePortfolios(
           .map((row) => Number(row.amount)),
       }));
     const targets = allocations.filter((row) => row.portfolioId === portfolio.id);
-    const check = checkPlantGoal(portfolio, linked, targets, portfolio, priceOf);
+    const openGoal = openGoalOf.get(portfolio.id) ?? null;
+    const check = checkPlantGoal(
+      { stages: openGoal?.stages ?? [] },
+      linked,
+      targets,
+      portfolio,
+      priceOf
+    );
     const drift = portfolioDrift(linked, targets, portfolio, priceOf);
 
     const previous = stateOf.get(portfolio.id) ?? null;
@@ -416,7 +425,14 @@ async function judgePortfolios(
     judgements.push({
       userId: portfolio.userId,
       portfolio,
-      goal: check.reached ? check.goalAmount : null,
+      goal:
+        check.reached && openGoal !== null && check.goalAmount !== null
+          ? {
+              goalId: openGoal.id,
+              stage: reachedStageCount({ stages: openGoal.stages }),
+              amount: check.goalAmount,
+            }
+          : null,
       drift:
         check.pricesComplete && drift.state === "needs-rebalancing" && worst && state
           ? {

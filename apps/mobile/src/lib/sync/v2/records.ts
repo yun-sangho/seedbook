@@ -3,12 +3,13 @@ import {
   accountRecord,
   allocation,
   cash,
-  harvest,
+  goal,
   holding,
   portfolio,
   type RecordDefinition,
   rebalancing,
   rebalancingTask,
+  wish,
 } from "@seedbook/domain";
 
 /**
@@ -42,13 +43,14 @@ export const recordKey = (type: string, id: string) => `${type}:${id}`;
 export const SYNCED_DEFINITIONS: readonly RecordDefinition[] = [
   portfolio,
   allocation,
+  goal,
+  wish,
   account,
   holding,
   cash,
   accountRecord,
   rebalancing,
   rebalancingTask,
-  harvest,
 ];
 
 const DEFINITIONS = new Map(SYNCED_DEFINITIONS.map((d) => [d.type, d]));

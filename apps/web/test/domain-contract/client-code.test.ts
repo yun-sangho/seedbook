@@ -1,6 +1,5 @@
 // @vitest-environment node
 
-import { normalizeHarvest } from "@mobile/features/garden/utils/normalize-harvest";
 import { HOLDINGS_SORT_OPTION_VALUES } from "@mobile/features/investments/types/holdings-sort";
 import type {
   CashItem,
@@ -15,9 +14,13 @@ import {
   LEGACY_DRIFT_MODE,
   MAX_PLANT_STAGE as WEB_MAX_PLANT_STAGE,
 } from "@mobile/features/portfolio/types/constants";
-import type { PortfolioAllocation, PortfolioItem } from "@mobile/features/portfolio/types/types";
+import type {
+  GoalItem,
+  PortfolioAllocation,
+  PortfolioItem,
+  WishItem,
+} from "@mobile/features/portfolio/types/types";
 import { normalizePortfolio } from "@mobile/features/portfolio/utils/normalize-portfolio";
-import type { HarvestItem } from "@mobile/features/portfolio/utils/plant-season";
 import { PORTFOLIO_STOCK_SORT_OPTION_VALUES } from "@mobile/features/portfolio/utils/sort-portfolio-stock-rows";
 import type { RebalancingSession, RebalancingTask } from "@mobile/features/rebalancing/types/types";
 import { parseCollapsedSections } from "@mobile/features/rebalancing/utils/collapsed-sections";
@@ -37,8 +40,8 @@ import {
   cash,
   DRIFT_MODES,
   type FieldSpec,
+  goal,
   HOLDINGS_SORT_OPTIONS,
-  harvest,
   holding,
   MAX_PLANT_STAGE,
   PORTFOLIO_STOCK_SORT_OPTIONS,
@@ -55,6 +58,7 @@ import {
   SAMPLE_UUID,
   sampleRecord,
   settings,
+  wish,
 } from "@seedbook/domain";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { PLANNED_CLIENT_FIELDS } from "./exceptions";
@@ -94,15 +98,18 @@ describe("client types", () => {
     expectTypeOf<InvestmentRecord>().toEqualTypeOf<RecordValues<typeof accountRecord>>();
   });
 
-  it("portfolios match portfolio and allocation", () => {
+  it("portfolios match portfolio, allocation, goal and wish", () => {
     type ClientPortfolio = Omit<
       PortfolioItem,
-      "id" | "allocations" | "accountIds" | "createdAt" | "updatedAt"
+      "id" | "allocations" | "goals" | "accountIds" | "createdAt" | "updatedAt"
     >;
     type Portfolio = RecordValues<typeof portfolio>;
     expectTypeOf<keyof ClientPortfolio>().toEqualTypeOf<keyof Portfolio>();
-    // growthStage 는 클라이언트가 0~4 리터럴로 좁힌다 — 클라이언트 값은 정의를 통과한다.
     expectTypeOf<ClientPortfolio>().toExtend<Portfolio>();
+    type ClientGoal = Omit<GoalItem, "id" | "wishes">;
+    expectTypeOf<keyof ClientGoal>().toEqualTypeOf<keyof RecordValues<typeof goal>>();
+    expectTypeOf<ClientGoal>().toExtend<RecordValues<typeof goal>>();
+    expectTypeOf<Omit<WishItem, "id">>().toEqualTypeOf<RecordValues<typeof wish>>();
     expectTypeOf<Omit<PortfolioAllocation, "id">>().toEqualTypeOf<
       RecordValues<typeof allocation>
     >();
@@ -118,10 +125,6 @@ describe("client types", () => {
     type ClientTask = Required<Omit<RebalancingTask, "id">>;
     type Task = Omit<RecordValues<typeof rebalancingTask>, "allocationId">;
     expectTypeOf<ClientTask>().toEqualTypeOf<Task>();
-  });
-
-  it("harvests match harvest", () => {
-    expectTypeOf<Omit<HarvestItem, "id">>().toEqualTypeOf<RecordValues<typeof harvest>>();
   });
 
   it("account preferences match settings", () => {
@@ -241,13 +244,6 @@ const CLIENT_ADAPTERS: ClientAdapter[] = [
   },
   {
     definition: portfolio,
-    // 식물 불변식: 달성 이력 수 = 단계, 열매는 4단계에서만, 익은 열매 옆에는 목표 없음.
-    values: {
-      ...sample(portfolio),
-      growthStage: MAX_PLANT_STAGE,
-      goalHistory: Array.from({ length: MAX_PLANT_STAGE }, () => sample(portfolio).fruitGoal),
-      goalAmount: null,
-    },
     normalize: portfolioNormalize,
     item: (fields) => portfolioItem(fields),
     read: (value) => pick(value, clientFieldNames(portfolio)),
@@ -274,10 +270,30 @@ const CLIENT_ADAPTERS: ClientAdapter[] = [
       pick(first((value as RebalancingSession).tasks), clientFieldNames(rebalancingTask)),
   },
   {
-    definition: harvest,
-    normalize: (item) => normalizeHarvest(item as HarvestItem),
-    item: (fields) => ({ id: SAMPLE_UUID, ...fields }),
-    read: (value) => pick(value, clientFieldNames(harvest)),
+    definition: goal,
+    normalize: portfolioNormalize,
+    item: (fields) =>
+      portfolioItem({ goals: [{ id: SAMPLE_UUID, wishes: [], ...fields } as unknown as GoalItem] }),
+    read: (value) => pick(first((value as PortfolioItem).goals), clientFieldNames(goal)),
+  },
+  {
+    definition: wish,
+    normalize: portfolioNormalize,
+    item: (fields) =>
+      portfolioItem({
+        goals: [
+          {
+            id: SAMPLE_UUID,
+            ...sample(goal),
+            wishes: [{ id: SAMPLE_UUID, ...fields } as WishItem],
+          } as GoalItem,
+        ],
+      }),
+    read: (value) =>
+      pick(
+        first((first((value as PortfolioItem).goals) as GoalItem | undefined)?.wishes),
+        clientFieldNames(wish)
+      ),
   },
 ];
 

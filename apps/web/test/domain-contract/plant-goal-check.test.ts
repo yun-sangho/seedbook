@@ -2,10 +2,10 @@
 
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
-import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
+import type { GoalItem, PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { progressOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { advancePlant } from "@mobile/features/portfolio/utils/plant-season";
-import { readPlantProgress } from "@mobile/features/portfolio/utils/portfolio-plant";
 import { portfolioPlantEvaluation } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import {
   accountDrift,
@@ -84,18 +84,33 @@ function randomCase(rand: () => number) {
     targetPercent: Math.round((100 / targets.length) * 10) / 10,
   }));
 
-  const growthStage = int(5);
-  const progress = readPlantProgress({
-    growthStage,
-    goalHistory: Array.from({ length: growthStage }, () => ({ amount: 1, reachedAt: NOW })),
-    goalAmount: rand() < 0.5 ? 1 + int(80_000_000) : null,
-    stageGoals: rand() < 0.6 ? [1, 2, 3, 4, 5].map((k) => k * (1 + int(20_000_000))) : [],
-    fruitGoal: growthStage === 4 && rand() < 0.2 ? { amount: 1, reachedAt: NOW } : null,
-  });
+  // 진행 중 목표 (단계 1~5개, 앞에서부터 이룬 단계 0~전부). 목표가 없는 포트폴리오도 섞는다.
+  const stageCount = 1 + int(5);
+  const step = 1 + int(20_000_000);
+  const reachedCount = int(stageCount + 1);
+  const goals: GoalItem[] =
+    rand() < 0.15
+      ? []
+      : [
+          {
+            id: "g-1",
+            seq: 1,
+            stages: Array.from({ length: stageCount }, (_, i) => ({
+              amount: (i + 1) * step,
+              reachedAt: i < reachedCount ? NOW : null,
+            })),
+            startValue: null,
+            startedAt: NOW,
+            endedAt: null,
+            plantKind: null,
+            wishes: [],
+          },
+        ];
 
   const linkedIds = accounts.filter(() => rand() < 0.8).map((a) => a.id);
   const portfolio = {
-    ...progress,
+    goals,
+    driftSince: null,
     id: "p-1",
     name: "포트폴리오",
     color: "",
@@ -113,10 +128,11 @@ function randomCase(rand: () => number) {
 
 function appAnswer({ portfolio, accounts, prices }: ReturnType<typeof randomCase>) {
   const evaluation = portfolioPlantEvaluation(portfolio, accounts, prices);
-  const advanced = advancePlant(portfolio, evaluation, NOW);
+  const plant = progressOf(portfolio);
+  const advanced = advancePlant(plant, evaluation, NOW);
   const grew =
-    advanced.growthStage > portfolio.growthStage ||
-    (advanced.fruitGoal !== null && portfolio.fruitGoal === null);
+    advanced.growthStage > plant.growthStage ||
+    (advanced.fruitGoal !== null && plant.fruitGoal === null);
   return {
     // 연결 계좌가 없으면 서버는 알리지 않는다 (앱은 금액 0 으로 평가한다 — 목표가 양수라 자라지 않는다).
     reached: evaluation.accountCount > 0 && grew,
@@ -131,7 +147,7 @@ function serverAnswer({ portfolio, accounts, prices }: ReturnType<typeof randomC
     .filter((a) => portfolio.accountIds.includes(a.id))
     .map((a) => ({ holdings: a.holdings, cashAmounts: a.cashItems.map((c) => c.amount) }));
   const result = checkPlantGoal(
-    portfolio,
+    { stages: portfolio.goals.find((g) => g.endedAt === null)?.stages ?? [] },
     linked,
     portfolio.allocations,
     portfolio,
