@@ -100,7 +100,7 @@ export function NotificationInbox() {
         <div className="flex flex-col items-center gap-x1 px-x4 pt-x10 text-center">
           <p className="t5-bold text-fg-neutral">아직 받은 알림이 없어요</p>
           <p className="t4-regular text-fg-neutral-muted">
-            목표에 닿거나 비중이 기준을 벗어나면 여기에 모여요.
+            목표에 닿거나 포트폴리오가 기준을 벗어나면 여기에 모여요.
           </p>
         </div>
       )}

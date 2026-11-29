@@ -14,7 +14,7 @@ import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { isDriftBreached } from "@mobile/features/portfolio/utils/compute-drift-alert";
-import { formatDriftPercent } from "@mobile/features/portfolio/utils/drift-percent";
+import { driftUnit, formatDriftPercent } from "@mobile/features/portfolio/utils/drift-percent";
 import type { LinkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { portfolioStockRows } from "@mobile/features/portfolio/utils/portfolio-stock-rows";
 import {
@@ -143,7 +143,10 @@ export function PortfolioOverviewTab({
                     {row.targetPercent === null ? "목표 없음" : `목표 ${row.targetPercent}%`} ·
                     목표보다{" "}
                     <span className={cn(breached && "t3-bold text-fg-warning")}>
-                      {formatDriftPercent(drift)}
+                      {formatDriftPercent(
+                        drift,
+                        driftUnit({ targetPercent: row.targetPercent ?? 0 }, portfolio.driftMode)
+                      )}
                     </span>
                   </p>
                 </div>

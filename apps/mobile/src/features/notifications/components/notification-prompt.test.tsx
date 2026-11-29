@@ -110,7 +110,7 @@ describe("NotificationPrompt", () => {
       portfolios: [portfolio({ allocations: [{ targetPercent: 60 }] })],
     });
     await renderPrompt();
-    expect(screen.getByText("비중이 기준을 벗어나면 알려 드릴까요?")).toBeTruthy();
+    expect(screen.getByText("포트폴리오가 기준을 벗어나면 알려 드릴까요?")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "나중에" }));
     await settle();
@@ -161,7 +161,7 @@ describe("NotificationPrompt", () => {
     await renderPrompt();
 
     expect(screen.queryByText("목표에 닿으면 알려 드릴까요?")).toBeNull();
-    expect(screen.getByText("비중이 기준을 벗어나면 알려 드릴까요?")).toBeTruthy();
+    expect(screen.getByText("포트폴리오가 기준을 벗어나면 알려 드릴까요?")).toBeTruthy();
   });
 
   it("does not ask after the system permission was refused", async () => {
