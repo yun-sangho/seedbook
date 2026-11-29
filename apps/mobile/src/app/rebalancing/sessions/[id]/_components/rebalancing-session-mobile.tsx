@@ -12,22 +12,16 @@ import { ConfirmDialog } from "@mobile/components/mobile/confirm-dialog";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { PriceBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
+import { RebalancingTaskList } from "@mobile/features/rebalancing/components/rebalancing-task-list";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import type { RebalancingTask } from "@mobile/features/rebalancing/types/types";
-import type { RebalancingTaskSection } from "@mobile/features/rebalancing/utils/collapsed-sections";
 import { holdingQuantityFor } from "@mobile/features/rebalancing/utils/holding-quantity";
 import { summarizeRebalancingPriceAsOf } from "@mobile/features/rebalancing/utils/rebalancing-price-as-of";
 import {
   canCompleteRebalancing,
-  executedPriceOf,
-  executedQuantityOf,
-  filledQuantityOf,
-  isPartiallyFilled,
   isRebalancingCompleted,
   isRebalancingStopped,
   rebalancingProgress,
-  rebalancingTaskStatus,
-  remainingOrderQuantity,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
 import {
   type RebalancingTaskSort,
@@ -41,9 +35,7 @@ import { savePreferences } from "@mobile/lib/preferences";
 import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
-import { Badge } from "@mobile/seed-design/ui/badge";
 import { Callout } from "@mobile/seed-design/ui/callout";
-import { List, ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { formatSignedWon, formatWithCommas, numberToKorean } from "@mobile/utils/number-format";
 import { Divider, Icon } from "@seed-design/react";
@@ -204,7 +196,11 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
 
             {/* 종목마다 팔기·사기·상태 배지로 구분한다. 어느 종목이든 눌러서 기록할 수 있다. */}
             <div className="pt-x2">
-              <TaskList tasks={listTasks} ended={completed} onOpen={openTrade} />
+              <RebalancingTaskList
+                tasks={listTasks}
+                mode={completed ? "ended" : "progress"}
+                onOpen={openTrade}
+              />
             </div>
           </section>
         </>
@@ -286,97 +282,6 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
   );
 }
 
-function TaskList({
-  tasks,
-  ended,
-  onOpen,
-}: {
-  tasks: RebalancingTask[];
-  ended: boolean;
-  onOpen: (taskId: string) => void;
-}) {
-  return (
-    <List>
-      {tasks.map((task) => (
-        <TaskRow key={task.id} task={task} ended={ended} onOpen={() => onOpen(task.id)} />
-      ))}
-    </List>
-  );
-}
-
-/**
- * 할 일 한 줄. 왼쪽 상태 배지(주문한 뒤부터), 가운데 종목·총 금액, 오른쪽 수량·주당 가격.
- * 누르면 매매 입력 화면.
- */
-function TaskRow({
-  task,
-  ended,
-  onOpen,
-}: {
-  task: RebalancingTask;
-  ended: boolean;
-  onOpen: () => void;
-}) {
-  const content = {
-    // 아직 손대지 않은 매매는 배지 없이 — 주문했거나 거래가 끝났을 때만 앞에 알린다.
-    prefix: <TaskStatusBadge task={task} ended={ended} />,
-    title: <span>{task.name || task.ticker || "(미선택)"}</span>,
-    detail: <TaskDetail task={task} />,
-    // 몇 주, 주당 얼마에 — 수량 아래 주당 가격을 두고 오른쪽 정렬해 같은 세로선에 놓이게 한다.
-    suffix: (
-      <span className="flex flex-col items-end gap-[2px]">
-        <span className="flex items-center gap-x2 max-[359px]:flex-col max-[359px]:items-end max-[359px]:gap-[2px]">
-          <Badge tone={task.action === "매수" ? "positive" : "critical"} variant="outline">
-            {task.action === "매수" ? "사기" : "팔기"}
-          </Badge>
-          <TaskQuantity task={task} />
-        </span>
-        <TaskPrice task={task} />
-      </span>
-    ),
-  };
-  // 완료된 기록은 계좌에 반영됐을 수 있어 매매를 바꾸지 않는다 — 흐리게 하지 않고 읽기만 한다.
-  if (ended) return <ListItem {...content} />;
-  return <ListButtonItem {...content} onClick={onOpen} />;
-}
-
-/** 쉬운 말 상태. 진행 중에는 아직 손대지 않은 매매에 배지를 달지 않는다. */
-const STATUS_BADGE: Record<
-  RebalancingTaskSection,
-  { label: string | null; tone: "neutral" | "informative" | "positive" }
-> = {
-  pending: { label: null, tone: "neutral" },
-  ordered: { label: "주문함", tone: "informative" },
-  filled: { label: "끝남", tone: "positive" },
-};
-
-/** 끝난 리밸런싱에서는 "주문함" 이 앞으로 할 일처럼 보이지 않게 부른다. */
-const ENDED_LABEL: Record<RebalancingTaskSection, string> = {
-  pending: "안 함",
-  ordered: "거래 안 됨",
-  filled: "끝남",
-};
-
-function TaskStatusBadge({ task, ended }: { task: RebalancingTask; ended: boolean }) {
-  const status = rebalancingTaskStatus(task);
-  const { label, tone } = STATUS_BADGE[status];
-  // 일부만 거래된 주문은 배지로 구분한다 (끝난 기록에서도 일부는 거래됐다).
-  if (isPartiallyFilled(task)) {
-    return (
-      <Badge tone={tone} variant="weak">
-        일부 거래됨
-      </Badge>
-    );
-  }
-  const shown = ended ? ENDED_LABEL[status] : label;
-  if (shown === null) return null;
-  return (
-    <Badge tone={tone} variant="weak">
-      {shown}
-    </Badge>
-  );
-}
-
 const TASK_SORT_OPTIONS: SortOptionList<RebalancingTaskSort> = [
   { value: "nameDesc", label: "이름 내림차순" },
   { value: "nameAsc", label: "이름 오름차순" },
@@ -431,72 +336,5 @@ function CashOutlook({
         </p>
       )}
     </section>
-  );
-}
-
-/**
- * 행에 보여줄 수량·주당 가격 — 상태마다 그때 정해진 값을 쓴다.
- * 대기: 권장 수량 · 시작 시점 가격 / 주문: 주문 수량 · 주문가 / 체결: 체결 수량 · 체결가.
- */
-function shownTrade(task: RebalancingTask): { quantity: number | null; price: number | null } {
-  switch (rebalancingTaskStatus(task)) {
-    case "filled":
-      return { quantity: executedQuantityOf(task), price: roundedPrice(executedPriceOf(task)) };
-    case "ordered":
-      return { quantity: task.orderedQuantity ?? null, price: task.orderedPrice ?? null };
-    case "pending":
-      return { quantity: task.quantity, price: task.price };
-  }
-}
-
-/** 평균 체결가처럼 원 아래 자리가 있는 가격은 원 단위로 보여 준다. */
-const roundedPrice = (price: number | null) => (price === null ? null : Math.round(price));
-
-/** 매매할 때 먼저 보는 건 몇 주인지 — 행 오른쪽에 크게. 수량을 모르면 비워 둔다. */
-function TaskQuantity({ task }: { task: RebalancingTask }) {
-  const { quantity } = shownTrade(task);
-  if (quantity === null) return null;
-  return (
-    <span className="t5-bold text-fg-neutral tabular-nums">{formatWithCommas(quantity)}주</span>
-  );
-}
-
-/**
- * 주문 넣을 때 그대로 입력하는 주당 가격 — 수량 바로 아래에 같은 오른쪽 선으로 크게 둔다
- * (대기: 시작 시점 기준가 / 주문: 주문가 / 체결: 체결가). 시세를 몰랐으면 대신 권장 금액.
- */
-function TaskPrice({ task }: { task: RebalancingTask }) {
-  const { price } = shownTrade(task);
-  return (
-    <span className="t4-bold text-fg-neutral tabular-nums">
-      {price !== null ? `주당 ${formatWithCommas(price)}원` : `${formatWithCommas(task.amount)}원`}
-    </span>
-  );
-}
-
-/**
- * 총 금액 (수량 × 주당 가격, 남은 예수금 계산과 같은 값) 과, 권장과 다른 수량으로 주문·체결했으면
- * 권장 수량. 시세를 몰라 총 금액이 오른쪽에 나온 행은 비운다.
- */
-function TaskDetail({ task }: { task: RebalancingTask }) {
-  const { quantity, price } = shownTrade(task);
-  if (isPartiallyFilled(task)) {
-    // 부분 체결: 주문 수량 중 몇 주가 체결됐고 몇 주가 남았는지.
-    return (
-      <span className="tabular-nums">
-        {formatWithCommas(filledQuantityOf(task))}주 거래됨 · 남은{" "}
-        {formatWithCommas(remainingOrderQuantity(task))}주
-      </span>
-    );
-  }
-  const differs = !!quantity && task.quantity !== null && quantity !== task.quantity;
-  const total = quantity !== null && price !== null ? Math.round(quantity * price) : null;
-  if (total === null && !differs) return null;
-  return (
-    <span className="tabular-nums">
-      {total !== null && <>총 {formatWithCommas(total)}원</>}
-      {total !== null && differs && " · "}
-      {differs && <>계산 {formatWithCommas(task.quantity ?? 0)}주</>}
-    </span>
   );
 }

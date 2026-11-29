@@ -161,7 +161,12 @@ export const COPY_RULES: readonly CopyRule[] = [
 /**
  * 규칙 예외 — 규칙 → 키 → 이유. 이유 없이 넣지 않는다.
  */
-export const ALLOWED: Partial<Record<CopyRuleId, Record<string, string>>> = {};
+export const ALLOWED: Partial<Record<CopyRuleId, Record<string, string>>> = {
+  "investment-advice": {
+    rebalancing_start_agree_not_advice:
+      "추천이 아니라고 밝히는 시작 전 동의 문구 — 사용자가 이 문장에 동의해야 리밸런싱을 시작한다",
+  },
+};
 
 /** 키 이름: 소문자·숫자·`_`, `<구역>_<화면>_<역할>` (공용 `common_…` 은 화면 없이 `<구역>_<역할>`). */
 export const KEY_NAME = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/;
