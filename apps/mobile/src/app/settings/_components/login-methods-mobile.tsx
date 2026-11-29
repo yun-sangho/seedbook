@@ -36,7 +36,7 @@ import {
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListItem } from "@mobile/seed-design/ui/list";
 import { ProgressCircle } from "@mobile/seed-design/ui/progress-circle";
-import { m } from "@seedbook/copy/messages";
+import { m } from "@seedbook/domain/copy";
 
 type Notice = { tone: "positive" | "neutral"; text: string };
 

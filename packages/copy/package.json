@@ -4,8 +4,6 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./messages": "./src/paraglide/messages.js",
-    "./runtime": "./src/paraglide/runtime.js",
     "./rules": "./src/rules.ts"
   },
   "scripts": {
@@ -16,10 +14,8 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
-    "@inlang/paraglide-js": "3.2.2",
-    "@inlang/plugin-message-format": "^4.6.2",
-    "@inlang/sdk": "^4.3.0",
     "@repo/typescript-config": "workspace:*",
+    "@seedbook/domain": "workspace:*",
     "@types/node": "^24.19.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

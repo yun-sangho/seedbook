@@ -1,3 +1,2 @@
 # 문구 카탈로그 생성 파일 (packages/copy/scripts/catalog.ts) — PR diff 에서 접는다
-packages/copy/src/paraglide/** linguist-generated=true
 packages/domain/src/copy.generated.ts linguist-generated=true

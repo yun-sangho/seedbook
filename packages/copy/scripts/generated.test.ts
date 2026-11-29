@@ -2,88 +2,111 @@ import fs from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  baseSource,
   buildOutputs,
-  isServerKey,
-  PARAGLIDE_DIR,
+  catalogProblems,
+  existingLocaleFiles,
+  localeSource,
   REPO_ROOT,
-  readCatalog,
-  SERVER_COPY_PATH,
-  serverCopySource,
+  readCatalogs,
 } from "./catalog";
 import { SCAN_ROOTS } from "./hardcoded-copy";
 
 function filesUnder(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    return entry.isDirectory() ? filesUnder(path) : [path];
+    if (entry.isDirectory()) return entry.name === "node_modules" ? [] : filesUnder(path);
+    return [path];
   });
 }
 
 describe("generated copy files", () => {
-  it("match messages/ko.json (pnpm --filter @seedbook/copy generate)", async () => {
-    const outputs = await buildOutputs();
+  it("match messages/*.json (pnpm --filter @seedbook/copy generate)", () => {
+    const outputs = buildOutputs();
     const stale = [...outputs]
       .filter(
         ([path, content]) => !fs.existsSync(path) || fs.readFileSync(path, "utf8") !== content
       )
       .map(([path]) => relative(REPO_ROOT, path));
-    const extra = filesUnder(PARAGLIDE_DIR)
+    const extra = existingLocaleFiles()
       .filter((path) => !outputs.has(path))
       .map((path) => relative(REPO_ROOT, path));
     expect({ stale, extra }).toEqual({ stale: [], extra: [] });
   });
+});
 
-  it("the server copy file has only server keys and no imports", () => {
-    const source = fs.readFileSync(SERVER_COPY_PATH, "utf8");
-    expect(source).not.toMatch(/\bfrom\s+["']|^\s*import\b|\brequire\(/m);
-    const keys = [...source.matchAll(/^export const (\w+)/gm)].map((match) => match[1]);
-    expect(keys.length).toBeGreaterThan(0);
-    expect(keys.every((key) => key !== undefined && isServerKey(key))).toBe(true);
+describe("catalogProblems", () => {
+  it("accepts the repo catalogs", () => {
+    expect(catalogProblems(readCatalogs())).toEqual([]);
+  });
+
+  it("rejects broken syntax in the base locale", () => {
+    expect(catalogProblems({ ko: { common_x_title: "{n, plural, one {x}}" } })).toHaveLength(1);
+  });
+
+  it("rejects keys another locale adds", () => {
+    expect(catalogProblems({ ko: {}, en: { common_x_title: "X" } })).toEqual([
+      "en/common_x_title: ko.json 에 없는 키",
+    ]);
+  });
+
+  it("rejects variables the base text does not have", () => {
+    expect(
+      catalogProblems({ ko: { notify_x_days: "{days}일마다" }, en: { notify_x_days: "every {n}" } })
+    ).toEqual(["en/notify_x_days: 기본 문구에 없는 {n}"]);
+  });
+
+  it("lets another locale leave keys out and use plural branches", () => {
+    expect(
+      catalogProblems({
+        ko: { notify_x_days: "{days}일마다" },
+        en: { notify_x_days: "{days, plural, one {every day} other {every # days}}" },
+      })
+    ).toEqual([]);
   });
 });
 
-describe("serverCopySource", () => {
-  async function load(catalog: Record<string, string>) {
-    const dir = fs.mkdtempSync(join(PARAGLIDE_DIR, "../../.tmp-"));
-    try {
-      const file = join(dir, "copy.ts");
-      fs.writeFileSync(file, serverCopySource(catalog));
-      return (await import(file)) as Record<string, (inputs?: unknown) => string>;
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  }
-
-  it("fills {name} parameters", async () => {
-    const copy = await load({ notify_x_days: "{days}일마다" });
-    expect(copy.notify_x_days?.({ days: 3 })).toBe("3일마다");
+describe("baseSource", () => {
+  it("types parameters by kind", () => {
+    const source = baseSource({
+      common_x_count: "{name} {n, plural, other {#개}} {mode, select, a {A} other {B}}",
+    });
+    expect(source).toContain(
+      "common_x_count: (inputs: { name: CopyValue; n: number; mode: string }, options?: CopyOptions): string =>"
+    );
   });
 
-  it("returns plain text as is", async () => {
-    const copy = await load({ notify_x_once: "한 번" });
-    expect(copy.notify_x_once?.()).toBe("한 번");
+  it("takes optional inputs for a text without parameters", () => {
+    expect(baseSource({ common_cancel: "취소" })).toContain(
+      "common_cancel: (inputs?: Record<string, never>, options?: CopyOptions): string =>"
+    );
   });
 
-  it("keeps backticks, backslashes and $ literal", async () => {
-    const copy = await load({ push_x_body: "`벗어남` \\ $5 {n}개" });
-    expect(copy.push_x_body?.({ n: 2 })).toBe("`벗어남` \\ $5 2개");
+  it("registers the base texts", () => {
+    expect(baseSource({ common_cancel: "취소" })).toContain(
+      'registerBundledCopy("ko", {\n  common_cancel: "취소",\n});'
+    );
   });
+});
 
-  it("leaves out keys that are not server keys", () => {
-    expect(serverCopySource({ settings_x_title: "설정" })).not.toContain("settings_x_title");
+describe("localeSource", () => {
+  it("registers that locale's texts", () => {
+    expect(localeSource("en", { common_cancel: "Cancel" })).toContain(
+      'registerBundledCopy("en", {\n  common_cancel: "Cancel",\n});'
+    );
   });
 });
 
 describe("catalog keys", () => {
-  /** 키를 쓰는 곳: 화면 코드(`m.<key>`), 서버 공용 키는 domain 이 생성 파일에서 import. */
+  /** 키를 쓰는 곳: 화면·도메인 코드의 `m.<키>`. */
   const sources = SCAN_ROOTS.flatMap((root) => filesUnder(join(REPO_ROOT, root)))
     .filter((path) => /\.(ts|tsx)$/.test(path) && !/\.test\.tsx?$|\.generated\.ts$/.test(path))
     .map((path) => fs.readFileSync(path, "utf8"))
     .join("\n");
 
   it("are all used", () => {
-    const unused = Object.keys(readCatalog()).filter(
-      (key) => !new RegExp(`\\b${key}\\b`).test(sources)
+    const unused = Object.keys(readCatalogs().ko ?? {}).filter(
+      (key) => !new RegExp(`\\bm\\.${key}\\b`).test(sources)
     );
     expect(unused).toEqual([]);
   });

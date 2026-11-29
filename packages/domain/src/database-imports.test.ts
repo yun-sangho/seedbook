@@ -3,25 +3,23 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * database 패키지가 import 하는 domain 모듈은 다른 모듈을 import 하지 않는다.
+ * database 패키지가 (직접이든 다른 domain 모듈을 거쳐서든) 읽는 domain 모듈은 다른 모듈을 **같은 패키지
+ * 이름으로만** import 한다 (`import { … } from "@seedbook/domain/<모듈>"`, 자기 참조).
  *
  * - database 는 `tsc` (nodenext) 로 CommonJS dist 를 만들고, 그 dist 를 운영 stock-crawler 가 node 로
  *   실행한다. node 는 domain 의 `.ts` 를 타입만 지우고 바로 읽지만 확장자 없는 상대 import 는 못 푼다.
  * - nodenext 타입 검사도 domain 파일 안의 확장자 없는 상대 import 를 오류로 본다.
+ * - 패키지 이름으로 가져오면 node·nodenext·Vite·Next 모두 package exports(`./*` → `./src/*.ts`)로 푼다.
+ *   문구(`copy.generated.ts` → `copy-runtime.ts`)가 이 길을 쓴다.
  *
- * 그래서 database 쪽에서 쓰는 것은 import 없는 파일(`kst.ts` 등)로 두고, 여러 파일에 걸친 것은
- * database 에 둔다 (예: 약관 검증 `packages/database/src/legal/validate.ts`).
- *
- * 예외 하나: 문구 카탈로그의 생성 파일 `copy.generated.ts` (`packages/copy/scripts/catalog.ts`). 그 자체가 import
- * 없는 파일이고, 패키지 이름(`@seedbook/domain/copy.generated`)으로 가져오면 node·nodenext 모두 package
- * exports 로 푼다 (자기 참조) — 상대 경로가 아니라 확장자 문제가 없다.
+ * 외부 패키지·node 모듈·상대 경로 import 는 쓰지 않는다. 여러 파일에 걸친 서버 전용 로직은 database 에 둔다
+ * (예: 약관 검증 `packages/database/src/legal/validate.ts`).
  */
 const DOMAIN_SRC = new URL(".", import.meta.url).pathname;
 const DATABASE_SRC = join(DOMAIN_SRC, "../../database/src");
 const DOMAIN_IMPORT = /\bfrom\s+["']@seedbook\/domain(\/[^"']+)?["']/g;
-/** 생성된 문구 파일을 가져오는 import 문 (위 예외). */
-const GENERATED_COPY_IMPORT =
-  /^import\s*\{[^}]*\}\s*from\s*"@seedbook\/domain\/copy\.generated";$/gm;
+/** 허용하는 import 문: `import { … } from "@seedbook/domain/<모듈>";` (여러 줄 가능). */
+const SELF_IMPORT = /^import\s+(?:type\s+)?\{[^}]*\}\s*from\s*"@seedbook\/domain\/([\w./-]+)";$/gm;
 const ANY_IMPORT = /\bfrom\s+["']|^\s*import\s+["']|\brequire\(|\bimport\(/m;
 
 function sourceFiles(dir: string): string[] {
@@ -45,22 +43,36 @@ function domainImportsOfDatabase(): Map<string, string[]> {
   return importers;
 }
 
-describe("domain modules imported by packages/database", () => {
+/** 모듈과 그 모듈이 자기 참조로 읽는 모듈을 모두 (database 가 닿는 domain 모듈 전부). */
+function reachableModules(roots: string[]): Map<string, string> {
+  const reached = new Map<string, string>(); // subpath → 처음 닿은 경로
+  const queue = roots.map((subpath) => ({ subpath, via: "database" }));
+  while (queue.length > 0) {
+    const next = queue.shift();
+    if (!next || reached.has(next.subpath)) continue;
+    reached.set(next.subpath, next.via);
+    const file = join(DOMAIN_SRC, `${next.subpath}.ts`);
+    if (!existsSync(file)) continue;
+    for (const match of readFileSync(file, "utf8").matchAll(SELF_IMPORT)) {
+      queue.push({ subpath: `/${match[1]}`, via: next.subpath });
+    }
+  }
+  return reached;
+}
+
+describe("domain modules read by packages/database", () => {
   const imports = domainImportsOfDatabase();
+  const modules = reachableModules([...imports.keys()]);
 
-  it("are found (the scan reads database sources)", () => {
-    expect(imports.has("/kst")).toBe(true);
+  it("are found (the scan reads database sources and follows self imports)", () => {
+    expect(modules.has("/kst")).toBe(true);
+    expect(modules.has("/copy-runtime")).toBe(true);
   });
 
-  it.each([...imports])("@seedbook/domain%s has no imports of its own", (subpath, importers) => {
+  it.each([...modules])("@seedbook/domain%s imports only by package name", (subpath, via) => {
     const file = join(DOMAIN_SRC, `${subpath}.ts`);
-    expect(existsSync(file), `${subpath} (${importers.join(", ")})`).toBe(true);
-    const source = readFileSync(file, "utf8").replace(GENERATED_COPY_IMPORT, "");
-    expect(source).not.toMatch(ANY_IMPORT);
-  });
-
-  it("the generated copy file they may import has no imports of its own", () => {
-    const source = readFileSync(join(DOMAIN_SRC, "copy.generated.ts"), "utf8");
+    expect(existsSync(file), `${subpath} (${via})`).toBe(true);
+    const source = readFileSync(file, "utf8").replace(SELF_IMPORT, "");
     expect(source).not.toMatch(ANY_IMPORT);
   });
 });

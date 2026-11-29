@@ -13,7 +13,7 @@ import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { Radiomark } from "@mobile/seed-design/ui/radio-group";
 import { Switchmark } from "@mobile/seed-design/ui/switch";
 import { List as SeedList } from "@seed-design/react";
-import { m } from "@seedbook/copy/messages";
+import { m } from "@seedbook/domain/copy";
 import {
   DRIFT_REPEATS,
   type DriftRepeat,

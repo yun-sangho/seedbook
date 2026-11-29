@@ -26,7 +26,7 @@ import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { ProgressCircle } from "@mobile/seed-design/ui/progress-circle";
 import { Icon } from "@seed-design/react";
-import { m } from "@seedbook/copy/messages";
+import { m } from "@seedbook/domain/copy";
 
 const SWITCH_COPY: Record<
   SwitchDirection,

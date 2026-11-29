@@ -9,7 +9,7 @@ import { NotificationInbox } from "@mobile/features/notifications/components/not
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { LEGAL_DOCUMENTS, type LegalDocumentId } from "@mobile/lib/legal-documents";
-import { m } from "@seedbook/copy/messages";
+import { m } from "@seedbook/domain/copy";
 import { type StaticActivityComponentType, useFlow, useStepFlow } from "@stackflow/react";
 import { InvestmentMobile } from "../accounts/_components/investment-mobile";
 import { AccountDetailMobile } from "../accounts/[id]/_components/account-detail-mobile";

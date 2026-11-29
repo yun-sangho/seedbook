@@ -21,7 +21,7 @@ import { List, ListButtonItem, ListSwitchItem } from "@mobile/seed-design/ui/lis
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { Switchmark } from "@mobile/seed-design/ui/switch";
 import { Icon } from "@seed-design/react";
-import { m } from "@seedbook/copy/messages";
+import { m } from "@seedbook/domain/copy";
 import {
   driftRepeatLabel,
   QUIET_END_HOUR,

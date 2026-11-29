@@ -6,8 +6,8 @@ import { APP_VERSION } from "@mobile/lib/app-update";
 import { getLiveUpdate, type LiveUpdate } from "@mobile/lib/native/live-update";
 import { ListButtonItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
-import { m } from "@seedbook/copy/messages";
 import type { AppBundleChannel } from "@seedbook/domain/app-bundle";
+import { m } from "@seedbook/domain/copy";
 
 /** 숨은 beta 채널 토글: 버전 줄을 이만큼 연달아 누른다. */
 const TAPS_TO_TOGGLE = 7;

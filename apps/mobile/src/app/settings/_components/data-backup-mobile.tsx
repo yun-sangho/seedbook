@@ -32,7 +32,7 @@ import {
 } from "@mobile/seed-design/ui/alert-dialog";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
-import { m } from "@seedbook/copy/messages";
+import { m } from "@seedbook/domain/copy";
 
 /** 데이터 가져오기의 확인과 결과 안내. */
 type DataDialog =

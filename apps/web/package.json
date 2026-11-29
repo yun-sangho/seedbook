@@ -23,7 +23,6 @@
     "@seed-design/css": "^3.3.0",
     "@seed-design/react": "^3.3.0",
     "@seed-design/tailwind4-theme": "^3.1.0",
-    "@seedbook/copy": "workspace:*",
     "@seedbook/database": "workspace:*",
     "@seedbook/domain": "workspace:*",
     "@seedbook/mobile": "workspace:*",

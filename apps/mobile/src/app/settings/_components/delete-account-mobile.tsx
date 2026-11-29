@@ -7,8 +7,8 @@ import { DELETE_ACCOUNT_COPY, useDeleteAccount } from "@mobile/hooks/use-delete-
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { Checkbox } from "@mobile/seed-design/ui/checkbox";
-import { m } from "@seedbook/copy/messages";
 import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
+import { m } from "@seedbook/domain/copy";
 
 /** 탈퇴하면 일어나는 일. 확인 체크가 확인 단계라 확인창은 따로 띄우지 않는다. */
 export const DELETE_ACCOUNT_NOTICES = [

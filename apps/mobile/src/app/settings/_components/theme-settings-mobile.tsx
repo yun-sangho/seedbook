@@ -4,7 +4,7 @@ import { type Theme, useTheme } from "@mobile/components/theme-provider";
 import { List, ListRadioItem } from "@mobile/seed-design/ui/list";
 import { Radiomark } from "@mobile/seed-design/ui/radio-group";
 import { List as SeedList } from "@seed-design/react";
-import { m } from "@seedbook/copy/messages";
+import { m } from "@seedbook/domain/copy";
 
 const THEMES: Theme[] = ["system", "light", "dark"];
 

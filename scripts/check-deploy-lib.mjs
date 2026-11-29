@@ -34,9 +34,6 @@ export const DEPLOY_WORKFLOWS = [
       "apps/mobile/vite.config.ts",
       "apps/mobile/postcss.config.js",
       "packages/tailwind-config/**",
-      // 문구 카탈로그 (Paraglide 생성 코드). 서버 푸시가 쓰는 문구는 packages/domain 의 생성 파일로 간다.
-      "packages/copy/src/**",
-      "packages/copy/package.json",
       ...SHARED_PATHS,
       ".github/workflows/deploy-web.yml",
     ],

@@ -28,6 +28,8 @@ const EXCLUDED = [
   /^apps\/web\/app\/\(site\)\/dev\//,
   // 날짜로 고정된 약관·개인정보처리방침 문서
   /^packages\/domain\/src\/legal\/documents\//,
+  // 문구 런타임 — 문구 문법 검사 메시지는 개발자·검수 도구용이다
+  /^packages\/domain\/src\/copy-runtime\.ts$/,
 ];
 
 export const BASELINE_PATH = join(PACKAGE_ROOT, "hardcoded-copy.baseline.json");

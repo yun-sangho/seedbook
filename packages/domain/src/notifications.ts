@@ -11,15 +11,11 @@
  * (사고팔라고 권하지 않는다). 알림은 클라우드에 저장(cloud 모드)할 때만 받는다. 설정은 계정에 하나
  * (`notification_setting`), 기기는 받을 수 있는 종류만 등록한다 (`push_device.kinds`).
  *
- * database 패키지가 이 파일을 import 하므로 다른 모듈을 import 하지 않는다 — 문구 카탈로그의 import 없는 생성 파일
- * (`@seedbook/domain/copy.generated`, 패키지 이름으로 자기 참조)만 예외다 (`database-imports.test.ts`).
+ * database 패키지가 이 파일을 import 하므로 다른 모듈은 같은 패키지 이름(`@seedbook/domain/…`, 자기 참조)으로만
+ * import 한다 (`database-imports.test.ts`).
  */
 
-import {
-  notify_repeat_daily,
-  notify_repeat_every_days,
-  notify_repeat_once,
-} from "@seedbook/domain/copy.generated";
+import { m } from "@seedbook/domain/copy.generated";
 
 export const NOTIFICATION_KINDS = ["goal", "drift", "rebalancing"] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -81,9 +77,9 @@ export const DRIFT_REPEAT_INTERVAL: Record<Exclude<DriftRepeat, "once">, number>
 
 /** 반복 선택지 이름 — "반복 안 함" · "매일" · "3일마다" · "7일마다" (설정 화면 "알림 반복"). */
 export function driftRepeatLabel(repeat: DriftRepeat): string {
-  if (repeat === "once") return notify_repeat_once();
+  if (repeat === "once") return m.notify_repeat_once();
   const days = DRIFT_REPEAT_INTERVAL[repeat];
-  return days === 1 ? notify_repeat_daily() : notify_repeat_every_days({ days });
+  return days === 1 ? m.notify_repeat_daily() : m.notify_repeat_every_days({ days });
 }
 /** 리밸런싱을 시작하고 할 일이 남은 채 며칠이 지나면 알릴지. */
 export const REBALANCING_REMINDER_DAYS = 3;
