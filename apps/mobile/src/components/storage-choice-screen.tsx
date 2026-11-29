@@ -115,11 +115,22 @@ export function StorageChoiceScreen({ current, onDone }: StorageChoiceScreenProp
           <h1 className="t8-bold break-keep">
             {current === null ? "어디에 저장할까요?" : "저장 방식을 확인해 주세요"}
           </h1>
-          <p className="t5-regular text-fg-neutral-muted break-keep">
-            {current === null
-              ? "나중에 설정에서 바꿀 수 있어요."
-              : "지금 방식을 그대로 쓰거나 바꿀 수 있어요. 나중에 설정에서도 바꿀 수 있어요."}
-          </p>
+          {current === null ? (
+            <>
+              {/* 로그인은 카카오·Apple 회원번호만 받는다 — 이름·이메일·사진은 저장하지 않는다 (`apps/web/lib/auth-privacy.ts`). */}
+              <p className="t5-regular text-fg-neutral-muted break-keep">
+                Seedbook은 이름·이메일 같은 신상 정보를 저장하지 않아요. 민감한 자산 정보도 이
+                기기에만 둘 수 있어요.
+              </p>
+              <p className="t5-regular text-fg-neutral-muted break-keep">
+                나중에 설정에서 바꿀 수 있어요.
+              </p>
+            </>
+          ) : (
+            <p className="t5-regular text-fg-neutral-muted break-keep">
+              지금 방식을 그대로 쓰거나 바꿀 수 있어요. 나중에 설정에서도 바꿀 수 있어요.
+            </p>
+          )}
         </div>
 
         <RadioSelectBoxRoot

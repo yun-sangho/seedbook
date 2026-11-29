@@ -192,6 +192,11 @@ describe("OnboardingGate", () => {
         "장점앱 알림을 받을 수 있어요",
       ]);
       expect(screen.getByText("나중에 설정에서 바꿀 수 있어요.")).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Seedbook은 이름·이메일 같은 신상 정보를 저장하지 않아요. 민감한 자산 정보도 이 기기에만 둘 수 있어요."
+        )
+      ).toBeInTheDocument();
     });
 
     it("opens an empty home after choosing cloud", async () => {
