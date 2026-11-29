@@ -93,6 +93,51 @@ export function simulatorName(checkoutDir) {
   return `seedbook-${base}`;
 }
 
+const DEVICE_HUB = "Contents/Applications/DeviceHub.app";
+
+/**
+ * 시뮬레이터 창을 띄울 DeviceHub.app 후보 경로 (Xcode 27 부터 Simulator.app 대신 Xcode 안에 든다). 선택된
+ * Xcode(`xcode-select -p` 출력, `<Xcode>.app/Contents/Developer`)의 것을 먼저, 그다음 `/Applications` 의
+ * `Xcode*.app` 들. 있는지는 호출하는 쪽이 본다.
+ *
+ * @param {string | null} developerDir `xcode-select -p` 출력 (없으면 null)
+ * @param {string[]} applications `/Applications` 의 항목 이름
+ */
+export function deviceHubCandidates(developerDir, applications) {
+  const candidates = [];
+  const xcode = developerDir?.trim().match(/^(.+\.app)\/Contents\/Developer\/?$/)?.[1];
+  if (xcode) candidates.push(`${xcode}/${DEVICE_HUB}`);
+  for (const name of applications) {
+    if (!/^Xcode.*\.app$/.test(name)) continue;
+    const candidate = `/Applications/${name}/${DEVICE_HUB}`;
+    if (!candidates.includes(candidate)) candidates.push(candidate);
+  }
+  return candidates;
+}
+
+/**
+ * 세션 시뮬레이터(`udid`)를 창에 띄우는 명령을 시도할 순서대로. DeviceHub 가 있으면 그 시뮬레이터의 창을 여는
+ * URL(`devices://device/open?id=<UDID>`)을 먼저, 그다음 옛 Xcode 의 Simulator.app.
+ *
+ * @param {{ deviceHub: string | null, udid: string }} options
+ */
+export function simulatorWindowCommands({ deviceHub, udid }) {
+  const simulatorApp = {
+    app: "Simulator",
+    command: "open",
+    args: ["-b", "com.apple.iphonesimulator", "--args", "-CurrentDeviceUDID", udid],
+  };
+  if (!deviceHub) return [simulatorApp];
+  return [
+    {
+      app: "DeviceHub",
+      command: "open",
+      args: ["-a", deviceHub, `devices://device/open?id=${udid}`],
+    },
+    simulatorApp,
+  ];
+}
+
 /** `xcrun simctl list devices --json` 에서 이름이 같은 시뮬레이터 { udid, state }. 없으면 null. */
 export function findSimulator(devicesJson, name) {
   for (const devices of Object.values(devicesJson?.devices ?? {})) {
