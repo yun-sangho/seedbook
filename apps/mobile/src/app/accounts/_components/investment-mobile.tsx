@@ -61,7 +61,10 @@ export function InvestmentMobile() {
 
   if (investments.length === 0) {
     return (
-      <div className="flex min-h-[60dvh] flex-col">
+      <div
+        // seed-ignore: 빈 화면을 세로 가운데 두는 높이 — SEED 에 화면 높이 토큰이 없고, 감싼 화면이 높이를 주지 않아 ResultSection 의 grow 만으로는 채워지지 않는다
+        className="flex min-h-[60dvh] flex-col"
+      >
         <ResultSection
           title="투자 계좌가 없어요"
           description="첫 투자 계좌를 추가하고 자산의 성장을 추적해보세요."
