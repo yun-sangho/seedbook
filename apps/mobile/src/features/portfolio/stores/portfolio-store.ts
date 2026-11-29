@@ -2,7 +2,11 @@
 
 import { useHarvestStore } from "@mobile/features/garden/stores/harvest-store";
 import { kindForPortfolio } from "@mobile/features/garden/utils/garden-home";
-import { ACCOUNT_COLORS, COLOR_FAMILIES } from "@mobile/features/investments/types/constants";
+import {
+  ACCOUNT_COLORS,
+  COLOR_FAMILIES,
+  DEFAULT_ACCOUNT_COLOR,
+} from "@mobile/features/investments/types/constants";
 import { createHybridStorage } from "@mobile/lib/hybrid-storage";
 import { getNextColor as getNextColorUtil } from "@mobile/utils/color-selection";
 import { parseNumericString } from "@mobile/utils/number-format";
@@ -318,7 +322,7 @@ export const usePortfolioStore = create<PortfolioState>()(
         if (!state) return;
         state.portfolios = (state.portfolios ?? []).map((p, i) => ({
           ...p,
-          color: p.color || ACCOUNT_COLORS[i % ACCOUNT_COLORS.length] || "#3b82f6",
+          color: p.color || ACCOUNT_COLORS[i % ACCOUNT_COLORS.length] || DEFAULT_ACCOUNT_COLOR,
           allocations: p.allocations ?? [],
           accountIds: p.accountIds ?? [],
           // 계산 방식이 생기기 전 포트폴리오는 그때처럼 %p 차이로 판정한다.
