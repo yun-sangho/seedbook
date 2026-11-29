@@ -32,6 +32,7 @@ import {
 } from "@mobile/seed-design/ui/alert-dialog";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 /** 데이터 가져오기의 확인과 결과 안내. */
 type DataDialog =
@@ -49,7 +50,7 @@ export function DataBackupMobile() {
   const rebalancingSessions = useRebalancingStore((s) => s.sessions);
 
   const showError = (description: string) =>
-    setDataDialog({ kind: "message", title: "불러오지 못했어요", description });
+    setDataDialog({ kind: "message", title: m.settings_backup_load_failed_title(), description });
 
   const askFileRestore = async (raw: unknown) => {
     try {
@@ -63,15 +64,15 @@ export function DataBackupMobile() {
       if (!prepared.ok) {
         showError(
           prepared.reason === "too_new"
-            ? "더 새 버전의 앱에서 내보낸 파일이에요. 앱을 업데이트한 뒤 불러오세요."
-            : "씨드북에서 내보낸 데이터 파일이 아니에요."
+            ? m.settings_backup_too_new()
+            : m.settings_backup_not_backup_file()
         );
         return;
       }
       setDataDialog({ kind: "confirm-restore", plan: prepared.plan });
     } catch (error) {
       console.error(error);
-      showError("파일을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.");
+      showError(m.settings_backup_check_failed());
     }
   };
 
@@ -103,7 +104,7 @@ export function DataBackupMobile() {
       .then((text) => askFileRestore(JSON.parse(text)))
       .catch((error: unknown) => {
         console.error(error);
-        showError("파일을 읽지 못했어요. 내보낸 JSON 파일인지 확인해 주세요.");
+        showError(m.settings_backup_read_failed());
       });
   };
 
@@ -112,13 +113,13 @@ export function DataBackupMobile() {
       await getRecordLayer().commit((current) => planBackupImport(plan, current));
     } catch (error) {
       console.error(error);
-      showError("데이터를 저장하지 못했어요. 다시 시도해 주세요.");
+      showError(m.settings_backup_save_failed());
       return;
     }
     setDataDialog({
       kind: "message",
-      title: "데이터를 불러왔어요",
-      description: "확인을 누르면 화면을 새로 불러와요.",
+      title: m.settings_backup_restored_title(),
+      description: m.settings_backup_restored_description(),
       reloadOnClose: true,
     });
   };
@@ -126,7 +127,7 @@ export function DataBackupMobile() {
   const closeDataDialog = async () => {
     if (dataDialog.kind === "message" && dataDialog.reloadOnClose) {
       if (!(await flushDeviceStorage())) {
-        showError("이 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.");
+        showError(m.settings_backup_device_save_failed());
         return;
       }
       await reloadApp();
@@ -140,14 +141,18 @@ export function DataBackupMobile() {
       <List>
         <ListButtonItem
           prefix={<Icon svg={<IconDocumentArrowLeftLine />} />}
-          title="데이터 내보내기"
-          detail={`계좌 ${investments.length} · 포트폴리오 ${portfolios.length} · 리밸런싱 ${rebalancingSessions.length}개를 JSON 파일로 저장해요`}
+          title={m.settings_backup_export_title()}
+          detail={m.settings_backup_export_detail({
+            accounts: investments.length,
+            portfolios: portfolios.length,
+            rebalancings: rebalancingSessions.length,
+          })}
           onClick={exportData}
         />
         <ListButtonItem
           prefix={<Icon svg={<IconDocumentPlusLine />} />}
-          title="데이터 가져오기"
-          detail="내보낸 JSON 파일의 항목으로 지금 데이터를 바꿔요"
+          title={m.settings_backup_import_title()}
+          detail={m.settings_backup_import_detail()}
           onClick={() => fileInputRef.current?.click()}
         />
       </List>
@@ -171,15 +176,15 @@ export function DataBackupMobile() {
           {dataDialog.kind === "confirm-restore" && (
             <>
               <AlertDialogHeader>
-                <AlertDialogTitle>데이터를 가져올까요?</AlertDialogTitle>
+                <AlertDialogTitle>{m.settings_backup_confirm_title()}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  파일에 담긴 항목은 지금 데이터를 덮어써요. 필요하면 먼저 내보내기로 백업해 두세요.
+                  {m.settings_backup_confirm_description()}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <div className="flex w-full gap-x2">
                   <AlertDialogAction variant="neutralWeak" size="large" flexGrow>
-                    취소
+                    {m.common_cancel()}
                   </AlertDialogAction>
                   <ActionButton
                     variant="neutralSolid"
@@ -187,7 +192,7 @@ export function DataBackupMobile() {
                     flexGrow
                     onClick={() => confirmRestore(dataDialog.plan)}
                   >
-                    덮어쓰기
+                    {m.settings_backup_overwrite()}
                   </ActionButton>
                 </div>
               </AlertDialogFooter>
@@ -206,7 +211,7 @@ export function DataBackupMobile() {
                   flexGrow
                   onClick={closeDataDialog}
                 >
-                  확인
+                  {m.common_confirm()}
                 </ActionButton>
               </AlertDialogFooter>
             </>

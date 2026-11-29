@@ -26,22 +26,23 @@ import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { ProgressCircle } from "@mobile/seed-design/ui/progress-circle";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 const SWITCH_COPY: Record<
   SwitchDirection,
-  { title: string; description: string; confirm: string }
+  { title: () => string; description: () => string; confirm: () => string; moving: () => string }
 > = {
   "to-cloud": {
-    title: "클라우드 저장으로 바꿀까요?",
-    description:
-      "이 기기의 데이터를 클라우드에 올려요. 클라우드에 있던 데이터와 합쳐지고 지워지는 항목은 없어요. 같은 항목은 이 기기의 내용으로 맞춰요.",
-    confirm: "클라우드로 바꾸기",
+    title: m.settings_storage_to_cloud_title,
+    description: m.settings_storage_to_cloud_description,
+    confirm: m.settings_storage_to_cloud_confirm,
+    moving: m.settings_storage_moving_to_cloud,
   },
   "to-local": {
-    title: "이 기기에만 저장할까요?",
-    description:
-      "클라우드 데이터를 이 기기로 받아요. 이 기기의 데이터와 합쳐지고 지워지는 항목은 없어요. 같은 항목은 이 기기의 내용을 유지해요.",
-    confirm: "이 기기로 바꾸기",
+    title: m.settings_storage_to_local_title,
+    description: m.settings_storage_to_local_description,
+    confirm: m.settings_storage_to_local_confirm,
+    moving: m.settings_storage_moving_to_local,
   },
 };
 
@@ -61,22 +62,22 @@ export function StorageModeMobile() {
         <div className="px-x4 pt-x4">
           <Callout
             tone="informative"
-            description={`${notice}. 클라우드에 저장하면 어디서든 같은 데이터를 볼 수 있어요.`}
+            description={m.settings_storage_separate_notice({ notice })}
           />
         </div>
       )}
       <List>
         <ListButtonItem
-          title="이 기기에만 저장"
-          detail="이 기기에만 두고 다른 기기와 맞추지 않아요"
+          title={m.settings_storage_local_title()}
+          detail={m.settings_storage_local_detail()}
           suffix={storage.mode === "local" ? <Icon svg={<IconCheckmarkLine />} /> : undefined}
           aria-pressed={storage.mode === "local"}
           disabled={switching}
           onClick={() => storage.request("local")}
         />
         <ListButtonItem
-          title="클라우드에 저장"
-          detail="같은 계정이면 어느 기기에서든 같은 데이터를 봐요"
+          title={m.settings_storage_cloud_title()}
+          detail={m.settings_storage_cloud_detail()}
           suffix={storage.mode === "cloud" ? <Icon svg={<IconCheckmarkLine />} /> : undefined}
           aria-pressed={storage.mode === "cloud"}
           disabled={switching}
@@ -104,7 +105,9 @@ function CloudSyncState() {
   return (
     <div className="px-x4 pt-x2 t3-regular text-fg-neutral-muted">
       <p>
-        마지막 동기화: {status.lastSuccessAt ? formatSyncTime(status.lastSuccessAt) : "아직 없어요"}
+        {status.lastSuccessAt
+          ? m.settings_storage_last_sync({ time: formatSyncTime(status.lastSuccessAt) })
+          : m.settings_storage_last_sync_none()}
       </p>
       {stop && <p className="text-fg-critical">{stop}</p>}
     </div>
@@ -133,15 +136,15 @@ function StorageSwitchDialog({
         {state.kind === "confirm" && (
           <>
             <AlertDialogHeader>
-              <AlertDialogTitle>{SWITCH_COPY[state.direction].title}</AlertDialogTitle>
+              <AlertDialogTitle>{SWITCH_COPY[state.direction].title()}</AlertDialogTitle>
               <AlertDialogDescription>
-                {SWITCH_COPY[state.direction].description}
+                {SWITCH_COPY[state.direction].description()}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <div className="flex w-full gap-x2">
                 <AlertDialogAction variant="neutralWeak" size="large" flexGrow>
-                  취소
+                  {m.common_cancel()}
                 </AlertDialogAction>
                 <ActionButton
                   variant="neutralSolid"
@@ -149,7 +152,7 @@ function StorageSwitchDialog({
                   flexGrow
                   onClick={() => onRun(state.direction)}
                 >
-                  {SWITCH_COPY[state.direction].confirm}
+                  {SWITCH_COPY[state.direction].confirm()}
                 </ActionButton>
               </div>
             </AlertDialogFooter>
@@ -157,9 +160,7 @@ function StorageSwitchDialog({
         )}
         {state.kind === "progress" && (
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {state.direction === "to-cloud" ? "클라우드로 옮기는 중" : "이 기기로 옮기는 중"}
-            </AlertDialogTitle>
+            <AlertDialogTitle>{SWITCH_COPY[state.direction].moving()}</AlertDialogTitle>
             <AlertDialogDescription>
               <span className="flex items-center gap-x2">
                 <ProgressCircle size="24" tone="neutral" />
@@ -171,13 +172,13 @@ function StorageSwitchDialog({
         {state.kind === "error" && (
           <>
             <AlertDialogHeader>
-              <AlertDialogTitle>저장 위치를 바꾸지 못했어요</AlertDialogTitle>
+              <AlertDialogTitle>{m.settings_storage_switch_failed_title()}</AlertDialogTitle>
               <AlertDialogDescription>{state.message}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <div className="flex w-full gap-x2">
                 <AlertDialogAction variant="neutralWeak" size="large" flexGrow>
-                  닫기
+                  {m.common_close()}
                 </AlertDialogAction>
                 <ActionButton
                   variant="neutralSolid"
@@ -185,7 +186,7 @@ function StorageSwitchDialog({
                   flexGrow
                   onClick={() => onRun(state.direction)}
                 >
-                  다시 시도
+                  {m.common_retry()}
                 </ActionButton>
               </div>
             </AlertDialogFooter>

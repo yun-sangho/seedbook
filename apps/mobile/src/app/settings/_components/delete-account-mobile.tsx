@@ -8,12 +8,13 @@ import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { Checkbox } from "@mobile/seed-design/ui/checkbox";
 import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
+import { m } from "@seedbook/domain/copy";
 
 /** 탈퇴하면 일어나는 일. 확인 체크가 확인 단계라 확인창은 따로 띄우지 않는다. */
 export const DELETE_ACCOUNT_NOTICES = [
-  "계좌·포트폴리오·리밸런싱 기록과 설정이 서버와 이 기기에서 모두 지워지고 되돌릴 수 없어요",
-  "키운 식물과 프로필(아바타·닉네임)도 함께 지워져요",
-  "같은 로그인 수단으로 다시 가입하면 새 계정으로 시작해요",
+  m.settings_delete_notice_records,
+  m.settings_delete_notice_plants,
+  m.settings_delete_notice_rejoin,
 ] as const;
 
 /**
@@ -24,7 +25,7 @@ export function DeleteAccountMobile() {
   const user = useSessionUser();
   const { pending, outcome, confirmDelete, signOutToReauthenticate } = useDeleteAccount();
   const [agreed, setAgreed] = useState(false);
-  const name = `${user?.name || ANONYMOUS_USER_NAME}님`;
+  const name = user?.name || ANONYMOUS_USER_NAME;
 
   if (outcome === "reauth-required") {
     return (
@@ -42,9 +43,9 @@ export function DeleteAccountMobile() {
 
   return (
     <div className="flex flex-col gap-x6 px-x4 pt-x4 pb-x8">
-      <h1 className="t7-bold text-fg-neutral">{name}, 탈퇴하기 전에 확인해 주세요</h1>
+      <h1 className="t7-bold text-fg-neutral">{m.settings_delete_title({ name })}</h1>
       <ul className="marker:text-fg-neutral-subtle flex list-disc flex-col gap-x2 pl-x5">
-        {DELETE_ACCOUNT_NOTICES.map((notice) => (
+        {DELETE_ACCOUNT_NOTICES.map((notice) => notice()).map((notice) => (
           <li key={notice} className="t4-regular text-fg-neutral">
             {notice}
           </li>
@@ -52,7 +53,7 @@ export function DeleteAccountMobile() {
       </ul>
       {outcome === "failed" && <Callout tone="critical" description={DELETE_ACCOUNT_COPY.failed} />}
       <Checkbox
-        label="안내 내용을 확인했어요"
+        label={m.settings_delete_agree()}
         checked={agreed}
         onCheckedChange={setAgreed}
         disabled={pending}

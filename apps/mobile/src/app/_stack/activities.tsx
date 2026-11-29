@@ -9,6 +9,7 @@ import { NotificationInbox } from "@mobile/features/notifications/components/not
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { LEGAL_DOCUMENTS, type LegalDocumentId } from "@mobile/lib/legal-documents";
+import { m } from "@seedbook/domain/copy";
 import { type StaticActivityComponentType, useFlow, useStepFlow } from "@stackflow/react";
 import { InvestmentMobile } from "../accounts/_components/investment-mobile";
 import { AccountDetailMobile } from "../accounts/[id]/_components/account-detail-mobile";
@@ -151,7 +152,7 @@ export function PortfolioDetailActivity({ params }: DetailActivityProps) {
 /** 앱바 프로필 버튼 → 설정 메뉴 (프로필 카드 + 앱·데이터·계정·정보). */
 export function SettingsActivity() {
   return (
-    <DetailScreen title="설정" basement>
+    <DetailScreen title={m.settings_menu_title()} basement>
       <SettingsMenuMobile />
     </DetailScreen>
   );
@@ -161,7 +162,7 @@ export function SettingsActivity() {
 export function ProfileActivity() {
   const { pop } = useFlow();
   return (
-    <DetailScreen title="프로필">
+    <DetailScreen title={m.settings_profile_title()}>
       <ProfileEditor onSaved={() => pop()} />
     </DetailScreen>
   );
@@ -205,7 +206,7 @@ export function PrivacyActivity({ params }: { params: { version?: string } }) {
 /** 설정 → 저장 위치 (이 기기 / 클라우드). */
 export function StorageModeActivity() {
   return (
-    <DetailScreen title="저장 위치">
+    <DetailScreen title={m.settings_menu_storage_title()}>
       <StorageModeMobile />
     </DetailScreen>
   );
@@ -214,7 +215,7 @@ export function StorageModeActivity() {
 /** 설정 → 화면 모드 (기기 설정에 맞추기·밝게·어둡게). */
 export function ThemeActivity() {
   return (
-    <DetailScreen title="화면 모드">
+    <DetailScreen title={m.settings_theme_title()}>
       <ThemeSettingsMobile />
     </DetailScreen>
   );
@@ -223,7 +224,7 @@ export function ThemeActivity() {
 /** 설정 → 백업. */
 export function DataBackupActivity() {
   return (
-    <DetailScreen title="백업">
+    <DetailScreen title={m.settings_menu_backup_title()}>
       <DataBackupMobile />
     </DetailScreen>
   );
@@ -232,7 +233,7 @@ export function DataBackupActivity() {
 /** 설정 → 알림 (알림함의 톱니바퀴도 여기로). */
 export function NotificationsActivity() {
   return (
-    <DetailScreen title="알림 설정">
+    <DetailScreen title={m.settings_notifications_title()}>
       <NotificationSettingsMobile />
     </DetailScreen>
   );
@@ -241,7 +242,7 @@ export function NotificationsActivity() {
 /** 설정 → 탈퇴하기. */
 export function DeleteAccountActivity() {
   return (
-    <DetailScreen title="탈퇴하기">
+    <DetailScreen title={m.settings_menu_delete_account()}>
       <DeleteAccountMobile />
     </DetailScreen>
   );
@@ -253,7 +254,7 @@ export const LoginMethodsActivity: StaticActivityComponentType<"LoginMethods"> =
   const { replaceStep } = useStepFlow("LoginMethods");
   const clearReturnParams = useCallback(() => replaceStep({}), [replaceStep]);
   return (
-    <DetailScreen title="로그인 수단">
+    <DetailScreen title={m.settings_menu_login_methods_title()}>
       <LoginMethodsMobile returnParams={params} onReturnParamsShown={clearReturnParams} />
     </DetailScreen>
   );
@@ -271,7 +272,7 @@ export function NotificationInboxActivity() {
 /** 알림 설정 → 포트폴리오 → 알림 기준. */
 export function NotificationDriftSettingsActivity() {
   return (
-    <DetailScreen title="알림 기준">
+    <DetailScreen title={m.settings_notifications_drift_rule_title()}>
       <DriftNotificationSettingsMobile />
     </DetailScreen>
   );

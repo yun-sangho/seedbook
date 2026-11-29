@@ -21,6 +21,7 @@ import { List, ListButtonItem, ListSwitchItem } from "@mobile/seed-design/ui/lis
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { Switchmark } from "@mobile/seed-design/ui/switch";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import {
   driftRepeatLabel,
   QUIET_END_HOUR,
@@ -94,15 +95,12 @@ export function NotificationSettingsMobile() {
     return (
       <div className="pb-x6">
         <div className="px-x4 pt-x4">
-          <Callout
-            tone="informative"
-            description="알림은 클라우드에 저장할 때 받을 수 있어요. 서버가 장 마감 뒤 종가로 계산해서 알려 드려요."
-          />
+          <Callout tone="informative" description={m.settings_notifications_local_notice()} />
         </div>
         <List>
           <ListButtonItem
-            title="저장 위치 바꾸기"
-            detail="이 기기에만 저장"
+            title={m.settings_notifications_change_storage()}
+            detail={m.settings_storage_local_title()}
             onClick={() => push("StorageMode", {})}
           />
         </List>
@@ -124,7 +122,12 @@ export function NotificationSettingsMobile() {
   const notifiedCount = portfolios.filter((p) => !muted.has(p.id)).length;
   const driftSummary = [
     driftRepeatLabel(settings.driftRepeat),
-    portfolios.length > 0 ? `포트폴리오 ${portfolios.length}개 중 ${notifiedCount}개` : null,
+    portfolios.length > 0
+      ? m.settings_notifications_drift_portfolio_count({
+          total: portfolios.length,
+          notified: notifiedCount,
+        })
+      : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -133,7 +136,7 @@ export function NotificationSettingsMobile() {
     <div className="pb-x6">
       {permission === "unavailable" && (
         <div className="px-x4 pt-x4">
-          <Callout tone="informative" description="알림은 씨드북 앱에서 받을 수 있어요." />
+          <Callout tone="informative" description={m.settings_notifications_app_only()} />
         </div>
       )}
       {permission === "denied" && (
@@ -142,12 +145,15 @@ export function NotificationSettingsMobile() {
             tone="warning"
             description={
               canOpenPhoneSettings
-                ? "휴대폰에서 씨드북 알림이 꺼져 있어요. 켜야 아래 알림을 받을 수 있어요."
-                : "알림이 꺼져 있어요. 휴대폰 설정 → 씨드북 → 알림에서 허용해 주세요."
+                ? m.settings_notifications_blocked_in_app()
+                : m.settings_notifications_blocked()
             }
             linkProps={
               canOpenPhoneSettings
-                ? { children: "휴대폰 설정 열기", onClick: () => void openAppSettings() }
+                ? {
+                    children: m.settings_notifications_open_phone_settings(),
+                    onClick: () => void openAppSettings(),
+                  }
                 : undefined
             }
           />
@@ -156,27 +162,27 @@ export function NotificationSettingsMobile() {
       {permission === "prompt" && (
         <List>
           <ListButtonItem
-            title="알림 켜기"
-            detail="허용하면 아래에서 고른 알림을 받아요"
+            title={m.settings_notifications_enable_title()}
+            detail={m.settings_notifications_enable_detail()}
             onClick={() => void enable()}
           />
         </List>
       )}
-      <SettingsSection title="목표">
+      <SettingsSection title={m.settings_notifications_goal_section()}>
         <ListSwitchItem
           suffix={<Switchmark />}
-          title="목표에 닿았을 때"
-          detail="평가금액이 다음 목표에 닿으면 알려요"
+          title={m.settings_notifications_goal_title()}
+          detail={m.settings_notifications_goal_detail()}
           checked={settings.goal}
           disabled={blocked}
           onCheckedChange={(goal) => settings.update({ goal })}
         />
       </SettingsSection>
-      <SettingsSection title="포트폴리오">
+      <SettingsSection title={m.settings_notifications_drift_section()}>
         <ListSwitchItem
           suffix={<Switchmark />}
-          title="기준을 벗어났을 때"
-          detail="기준을 벗어난 날 장이 끝나면 알려요"
+          title={m.settings_notifications_drift_title()}
+          detail={m.settings_notifications_drift_detail()}
           checked={settings.drift}
           disabled={blocked}
           // 켜면 모든 포트폴리오를 다시 받는다 (포트폴리오별로 끈 것은 켠 뒤에 다시 고른다).
@@ -186,7 +192,7 @@ export function NotificationSettingsMobile() {
         />
         {settings.drift && (
           <ListButtonItem
-            title="알림 기준"
+            title={m.settings_notifications_drift_rule_title()}
             detail={driftSummary}
             suffix={chevron}
             disabled={blocked}
@@ -194,20 +200,21 @@ export function NotificationSettingsMobile() {
           />
         )}
       </SettingsSection>
-      <SettingsSection title="리밸런싱">
+      <SettingsSection title={m.settings_notifications_rebalancing_section()}>
         <ListSwitchItem
           suffix={<Switchmark />}
-          title="할 일이 남았을 때"
-          detail={`시작하고 ${REBALANCING_REMINDER_DAYS}일이 지나도 남아 있으면 알려요`}
+          title={m.settings_notifications_rebalancing_title()}
+          detail={m.settings_notifications_rebalancing_detail({ days: REBALANCING_REMINDER_DAYS })}
           checked={settings.rebalancing}
           disabled={blocked}
           onCheckedChange={(rebalancing) => settings.update({ rebalancing })}
         />
       </SettingsSection>
       <p className="t3-regular text-fg-neutral-subtle px-x4 pt-x4">
-        평일 장 마감 뒤 종가로 계산해서 알려요. 하루에 한 번만, 여러 개면 묶어서 보내요. 밤{" "}
-        {QUIET_START_HOUR - 12}시부터 아침 {QUIET_END_HOUR}시까지는 보내지 않아요. 알림 설정은 이
-        계정의 모든 기기에 적용돼요.
+        {m.settings_notifications_footer({
+          quietStart: QUIET_START_HOUR - 12,
+          quietEnd: QUIET_END_HOUR,
+        })}
       </p>
     </div>
   );

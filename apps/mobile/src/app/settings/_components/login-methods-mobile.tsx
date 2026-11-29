@@ -36,6 +36,7 @@ import {
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListItem } from "@mobile/seed-design/ui/list";
 import { ProgressCircle } from "@mobile/seed-design/ui/progress-circle";
+import { m } from "@seedbook/domain/copy";
 
 type Notice = { tone: "positive" | "neutral"; text: string };
 
@@ -48,8 +49,8 @@ type UnlinkDialog =
 type ApiResult<T> = { data?: T | null; error?: { code?: string } | null } | null | undefined;
 
 function rowDetail(row: LoginMethodRow): string {
-  if (!row.accountRowId) return "연결 안 됨";
-  return row.canUnlink ? "연결됨" : "연결됨 · 하나뿐인 로그인 수단은 해제할 수 없어요";
+  if (!row.accountRowId) return m.settings_login_not_linked();
+  return row.canUnlink ? m.settings_login_linked() : m.settings_login_linked_only_method();
 }
 
 /**
@@ -160,7 +161,7 @@ export function LoginMethodsMobile({
         // 이 기기의 "최근에 …로 로그인했어요" 가 더는 이 계정으로 들어올 수 없는 수단을 가리키지 않게 한다.
         forgetLastLoginMethod(getDeviceStorage(), row.provider);
         setDialog({ kind: "closed" });
-        setNotice({ tone: "neutral", text: `${row.label} 연결을 해제했어요.` });
+        setNotice({ tone: "neutral", text: m.settings_login_unlinked({ provider: row.label }) });
         await loadAccounts();
         return;
       }
@@ -180,8 +181,7 @@ export function LoginMethodsMobile({
   return (
     <div className="flex flex-col gap-x4 pb-x6">
       <p className="t4-regular text-fg-neutral-muted px-x4 pt-x4 break-keep">
-        여러 로그인 수단을 연결해 두면 어느 쪽으로 로그인해도 같은 계정이에요. 연결하지 않은
-        수단으로 로그인하면 새 계정이 만들어지고 데이터가 따로 저장돼요.
+        {m.settings_login_intro()}
       </p>
 
       {notice && (
@@ -192,15 +192,15 @@ export function LoginMethodsMobile({
 
       {accounts === null && !loadFailed && (
         <div className="flex justify-center py-x6">
-          <ProgressCircle size="24" aria-label="로그인 수단을 불러오는 중" />
+          <ProgressCircle size="24" aria-label={m.settings_login_loading()} />
         </div>
       )}
 
       {loadFailed && (
         <div role="alert" className="flex flex-col gap-x2 px-x4">
-          <Callout tone="neutral" description="로그인 수단을 불러오지 못했어요." />
+          <Callout tone="neutral" description={m.settings_login_load_failed()} />
           <ActionButton variant="neutralWeak" size="medium" onClick={() => void loadAccounts()}>
-            다시 시도
+            {m.common_retry()}
           </ActionButton>
         </div>
       )}
@@ -218,22 +218,22 @@ export function LoginMethodsMobile({
                     <ActionButton
                       variant="neutralWeak"
                       size="small"
-                      aria-label={`${row.label} 연결 해제`}
+                      aria-label={m.settings_login_unlink_label({ provider: row.label })}
                       onClick={() => setDialog({ kind: "confirm", row, pending: false })}
                     >
-                      해제
+                      {m.settings_login_unlink()}
                     </ActionButton>
                   )
                 ) : (
                   <ActionButton
                     variant="neutralSolid"
                     size="small"
-                    aria-label={`${row.label} 연결`}
+                    aria-label={m.settings_login_link_label({ provider: row.label })}
                     loading={linking === row.provider}
                     disabled={linking !== null && linking !== row.provider}
                     onClick={() => link(row.provider)}
                   >
-                    연결
+                    {m.settings_login_link()}
                   </ActionButton>
                 )
               }
@@ -253,10 +253,11 @@ export function LoginMethodsMobile({
           {dialog.kind === "confirm" && (
             <>
               <AlertDialogHeader>
-                <AlertDialogTitle>{dialog.row.label} 연결을 해제할까요?</AlertDialogTitle>
+                <AlertDialogTitle>
+                  {m.settings_login_unlink_confirm_title({ provider: dialog.row.label })}
+                </AlertDialogTitle>
                 <AlertDialogDescription>
-                  해제하면 {dialog.row.label}로 이 계정에 로그인할 수 없어요. 연결해 둔 다른
-                  수단으로 로그인해 주세요.
+                  {m.settings_login_unlink_confirm_description({ provider: dialog.row.label })}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -267,7 +268,7 @@ export function LoginMethodsMobile({
                     flexGrow
                     disabled={dialog.pending}
                   >
-                    취소
+                    {m.common_cancel()}
                   </AlertDialogAction>
                   <ActionButton
                     variant="criticalSolid"
@@ -276,7 +277,7 @@ export function LoginMethodsMobile({
                     loading={dialog.pending}
                     onClick={() => unlink(dialog.row)}
                   >
-                    해제하기
+                    {m.settings_login_unlink_confirm()}
                   </ActionButton>
                 </div>
               </AlertDialogFooter>
@@ -287,15 +288,15 @@ export function LoginMethodsMobile({
               <AlertDialogHeader>
                 <AlertDialogTitle>
                   {dialog.code === "SESSION_NOT_FRESH"
-                    ? "다시 로그인이 필요해요"
-                    : "해제하지 못했어요"}
+                    ? m.settings_login_reauth_title()
+                    : m.settings_login_unlink_failed_title()}
                 </AlertDialogTitle>
                 <AlertDialogDescription>{unlinkErrorMessage(dialog.code)}</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <div className="flex w-full gap-x2">
                   <AlertDialogAction variant="neutralWeak" size="large" flexGrow>
-                    닫기
+                    {m.common_close()}
                   </AlertDialogAction>
                   {dialog.code === "SESSION_NOT_FRESH" && (
                     <ActionButton
@@ -304,7 +305,7 @@ export function LoginMethodsMobile({
                       flexGrow
                       onClick={signInAgain}
                     >
-                      다시 로그인
+                      {m.settings_login_sign_in_again()}
                     </ActionButton>
                   )}
                 </div>
