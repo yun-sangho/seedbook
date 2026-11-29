@@ -8,7 +8,8 @@ import {
   BottomSheetFooter,
   BottomSheetRoot,
 } from "@mobile/seed-design/ui/bottom-sheet";
-import { Checkbox } from "@mobile/seed-design/ui/checkbox";
+import { Checkmark } from "@mobile/seed-design/ui/checkbox";
+import { List, ListCheckItem, ListDivider } from "@mobile/seed-design/ui/list";
 
 /**
  * 리밸런싱을 시작하기 전에 확인받는 것. 셋 다 동의해야 시작할 수 있다 — 투자 권유가 아니라는 것,
@@ -56,28 +57,31 @@ export function StartRebalancingSheet({
         showHandle
       >
         <BottomSheetBody>
-          <div className="flex flex-col gap-x4">
-            <Checkbox
-              label="모두 동의"
-              size="large"
-              weight="bold"
-              tone="neutral"
-              checked={allAgreed}
-              onCheckedChange={(next) =>
-                setAgreed(next ? new Set(START_AGREEMENTS.map((_, i) => i)) : new Set())
-              }
-            />
-            <div className="border-stroke-neutral-subtle border-t" />
-            {START_AGREEMENTS.map((text, i) => (
-              <Checkbox
-                key={text}
-                label={<span className="break-keep">{text}</span>}
-                size="large"
-                tone="neutral"
-                checked={agreed.has(i)}
-                onCheckedChange={(next) => toggle(i, next)}
+          {/* SEED 체크 목록 — 모두 동의, 구분선, 항목. 목록 행의 좌우 여백만큼 당겨 시트 제목과
+              체크를 같은 선에 맞추고 (SEED 테마에 음수 여백 유틸리티가 없어 토큰으로 계산한다), 문장은 낱말 단위로 줄을 바꾼다. */}
+          <div className="mx-[calc(var(--seed-dimension-x4)*-1)] break-keep">
+            <List as="fieldset" aria-label="시작 전 동의">
+              <ListCheckItem
+                title="모두 동의"
+                prefix={<Checkmark tone="neutral" size="large" />}
+                checked={allAgreed}
+                onCheckedChange={(next) =>
+                  setAgreed(next ? new Set(START_AGREEMENTS.map((_, i) => i)) : new Set())
+                }
               />
-            ))}
+              <ListDivider />
+              {START_AGREEMENTS.map((text, i) => (
+                <ListCheckItem
+                  key={text}
+                  title={text}
+                  // 두 줄 문장 — 체크를 가운데가 아니라 첫 줄에 맞춘다.
+                  alignItems="flex-start"
+                  prefix={<Checkmark tone="neutral" size="large" />}
+                  checked={agreed.has(i)}
+                  onCheckedChange={(next) => toggle(i, next)}
+                />
+              ))}
+            </List>
           </div>
         </BottomSheetBody>
         <BottomSheetFooter>
