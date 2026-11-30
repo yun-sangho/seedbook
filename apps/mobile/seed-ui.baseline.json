@@ -50,10 +50,6 @@
     "<button>",
     "max-w-[480px]"
   ],
-  "components/mobile/linked-portfolio-chip.tsx": [
-    "<button>",
-    "pr-[6px]"
-  ],
   "components/mobile/money-field.tsx": [
     "<button>"
   ],

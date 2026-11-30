@@ -38,11 +38,14 @@ registerBundledCopy("ko", {
   accounts_detail_holdings_sort_title: "보유 종목 정렬",
   accounts_detail_holdings_summary: "{count}종목 · {value}",
   accounts_detail_not_found_title: "계좌를 찾을 수 없어요",
+  accounts_detail_portfolio_link: "포트폴리오 연결하기",
+  accounts_detail_portfolio_outside: "기준 벗어남 {count}개",
   accounts_detail_prices_loading: "시세 불러오는 중",
   accounts_detail_principal_empty: "입력",
   accounts_detail_principal_label: "투자원금",
   accounts_detail_principal_value: "{amount}원",
   accounts_detail_tab_holdings: "보유 종목",
+  accounts_detail_tab_portfolio: "포트폴리오",
   accounts_detail_tab_records: "기록",
   accounts_detail_title_fallback: "계좌",
   accounts_detail_total_won: "{amount}원",
@@ -85,7 +88,8 @@ registerBundledCopy("ko", {
   accounts_list_holdings_price: "주당 {price}원",
   accounts_list_holdings_sort_title: "보유 종목 정렬",
   accounts_list_monthly_empty: "기록이 없습니다.",
-  accounts_list_row_kind_portfolio: "{kind} · {portfolio}",
+  accounts_list_row_in_progress: "리밸런싱 진행 중",
+  accounts_list_row_outside: "기준 벗어남",
   accounts_list_sort_title: "계좌 정렬",
   accounts_list_sort_value_asc: "평가액 낮은 순",
   accounts_list_sort_value_desc: "평가액 높은 순",
@@ -168,9 +172,6 @@ registerBundledCopy("ko", {
   common_legal_upcoming_summary: "바뀌는 내용: {summary}",
   common_legal_view_current: "지금 시행 중인 {title} 보기",
   common_legal_view_next: "바뀌는 {title} 보기",
-  common_linked_portfolio_in_progress: "· 리밸런싱 진행 중",
-  common_linked_portfolio_outside: "· 기준 벗어남",
-  common_linked_portfolio_within: "· 기준 안",
   common_login_apple: "Apple로 로그인",
   common_login_biometric: "{kind, select, faceId {Face ID로} touchId {Touch ID로} fingerprint {지문으로} other {생체 인증으로}} 로그인",
   common_login_checking: "로그인 상태를 확인하는 중...",
@@ -1102,6 +1103,12 @@ export const m = {
   /** 계좌를 찾을 수 없어요 */
   accounts_detail_not_found_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_not_found_title", inputs, options),
+  /** 포트폴리오 연결하기 */
+  accounts_detail_portfolio_link: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_portfolio_link", inputs, options),
+  /** 기준 벗어남 {count}개 */
+  accounts_detail_portfolio_outside: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_portfolio_outside", inputs, options),
   /** 시세 불러오는 중 */
   accounts_detail_prices_loading: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_prices_loading", inputs, options),
@@ -1117,6 +1124,9 @@ export const m = {
   /** 보유 종목 */
   accounts_detail_tab_holdings: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_tab_holdings", inputs, options),
+  /** 포트폴리오 */
+  accounts_detail_tab_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_tab_portfolio", inputs, options),
   /** 기록 */
   accounts_detail_tab_records: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_tab_records", inputs, options),
@@ -1243,9 +1253,12 @@ export const m = {
   /** 기록이 없습니다. */
   accounts_list_monthly_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_list_monthly_empty", inputs, options),
-  /** {kind} · {portfolio} */
-  accounts_list_row_kind_portfolio: (inputs: { kind: CopyValue; portfolio: CopyValue }, options?: CopyOptions): string =>
-    copyText("accounts_list_row_kind_portfolio", inputs, options),
+  /** 리밸런싱 진행 중 */
+  accounts_list_row_in_progress: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_row_in_progress", inputs, options),
+  /** 기준 벗어남 */
+  accounts_list_row_outside: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_row_outside", inputs, options),
   /** 계좌 정렬 */
   accounts_list_sort_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_list_sort_title", inputs, options),
@@ -1492,15 +1505,6 @@ export const m = {
   /** 바뀌는 {title} 보기 */
   common_legal_view_next: (inputs: { title: CopyValue }, options?: CopyOptions): string =>
     copyText("common_legal_view_next", inputs, options),
-  /** · 리밸런싱 진행 중 */
-  common_linked_portfolio_in_progress: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("common_linked_portfolio_in_progress", inputs, options),
-  /** · 기준 벗어남 */
-  common_linked_portfolio_outside: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("common_linked_portfolio_outside", inputs, options),
-  /** · 기준 안 */
-  common_linked_portfolio_within: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("common_linked_portfolio_within", inputs, options),
   /** Apple로 로그인 */
   common_login_apple: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_login_apple", inputs, options),
