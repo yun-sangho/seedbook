@@ -28,14 +28,46 @@ import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfo
 import { useRebalancingHomeTab } from "@mobile/features/rebalancing/stores/rebalancing-home-tab-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { inProgressBanner } from "@mobile/features/rebalancing/utils/in-progress-banner";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
+import { Badge } from "@mobile/seed-design/ui/badge";
 import { ActionableCallout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem, ListDivider } from "@mobile/seed-design/ui/list";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { formatReturnRate, numberToKorean } from "@mobile/utils/number-format";
 import { formatProfitKorean } from "@mobile/utils/profit-color";
 import { Divider, Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
+
+/**
+ * 이름 옆 배지 — 홈은 포트폴리오를 보는 곳이라 비중 기준 상태를 먼저 말한다. 연결 계좌가 없으면 그것부터
+ * (판정할 계좌가 없다), 판정할 수 없으면(목표 비중·시세 없음) 배지 없이.
+ */
+function RuleBadge({ row }: { row: GardenRow }) {
+  if (row.value === null) {
+    return (
+      <Badge tone="warning" variant="weak">
+        연결 계좌 없음
+      </Badge>
+    );
+  }
+  if (row.rebalancing === "needs-rebalancing") {
+    return (
+      <Badge tone="warning" variant="weak">
+        {m.home_garden_row_rule_outside()}
+      </Badge>
+    );
+  }
+  if (row.rebalancing === "ok") {
+    return (
+      <Badge tone="neutral" variant="weak">
+        {m.home_garden_row_rule_within()}
+      </Badge>
+    );
+  }
+  return null;
+}
 
 /** 이름 아래 단계 + 상태 (시듦·비). 막대는 같은 상태를 다시 말하지 않는다. */
 function stageLabel(row: GardenRow): string {
@@ -85,6 +117,7 @@ export function GardenOverviewList({
   onOpenPortfolio: (portfolioId: string) => void;
   onPlantFirstSeed: () => void;
 }) {
+  useCopyVersion();
   const { push } = useFlow();
   // 바구니 = 끝난(수확한) 목표.
   const harvestCount = usePortfolioStore((s) =>
@@ -173,8 +206,15 @@ export function GardenOverviewList({
                       )}
                     </span>
                   }
-                  // 식물 이름이 붙으면 길어져 제목은 한 줄을 다 쓰고, 단계·상태는 그 아래 줄에.
-                  title={<span className="t5-bold block min-w-0 truncate">{row.name}</span>}
+                  // 제목 줄은 이름 + 기준 배지, 단계·상태는 그 아래 줄에. 이름이 길면 이름만 줄인다.
+                  title={
+                    <span className="flex min-w-0 items-center gap-x1_5">
+                      <span className="t5-bold min-w-0 truncate">{row.name}</span>
+                      <span className="shrink-0">
+                        <RuleBadge row={row} />
+                      </span>
+                    </span>
+                  }
                   detail={
                     <span className="block w-full min-w-0">
                       <span
@@ -195,9 +235,7 @@ export function GardenOverviewList({
                   }
                   suffix={
                     <span className="pl-x2 text-right">
-                      {row.value === null ? (
-                        <span className="t3-regular text-fg-neutral-subtle">연결 계좌 없음</span>
-                      ) : (
+                      {row.value !== null && (
                         <>
                           <span className="t5-bold text-fg-neutral block tabular-nums">
                             {numberToKorean(row.value) || "0원"}

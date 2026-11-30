@@ -46,11 +46,6 @@ export default function manifest(): MetadataRoute.Manifest {
         url: "/accounts",
         icons: [{ src: "/maskable-192x192.png", sizes: "192x192", type: "image/png" }],
       },
-      {
-        name: m.site_manifest_shortcut_portfolios(),
-        url: "/portfolios",
-        icons: [{ src: "/maskable-192x192.png", sizes: "192x192", type: "image/png" }],
-      },
     ],
     categories: ["finance"],
     theme_color: "#ffffff",

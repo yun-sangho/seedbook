@@ -36,7 +36,7 @@ import { stackControlPlugin } from "./stack-control";
 import { type TabKey, type TabsParams, tabOf, tabParams, tabPath } from "./tabs";
 
 /**
- * 앱 화면 스택. 하단 탭 5개(설정 포함)는 루트 activity `Tabs` 하나에 담아
+ * 앱 화면 스택. 하단 탭 4개(설정 포함)는 루트 activity `Tabs` 하나에 담아
  * 탭을 옮겨도 화면이 남고(stack-control.ts 의 `switchTab`), 상세 화면은 `push` 로 쌓는다.
  *
  * URL 은 구역별 최상위 경로다 (`/home`·`/accounts/:id`·`/settings/...`, 규칙은 `lib/device.ts`). 웹 서버가
@@ -131,19 +131,20 @@ const config = defineConfig({
       },
     },
     {
-      // 포트폴리오의 이룬 목표 하나. 바로 들어와도 뒤로가기가 그 포트폴리오로 간다.
+      // 포트폴리오의 이룬 목표 하나. 바로 들어와도 뒤로가기가 그 포트폴리오로, 그다음 홈(정원)으로 간다.
       name: "PortfolioGoal",
       route: {
         path: "/portfolios/:id/goals/:goal",
         defaultHistory: (params) => [
-          ...underTab("portfolios")(),
+          ...underTab("home")(),
           { activityName: "PortfolioDetail" as const, activityParams: { id: params.id ?? "" } },
         ],
       },
     },
     {
       name: "PortfolioDetail",
-      route: { path: "/portfolios/:id", defaultHistory: underTab("portfolios") },
+      // 포트폴리오 목록은 홈 정원이다 — 바로 들어와도 뒤로가기가 홈으로 간다.
+      route: { path: "/portfolios/:id", defaultHistory: underTab("home") },
     },
     {
       // 로그인 수단 연결은 제공자 화면을 다녀와 이 주소로 돌아온다 (`lib/login-methods.ts`).

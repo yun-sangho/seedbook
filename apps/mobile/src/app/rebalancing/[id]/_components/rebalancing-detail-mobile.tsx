@@ -1,6 +1,6 @@
 "use client";
 
-import { tabParams } from "@mobile/app/_stack/tabs";
+import { switchTab } from "@mobile/app/_stack/stack-control";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useCopyVersion } from "@mobile/lib/live-copy";
@@ -54,7 +54,8 @@ export function RebalancingDetailMobile({
           description={m.rebalancing_no_portfolio_description()}
           primaryActionProps={{
             children: "포트폴리오로 이동",
-            onClick: () => push("Tabs", tabParams("portfolios")),
+            // 포트폴리오 목록은 홈 정원이다 — 포트폴리오를 골라 계좌 탭에서 이 계좌를 연결한다.
+            onClick: () => switchTab("home"),
           }}
         />
       </div>

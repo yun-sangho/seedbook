@@ -7,7 +7,7 @@
     "알림",
     "포트폴리오"
   ],
-  "apps/mobile/src/app/_stack/screens.tsx": ["계좌", "리밸런싱", "씨드북", "포트폴리오", "홈"],
+  "apps/mobile/src/app/_stack/screens.tsx": ["계좌", "리밸런싱", "씨드북", "홈"],
   "apps/mobile/src/app/accounts/_components/account-summary-card.tsx": ["0원", "이름 없는 계좌"],
   "apps/mobile/src/app/accounts/_components/add-account-sheet.tsx": [
     "${} · 수량은 추가 후 입력합니다",
@@ -136,17 +136,6 @@
     "으로",
     "자랐어요",
     "자세히 보기"
-  ],
-  "apps/mobile/src/app/portfolios/_components/portfolio-list-mobile.tsx": [
-    "0원",
-    "개 포트폴리오",
-    "계좌 ${}개",
-    "목표 비중을 정의하면 리밸런싱 탭에서 실제 보유와 비교할 수 있어요.",
-    "연결 계좌 없음",
-    "종목",
-    "첫 포트폴리오 만들기",
-    "포트폴리오 추가",
-    "포트폴리오가 없어요"
   ],
   "apps/mobile/src/app/portfolios/[id]/_components/allocation-sheets.tsx": [
     "(종목 미선택)",

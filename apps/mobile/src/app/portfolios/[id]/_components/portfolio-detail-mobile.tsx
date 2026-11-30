@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { switchTab } from "@mobile/app/_stack/stack-control";
 import { usePopThenRemove } from "@mobile/app/_stack/use-pop-then-remove";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { HoldingsPriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
@@ -23,6 +22,8 @@ import { summarizePortfolioDrift } from "@mobile/features/portfolio/utils/summar
 import { useGoalSeasons } from "@mobile/features/portfolio/utils/use-goal-seasons";
 import { useHourlyNow } from "@mobile/features/portfolio/utils/use-portfolio-plants";
 import { validateAllocations } from "@mobile/features/portfolio/utils/validate-allocations";
+import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
+import { rebalancingTarget } from "@mobile/features/rebalancing/utils/rebalancing-target";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { getStorageMode } from "@mobile/lib/storage-mode";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
@@ -169,6 +170,16 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   // 목표 탭: 목표 하나 = 수확 주기 하나 (지금 목표 + 지난 수확).
   const goals = useGoalSeasons(portfolio);
   const { push } = useFlow();
+  // "리밸런싱 하러 가기": 기준을 벗어난 계좌가 하나면 그 계좌의 리밸런싱으로 바로, 여러 개면 계좌 고르기.
+  const sessions = useRebalancingStore((s) => s.sessions);
+  const goRebalance = () => {
+    const outside = linkedAccounts
+      .filter((inv) => accountStatuses.get(inv.id)?.state === "needs-rebalancing")
+      .map((inv) => inv.id);
+    const target = rebalancingTarget(outside, sessions);
+    if (target.screen === "RebalancingNew") push("RebalancingNew", {});
+    else push(target.screen, { id: target.id });
+  };
   // 지금 식물의 진행 (진행 중 목표, 없으면 빈 화분) — 시트들이 목표 하한·소원 이력을 본다.
   const progress = useMemo(() => progressOf(portfolio), [portfolio]);
   const onPlantAction = (action: PlantRowAction) => {
@@ -183,7 +194,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
         setEditing({ kind: "plant-wish" });
         return;
       case "rebalance":
-        switchTab("rebalancing");
+        goRebalance();
         return;
       case "harvest": {
         const wish = progress.wish;
@@ -252,7 +263,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
         summary={driftSummary}
         linkedCount={linkedCount}
         onEdit={() => setEditing({ kind: "drift" })}
-        onRebalance={() => switchTab("rebalancing")}
+        onRebalance={goRebalance}
       />
 
       <ChipTabsRoot

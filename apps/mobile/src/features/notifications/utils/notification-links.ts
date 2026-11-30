@@ -23,7 +23,7 @@ export interface NotificationTapData {
 
 export type NotificationTarget =
   | { path: string; tab: "home" | "rebalancing" }
-  | { path: string; tab: "portfolios"; screen: "PortfolioDetail"; id: string }
+  | { path: string; tab: "home"; screen: "PortfolioDetail"; id: string }
   | { path: string; tab: "rebalancing"; screen: "RebalancingSession"; id: string };
 
 const HOME: NotificationTarget = { path: APP_HOME, tab: "home" };
@@ -41,7 +41,8 @@ export function notificationTarget(
   if (data.kind === "drift" && data.portfolioId) {
     const id = data.portfolioId;
     if (!exists.portfolio(id)) return HOME;
-    return { path: `/portfolios/${id}`, tab: "portfolios", screen: "PortfolioDetail", id };
+    // 포트폴리오 목록은 홈 정원이라 홈 위에 쌓는다 (뒤로가기 → 정원).
+    return { path: `/portfolios/${id}`, tab: "home", screen: "PortfolioDetail", id };
   }
   if (data.kind === "rebalancing") {
     const id = data.rebalancingId;

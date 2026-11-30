@@ -127,6 +127,8 @@ export interface GardenRow {
   /** 평가 금액 (원). 연결 계좌가 없으면 null — "연결 계좌 없음" 으로 보인다. */
   value: number | null;
   needsRebalance: boolean;
+  /** 비중 기준 판정 (`portfolioRebalancingState`) — 행의 이름 옆 배지. */
+  rebalancing: PortfolioPlantView["rebalancing"];
   /** 시듦 (비중 이탈 기간, `plantWilt`). */
   wilt: number;
   /** 비 (시장 하락, `plantRain`). */
@@ -164,6 +166,7 @@ function gardenRow(plant: PortfolioPlantView, accounts: readonly RowAccount[]): 
     kind: plant.kind,
     value: accounts.length > 0 ? plant.value : null,
     needsRebalance: plant.rebalancing === "needs-rebalancing",
+    rebalancing: plant.rebalancing,
     wilt: plant.wilt,
     rain: plant.rain,
     ripe: plant.ripe,

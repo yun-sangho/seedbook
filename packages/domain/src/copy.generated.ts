@@ -40,6 +40,8 @@ registerBundledCopy("ko", {
   error_update_required_action: "업데이트하기",
   error_update_required_description: "이 버전은 더 이상 쓸 수 없어요. 스토어에서 최신 버전으로 업데이트해 주세요. 기기에 저장한 데이터는 그대로 남아 있어요.",
   error_update_required_title: "업데이트가 필요해요",
+  home_garden_row_rule_outside: "기준 벗어남",
+  home_garden_row_rule_within: "기준 안",
   notify_repeat_daily: "매일",
   notify_repeat_every_days: "{days}일마다",
   notify_repeat_once: "반복 안 함",
@@ -372,7 +374,6 @@ registerBundledCopy("ko", {
   site_home_steps_title: "목표를 이뤄 가는 네 걸음",
   site_legal_meta_title: "{title} - 씨드북",
   site_manifest_shortcut_accounts: "계좌",
-  site_manifest_shortcut_portfolios: "포트폴리오",
   site_meta_app_description: "투자 계좌 · 포트폴리오 · 리밸런싱 관리 도구",
   site_meta_app_title: "씨드북 - 자산 관리",
   site_offline_check_network: "네트워크 연결을 확인한 뒤 다시 시도해 주세요.",
@@ -488,6 +489,12 @@ export const m = {
   /** 업데이트가 필요해요 */
   error_update_required_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_update_required_title", inputs, options),
+  /** 기준 벗어남 */
+  home_garden_row_rule_outside: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_row_rule_outside", inputs, options),
+  /** 기준 안 */
+  home_garden_row_rule_within: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_row_rule_within", inputs, options),
   /** 매일 */
   notify_repeat_daily: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("notify_repeat_daily", inputs, options),
@@ -1484,9 +1491,6 @@ export const m = {
   /** 계좌 */
   site_manifest_shortcut_accounts: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_manifest_shortcut_accounts", inputs, options),
-  /** 포트폴리오 */
-  site_manifest_shortcut_portfolios: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_manifest_shortcut_portfolios", inputs, options),
   /** 투자 계좌 · 포트폴리오 · 리밸런싱 관리 도구 */
   site_meta_app_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_meta_app_description", inputs, options),

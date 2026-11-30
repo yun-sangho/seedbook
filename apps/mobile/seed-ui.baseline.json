@@ -3,10 +3,6 @@
     "mr-[6px]",
     "size-[10px]"
   ],
-  "app/portfolios/_components/portfolio-list-mobile.tsx": [
-    "<button>",
-    "min-h-[60dvh]"
-  ],
   "app/portfolios/[id]/_components/import-allocations-sheet.tsx": [
     "max-h-[55dvh]",
     "max-h-[90dvh]",

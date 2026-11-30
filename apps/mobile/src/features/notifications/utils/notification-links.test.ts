@@ -9,10 +9,10 @@ describe("notificationTarget", () => {
     expect(notificationTarget({ kind: "goal", portfolioId: "p1" }, all).tab).toBe("home");
     expect(notificationTarget({ kind: "summary" }, all).tab).toBe("home");
   });
-  it("opens the drifted portfolio", () => {
+  it("opens the drifted portfolio over the garden (portfolios live on home)", () => {
     expect(notificationTarget({ kind: "drift", portfolioId: "p1" }, all)).toEqual({
       path: "/portfolios/p1",
-      tab: "portfolios",
+      tab: "home",
       screen: "PortfolioDetail",
       id: "p1",
     });

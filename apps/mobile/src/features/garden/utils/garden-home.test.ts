@@ -291,6 +291,7 @@ describe("gardenRows", () => {
         kind: kindForPortfolio(P),
         value: 100_000,
         needsRebalance: true,
+        rebalancing: "needs-rebalancing",
         wilt: 0,
         rain: 0,
         ripe: false,

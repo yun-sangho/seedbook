@@ -128,14 +128,14 @@ describe("GardenOverviewList", () => {
     renderRow({ stage: 0, goalAmount: 1_000_000 });
 
     const row = screen.getByRole("button", { name: "안정형 포트폴리오 보기" });
-    expect(row.textContent).toContain("안정형씨앗");
+    expect(row.textContent).toMatch(/안정형.*씨앗/);
   });
 
   it("shows an empty pot for a portfolio without a goal", () => {
     renderRow({ stage: 0, goalState: "needs-goal", goalAmount: null, empty: true });
 
     const row = screen.getByRole("button", { name: "안정형 포트폴리오 보기" });
-    expect(row.textContent).toContain("안정형빈 화분");
+    expect(row.textContent).toMatch(/안정형.*빈 화분/);
   });
 
   it("fills the goal bar with the progress toward the goal", () => {
@@ -180,7 +180,8 @@ describe("GardenOverviewList", () => {
     renderRow({ rain: 1, wilt: 1 });
 
     const title = screen.getByText("안정형");
-    expect(title.parentElement?.textContent).toBe("안정형");
+    expect(title.textContent).toBe("안정형");
+    expect(title.parentElement?.textContent).not.toContain("새싹");
   });
 
   it("names a ferns' stages", () => {
@@ -234,5 +235,53 @@ describe("GardenOverviewList", () => {
     const row = screen.getByRole("button", { name: "안정형 포트폴리오 보기" }).closest("li");
     expect(row?.textContent).toContain("1,100만원");
     expect(row?.textContent).toContain("+10.00%");
+  });
+
+  function renderLinkedRow(partial: Partial<PortfolioPlantView>) {
+    const account = {
+      id: "a1",
+      accountName: "ISA",
+      accountKind: "isa",
+      principal: 10_000_000,
+      holdings: [],
+      cashItems: [{ id: "c1", label: "예수금", amount: 10_000_000 }],
+      color: "#000",
+    } as const;
+    render(
+      <GardenOverviewList
+        plants={[plant(partial)]}
+        portfolios={[{ id: "p1", accountIds: ["a1"] } as never]}
+        investments={[account as never]}
+        onOpenPortfolio={noop}
+        onPlantFirstSeed={noop}
+      />
+    );
+    return screen.getByRole("button", { name: "안정형 포트폴리오 보기" });
+  }
+
+  it("tells a portfolio outside its rule on the name line", () => {
+    const row = renderLinkedRow({ rebalancing: "needs-rebalancing" });
+
+    expect(screen.getByText("기준 벗어남", { selector: "span:not([role])" })).toBeTruthy();
+    expect(row.textContent).toContain("안정형기준 벗어남");
+  });
+
+  it("tells a portfolio within its rule", () => {
+    const row = renderLinkedRow({ rebalancing: "ok" });
+
+    expect(row.textContent).toContain("안정형기준 안");
+  });
+
+  it("tells nothing about the rule when it cannot be judged", () => {
+    const row = renderLinkedRow({ rebalancing: "unknown" });
+
+    expect(row.textContent).not.toContain("기준");
+  });
+
+  it("tells a portfolio without linked accounts instead of a value", () => {
+    renderRow({});
+
+    const row = screen.getByRole("button", { name: "안정형 포트폴리오 보기" });
+    expect(row.textContent).toContain("안정형연결 계좌 없음");
   });
 });

@@ -44,6 +44,7 @@ const APP_PAGE_PATTERNS = [
   /^\/home\/notifications$/,
   /^\/accounts$/,
   /^\/accounts\/[^/]+$/,
+  // 포트폴리오 탭은 없어졌지만 옛 주소·북마크·PWA 바로가기를 위해 남긴다 — 홈(정원)으로 열린다.
   /^\/portfolios$/,
   /^\/portfolios\/[^/]+$/,
   // 포트폴리오의 이룬 목표 하나 (목표 탭에서 누르면).

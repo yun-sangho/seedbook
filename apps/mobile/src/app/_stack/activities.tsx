@@ -17,7 +17,6 @@ import { type StaticActivityComponentType, useFlow, useStepFlow } from "@stackfl
 import { InvestmentMobile } from "../accounts/_components/investment-mobile";
 import { AccountDetailMobile } from "../accounts/[id]/_components/account-detail-mobile";
 import { HomeMobile } from "../home/_components/home-mobile";
-import { PortfolioListMobile } from "../portfolios/_components/portfolio-list-mobile";
 import { PortfolioDetailMobile } from "../portfolios/[id]/_components/portfolio-detail-mobile";
 import { PortfolioGoalMobile } from "../portfolios/[id]/goals/_components/portfolio-goal-mobile";
 import { RebalancingHomeMobile } from "../rebalancing/_components/rebalancing-home-mobile";
@@ -47,7 +46,6 @@ const TAB_SCREENS: Record<TabKey, ReactNode> = {
   ),
   accounts: <InvestmentMobile />,
   rebalancing: <RebalancingHomeMobile />,
-  portfolios: <PortfolioListMobile />,
   // 프로필 카드 + 앱·데이터·계정·정보. 하위 설정은 이 탭 위에 쌓인다.
   settings: <SettingsMenuMobile />,
 };

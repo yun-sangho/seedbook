@@ -23,8 +23,8 @@ vi.mock("../accounts/_components/investment-mobile", () => ({
 vi.mock("../rebalancing/_components/rebalancing-home-mobile", () => ({
   RebalancingHomeMobile: () => <FakeTab name="rebalancing" />,
 }));
-vi.mock("../portfolios/_components/portfolio-list-mobile", () => ({
-  PortfolioListMobile: () => <FakeTab name="portfolios" />,
+vi.mock("../portfolios/[id]/_components/portfolio-detail-mobile", () => ({
+  PortfolioDetailMobile: ({ id }: { id: string }) => <p>포트폴리오 {id}</p>,
 }));
 vi.mock("../settings/_components/settings-menu-mobile", () => ({
   SettingsMenuMobile: () => <p>설정 화면</p>,
@@ -128,9 +128,9 @@ describe("switching tabs", () => {
 
   it("stops the effects of hidden tabs and starts them again when shown", async () => {
     await open("/home");
-    fireEvent.click(tabButton("포트폴리오"));
+    fireEvent.click(tabButton("리밸런싱"));
     await tick();
-    expect([...live]).toEqual(["portfolios"]);
+    expect([...live]).toEqual(["rebalancing"]);
 
     fireEvent.click(tabButton("홈"));
     await tick();
@@ -140,18 +140,18 @@ describe("switching tabs", () => {
   it("does not build a tab until it is opened", async () => {
     await open("/home");
 
-    expect(screen.queryByLabelText("portfolios")).toBeNull();
+    expect(screen.queryByLabelText("rebalancing")).toBeNull();
   });
 
   it("marks the tab, title and address of the shown tab without adding browser history", async () => {
     await open("/home");
     const length = window.history.length;
 
-    fireEvent.click(tabButton("포트폴리오"));
+    fireEvent.click(tabButton("리밸런싱"));
     await tick();
 
-    expect(screen.getByRole("button", { current: "page" }).textContent).toBe("포트폴리오");
-    expect(window.location.pathname).toBe("/portfolios/");
+    expect(screen.getByRole("button", { current: "page" }).textContent).toBe("리밸런싱");
+    expect(window.location.pathname).toBe("/rebalancing/");
     expect(window.history.length).toBe(length);
   });
 });
@@ -167,7 +167,7 @@ describe("root app bar (SEED Root Top Navigation)", () => {
 
   it("keeps the centered title and back button when a tab is pushed over another screen", async () => {
     const { actions } = await open("/home");
-    act(() => actions.push("Tabs", { tab: "portfolios" }));
+    act(() => actions.push("Tabs", { tab: "rebalancing" }));
     await settle();
 
     const backs = screen.getAllByRole("button", { name: "뒤로" });
@@ -177,7 +177,7 @@ describe("root app bar (SEED Root Top Navigation)", () => {
 
   it("opens the inbox from the bell in the app, and goes back to the tab", async () => {
     device.nativeApp = true;
-    const { actions } = await open("/portfolios");
+    const { actions } = await open("/rebalancing");
 
     fireEvent.click(screen.getByRole("button", { name: "알림" }));
     await settle();
@@ -186,7 +186,7 @@ describe("root app bar (SEED Root Top Navigation)", () => {
 
     act(() => actions.pop());
     await settle();
-    expect(window.location.pathname).toBe("/portfolios/");
+    expect(window.location.pathname).toBe("/rebalancing/");
   });
 
   it("opens the inbox by its address, over the home tab", async () => {
@@ -203,18 +203,18 @@ describe("root app bar (SEED Root Top Navigation)", () => {
 });
 
 describe("tab bar", () => {
-  it("lists the four tabs and 내 정보 last", async () => {
+  it("lists the tabs and 내 정보 last — portfolios live on the home garden, not in a tab", async () => {
     await open("/home");
 
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
     const labels = [...nav.querySelectorAll("button")].map((button) => button.textContent);
-    expect(labels).toEqual(["홈", "계좌", "리밸런싱", "포트폴리오", "내 정보"]);
+    expect(labels).toEqual(["홈", "계좌", "리밸런싱", "내 정보"]);
   });
 });
 
 describe("settings entry points", () => {
   it("opens the settings menu as a tab from 내 정보, without a back button or browser history", async () => {
-    await open("/portfolios");
+    await open("/rebalancing");
     const length = window.history.length;
 
     fireEvent.click(tabButton("내 정보"));
@@ -228,20 +228,20 @@ describe("settings entry points", () => {
   });
 
   it("keeps the other tabs alive and switches back from the settings tab", async () => {
-    await open("/portfolios");
-    fireEvent.change(screen.getByRole("textbox", { name: "portfolios" }), {
+    await open("/rebalancing");
+    fireEvent.change(screen.getByRole("textbox", { name: "rebalancing" }), {
       target: { value: "그대로" },
     });
 
     fireEvent.click(tabButton("내 정보"));
     await settle();
-    fireEvent.click(tabButton("포트폴리오"));
+    fireEvent.click(tabButton("리밸런싱"));
     await settle();
 
-    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "portfolios" }).value).toBe(
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "rebalancing" }).value).toBe(
       "그대로"
     );
-    expect(window.location.pathname).toBe("/portfolios/");
+    expect(window.location.pathname).toBe("/rebalancing/");
   });
 
   it("shows no app bar title on the settings tab (the profile card is at the top)", async () => {
@@ -291,7 +291,9 @@ describe("opening an address", () => {
     ["/home/", "home"],
     ["/accounts", "accounts"],
     ["/rebalancing", "rebalancing"],
-    ["/portfolios/", "portfolios"],
+    // 포트폴리오 탭은 없어졌다 — 옛 주소·바로가기는 홈(정원 = 포트폴리오 목록)으로 연다.
+    ["/portfolios", "home"],
+    ["/portfolios/", "home"],
     ["/home/unknown", "home"],
     ["/somewhere/else", "home"],
   ])("%s shows the %s tab", async (path, tab) => {
@@ -318,6 +320,17 @@ describe("opening an address", () => {
     expect(visibleInput("accounts")).not.toBeNull();
     expect(window.location.pathname).toBe("/accounts/");
   });
+
+  it("puts the home tab under a portfolio detail", async () => {
+    const { actions } = await open("/portfolios/p1");
+    expect(screen.queryByText("포트폴리오 p1")).not.toBeNull();
+
+    act(() => actions.pop());
+    await settle();
+
+    expect(visibleInput("home")).not.toBeNull();
+    expect(window.location.pathname).toBe("/home/");
+  });
 });
 
 describe("stack control", () => {
@@ -326,13 +339,13 @@ describe("stack control", () => {
     act(() => actions.push("AccountDetail", { id: "a1" }));
     await settle();
 
-    act(() => control.switchTab("portfolios"));
+    act(() => control.switchTab("rebalancing"));
     await settle();
 
     expect(screen.queryByText("계좌 a1")).toBeNull();
-    expect(visibleInput("portfolios")).not.toBeNull();
-    expect(screen.getByRole("button", { current: "page" }).textContent).toBe("포트폴리오");
-    expect(window.location.pathname).toBe("/portfolios/");
+    expect(visibleInput("rebalancing")).not.toBeNull();
+    expect(screen.getByRole("button", { current: "page" }).textContent).toBe("리밸런싱");
+    expect(window.location.pathname).toBe("/rebalancing/");
   });
 
   it("goes back one screen, and reports when already at the root", async () => {
