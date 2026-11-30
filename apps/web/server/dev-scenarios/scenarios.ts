@@ -353,13 +353,6 @@ const DEV_USER: DevScenario = {
 export const DEV_SCENARIOS: readonly DevScenario[] = [
   DEV_USER,
   {
-    ...DEV_USER,
-    name: "copy-preview",
-    label: "문구 검수 미리보기",
-    description:
-      "문구 검수 앱(apps/copy-studio)의 화면 미리보기가 자동으로 들어가는 계정 — dev 와 같은 데이터, 들어갈 때마다 처음 상태",
-  },
-  {
     name: "new-user",
     label: "막 가입 (약관 동의 전)",
     description: "카카오로 막 가입한 계정. 약관 동의 화면부터 시작한다.",

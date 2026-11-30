@@ -1,6 +1,7 @@
 import { type CopyIssue, lintCopy } from "@seedbook/copy/rules";
 import type { AppPage, ReviewStatus, StudioEntry } from "@seedbook/copy/studio";
 import { checkCopyEdit } from "@seedbook/domain/copy-runtime";
+import { matchesVisibleText } from "./visible-match";
 
 /** 목록 거르기·고치는 문구 미리 검사 (화면용 순수 함수). 저장할 때는 서버가 같은 검사를 다시 한다. */
 
@@ -29,23 +30,36 @@ export function isEdited(entry: StudioEntry): boolean {
   return entry.committed !== entry.text;
 }
 
+/**
+ * 거르고, 찾는 말이 있으면 맞는 정도 순으로 둔다: 키·문구에 그대로 있는 것 → 화면 이름 → 앱에 보이는 글자(채운
+ * 값·띄어쓰기가 달라도, `visible-match.ts`).
+ */
 export function filterEntries(entries: readonly StudioEntry[], filter: EntryFilter): StudioEntry[] {
   const query = filter.query.trim().toLowerCase();
-  return entries.filter((entry) => {
-    if (filter.section !== "all" && entry.section !== filter.section) return false;
-    if (filter.page !== "all" && !entry.pages.some((page) => page.id === filter.page)) return false;
-    if (filter.review !== "all" && entry.review !== filter.review) return false;
-    if (filter.show === "edited" && !isEdited(entry)) return false;
-    if (filter.show === "issues" && entry.issues.length === 0) return false;
-    if (!query) return true;
-    return (
-      entry.key.includes(query) ||
-      entry.text.toLowerCase().includes(query) ||
-      entry.pages.some(
-        (page) => page.title.toLowerCase().includes(query) || page.path?.includes(query)
-      )
-    );
-  });
+  const ranked: { entry: StudioEntry; rank: number }[] = [];
+  for (const entry of entries) {
+    if (filter.section !== "all" && entry.section !== filter.section) continue;
+    if (filter.page !== "all" && !entry.pages.some((page) => page.id === filter.page)) continue;
+    if (filter.review !== "all" && entry.review !== filter.review) continue;
+    if (filter.show === "edited" && !isEdited(entry)) continue;
+    if (filter.show === "issues" && entry.issues.length === 0) continue;
+    const rank = query ? queryRank(entry, query) : 0;
+    if (rank !== null) ranked.push({ entry, rank });
+  }
+  return ranked.sort((a, b) => a.rank - b.rank).map(({ entry }) => entry);
+}
+
+/** 찾는 말과 맞는 정도 (작을수록 먼저). 안 맞으면 null. */
+function queryRank(entry: StudioEntry, query: string): number | null {
+  if (entry.key.includes(query) || entry.text.toLowerCase().includes(query)) return 0;
+  if (
+    entry.pages.some(
+      (page) => page.title.toLowerCase().includes(query) || page.path?.includes(query)
+    )
+  ) {
+    return 1;
+  }
+  return matchesVisibleText(entry.text, query) ? 2 : null;
 }
 
 export function sectionsOf(entries: readonly StudioEntry[]): { section: string; count: number }[] {

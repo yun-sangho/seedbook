@@ -8,7 +8,6 @@ import {
   notificationPermission,
   requestNotificationPermission,
 } from "@mobile/lib/native/notifications";
-import { isCopyPreview } from "@mobile/lib/native/session-token";
 import { getStorageMode } from "@mobile/lib/storage-mode";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
@@ -55,12 +54,6 @@ const askedBefore = (kind: NotificationKind) => askedNotificationKinds(accountSt
  * 않는다 (다음 같은 행동 때 묻는다).
  */
 export function NotificationPrompt() {
-  // 문구 검수 앱의 미리보기(dev)에서는 안내가 화면을 가리지 않게 묻지 않는다. 운영 빌드에서는 상수 false.
-  if (isCopyPreview()) return null;
-  return <NotificationAsk />;
-}
-
-function NotificationAsk() {
   useCopyVersion();
   const [ask, setAsk] = useState<NotificationKind | null>(null);
   const [busy, setBusy] = useState(false);
