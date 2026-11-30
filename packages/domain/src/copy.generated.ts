@@ -173,9 +173,30 @@ registerBundledCopy("ko", {
   portfolios_detail_tab_progress: "진행 상황",
   portfolios_detail_tab_stocks: "종목 {count}",
   portfolios_goal_amount: "목표 금액",
+  portfolios_goal_edit_delete: "목표 지우기",
+  portfolios_goal_edit_description: "목표에 가까워질수록 자라요. 처음엔 빨리, 목표에 가까울수록 천천히 자라고, 포트폴리오가 기준 안이어야 자라요. 목표에 닿으면 열매가 열려요.",
+  portfolios_goal_edit_save: "저장",
+  portfolios_goal_error_invalid: "목표 금액을 1원 이상으로 입력해 주세요",
+  portfolios_goal_error_not_above_value: "지금 평가금액보다 큰 금액을 적어 주세요",
+  portfolios_goal_error_prices_loading: "시세를 불러오는 중이에요",
+  portfolios_goal_error_ripe: "열매가 열렸어요 — 수확한 뒤 새 목표를 정해요",
+  portfolios_goal_growth_hint: "목표에 가까워질수록 자라요. 처음엔 빨리, 목표에 가까울수록 천천히 자라고, 포트폴리오가 기준 안이어야 자라요.",
+  portfolios_goal_new_description: "목표에 닿으면 열매를 수확해 바구니에 담아요.",
+  portfolios_goal_new_description_harvested: "열매를 바구니에 담았어요. 다음에 키울 식물과 하고 싶은 일을 정해요.",
+  portfolios_goal_new_description_harvested_wish: "\"{wish}\" 열매를 바구니에 담았어요. 다음에 키울 식물과 하고 싶은 일을 정해요.",
+  portfolios_goal_new_kind_label: "식물 종류",
+  portfolios_goal_new_submit: "심기",
+  portfolios_goal_new_title: "씨앗 심기",
+  portfolios_goal_new_title_again: "다시 씨앗 심기",
+  portfolios_goal_new_wish_description: "비워 둬도 돼요. 나중에 고칠 수 있어요",
+  portfolios_goal_new_wish_placeholder: "예: 부모님과 제주 여행",
   portfolios_goal_not_found_title: "목표를 찾을 수 없어요",
   portfolios_goal_period_in_progress: "진행 중",
   portfolios_goal_period_ripe: "수확할 수 있어요",
+  portfolios_goal_preset_amount: "+{amount}",
+  portfolios_goal_preset_base: "{amount} 기준",
+  portfolios_goal_preset_label: "목표 금액 빠르게 넣기",
+  portfolios_goal_preset_percent: "+{percent}%",
   portfolios_goal_records: "달성 기록",
   portfolios_goal_records_empty: "아직 이룬 단계가 없어요",
   portfolios_goal_screen_title: "목표",
@@ -967,6 +988,57 @@ export const m = {
   /** 목표 금액 */
   portfolios_goal_amount: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_amount", inputs, options),
+  /** 목표 지우기 */
+  portfolios_goal_edit_delete: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_edit_delete", inputs, options),
+  /** 목표에 가까워질수록 자라요. 처음엔 빨리, 목표에 가까울수록 천천히 자라고, 포트폴리오가 기준 안이어야 자라요. 목표에 닿으면 열매가 열려요. */
+  portfolios_goal_edit_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_edit_description", inputs, options),
+  /** 저장 */
+  portfolios_goal_edit_save: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_edit_save", inputs, options),
+  /** 목표 금액을 1원 이상으로 입력해 주세요 */
+  portfolios_goal_error_invalid: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_error_invalid", inputs, options),
+  /** 지금 평가금액보다 큰 금액을 적어 주세요 */
+  portfolios_goal_error_not_above_value: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_error_not_above_value", inputs, options),
+  /** 시세를 불러오는 중이에요 */
+  portfolios_goal_error_prices_loading: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_error_prices_loading", inputs, options),
+  /** 열매가 열렸어요 — 수확한 뒤 새 목표를 정해요 */
+  portfolios_goal_error_ripe: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_error_ripe", inputs, options),
+  /** 목표에 가까워질수록 자라요. 처음엔 빨리, 목표에 가까울수록 천천히 자라고, 포트폴리오가 기준 안이어야 자라요. */
+  portfolios_goal_growth_hint: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_growth_hint", inputs, options),
+  /** 목표에 닿으면 열매를 수확해 바구니에 담아요. */
+  portfolios_goal_new_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_new_description", inputs, options),
+  /** 열매를 바구니에 담았어요. 다음에 키울 식물과 하고 싶은 일을 정해요. */
+  portfolios_goal_new_description_harvested: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_new_description_harvested", inputs, options),
+  /** "{wish}" 열매를 바구니에 담았어요. 다음에 키울 식물과 하고 싶은 일을 정해요. */
+  portfolios_goal_new_description_harvested_wish: (inputs: { wish: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_goal_new_description_harvested_wish", inputs, options),
+  /** 식물 종류 */
+  portfolios_goal_new_kind_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_new_kind_label", inputs, options),
+  /** 심기 */
+  portfolios_goal_new_submit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_new_submit", inputs, options),
+  /** 씨앗 심기 */
+  portfolios_goal_new_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_new_title", inputs, options),
+  /** 다시 씨앗 심기 */
+  portfolios_goal_new_title_again: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_new_title_again", inputs, options),
+  /** 비워 둬도 돼요. 나중에 고칠 수 있어요 */
+  portfolios_goal_new_wish_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_new_wish_description", inputs, options),
+  /** 예: 부모님과 제주 여행 */
+  portfolios_goal_new_wish_placeholder: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_new_wish_placeholder", inputs, options),
   /** 목표를 찾을 수 없어요 */
   portfolios_goal_not_found_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_not_found_title", inputs, options),
@@ -976,6 +1048,18 @@ export const m = {
   /** 수확할 수 있어요 */
   portfolios_goal_period_ripe: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_period_ripe", inputs, options),
+  /** +{amount} */
+  portfolios_goal_preset_amount: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_goal_preset_amount", inputs, options),
+  /** {amount} 기준 */
+  portfolios_goal_preset_base: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_goal_preset_base", inputs, options),
+  /** 목표 금액 빠르게 넣기 */
+  portfolios_goal_preset_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_preset_label", inputs, options),
+  /** +{percent}% */
+  portfolios_goal_preset_percent: (inputs: { percent: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_goal_preset_percent", inputs, options),
   /** 달성 기록 */
   portfolios_goal_records: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_records", inputs, options),

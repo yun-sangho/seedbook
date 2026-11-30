@@ -1,4 +1,4 @@
-import { numberToKorean } from "@mobile/utils/number-format";
+import { m } from "@seedbook/domain/copy";
 import { kstMidnight } from "@seedbook/domain/kst";
 import { MAX_PLANT_STAGE } from "../types/constants";
 import type { PlantKind, PlantProgress, PlantStage, PlantWish } from "../types/types";
@@ -7,8 +7,8 @@ import { lastReachedGoal, type PortfolioValuation } from "./portfolio-plant";
 /**
  * 포트폴리오 식물의 성장·수확 규칙 (명세 `docs/plant-growth.md` §3·§4·§5).
  *
- * - 씨앗을 심을 때 **최종 목표 하나**를 정한다. 지금 평가금액(과 마지막 달성 목표 중 큰 값)의 +10% 이상
- *   이어야 한다 (정할 때만). 최종 목표까지를 다섯 걸음(새싹·묘목·나무·꽃·열매)으로 나눈 단계 목표
+ * - 씨앗을 심을 때 **최종 목표 하나**를 정한다 (지금 평가금액보다 큰 금액 — 목표 금액 프리셋은 `goal-presets.ts`).
+ *   최종 목표까지를 다섯 걸음(새싹·묘목·나무·꽃·열매)으로 나눈 단계 목표
  *   (`stageGoals`, `planStageGoals`)는 처음엔 좁고 갈수록 넓다 — 처음엔 빨리 자라고 목표에 가까울수록 오래 걸린다.
  * - 금액이 다음 단계 목표에 닿고 **포트폴리오가 기준 안** 이어야 자란다. 한 평가에 지난 단계를 모두 지나간다.
  *   최종 목표를 이루면 열매가 열리고 바로 수확할 수 있다 (익어 가는 단계는 없다). 수확하면 그 목표가 끝나고(기록으로 남는다)
@@ -21,14 +21,12 @@ import { lastReachedGoal, type PortfolioValuation } from "./portfolio-plant";
  * - 시장 하락은 비로만 보인다 (마지막 달성 목표보다 5% 넘게 낮거나, 연결 계좌 하나라도 원금 아래일 때 —
  *   `accountLossRain`). 회복하면 그친다.
  *
- * 배포 전에 저장된 식물(이전 규칙)은 그대로 읽힌다: 단계·목표·이력은 그대로, 이미 정해 둔 목표는 하한과
- * 상관없이 유효, 다 자란(4단계) 식물은 열매 목표를 정할 수 있게 되고, 이탈 기간은 배포 뒤 첫 평가부터 센다.
+ * 배포 전에 저장된 식물(이전 규칙)은 그대로 읽힌다: 단계·목표·이력은 그대로, 이미 정해 둔 목표는 그대로
+ * 유효, 다 자란(4단계) 식물은 열매 목표를 정할 수 있게 되고, 이탈 기간은 배포 뒤 첫 평가부터 센다.
  */
 
-/** 목표 하한 배율 — 지금보다 10% 이상. */
-const GOAL_FLOOR_PERCENT = 110;
-/** 목표 하한을 올려 맞추는 단위 (원). */
-const GOAL_FLOOR_UNIT = 10_000;
+/** 단계 목표를 올려 맞추는 단위 (원). */
+const STAGE_GOAL_UNIT = 10_000;
 /** 소원 최대 길이 (클라이언트 검사, 레코드 정의는 제한하지 않는다). */
 export const WISH_MAX_LENGTH = 100;
 
@@ -39,47 +37,37 @@ export interface PlantEvaluation extends Pick<PortfolioValuation, "value" | "pri
   drifting: boolean;
 }
 
-// ─── 목표 하한 ──────────────────────────────────────────────────────────────
+// ─── 목표 검사 ──────────────────────────────────────────────────────────────
 
-/**
- * 다음 목표의 하한 (원) = ceil(max(평가금액, 마지막 달성 목표) × 1.1, 만원). 시세가 다 오기 전에는
- * 평가금액이 실제보다 작을 수 있어 정하지 않는다 (null). 연결 계좌가 없으면 평가금액은 0 이다.
- */
-export function nextGoalFloor(
-  progress: Pick<PlantProgress, "goalHistory">,
-  valuation: Pick<PortfolioValuation, "value" | "pricesComplete">
-): number | null {
-  if (!valuation.pricesComplete) return null;
-  const base = Math.max(0, valuation.value, lastReachedGoal(progress)?.amount ?? 0);
-  // 정수 연산으로 올린다 (× 1.1 은 부동소수 오차로 만원을 하나 더 올릴 수 있다).
-  const units = Math.ceil((base * GOAL_FLOOR_PERCENT) / (100 * GOAL_FLOOR_UNIT));
-  return units * GOAL_FLOOR_UNIT;
+export type NextGoalError = "invalid" | "ripe" | "prices-loading" | "not-above-value";
+
+/** 목표 검사 실패 문구. */
+export function nextGoalErrorMessage(error: NextGoalError): string {
+  switch (error) {
+    case "invalid":
+      return m.portfolios_goal_error_invalid();
+    case "ripe":
+      return m.portfolios_goal_error_ripe();
+    case "prices-loading":
+      return m.portfolios_goal_error_prices_loading();
+    case "not-above-value":
+      return m.portfolios_goal_error_not_above_value();
+  }
 }
 
-export type NextGoalError = "invalid" | "ripe" | "prices-loading" | "below-floor";
-
-export const NEXT_GOAL_ERROR_MESSAGES: Record<NextGoalError, (floor: number | null) => string> = {
-  invalid: () => "목표 금액을 1원 이상으로 입력해 주세요",
-  ripe: () => "열매가 열렸어요 — 수확한 뒤 새 목표를 정해요",
-  "prices-loading": () => "시세를 불러오는 중이에요",
-  "below-floor": (floor) =>
-    `목표는 ${numberToKorean(floor ?? 0)} 이상이어야 해요 (지금보다 10% 이상)`,
-};
-
 /**
- * 새 목표 (4단계면 열매 목표) 검사. 하한은 정할 때만 본다 — 이미 정해 둔 목표는 그대로 둔다.
- * 레코드 정의의 검증(`min: 1`)은 바꾸지 않는다 (서버 검증 강화는 깨는 변경).
+ * 새 목표 (4단계면 열매 목표) 검사 — 1원 이상, 열매가 열리기 전, 시세가 다 온 뒤 (단계 목표를 지금 평가금액부터
+ * 나누므로), 지금 평가금액보다 클 것 (같으면 바로 도달이라 막는다). 레코드 정의의 검증(`min: 1`)은 바꾸지 않는다.
  */
 export function nextGoalError(
-  progress: Pick<PlantProgress, "goalHistory" | "fruitGoal">,
+  progress: Pick<PlantProgress, "fruitGoal">,
   amount: number,
   valuation: Pick<PortfolioValuation, "value" | "pricesComplete">
 ): NextGoalError | null {
   if (!Number.isSafeInteger(amount) || amount <= 0) return "invalid";
   if (progress.fruitGoal !== null) return "ripe";
-  const floor = nextGoalFloor(progress, valuation);
-  if (floor === null) return "prices-loading";
-  if (amount < floor) return "below-floor";
+  if (!valuation.pricesComplete) return "prices-loading";
+  if (amount <= valuation.value) return "not-above-value";
   return null;
 }
 
@@ -126,7 +114,7 @@ export function planStageGoals(
       return;
     }
     const raw = base + ((finalGoal - base) * cumulative) / total;
-    const rounded = Math.ceil(raw / GOAL_FLOOR_UNIT) * GOAL_FLOOR_UNIT;
+    const rounded = Math.ceil(raw / STAGE_GOAL_UNIT) * STAGE_GOAL_UNIT;
     goals.push(Math.max(goals.at(-1) ?? 1, Math.min(finalGoal, rounded)));
   });
   return [...reached, ...goals];

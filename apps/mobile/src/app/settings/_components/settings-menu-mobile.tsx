@@ -24,13 +24,13 @@ import { useCopyVersion } from "@mobile/lib/live-copy";
 import { notificationsSupported } from "@mobile/lib/native/dev-notifications";
 import { signOutAndReload } from "@mobile/lib/sign-out";
 import { getStorageMode, type StorageMode } from "@mobile/lib/storage-mode";
-import { ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
+import { List, ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
 import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
 import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 import { AppVersionItem } from "./app-version-item";
-import { MenuCard } from "./menu-card";
+import { MENU_CARD_CLASS, MenuCard } from "./menu-card";
 import { THEME_LABEL } from "./theme-settings-mobile";
 
 const chevron = <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />;
@@ -62,20 +62,17 @@ export function SettingsMenuMobile() {
 
   return (
     <div className="flex flex-col gap-x3 px-x4 pt-x4 pb-x8">
-      <button
-        type="button"
-        onClick={() => push("Profile", {})}
-        className="bg-bg-layer-default active:bg-bg-layer-default-pressed flex min-w-0 items-center gap-x3 rounded-[20px] px-x5 py-x5 text-left"
-      >
-        <SessionUserAvatar size={56} />
-        <span className="flex min-w-0 flex-1 flex-col gap-x0_5">
-          <span className="t6-bold text-fg-neutral truncate">
-            {user?.name || ANONYMOUS_USER_NAME}
-          </span>
-          <span className="t3-regular text-fg-neutral-muted">{m.settings_menu_profile_edit()}</span>
-        </span>
-        {chevron}
-      </button>
+      <div className={`${MENU_CARD_CLASS} py-x2`}>
+        <List>
+          <ListButtonItem
+            prefix={<SessionUserAvatar size={56} />}
+            title={user?.name || ANONYMOUS_USER_NAME}
+            detail={m.settings_menu_profile_edit()}
+            suffix={chevron}
+            onClick={() => push("Profile", {})}
+          />
+        </List>
+      </div>
 
       <MenuCard title={m.settings_menu_section_app()}>
         {installMode === "prompt" && (

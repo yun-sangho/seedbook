@@ -24,6 +24,7 @@ import {
 import { Checkmark } from "@mobile/seed-design/ui/checkbox";
 import { List, ListCheckItem } from "@mobile/seed-design/ui/list";
 import { SegmentedControl, SegmentedControlItem } from "@mobile/seed-design/ui/segmented-control";
+import { Box } from "@seed-design/react";
 
 type SourceKind = "account" | "portfolio";
 
@@ -131,7 +132,6 @@ export function ImportAllocationsSheet({
         title="가져오기"
         description="계좌나 다른 포트폴리오의 종목을 골라 추가해요"
         showHandle
-        className="!max-h-[90dvh]"
       >
         <BottomSheetBody>
           {!hasAnySource ? (
@@ -153,7 +153,9 @@ export function ImportAllocationsSheet({
                   포트폴리오 {portfolioGroups.length}
                 </SegmentedControlItem>
               </SegmentedControl>
-              <div className="mt-x3 max-h-[55dvh] min-h-[30dvh] overflow-y-auto">
+              {/* 출처 목록만 스크롤해 위 계좌·포트폴리오 전환이 늘 보이고, 전환해도 시트 높이가 크게 바뀌지 않게
+                  한다 (SEED BottomSheet 문서의 Max Height 예시처럼 본문 안 상자에 maxHeight·overflowY). */}
+              <Box mt="x3" maxHeight="55dvh" minHeight="30dvh" overflowY="auto">
                 {groups.length === 0 ? (
                   <p className="t4-regular text-fg-neutral-subtle py-x8 text-center">
                     {kind === "account"
@@ -198,7 +200,7 @@ export function ImportAllocationsSheet({
                     </section>
                   ))
                 )}
-              </div>
+              </Box>
             </>
           )}
         </BottomSheetBody>

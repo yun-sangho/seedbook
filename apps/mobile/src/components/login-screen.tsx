@@ -26,6 +26,7 @@ import { canSignInWith } from "@mobile/lib/native/social-login";
 import { useHideSplash } from "@mobile/lib/native/splash";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Callout } from "@mobile/seed-design/ui/callout";
+import { Box } from "@seed-design/react";
 
 // 앱 번들 빌드(vite.config.ts `define`)가 치환한다.
 const isDevEnv = process.env.NODE_ENV === "development";
@@ -33,9 +34,10 @@ const isDevEnv = process.env.NODE_ENV === "development";
 /** 이 기기에서 마지막으로 쓴 수단의 버튼 아래에 붙는다 (`lib/last-login-method.ts`). */
 function LastLoginHint({ provider }: { provider: SocialProvider }) {
   return (
-    <p className="t3-medium text-fg-brand -mt-x1 pb-x1 text-center">
+    // 버튼 쪽으로 x1 당긴다 (SEED bleed — Tailwind 의 `-mt-x1` 은 SEED 테마에 음수 여백 유틸리티가 없어 CSS 가 나오지 않는다).
+    <Box as="p" bleedTop="x1" pb="x1" className="t3-medium text-fg-brand text-center">
       {lastLoginMethodLabel(provider)}
-    </p>
+    </Box>
   );
 }
 
