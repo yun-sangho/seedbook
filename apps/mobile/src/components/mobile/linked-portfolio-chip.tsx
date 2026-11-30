@@ -36,13 +36,10 @@ function chipTone(status: LinkedPortfolioStatus, inProgress: boolean): ChipTone 
 export function LinkedPortfolioChip({
   accountId,
   status,
-  showEmpty = false,
 }: {
   /** 칩을 누르면 이 계좌의 리밸런싱 상세로 이동한다. */
   accountId: string;
   status: LinkedPortfolioStatus | null;
-  /** 연결된 포트폴리오가 없을 때도 "없음" 안내를 보여줄지. */
-  showEmpty?: boolean;
 }) {
   useCopyVersion();
   const { push } = useFlow();
@@ -51,13 +48,7 @@ export function LinkedPortfolioChip({
     s.portfolios.find((p) => p.id === status?.portfolioId)
   );
 
-  if (!status) {
-    return showEmpty ? (
-      <p className="t3-regular text-fg-neutral-subtle px-x4 pb-x4">
-        {m.common_linked_portfolio_none()}
-      </p>
-    ) : null;
-  }
+  if (!status) return null;
 
   const tone = chipTone(status, inProgress !== undefined);
   return (
