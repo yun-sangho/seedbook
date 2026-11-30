@@ -159,11 +159,13 @@ describe("publishing legal documents (real Postgres)", () => {
 
   it("publishes the 씨드북 rename (2026-12-02) on 2026-11-29 without --allow-short-notice", async () => {
     await inRollback(async (tx) => {
-      const earlier = LEGAL_DOCUMENT_VERSIONS.filter((v) => v.version !== "2026-12-02");
+      // 그 뒤에 더한 버전(12-08 등)은 이 장면에 없다 — 12-02 까지만 본다.
+      const upToRename = LEGAL_DOCUMENT_VERSIONS.filter((v) => v.effectiveDate <= "2026-12-02");
+      const earlier = upToRename.filter((v) => v.version !== "2026-12-02");
       await publishLegalDocuments(tx, earlier, { now: new Date("2026-11-25T03:00:00Z") });
 
       // 2026-11-29 12:00 KST — terms 2026-11-30·privacy 2026-12-01 은 공개됐지만 아직 시행 전
-      const result = await publishLegalDocuments(tx, LEGAL_DOCUMENT_VERSIONS, {
+      const result = await publishLegalDocuments(tx, upToRename, {
         now: new Date("2026-11-29T03:00:00Z"),
       });
 
