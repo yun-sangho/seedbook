@@ -300,8 +300,8 @@ export const notificationSetting = seedbook.table("notification_setting", {
   drift: boolean("drift").notNull().default(true),
   // 계속 벗어나 있으면 다시 보낼지 (`DRIFT_REPEATS`: "once" | "daily" | "every3days" | "weekly").
   driftRepeat: text("driftRepeat").notNull().default("once"),
-  // 쓰지 않는 옛 설정 ("며칠째에", "크게 벗어나면 바로" — 지금은 벗어난 날 바로 알린다). 배포된 web 이 아직 읽어서
-  // 읽는 코드를 지운 이 PR 이 배포된 다음 PR 에서 지운다.
+  // 쓰지 않는 옛 설정 ("며칠째에", "크게 벗어나면 바로" — 지금은 벗어난 날 바로 알린다). 읽고 쓰는 코드는 없다 —
+  // 그 코드가 배포된 뒤 다음 PR 에서 지운다.
   driftDays: integer("driftDays").notNull().default(0),
   driftBig: boolean("driftBig").notNull().default(false),
   rebalancing: boolean("rebalancing").notNull().default(true),
