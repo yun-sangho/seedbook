@@ -15,16 +15,6 @@
   "app/portfolios/[id]/_components/portfolio-detail-mobile.tsx": [
     "min-h-[60dvh]"
   ],
-  "app/settings/_components/data-backup-mobile.tsx": [
-    "<input>"
-  ],
-  "app/settings/_components/menu-card.tsx": [
-    "rounded-[20px]"
-  ],
-  "app/settings/_components/settings-menu-mobile.tsx": [
-    "<button>",
-    "rounded-[20px]"
-  ],
   "components/brand-mark.tsx": [
     "#33823e",
     "#3e9f4c",
