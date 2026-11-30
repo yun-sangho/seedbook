@@ -17,6 +17,7 @@ function setHoldings(quantity: number) {
       {
         id: ACCOUNT,
         accountName: "계좌",
+        country: "KR",
         accountKind: "general",
         principal: 0,
         holdings: [

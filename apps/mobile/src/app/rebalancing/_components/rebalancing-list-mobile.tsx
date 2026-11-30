@@ -129,7 +129,7 @@ export function RebalancingListMobile() {
                     detail={
                       <span className="block">
                         <span className="t3-regular text-fg-neutral-subtle block tabular-nums">
-                          {accountKindLabel(account.accountKind)} ·{" "}
+                          {accountKindLabel(account.country, account.accountKind)} ·{" "}
                           {numberToKorean(account.value) || "0원"}
                         </span>
                         <span className="mt-x2 flex flex-wrap gap-x1">

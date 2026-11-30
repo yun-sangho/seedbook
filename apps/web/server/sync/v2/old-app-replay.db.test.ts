@@ -225,3 +225,24 @@ describe.each(CASES)("old app %s against the current server", (_, snapshot) => {
     }
   });
 });
+
+describe("v5 app and the v6 account country", () => {
+  it("gets the KR default for an account it creates without a country", async () => {
+    const userId = await createTestUser();
+    const id = randomUUID();
+
+    const results = await push(userId, 5, [
+      {
+        type: "account",
+        id,
+        op: "create",
+        fields: { accountName: "옛 계좌", accountKind: "foreign", principal: 0, color: "#000000" },
+        sortKey: "a0",
+      },
+    ]);
+    const pulled = (await pullAll(userId, SCHEMA_VERSION)).find((r) => r.id === id);
+
+    expect(results.map((r) => r.status)).toEqual(["ok"]);
+    expect(pulled?.fields).toMatchObject({ country: "KR", accountKind: "foreign" });
+  });
+});

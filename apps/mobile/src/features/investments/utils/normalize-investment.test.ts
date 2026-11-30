@@ -5,6 +5,7 @@ import { normalizeInvestment } from "./normalize-investment";
 const item: InvestmentItem = {
   id: "acc-1",
   accountName: "ISA 계좌 1",
+  country: "KR",
   accountKind: "isa",
   principal: 1000,
   holdings: [

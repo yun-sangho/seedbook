@@ -102,6 +102,7 @@ describe("hybrid storage for record stores in cloud mode", () => {
     const item = {
       id: ACCOUNT,
       accountName: "연금",
+      country: "KR",
       accountKind: "pension",
       principal: 0,
       color: "#000000",

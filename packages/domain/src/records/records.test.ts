@@ -8,9 +8,16 @@ import { uuidv5 } from "../uuid-v5";
 import { validateDefinitions } from "../validate-definitions";
 import { SCHEMA_VERSION } from "../version";
 import {
+  ACCOUNT_COUNTRIES,
+  ACCOUNT_KINDS,
+  ACCOUNT_KINDS_BY_COUNTRY,
+  account,
+  accountKindsOf,
   GOAL_STAGE_COUNT,
   goal,
   holding,
+  LEGACY_ACCOUNT_KINDS,
+  pickableAccountKinds,
   RECORDS,
   rebalancingAccount,
   rebalancingTask,
@@ -174,5 +181,47 @@ describe("deriveRecordId", () => {
 
   it("uses the user id for settings", () => {
     expect(deriveRecordId(settings, { userId: "user-1", fields: {} })).toBe("user-1");
+  });
+});
+
+describe("account country and kinds", () => {
+  it("has a kind table for every country", () => {
+    for (const country of ACCOUNT_COUNTRIES) expect(accountKindsOf(country)).not.toBeNull();
+  });
+
+  it("lists the KR kinds", () => {
+    expect(ACCOUNT_KINDS_BY_COUNTRY.KR.kinds).toEqual([
+      "general",
+      "isa",
+      "irp",
+      "pension",
+      "other",
+    ]);
+  });
+
+  it("only lets a new account pick kinds its country table has", () => {
+    for (const country of ACCOUNT_COUNTRIES) {
+      const kinds: readonly string[] = ACCOUNT_KINDS_BY_COUNTRY[country].kinds;
+      for (const kind of pickableAccountKinds(country)) expect(kinds).toContain(kind);
+    }
+  });
+
+  it("accepts every table kind and every legacy kind in accountKind", () => {
+    const kinds = [
+      ...Object.values(ACCOUNT_KINDS_BY_COUNTRY).flatMap((row) => row.kinds),
+      ...LEGACY_ACCOUNT_KINDS,
+    ];
+    expect([...ACCOUNT_KINDS].sort()).toEqual([...new Set(kinds)].sort());
+  });
+
+  it("does not know a country it has no table for", () => {
+    expect(accountKindsOf("US")).toBeNull();
+    expect(accountKindsOf("toString")).toBeNull();
+  });
+
+  it("defaults a new account to KR", () => {
+    const parsed = parsePatch(account, { accountName: "계좌", color: "#000000" }, { op: "create" });
+    expect(parsed.rejected).toEqual([]);
+    expect(parsed.patch.country).toBe("KR");
   });
 });

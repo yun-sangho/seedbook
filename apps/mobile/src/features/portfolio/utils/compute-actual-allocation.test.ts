@@ -17,6 +17,7 @@ function makeInvestment(holdings: StockHolding[]): InvestmentItem {
   return {
     id: crypto.randomUUID(),
     accountName: "테스트 계좌",
+    country: "KR",
     accountKind: "general",
     principal: 0,
     holdings,

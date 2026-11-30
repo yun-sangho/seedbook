@@ -51,7 +51,7 @@ export function AccountSummaryCard({ item, linkedPortfolio }: AccountSummaryCard
           }
           detail={
             <span className="t3-regular text-fg-neutral-subtle">
-              {accountKindLabel(item.accountKind)}
+              {accountKindLabel(item.country, item.accountKind)}
             </span>
           }
           suffix={

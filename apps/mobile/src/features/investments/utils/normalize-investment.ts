@@ -1,4 +1,5 @@
 import { listOf, finiteNumber as num, text } from "@mobile/lib/sync/normalize-values";
+import { DEFAULT_ACCOUNT_COUNTRY } from "@seedbook/domain";
 import type { CashItem, InvestmentItem, StockHolding } from "../types/types";
 
 const normalizeHolding = (h: StockHolding): StockHolding => ({
@@ -22,6 +23,8 @@ export function normalizeInvestment(item: InvestmentItem): InvestmentItem {
   return {
     ...item,
     accountName: text(item.accountName),
+    // v6 전에 만든 기기 레코드에는 나라가 없다 — 서버 기본값과 같은 KR.
+    country: (text(item.country) || DEFAULT_ACCOUNT_COUNTRY) as InvestmentItem["country"],
     accountKind: (text(item.accountKind) || "general") as InvestmentItem["accountKind"],
     principal: num(item.principal),
     color: text(item.color),

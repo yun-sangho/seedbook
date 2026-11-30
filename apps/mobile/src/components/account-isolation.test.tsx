@@ -42,6 +42,7 @@ function account(accountName: string): InvestmentItem {
   return {
     id: IDS[accountName] as string,
     accountName,
+    country: "KR",
     accountKind: "general",
     principal: 0,
     holdings: [],

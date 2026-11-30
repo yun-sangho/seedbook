@@ -66,6 +66,7 @@ function account(holdings: StockHolding[], cash: number[]): InvestmentItem {
   return {
     id: "acc",
     accountName: "ISA",
+    country: "KR",
     accountKind: "isa",
     principal: 0,
     holdings,

@@ -1,4 +1,4 @@
-import type { AccountKind } from "@seedbook/domain";
+import type { AccountCountry, AccountKind } from "@seedbook/domain";
 
 /**
  * 보유 주식 (레코드 `holding`). `market`·`ticker` 가 종목 마스터(`Stock`)를 가리키고 `name` 은 시세를 받지 못할 때
@@ -28,8 +28,9 @@ export interface CashItem {
 export interface InvestmentItem {
   id: string; // `crypto.randomUUID()` 로 생성된 UUID
   accountName: string;
+  country: AccountCountry; // 계좌가 있는 나라 (계좌 종류 표·통화를 정한다)
   accountKind: AccountKind;
-  principal: number; // 투자원금 (원)
+  principal: number; // 투자원금 (계좌 통화 최소 단위, 지금은 원)
   holdings: StockHolding[]; // 보유 주식 목록
   cashItems: CashItem[]; // 현금성 자산 목록
   color: string; // 차트 표시 색상

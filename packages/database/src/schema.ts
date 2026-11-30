@@ -381,9 +381,10 @@ export const investmentAccount = seedbook.table(
       .notNull()
       .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
     accountName: text("accountName").notNull(),
-    // 계좌 종류 코드 ("general" | "isa" | "irp" | "pension" | "foreign" | "other", 값이 늘 수 있다).
+    // 계좌 종류 코드 (나라별 표 `ACCOUNT_KINDS_BY_COUNTRY` — KR: "general" | "isa" | "irp" | "pension" |
+    // "other", 옛 값 "foreign". 값이 늘 수 있다).
     accountKind: text("accountKind").notNull().default("general"),
-    // 투자 원금 (원).
+    // 투자 원금 (계좌 통화 최소 단위 정수, 지금은 원).
     principal: bigint("principal", { mode: "number" }).notNull().default(0),
     color: text("color").notNull(),
     // 이 계좌가 연결된 포트폴리오 (연결의 원본). 한 계좌는 최대 하나의 포트폴리오에만 연결된다.
@@ -391,6 +392,8 @@ export const investmentAccount = seedbook.table(
       onDelete: "set null",
       onUpdate: "cascade",
     }),
+    // 계좌가 있는 나라 (ISO 3166-1 alpha-2, 값이 늘 수 있다). 계좌 종류 표·계좌 통화를 정한다.
+    country: text("country").notNull().default("KR"),
     ...syncColumns(),
     changeSeq: changeSeqColumn(),
     sortKey: sortKeyColumn(),

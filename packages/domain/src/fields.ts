@@ -25,7 +25,7 @@ export type FieldKind =
  * 값 정리 규칙. 적은 순서대로 돈다.
  * - `finiteOrZero`: 유한한 숫자가 아니면 (NaN·Infinity·null) 0
  * - `finiteOrNull`: 유한한 숫자가 아니면 null
- * - `trunc` / `round`: 숫자를 정수로 (원 단위 금액)
+ * - `trunc` / `round`: 숫자를 정수로 (통화 최소 단위 금액)
  * - `clamp`: 숫자를 `min`·`max` 안으로
  * - `trim`: 문자열 앞뒤 공백 제거
  */
@@ -168,7 +168,10 @@ export const f = {
   decimal<N extends boolean = false>(options: NumberOptions<N> = {}) {
     return build<Nullable<N, number>>("decimal", options);
   },
-  /** 원 단위 정수 금액 (서버 bigint ↔ 클라이언트 number, safe integer). */
+  /**
+   * 금액 — 그 행 통화의 최소 단위 정수 (서버 bigint ↔ 클라이언트 number, safe integer). 행에 통화 칸이 없으면
+   * 계좌 통화이고, 지금은 모두 KRW 라 원 정수다. 다른 통화를 더해도 값의 뜻은 바뀌지 않는다 (예: USD 면 센트).
+   */
   money<N extends boolean = false>(options: NumberOptions<N> = {}) {
     return build<Nullable<N, number>>("money", options);
   },

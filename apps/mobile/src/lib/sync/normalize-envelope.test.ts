@@ -4,6 +4,7 @@ import { normalizePersistedEnvelope } from "./normalize-envelope";
 const account = {
   id: "11111111-1111-4111-8111-111111111111",
   accountName: "계좌",
+  country: "KR",
   accountKind: "general",
   principal: 1000,
   holdings: [],
@@ -23,6 +24,16 @@ describe("normalizePersistedEnvelope", () => {
       state: { investments: [{ ...account, principal: 0 }], holdingsSortOption: "nameAsc" },
       version: 0,
     });
+  });
+
+  it("gives an account saved before v6 (no country) the KR default", () => {
+    const { country: _country, ...beforeV6 } = account;
+    const value = JSON.stringify({ state: { investments: [beforeV6] }, version: 0 });
+
+    const [saved] = JSON.parse(normalizePersistedEnvelope("investment-storage", value)).state
+      .investments;
+
+    expect(saved.country).toBe("KR");
   });
 
   it("returns the same string when nothing needs fixing", () => {
