@@ -41,7 +41,6 @@ import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "@mobile/seed-desig
 import { Radiomark } from "@mobile/seed-design/ui/radio-group";
 import { Icon, List as SeedList } from "@seed-design/react";
 import { NOTIFICATION_KINDS } from "@seedbook/domain/notifications";
-import { CopyPreviewBridge } from "./copy-preview-bridge";
 
 /**
  * 개발용 FAB — dev 빌드에서만 (`dev-tools.tsx` 가 운영 빌드에서 빼낸다). 로그인 화면·가입 단계·모든 화면 위에 떠
@@ -65,13 +64,7 @@ const PAGES = [
 
 type PageId = (typeof PAGES)[number]["id"];
 
-/** 검수 앱(apps/copy-studio) 안 iframe 으로 떠 있으면 FAB 대신 미리보기 다리만 둔다. */
 export default function DevFab() {
-  const embedded = typeof window !== "undefined" && window.self !== window.top;
-  return embedded ? <CopyPreviewBridge /> : <DevFabMenu />;
-}
-
-function DevFabMenu() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [pageId, setPageId] = useState<PageId | null>(null);
   const { position, dragHandlers, wasDragged } = useDraggable();

@@ -18,12 +18,10 @@ export default defineConfig(() => {
     plugins: [react(), copyStudioApi({ repoRoot: resolve(ROOT, "../..") })],
     resolve: {
       alias: {
-        "@studio": resolve(ROOT, "src"),
-        // 앱의 SEED 스니펫(`@mobile/seed-design/ui/*`)을 그대로 쓴다.
-        "@mobile": resolve(ROOT, "../mobile/src"),
+        "@": resolve(ROOT, "src"),
         "@seedbook/domain": resolve(ROOT, "../../packages/domain/src"),
       },
-      dedupe: ["react", "react-dom", "@seed-design/react"],
+      dedupe: ["react", "react-dom"],
     },
     define: {
       "process.env.NODE_ENV": JSON.stringify("development"),
