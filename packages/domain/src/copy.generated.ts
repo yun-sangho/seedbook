@@ -85,6 +85,7 @@ registerBundledCopy("ko", {
   accounts_list_holdings_price: "주당 {price}원",
   accounts_list_holdings_sort_title: "보유 종목 정렬",
   accounts_list_monthly_empty: "기록이 없습니다.",
+  accounts_list_row_kind_portfolio: "{kind} · {portfolio}",
   accounts_list_sort_title: "계좌 정렬",
   accounts_list_sort_value_asc: "평가액 낮은 순",
   accounts_list_sort_value_desc: "평가액 높은 순",
@@ -164,7 +165,6 @@ registerBundledCopy("ko", {
   common_legal_view_current: "지금 시행 중인 {title} 보기",
   common_legal_view_next: "바뀌는 {title} 보기",
   common_linked_portfolio_in_progress: "· 리밸런싱 진행 중",
-  common_linked_portfolio_none: "연결된 포트폴리오 없음",
   common_linked_portfolio_outside: "· 기준 벗어남",
   common_linked_portfolio_within: "· 기준 안",
   common_login_apple: "Apple로 로그인",
@@ -1239,6 +1239,9 @@ export const m = {
   /** 기록이 없습니다. */
   accounts_list_monthly_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_list_monthly_empty", inputs, options),
+  /** {kind} · {portfolio} */
+  accounts_list_row_kind_portfolio: (inputs: { kind: CopyValue; portfolio: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_list_row_kind_portfolio", inputs, options),
   /** 계좌 정렬 */
   accounts_list_sort_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_list_sort_title", inputs, options),
@@ -1476,9 +1479,6 @@ export const m = {
   /** · 리밸런싱 진행 중 */
   common_linked_portfolio_in_progress: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_linked_portfolio_in_progress", inputs, options),
-  /** 연결된 포트폴리오 없음 */
-  common_linked_portfolio_none: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("common_linked_portfolio_none", inputs, options),
   /** · 기준 벗어남 */
   common_linked_portfolio_outside: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_linked_portfolio_outside", inputs, options),
