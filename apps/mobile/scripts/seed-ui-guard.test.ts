@@ -7,11 +7,15 @@ import {
   classFinding,
   diffBaseline,
   findSeedUiIssues,
+  loadSeedTheme,
   missingFrom,
+  noCssFinding,
   readBaseline,
   scanApp,
   textsOf,
 } from "./seed-ui-guard";
+
+const theme = await loadSeedTheme();
 
 const texts = (source: string, file = "a.tsx") =>
   findSeedUiIssues(source, file).map((found) => found.text);
@@ -124,6 +128,57 @@ describe("classFinding", () => {
   });
 });
 
+describe("noCssFinding — SEED token classes that make no CSS", () => {
+  it("finds a SEED value on a utility the SEED theme does not define", () => {
+    expect(noCssFinding("inset-y-x3", theme)).toBe("no CSS: inset-y-x3");
+    expect(noCssFinding("top-x2", theme)).toBe("no CSS: top-x2");
+    expect(noCssFinding("translate-x-x2", theme)).toBe("no CSS: translate-x-x2");
+  });
+
+  it("finds a negative SEED spacing, keeping the variant", () => {
+    expect(noCssFinding("-mx-x4", theme)).toBe("no CSS: -mx-x4");
+    expect(noCssFinding("md:-mt-x10", theme)).toBe("no CSS: md:-mt-x10");
+  });
+
+  it("accepts SEED utilities that the theme defines", () => {
+    for (const token of [
+      "p-x4",
+      "mx-x4",
+      "gap-x-x2",
+      "size-x8",
+      "w-x1",
+      "rounded-r3",
+      "rounded-r-full",
+      "shadow-s1",
+      "dark:p-x2",
+      "max-[359px]:px-spacing-x-global-gutter",
+    ]) {
+      expect(noCssFinding(token, theme), token).toBeNull();
+    }
+  });
+
+  it("accepts the arbitrary-value forms used instead", () => {
+    expect(noCssFinding("inset-y-[var(--seed-dimension-x3)]", theme)).toBeNull();
+    expect(noCssFinding("-mx-[var(--seed-dimension-x4)]", theme)).toBeNull();
+  });
+
+  it("ignores words that do not end in a SEED value", () => {
+    expect(noCssFinding("pre-line", theme)).toBeNull();
+    expect(noCssFinding("needs-rebalancing", theme)).toBeNull();
+    expect(noCssFinding("w-full", theme)).toBeNull();
+  });
+
+  it("is reported from class names, not from comments", () => {
+    expect(
+      findSeedUiIssues(
+        `// Tailwind 의 \`-mx-x4\` 는 CSS 가 없다\n<span className="absolute inset-y-x3 left-0 w-x1" />`,
+        "a.tsx",
+        theme
+      ).map((found) => found.text)
+    ).toEqual(["no CSS: inset-y-x3"]);
+  });
+});
+
 describe("seed-ignore", () => {
   it("skips a line marked seed-ignore and the line below the mark", () => {
     expect(
@@ -156,19 +211,22 @@ describe("scanApp", () => {
     mkdirSync(join(root, "app/home"), { recursive: true });
     mkdirSync(join(root, "seed-design/ui"), { recursive: true });
     mkdirSync(join(root, "features/garden/plant-3d"), { recursive: true });
-    writeFileSync(join(root, "app/home/new-row.tsx"), `<button onClick={go}>행</button>`);
+    writeFileSync(
+      join(root, "app/home/new-row.tsx"),
+      `<button onClick={go}>행</button>\n<span className="absolute inset-y-x3" />`
+    );
     // 예외 범위 — SEED 스니펫, 3D 정원, 테스트
     writeFileSync(join(root, "seed-design/ui/list.tsx"), `<button />`);
     writeFileSync(join(root, "features/garden/plant-3d/leaf.ts"), `const c = "#2f8a40";`);
     writeFileSync(join(root, "app/home/new-row.test.tsx"), `<button />`);
 
-    const { added } = diffBaseline(textsOf(scanApp(root)), {});
-    expect(added).toEqual({ "app/home/new-row.tsx": ["<button>"] });
+    const { added } = diffBaseline(textsOf(scanApp(root, theme)), {});
+    expect(added).toEqual({ "app/home/new-row.tsx": ["<button>", "no CSS: inset-y-x3"] });
   });
 });
 
 describe("SEED UI (ratchet)", () => {
-  const { added, removed } = diffBaseline(textsOf(scanApp()), readBaseline());
+  const { added, removed } = diffBaseline(textsOf(scanApp(undefined, theme)), readBaseline());
 
   it("adds no new non-SEED UI — use a SEED component/token, or `// seed-ignore: <reason>`", () => {
     expect(added).toEqual({});
