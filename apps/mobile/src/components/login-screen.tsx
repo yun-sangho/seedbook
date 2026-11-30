@@ -81,7 +81,7 @@ export function LoginScreen() {
   const message = failed || devFailed ? loginFailedMessage() : busy ? null : callbackError;
 
   return (
-    <main className="bg-bg-layer-default text-fg-neutral flex h-dvh w-full flex-col overflow-y-auto px-x6 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+20px)]">
+    <main className="bg-bg-layer-default text-fg-neutral flex h-dvh w-full flex-col overflow-y-auto px-x6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       {/* 스플래시와 같은 마크·같은 자리 — 스플래시가 걷히면 마크는 그대로 있고 버튼이 아래에 나타난다. */}
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-x3 py-x8 text-center">
         {/* 그림 폭 ~110pt — 스플래시 마크와 같은 크기 (scripts/brand-icons-lib.mjs SPLASH_MARK_BOX). */}
@@ -97,7 +97,7 @@ export function LoginScreen() {
         </p>
       </div>
 
-      <div className="mx-auto flex w-full max-w-sm flex-col gap-x2">
+      <div className="mx-auto flex w-full max-w-sm flex-col gap-x2 pb-x5">
         {message && (
           <div role="alert" className="pb-x2">
             <Callout tone="neutral" description={message} />
@@ -142,16 +142,19 @@ export function LoginScreen() {
           {m.common_login_privacy()}
         </p>
         {/* 사이트 페이지로 나가지 않고 이 화면 위에 문서를 띄운다 — 닫으면 로그인 화면 그대로. */}
-        <div className="t3-regular text-fg-neutral-subtle flex justify-center gap-x4 pt-x1">
+        <div className="flex justify-center">
           {legalDocuments().map(({ id, title }) => (
-            <button
+            <ActionButton
               key={id}
-              type="button"
+              variant="ghost"
+              size="xsmall"
+              color="fg.neutralSubtle"
+              fontWeight="regular"
               onClick={() => setViewing(id)}
-              className="underline underline-offset-4"
             >
-              {title}
-            </button>
+              {/* SEED 버튼은 text-decoration 을 지워 밑줄은 글자에 단다. */}
+              <span className="underline underline-offset-4">{title}</span>
+            </ActionButton>
           ))}
         </div>
       </div>

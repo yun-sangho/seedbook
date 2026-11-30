@@ -1,11 +1,11 @@
 "use client";
 
 import { type ReactNode, useEffect, useState } from "react";
+import { AppLoading } from "@mobile/components/app-loading";
 import { StorageChoiceScreen } from "@mobile/components/storage-choice-screen";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { fetchPendingStorageChoice, type PendingStorageChoice } from "@mobile/lib/storage-choice";
 import { m } from "@seedbook/domain/copy";
-import { Loader2 } from "lucide-react";
 
 /**
  * 저장 방식을 고른 적 없는 계정이면 앱 대신 선택 화면을 보여 준다 (새·기존 사용자 모두 한 번).
@@ -39,14 +39,5 @@ export function StorageChoiceGate({
   if (state !== "loading") {
     return <StorageChoiceScreen current={state.current} onDone={() => setState("open")} />;
   }
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="w-screen h-screen flex items-center justify-center"
-    >
-      <Loader2 className="w-6 h-6 animate-spin text-fg-neutral-subtle" />
-      <span className="sr-only">{m.common_storage_choice_checking()}</span>
-    </div>
-  );
+  return <AppLoading label={m.common_storage_choice_checking()} />;
 }

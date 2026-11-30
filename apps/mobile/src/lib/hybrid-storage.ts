@@ -2,6 +2,7 @@
 
 import type { StateStorage } from "zustand/middleware";
 import { accountStorage, afterAccountReady } from "./account-storage";
+import { resolveFirstOpenStorageMode } from "./first-open-storage-mode";
 import { getStorageMode, type StorageMode } from "./storage-mode";
 import { normalizePersistedEnvelope } from "./sync/normalize-envelope";
 import { getRecordLayer, initialCloudSync } from "./sync/record-sync";
@@ -13,7 +14,8 @@ import { isRecordStoreKey, STORE_SHAPES } from "./sync/v2/store-records";
  * 자산 store (투자·포트폴리오·리밸런싱) 는 저장소 모드와 상관없이 **기기 레코드**에 둔다
  * (`lib/sync/v2`, 브라우저는 계정 자리의 키 하나에 JSON, 앱은 SQLite `records`):
  *   - `getItem` → 레코드를 store 모양으로 묶는다 (compose). 처음이면 옛 envelope 를 레코드로 옮긴다.
- *     cloud 모드면 처음 읽기 전에 한 번 동기화한다 (`initialCloudSync`).
+ *     cloud 모드면 처음 읽기 전에 한 번 동기화한다 (`initialCloudSync`). 이 계정을 처음 여는 기기는
+ *     그 전에 서버의 저장 방식을 확인한다 (`first-open-storage-mode.ts`).
  *   - `setItem` → 레코드로 나눠(decompose) 바뀐 레코드만 패치로 저장한다. cloud 모드면 실제로 바뀐
  *     필드를 outbox 에 기록한다 — 엔진이 돌고 있지 않아도(로그인 확인 전, 오프라인) 수정이 남는다.
  *     전송은 `RecordSyncRunner` 가 맡는다.
@@ -56,6 +58,8 @@ function createModeStorage(key: string): StateStorage {
   const records = getRecordLayer();
   return {
     getItem: async () => {
+      // 처음 여는 기기면 서버의 저장 방식부터 — cloud 계정을 빈 local 로 그리지 않게.
+      if (mode === null) await resolveFirstOpenStorageMode();
       if (currentMode() === "cloud") await initialCloudSync();
       return normalizeRead(key, await records.readStore(key));
     },
