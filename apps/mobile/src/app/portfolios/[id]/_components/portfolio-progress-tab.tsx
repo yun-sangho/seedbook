@@ -29,10 +29,11 @@ const chevron = <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutral
 function plantButton(plant: PortfolioPlantView): { label: string; action: PlantRowAction } | null {
   switch (plant.goalState) {
     case "needs-goal":
-      // 목표가 없는 씨앗은 아직 심지 않은 것 — 종류·목표·소원을 함께 정한다.
-      return plant.stage === 0
-        ? { label: m.portfolios_detail_plant_action_plant_seed(), action: "season" }
-        : { label: m.portfolios_detail_plant_action_set_goal(), action: "goal" };
+      // 목표가 없는 씨앗은 아직 심지 않은 것 — 종류·목표·소원을 함께 정한다 (버튼 이름은 하는 일 그대로).
+      return {
+        label: m.portfolios_detail_plant_action_set_goal(),
+        action: plant.stage === 0 ? "season" : "goal",
+      };
     case "needs-fruit-goal":
       return { label: m.portfolios_detail_plant_action_set_fruit_goal(), action: "goal" };
     case "ripe":
@@ -107,7 +108,7 @@ function PlantSummary({
           {condition}
         </p>
       )}
-      {!plant.ripe && (
+      {!plant.ripe && !plant.empty && (
         // 막대와 남은 금액은 한 묶음 — 남은 금액이 막대가 보여주는 진행을 말로 푼다.
         <div className="mt-x2">
           <GoalBar
@@ -124,14 +125,18 @@ function PlantSummary({
         </div>
       )}
       {button && (
-        <ActionButton
-          className="mt-x3 w-full"
-          variant="neutralWeak"
-          size="medium"
-          onClick={() => onAction(button.action)}
-        >
-          {button.label}
-        </ActionButton>
+        // 버튼이 보이면 그 상태에서 할 일이 이것뿐이라 강조한다. 간격은 감싼 칸에 둔다 — SEED 레시피 CSS 가
+        // 버튼에 단 margin 유틸리티를 덮어쓴다.
+        <div className="pt-x4">
+          <ActionButton
+            className="w-full"
+            variant="neutralSolid"
+            size="medium"
+            onClick={() => onAction(button.action)}
+          >
+            {button.label}
+          </ActionButton>
+        </div>
       )}
     </div>
   );

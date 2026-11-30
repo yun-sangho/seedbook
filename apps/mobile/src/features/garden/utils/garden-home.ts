@@ -78,14 +78,14 @@ export function gardenPlantOptions(plant: PortfolioPlantView): PlantOptions {
 
 /**
  * 단계 이름 — 나무는 씨앗·새싹·묘목·나무, 고사리는 씨앗·새순·어린 잎·고사리, 4단계는 둘 다 꽃·열매.
- * 목표가 없는 포트폴리오(`empty`)는 빈 화분.
+ * 목표가 없는 포트폴리오(`empty`)는 단계 대신 "아직 설정된 목표가 없어요" 한 줄.
  */
 export function plantStageLabel(
   kind: PlantKind,
   stage: PortfolioPlantView["stage"],
   empty = false
 ): string {
-  if (empty) return m.portfolios_plant_empty_pot();
+  if (empty) return m.portfolios_plant_no_goal();
   return plantStageName(kind, PLANT_STAGES[stage]);
 }
 
