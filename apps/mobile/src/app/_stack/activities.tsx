@@ -291,8 +291,9 @@ export const LoginMethodsActivity: StaticActivityComponentType<"LoginMethods"> =
 
 /** 알림함 (루트 탭 앱바의 알림 벨). */
 export function NotificationInboxActivity() {
+  useCopyVersion();
   return (
-    <DetailScreen title="알림">
+    <DetailScreen title={m.home_notifications_title()}>
       <NotificationInbox />
     </DetailScreen>
   );

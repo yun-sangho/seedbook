@@ -1,6 +1,7 @@
 import type { GoalItem, PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { currentWishOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { numberToKorean } from "@mobile/utils/number-format";
+import { m } from "@seedbook/domain/copy";
 import { kstDateString } from "@seedbook/domain/kst";
 import type { PlantKind } from "../plant-3d/plant-options";
 import { shownPlantKind } from "./garden-home";
@@ -46,8 +47,8 @@ export function basketCards(
         id: goal.id,
         portfolioId: portfolio.id,
         kind: shownPlantKind(goal.plantKind, portfolio.id),
-        wish: wish?.text || "하고 싶은 일 없이 수확했어요",
-        source: portfolio.name || "이름 없는 포트폴리오",
+        wish: wish?.text || m.home_basket_no_wish(),
+        source: portfolio.name || m.home_garden_unnamed_portfolio(),
         period: `${kstDay(start)} ~ ${kstDay(goal.endedAt)}`,
         goal: numberToKorean(goal.stages.at(-1)?.amount ?? 0),
         doneOn: wish?.doneAt ? kstDay(wish.doneAt) : null,

@@ -40,6 +40,72 @@ registerBundledCopy("ko", {
   error_update_required_action: "업데이트하기",
   error_update_required_description: "이 버전은 더 이상 쓸 수 없어요. 스토어에서 최신 버전으로 업데이트해 주세요. 기기에 저장한 데이터는 그대로 남아 있어요.",
   error_update_required_title: "업데이트가 필요해요",
+  home_basket_done: "했어요",
+  home_basket_done_label: "{wish} 했어요",
+  home_basket_done_on: "✓ 했어요 · {date}",
+  home_basket_empty: "목표를 이루고 수확하면 여기에 담겨요",
+  home_basket_goal: "목표 {amount}",
+  home_basket_no_wish: "하고 싶은 일 없이 수확했어요",
+  home_basket_title: "바구니",
+  home_garden_add_portfolio: "포트폴리오 추가",
+  home_garden_basket_button: "🧺 바구니 {count}",
+  home_garden_detail: "자세히 보기",
+  home_garden_detail_label: "{name} 자세히 보기",
+  home_garden_detail_label_unnamed: "포트폴리오 자세히 보기",
+  home_garden_empty: "아직 화분이 없어요",
+  home_garden_first_action: "포트폴리오 만들기",
+  home_garden_first_description: "포트폴리오를 만들면 정원에 빈 화분이 놓여요. 목표를 더하면 씨앗이 심기고 자라기 시작해요.",
+  home_garden_first_title: "첫 포트폴리오를 만들어 보세요",
+  home_garden_grown: "🎉 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요",
+  home_garden_grown_named: "🎉 {name} 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요",
+  home_garden_portfolio_count: "{count}개 포트폴리오",
+  home_garden_row_goal_label: "{name} 목표 도달",
+  home_garden_row_label: "{name} 포트폴리오 보기",
+  home_garden_row_no_account: "연결 계좌 없음",
+  home_garden_sheet_collapse: "목록 줄이기",
+  home_garden_sheet_expand: "목록 펼치기",
+  home_garden_sheet_label: "정원 목록",
+  home_garden_total_label: "총 평가금액",
+  home_garden_unnamed_portfolio: "이름 없는 포트폴리오",
+  home_garden_zero_won: "0원",
+  home_legal_notice_from: "{date}부터",
+  home_legal_notice_from_summary: "{date}부터 · {summary}",
+  home_legal_notice_more: "자세히 보기",
+  home_legal_notice_title: "{title}{particle, select, i {이} other {가}} 바뀌어요",
+  home_notifications_bell: "알림",
+  home_notifications_bell_unread: "알림, 읽지 않은 알림 {count}개",
+  home_notifications_empty_description: "목표에 닿거나 포트폴리오가 기준을 벗어나면 여기에 모여요.",
+  home_notifications_empty_title: "아직 받은 알림이 없어요",
+  home_notifications_kind_drift: "기준 벗어남",
+  home_notifications_kind_goal: "목표 도달",
+  home_notifications_kind_rebalancing: "리밸런싱",
+  home_notifications_list_label: "받은 알림",
+  home_notifications_load_failed: "알림을 불러오지 못했어요.",
+  home_notifications_local_notice: "알림은 클라우드에 저장할 때 받을 수 있어요. 저장 위치는 설정에서 바꿀 수 있어요.",
+  home_notifications_mark_all_read: "모두 읽음",
+  home_notifications_reload: "다시 불러오기",
+  home_notifications_settings: "알림 설정",
+  home_notifications_time_date: "{month}월 {day}일",
+  home_notifications_time_days: "{days}일 전",
+  home_notifications_time_hours: "{hours}시간 전",
+  home_notifications_time_minutes: "{minutes}분 전",
+  home_notifications_time_now: "방금",
+  home_notifications_title: "알림",
+  home_notifications_unread: "읽지 않음",
+  home_rebalancing_all_filled: "{account} · 매매 {total}건을 모두 체결했어요",
+  home_rebalancing_many_ready_title: "리밸런싱 {count}건, 완료만 남았어요",
+  home_rebalancing_many_resume_title: "진행 중인 리밸런싱 {count}건 이어가기",
+  home_rebalancing_many_some_ready: "{names} · {count}건은 완료만 남았어요",
+  home_rebalancing_progress: "{account} · 매매 {total}건 중 {done}건 체결",
+  home_rebalancing_progress_ordered: "{account} · 매매 {total}건 중 {done}건 체결, {ordered}건 주문 중",
+  home_rebalancing_ready_title: "리밸런싱 완료만 남았어요",
+  home_rebalancing_resume_title: "진행 중인 리밸런싱 이어가기",
+  home_rebalancing_unnamed_account: "이름 없는 계좌",
+  home_sync_problem_description: "저장 위치에서 확인해 주세요",
+  home_sync_problem_quarantine: "일부 변경을 저장하지 못했어요",
+  home_sync_problem_stale: "며칠째 동기화되지 않았어요",
+  home_sync_problem_update_required: "업데이트하면 동기화가 다시 켜져요",
+  home_tab_label: "홈",
   notify_repeat_daily: "매일",
   notify_repeat_every_days: "{days}일마다",
   notify_repeat_once: "반복 안 함",
@@ -488,6 +554,204 @@ export const m = {
   /** 업데이트가 필요해요 */
   error_update_required_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_update_required_title", inputs, options),
+  /** 했어요 */
+  home_basket_done: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_basket_done", inputs, options),
+  /** {wish} 했어요 */
+  home_basket_done_label: (inputs: { wish: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_basket_done_label", inputs, options),
+  /** ✓ 했어요 · {date} */
+  home_basket_done_on: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_basket_done_on", inputs, options),
+  /** 목표를 이루고 수확하면 여기에 담겨요 */
+  home_basket_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_basket_empty", inputs, options),
+  /** 목표 {amount} */
+  home_basket_goal: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_basket_goal", inputs, options),
+  /** 하고 싶은 일 없이 수확했어요 */
+  home_basket_no_wish: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_basket_no_wish", inputs, options),
+  /** 바구니 */
+  home_basket_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_basket_title", inputs, options),
+  /** 포트폴리오 추가 */
+  home_garden_add_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_add_portfolio", inputs, options),
+  /** 🧺 바구니 {count} */
+  home_garden_basket_button: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_garden_basket_button", inputs, options),
+  /** 자세히 보기 */
+  home_garden_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_detail", inputs, options),
+  /** {name} 자세히 보기 */
+  home_garden_detail_label: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_garden_detail_label", inputs, options),
+  /** 포트폴리오 자세히 보기 */
+  home_garden_detail_label_unnamed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_detail_label_unnamed", inputs, options),
+  /** 아직 화분이 없어요 */
+  home_garden_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_empty", inputs, options),
+  /** 포트폴리오 만들기 */
+  home_garden_first_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_first_action", inputs, options),
+  /** 포트폴리오를 만들면 정원에 빈 화분이 놓여요. 목표를 더하면 씨앗이 심기고 자라기 시작해요. */
+  home_garden_first_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_first_description", inputs, options),
+  /** 첫 포트폴리오를 만들어 보세요 */
+  home_garden_first_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_first_title", inputs, options),
+  /** 🎉 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요 */
+  home_garden_grown: (inputs: { stage: CopyValue; particle: string }, options?: CopyOptions): string =>
+    copyText("home_garden_grown", inputs, options),
+  /** 🎉 {name} 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요 */
+  home_garden_grown_named: (inputs: { name: CopyValue; stage: CopyValue; particle: string }, options?: CopyOptions): string =>
+    copyText("home_garden_grown_named", inputs, options),
+  /** {count}개 포트폴리오 */
+  home_garden_portfolio_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_garden_portfolio_count", inputs, options),
+  /** {name} 목표 도달 */
+  home_garden_row_goal_label: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_garden_row_goal_label", inputs, options),
+  /** {name} 포트폴리오 보기 */
+  home_garden_row_label: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_garden_row_label", inputs, options),
+  /** 연결 계좌 없음 */
+  home_garden_row_no_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_row_no_account", inputs, options),
+  /** 목록 줄이기 */
+  home_garden_sheet_collapse: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_sheet_collapse", inputs, options),
+  /** 목록 펼치기 */
+  home_garden_sheet_expand: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_sheet_expand", inputs, options),
+  /** 정원 목록 */
+  home_garden_sheet_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_sheet_label", inputs, options),
+  /** 총 평가금액 */
+  home_garden_total_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_total_label", inputs, options),
+  /** 이름 없는 포트폴리오 */
+  home_garden_unnamed_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_unnamed_portfolio", inputs, options),
+  /** 0원 */
+  home_garden_zero_won: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_zero_won", inputs, options),
+  /** {date}부터 */
+  home_legal_notice_from: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_legal_notice_from", inputs, options),
+  /** {date}부터 · {summary} */
+  home_legal_notice_from_summary: (inputs: { date: CopyValue; summary: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_legal_notice_from_summary", inputs, options),
+  /** 자세히 보기 */
+  home_legal_notice_more: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_legal_notice_more", inputs, options),
+  /** {title}{particle, select, i {이} other {가}} 바뀌어요 */
+  home_legal_notice_title: (inputs: { title: CopyValue; particle: string }, options?: CopyOptions): string =>
+    copyText("home_legal_notice_title", inputs, options),
+  /** 알림 */
+  home_notifications_bell: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_bell", inputs, options),
+  /** 알림, 읽지 않은 알림 {count}개 */
+  home_notifications_bell_unread: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_notifications_bell_unread", inputs, options),
+  /** 목표에 닿거나 포트폴리오가 기준을 벗어나면 여기에 모여요. */
+  home_notifications_empty_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_empty_description", inputs, options),
+  /** 아직 받은 알림이 없어요 */
+  home_notifications_empty_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_empty_title", inputs, options),
+  /** 기준 벗어남 */
+  home_notifications_kind_drift: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_kind_drift", inputs, options),
+  /** 목표 도달 */
+  home_notifications_kind_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_kind_goal", inputs, options),
+  /** 리밸런싱 */
+  home_notifications_kind_rebalancing: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_kind_rebalancing", inputs, options),
+  /** 받은 알림 */
+  home_notifications_list_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_list_label", inputs, options),
+  /** 알림을 불러오지 못했어요. */
+  home_notifications_load_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_load_failed", inputs, options),
+  /** 알림은 클라우드에 저장할 때 받을 수 있어요. 저장 위치는 설정에서 바꿀 수 있어요. */
+  home_notifications_local_notice: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_local_notice", inputs, options),
+  /** 모두 읽음 */
+  home_notifications_mark_all_read: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_mark_all_read", inputs, options),
+  /** 다시 불러오기 */
+  home_notifications_reload: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_reload", inputs, options),
+  /** 알림 설정 */
+  home_notifications_settings: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_settings", inputs, options),
+  /** {month}월 {day}일 */
+  home_notifications_time_date: (inputs: { month: CopyValue; day: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_notifications_time_date", inputs, options),
+  /** {days}일 전 */
+  home_notifications_time_days: (inputs: { days: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_notifications_time_days", inputs, options),
+  /** {hours}시간 전 */
+  home_notifications_time_hours: (inputs: { hours: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_notifications_time_hours", inputs, options),
+  /** {minutes}분 전 */
+  home_notifications_time_minutes: (inputs: { minutes: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_notifications_time_minutes", inputs, options),
+  /** 방금 */
+  home_notifications_time_now: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_time_now", inputs, options),
+  /** 알림 */
+  home_notifications_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_title", inputs, options),
+  /** 읽지 않음 */
+  home_notifications_unread: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_unread", inputs, options),
+  /** {account} · 매매 {total}건을 모두 체결했어요 */
+  home_rebalancing_all_filled: (inputs: { account: CopyValue; total: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_rebalancing_all_filled", inputs, options),
+  /** 리밸런싱 {count}건, 완료만 남았어요 */
+  home_rebalancing_many_ready_title: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_rebalancing_many_ready_title", inputs, options),
+  /** 진행 중인 리밸런싱 {count}건 이어가기 */
+  home_rebalancing_many_resume_title: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_rebalancing_many_resume_title", inputs, options),
+  /** {names} · {count}건은 완료만 남았어요 */
+  home_rebalancing_many_some_ready: (inputs: { names: CopyValue; count: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_rebalancing_many_some_ready", inputs, options),
+  /** {account} · 매매 {total}건 중 {done}건 체결 */
+  home_rebalancing_progress: (inputs: { account: CopyValue; total: CopyValue; done: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_rebalancing_progress", inputs, options),
+  /** {account} · 매매 {total}건 중 {done}건 체결, {ordered}건 주문 중 */
+  home_rebalancing_progress_ordered: (inputs: { account: CopyValue; total: CopyValue; done: CopyValue; ordered: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_rebalancing_progress_ordered", inputs, options),
+  /** 리밸런싱 완료만 남았어요 */
+  home_rebalancing_ready_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_rebalancing_ready_title", inputs, options),
+  /** 진행 중인 리밸런싱 이어가기 */
+  home_rebalancing_resume_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_rebalancing_resume_title", inputs, options),
+  /** 이름 없는 계좌 */
+  home_rebalancing_unnamed_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_rebalancing_unnamed_account", inputs, options),
+  /** 저장 위치에서 확인해 주세요 */
+  home_sync_problem_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_sync_problem_description", inputs, options),
+  /** 일부 변경을 저장하지 못했어요 */
+  home_sync_problem_quarantine: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_sync_problem_quarantine", inputs, options),
+  /** 며칠째 동기화되지 않았어요 */
+  home_sync_problem_stale: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_sync_problem_stale", inputs, options),
+  /** 업데이트하면 동기화가 다시 켜져요 */
+  home_sync_problem_update_required: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_sync_problem_update_required", inputs, options),
+  /** 홈 */
+  home_tab_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_tab_label", inputs, options),
   /** 매일 */
   notify_repeat_daily: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("notify_repeat_daily", inputs, options),

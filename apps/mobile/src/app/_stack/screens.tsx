@@ -28,7 +28,7 @@ type Tab = TabBarItem & { key: TabKey };
 /** 하단 탭. 그릴 때마다 만든다 — 카탈로그 문구(`m`)는 받은 지금 문구로 바뀐다 (`lib/live-copy.ts`). */
 function tabItems(): Tab[] {
   return [
-    { key: "home", label: "홈", icon: "house" },
+    { key: "home", label: m.home_tab_label(), icon: "house" },
     { key: "accounts", label: "계좌", icon: "linechart" },
     { key: "rebalancing", label: "리밸런싱", icon: "arrows" },
     { key: "portfolios", label: "포트폴리오", icon: "barchart" },

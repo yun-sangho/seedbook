@@ -2,9 +2,11 @@
 
 import { useEffect } from "react";
 import { IconBellLine } from "@karrotmarket/react-monochrome-icon";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { getStorageMode } from "@mobile/lib/storage-mode";
 import { AppBarIconButton } from "@mobile/seed-design/ui/app-bar";
 import { NotificationBadge, NotificationBadgePositioner } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useNotificationInboxStore } from "../stores/notification-inbox-store";
 
 /**
@@ -12,6 +14,7 @@ import { useNotificationInboxStore } from "../stores/notification-inbox-store";
  * 단다. 클라우드 저장일 때 열 때·다시 볼 때 알림함을 받는다 (알림은 클라우드 저장에서만 온다).
  */
 export function NotificationBell({ onClick }: { onClick: () => void }) {
+  useCopyVersion();
   const unread = useNotificationInboxStore((s) => s.unread);
   const load = useNotificationInboxStore((s) => s.load);
 
@@ -27,7 +30,11 @@ export function NotificationBell({ onClick }: { onClick: () => void }) {
 
   return (
     <AppBarIconButton
-      aria-label={unread > 0 ? `알림, 읽지 않은 알림 ${unread}개` : "알림"}
+      aria-label={
+        unread > 0
+          ? m.home_notifications_bell_unread({ count: unread })
+          : m.home_notifications_bell()
+      }
       onClick={onClick}
     >
       <span className="relative inline-flex [&>svg]:size-full">
