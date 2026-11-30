@@ -30,13 +30,10 @@ export const seedbook = pgSchema("seedbook");
 /**
  * 동기화 레코드 테이블이 갖는 컬럼.
  *
- * - `version`: 쓰지 않는 옛 열 (동기화 v1 의 낙관적 동시성 제어). 서버 코드는 읽고 쓰지 않는다 — 이 코드가 배포된
- *   다음 PR 에서 지운다.
  * - `deletedAt`: 삭제 톰스톤. 다른 기기가 pull 로 삭제를 알 수 있도록 행을 바로 지우지 않는다.
  */
 function syncColumns() {
   return {
-    version: integer("version").notNull().default(1),
     deletedAt: timestamp("deletedAt", { precision: 3, mode: "date" }),
   };
 }
@@ -300,10 +297,6 @@ export const notificationSetting = seedbook.table("notification_setting", {
   drift: boolean("drift").notNull().default(true),
   // 계속 벗어나 있으면 다시 보낼지 (`DRIFT_REPEATS`: "once" | "daily" | "every3days" | "weekly").
   driftRepeat: text("driftRepeat").notNull().default("once"),
-  // 쓰지 않는 옛 설정 ("며칠째에", "크게 벗어나면 바로" — 지금은 벗어난 날 바로 알린다). 읽고 쓰는 코드는 없다 —
-  // 그 코드가 배포된 뒤 다음 PR 에서 지운다.
-  driftDays: integer("driftDays").notNull().default(0),
-  driftBig: boolean("driftBig").notNull().default(false),
   rebalancing: boolean("rebalancing").notNull().default(true),
   // 비중 이탈 알림을 끈 포트폴리오 id.
   mutedPortfolioIds: text("mutedPortfolioIds").array().notNull().default(sql`ARRAY[]::text[]`),

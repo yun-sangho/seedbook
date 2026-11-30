@@ -6,7 +6,6 @@ import { isShape, parseValue } from "./parse-patch";
 export const COMMON_COLUMNS = [
   "id",
   "userId",
-  "version",
   "changeSeq",
   "deletedAt",
   "createdAt",

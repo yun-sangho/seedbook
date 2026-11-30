@@ -55,7 +55,5 @@ describe("RECORD_TABLES selection", () => {
     expect(Object.keys(account?.selection ?? {})).toEqual(
       expect.arrayContaining(["id", "userId", "changeSeq", "deletedAt", "sortKey"])
     );
-    // 옛 `version` 열은 읽지 않는다 (다음 PR 에서 지운다).
-    expect(Object.keys(account?.selection ?? {})).not.toContain("version");
   });
 });
