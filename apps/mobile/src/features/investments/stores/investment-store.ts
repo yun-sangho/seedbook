@@ -6,7 +6,12 @@ import { parseNumericString } from "@mobile/utils/number-format";
 import type { AccountKind } from "@seedbook/domain";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { ACCOUNT_COLORS, COLOR_FAMILIES, DEFAULT_ACCOUNT_COLOR } from "../types/constants";
+import {
+  ACCOUNT_COLORS,
+  COLOR_FAMILIES,
+  DEFAULT_ACCOUNT_COLOR,
+  NEW_ACCOUNT_COUNTRY,
+} from "../types/constants";
 import type { CashItem, InvestmentItem, StockHolding } from "../types/types";
 import { defaultAccountName } from "../utils/account-kind";
 import type { HoldingSeed } from "../utils/holding-seeds";
@@ -85,7 +90,8 @@ export const useInvestmentStore = create<InvestmentState>()(
           investments: [
             {
               id: newId,
-              accountName: defaultAccountName(kind, investments.length + 1),
+              accountName: defaultAccountName(NEW_ACCOUNT_COUNTRY, kind, investments.length + 1),
+              country: NEW_ACCOUNT_COUNTRY,
               accountKind: kind,
               principal: 0,
               holdings: (options?.holdings ?? []).map((seed) => ({

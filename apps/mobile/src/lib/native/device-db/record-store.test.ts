@@ -24,6 +24,7 @@ const accountFields = {
   principal: 1_000_000,
   color: "#00aa00",
   portfolioId: null,
+  country: "KR",
 };
 
 type Driver = ReturnType<typeof createNodeSqliteDriver>;

@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { IconPlusCircleLine } from "@karrotmarket/react-monochrome-icon";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
-import { NEW_ACCOUNT_KINDS } from "@mobile/features/investments/types/constants";
+import {
+  NEW_ACCOUNT_COUNTRY,
+  NEW_ACCOUNT_KINDS,
+} from "@mobile/features/investments/types/constants";
 import { accountKindLabel } from "@mobile/features/investments/utils/account-kind";
 import { type HoldingSeed, toHoldingSeeds } from "@mobile/features/investments/utils/holding-seeds";
 import { PortfolioPlantAvatar } from "@mobile/features/portfolio/components/portfolio-plant-avatar";
@@ -70,7 +73,7 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
               {NEW_ACCOUNT_KINDS.map((kind) => (
                 <ListButtonItem
                   key={kind}
-                  title={accountKindLabel(kind)}
+                  title={accountKindLabel(NEW_ACCOUNT_COUNTRY, kind)}
                   onClick={() => (hasSources ? setAccountKind(kind) : create(kind))}
                 />
               ))}
@@ -80,7 +83,7 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
       ) : (
         <BottomSheetContent
           title="어떤 종목으로 시작할까요?"
-          description={`${accountKindLabel(accountKind)} · 수량은 추가 후 입력합니다`}
+          description={`${accountKindLabel(NEW_ACCOUNT_COUNTRY, accountKind)} · 수량은 추가 후 입력합니다`}
           showHandle
         >
           <BottomSheetBody>
@@ -125,7 +128,7 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
                         />
                       }
                       title={inv.accountName}
-                      detail={`${seeds.length}종목 · ${accountKindLabel(inv.accountKind)}`}
+                      detail={`${seeds.length}종목 · ${accountKindLabel(inv.country, inv.accountKind)}`}
                       onClick={() => create(accountKind, seeds)}
                     />
                   ))}

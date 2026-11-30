@@ -82,7 +82,7 @@ export function PortfolioAccountsTab({
                 detail={
                   <span className="tabular-nums">
                     {m.portfolios_detail_accounts_value_line({
-                      type: accountKindLabel(inv.accountKind),
+                      type: accountKindLabel(inv.country, inv.accountKind),
                       value: numberToKorean(inv.value) || m.common_zero_won(),
                     })}
                   </span>
@@ -188,7 +188,7 @@ function LinkAccountsSheet({
                   }
                   suffix={
                     <div className="flex items-center gap-x2">
-                      <Badge variant="weak">{accountKindLabel(inv.accountKind)}</Badge>
+                      <Badge variant="weak">{accountKindLabel(inv.country, inv.accountKind)}</Badge>
                       <Checkmark tone="neutral" size="large" />
                     </div>
                   }

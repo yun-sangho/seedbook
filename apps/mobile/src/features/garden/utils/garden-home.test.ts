@@ -41,6 +41,7 @@ function account(id: string, holdings: StockHolding[], cash = 0): InvestmentItem
   return {
     id,
     accountName: id,
+    country: "KR",
     accountKind: "isa",
     principal: 0,
     holdings,

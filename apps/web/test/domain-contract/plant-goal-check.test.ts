@@ -51,6 +51,7 @@ function randomCase(rand: () => number) {
   const accounts: InvestmentItem[] = Array.from({ length: 1 + int(3) }, (_, i) => ({
     id: `acc-${i}`,
     accountName: `계좌 ${i}`,
+    country: "KR",
     accountKind: "general",
     principal: 0,
     holdings: Array.from({ length: int(4) }, (_, j) => ({

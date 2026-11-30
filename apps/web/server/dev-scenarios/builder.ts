@@ -8,10 +8,12 @@ import type {
 } from "@mobile/features/portfolio/types/types";
 import { goalIdOf, withProgress } from "@mobile/features/portfolio/utils/goal-progress";
 import {
+  type AccountCountry,
   type AccountKind,
   account,
   allocation,
   cash,
+  DEFAULT_ACCOUNT_COUNTRY,
   deriveRecordId,
   goal,
   holding,
@@ -71,6 +73,8 @@ export type HoldingInput = { ticker: string } & ({ quantity: number } | { amount
 
 export interface AccountInput {
   name: string;
+  /** 계좌 나라 (기본 KR). */
+  country?: AccountCountry;
   kind?: AccountKind;
   color: string;
   portfolioId?: string | null;
@@ -253,6 +257,7 @@ export class ScenarioRecords {
       id: this.id(`account:${key}`),
       fields: {
         accountName: input.name,
+        country: input.country ?? DEFAULT_ACCOUNT_COUNTRY,
         accountKind: input.kind ?? "general",
         principal,
         color: input.color,

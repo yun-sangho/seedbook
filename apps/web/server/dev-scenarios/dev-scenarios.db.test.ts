@@ -21,7 +21,13 @@ import {
   REBALANCING_STORE,
 } from "@mobile/lib/sync/v2/store-records";
 import { schema } from "@seedbook/database";
-import { type PulledRecord, type PullResponse, SCHEMA_VERSION } from "@seedbook/domain";
+import {
+  ACCOUNT_KINDS_BY_COUNTRY,
+  LEGACY_ACCOUNT_KINDS,
+  type PulledRecord,
+  type PullResponse,
+  SCHEMA_VERSION,
+} from "@seedbook/domain";
 import { kstDateString } from "@seedbook/domain/kst";
 import { kstDaysBetween } from "@seedbook/domain/notifications";
 import { consentStatus } from "@web/server/consents/consents";
@@ -213,6 +219,20 @@ describe.each(storedScenarios.map((s) => [s.name, s] as const))("%s records", (n
       const got = pulled.find((p) => byKey(p) === byKey(record));
       expect(got?.fields, byKey(record)).toEqual(record.fields);
       expect(got?.parentId ?? null).toBe(record.parentId);
+    }
+  });
+});
+
+describe.each(storedScenarios.map((s) => [s.name] as const))("%s accounts", (name) => {
+  it("are KR accounts of a kind the KR table (or a legacy value) has", async () => {
+    const { investments } = await appState(name);
+    const allowed: readonly string[] = [
+      ...ACCOUNT_KINDS_BY_COUNTRY.KR.kinds,
+      ...LEGACY_ACCOUNT_KINDS,
+    ];
+    for (const a of investments) {
+      expect(a.country, a.accountName).toBe("KR");
+      expect(allowed, a.accountName).toContain(a.accountKind);
     }
   });
 });

@@ -6,6 +6,7 @@ function makeAccount(id: string, name = id): InvestmentItem {
   return {
     id,
     accountName: name,
+    country: "KR",
     accountKind: "general",
     principal: 0,
     holdings: [],

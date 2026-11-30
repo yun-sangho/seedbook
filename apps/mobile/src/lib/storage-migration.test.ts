@@ -69,6 +69,7 @@ const CLOUD = "11111111-1111-4111-8111-1111111111bb";
 const accountItem = (id: string, accountName: string) => ({
   id,
   accountName,
+  country: "KR",
   accountKind: "general",
   principal: 0,
   color: "#000000",
@@ -78,6 +79,7 @@ const accountItem = (id: string, accountName: string) => ({
 
 const accountFields = (accountName: string) => ({
   accountName,
+  country: "KR",
   accountKind: "general",
   principal: 0,
   color: "#000000",

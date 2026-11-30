@@ -1,0 +1,594 @@
+{
+  "format": "seedbook-domain-schema",
+  "minSchema": 5,
+  "records": {
+    "account": {
+      "fields": {
+        "accountKind": {
+          "default": {
+            "value": "general"
+          },
+          "kind": "enum",
+          "nullable": false,
+          "open": true,
+          "values": ["general", "isa", "irp", "pension", "other", "foreign"]
+        },
+        "accountName": {
+          "kind": "text",
+          "nullable": false
+        },
+        "color": {
+          "kind": "text",
+          "nullable": false
+        },
+        "country": {
+          "default": {
+            "value": "KR"
+          },
+          "kind": "enum",
+          "nullable": false,
+          "open": true,
+          "values": ["KR"]
+        },
+        "portfolioId": {
+          "default": {
+            "value": null
+          },
+          "kind": "uuidRef",
+          "nullable": true
+        },
+        "principal": {
+          "default": {
+            "value": 0
+          },
+          "kind": "money",
+          "normalize": ["finiteOrZero", "trunc"],
+          "nullable": false
+        }
+      },
+      "key": {
+        "kind": "uuid"
+      },
+      "parent": null,
+      "sortable": true,
+      "table": "investment_account"
+    },
+    "allocation": {
+      "fields": {
+        "market": {
+          "kind": "text",
+          "nullable": false,
+          "pattern": "\\S"
+        },
+        "name": {
+          "kind": "text",
+          "nullable": false
+        },
+        "targetPercent": {
+          "kind": "decimal",
+          "normalize": ["finiteOrZero"],
+          "nullable": false
+        },
+        "ticker": {
+          "kind": "text",
+          "nullable": false,
+          "pattern": "\\S"
+        }
+      },
+      "key": {
+        "kind": "uuid"
+      },
+      "parent": {
+        "column": "portfolioId",
+        "onParentDelete": "tombstone",
+        "type": "portfolio"
+      },
+      "sortable": true,
+      "table": "portfolio_allocation"
+    },
+    "cash": {
+      "fields": {
+        "amount": {
+          "kind": "money",
+          "normalize": ["finiteOrZero", "trunc"],
+          "nullable": false
+        },
+        "label": {
+          "kind": "text",
+          "nullable": false
+        }
+      },
+      "key": {
+        "kind": "uuid"
+      },
+      "parent": {
+        "column": "accountId",
+        "onParentDelete": "tombstone",
+        "type": "account"
+      },
+      "sortable": true,
+      "table": "cash_item"
+    },
+    "goal": {
+      "fields": {
+        "endedAt": {
+          "default": {
+            "value": null
+          },
+          "kind": "timestamp",
+          "nullable": true
+        },
+        "plantKind": {
+          "default": {
+            "value": null
+          },
+          "kind": "enum",
+          "nullable": true,
+          "open": true,
+          "values": ["tree", "fern"]
+        },
+        "seq": {
+          "kind": "int",
+          "min": 1,
+          "nullable": false
+        },
+        "stages": {
+          "kind": "json",
+          "nullable": false,
+          "shape": {
+            "item": {
+              "fields": {
+                "amount": {
+                  "kind": "money",
+                  "min": 1,
+                  "nullable": false
+                },
+                "reachedAt": {
+                  "kind": "timestamp",
+                  "nullable": true
+                }
+              },
+              "kind": "object"
+            },
+            "kind": "list",
+            "maxItems": 5
+          }
+        },
+        "startValue": {
+          "default": {
+            "value": null
+          },
+          "kind": "money",
+          "min": 0,
+          "nullable": true
+        },
+        "startedAt": {
+          "default": {
+            "value": null
+          },
+          "kind": "timestamp",
+          "nullable": true
+        }
+      },
+      "key": {
+        "kind": "derived",
+        "name": "seq",
+        "namespace": "parent"
+      },
+      "parent": {
+        "column": "portfolioId",
+        "onParentDelete": "tombstone",
+        "type": "portfolio"
+      },
+      "sortable": true,
+      "table": "portfolio_goal"
+    },
+    "holding": {
+      "fields": {
+        "market": {
+          "kind": "text",
+          "nullable": false,
+          "pattern": "\\S"
+        },
+        "name": {
+          "kind": "text",
+          "nullable": false
+        },
+        "quantity": {
+          "kind": "decimal",
+          "normalize": ["finiteOrZero"],
+          "nullable": false
+        },
+        "ticker": {
+          "kind": "text",
+          "nullable": false,
+          "pattern": "\\S"
+        }
+      },
+      "key": {
+        "kind": "uuid"
+      },
+      "parent": {
+        "column": "accountId",
+        "onParentDelete": "tombstone",
+        "type": "account"
+      },
+      "sortable": true,
+      "table": "stock_holding"
+    },
+    "portfolio": {
+      "fields": {
+        "color": {
+          "kind": "text",
+          "nullable": false
+        },
+        "driftMode": {
+          "default": {
+            "value": "relative"
+          },
+          "kind": "enum",
+          "nullable": false,
+          "open": true,
+          "values": ["relative", "absolute"]
+        },
+        "driftThresholdPercent": {
+          "default": {
+            "value": 5
+          },
+          "kind": "decimal",
+          "min": 0,
+          "normalize": ["finiteOrZero", "clamp"],
+          "nullable": false
+        },
+        "name": {
+          "kind": "text",
+          "nullable": false
+        }
+      },
+      "key": {
+        "kind": "uuid"
+      },
+      "parent": null,
+      "sortable": true,
+      "table": "portfolio"
+    },
+    "rebalancing": {
+      "fields": {
+        "completedAt": {
+          "default": {
+            "value": null
+          },
+          "kind": "timestamp",
+          "nullable": true
+        },
+        "portfolioId": {
+          "kind": "text",
+          "nullable": false
+        },
+        "portfolioName": {
+          "kind": "text",
+          "nullable": false
+        },
+        "scope": {
+          "default": {
+            "value": "account"
+          },
+          "kind": "enum",
+          "nullable": false,
+          "open": true,
+          "values": ["account"]
+        },
+        "startedAt": {
+          "kind": "timestamp",
+          "nullable": false
+        }
+      },
+      "key": {
+        "kind": "uuid"
+      },
+      "parent": null,
+      "sortable": true,
+      "table": "rebalancing"
+    },
+    "rebalancingAccount": {
+      "fields": {
+        "accountId": {
+          "kind": "text",
+          "nullable": false
+        },
+        "accountName": {
+          "kind": "text",
+          "nullable": false
+        },
+        "cashDelta": {
+          "kind": "money",
+          "normalize": ["finiteOrZero", "round"],
+          "nullable": false
+        },
+        "result": {
+          "default": {
+            "value": null
+          },
+          "kind": "json",
+          "nullable": true,
+          "shape": {
+            "fields": {
+              "cash": {
+                "kind": "decimal",
+                "nullable": false
+              },
+              "cashBefore": {
+                "default": {
+                  "value": null
+                },
+                "kind": "decimal",
+                "nullable": true
+              },
+              "cashPercent": {
+                "kind": "decimal",
+                "nullable": true
+              },
+              "holdings": {
+                "kind": "json",
+                "nullable": false,
+                "shape": {
+                  "item": {
+                    "fields": {
+                      "change": {
+                        "kind": "decimal",
+                        "nullable": false
+                      },
+                      "market": {
+                        "kind": "text",
+                        "nullable": false
+                      },
+                      "name": {
+                        "kind": "text",
+                        "nullable": false
+                      },
+                      "percent": {
+                        "kind": "decimal",
+                        "nullable": true
+                      },
+                      "quantity": {
+                        "kind": "decimal",
+                        "nullable": false
+                      },
+                      "targetPercent": {
+                        "kind": "decimal",
+                        "nullable": false
+                      },
+                      "ticker": {
+                        "kind": "text",
+                        "nullable": false
+                      }
+                    },
+                    "kind": "object"
+                  },
+                  "kind": "list",
+                  "maxItems": 200
+                }
+              }
+            },
+            "kind": "object"
+          }
+        }
+      },
+      "key": {
+        "kind": "derived",
+        "name": "accountId",
+        "namespace": "parent"
+      },
+      "parent": {
+        "column": "rebalancingId",
+        "onParentDelete": "tombstone",
+        "type": "rebalancing"
+      },
+      "sortable": true,
+      "table": "rebalancing_account"
+    },
+    "rebalancingTask": {
+      "fields": {
+        "accountId": {
+          "kind": "text",
+          "nullable": false
+        },
+        "action": {
+          "kind": "enum",
+          "nullable": false,
+          "open": true,
+          "values": ["buy", "sell"]
+        },
+        "allocationId": {
+          "kind": "text",
+          "nullable": false
+        },
+        "amount": {
+          "kind": "decimal",
+          "normalize": ["finiteOrZero"],
+          "nullable": false
+        },
+        "filledAmount": {
+          "default": {
+            "value": null
+          },
+          "kind": "decimal",
+          "normalize": ["finiteOrNull"],
+          "nullable": true
+        },
+        "filledQuantity": {
+          "default": {
+            "value": null
+          },
+          "kind": "decimal",
+          "normalize": ["finiteOrNull"],
+          "nullable": true
+        },
+        "market": {
+          "kind": "text",
+          "nullable": false
+        },
+        "name": {
+          "kind": "text",
+          "nullable": false
+        },
+        "orderedPrice": {
+          "default": {
+            "value": null
+          },
+          "kind": "decimal",
+          "normalize": ["finiteOrNull"],
+          "nullable": true
+        },
+        "orderedQuantity": {
+          "default": {
+            "value": null
+          },
+          "kind": "decimal",
+          "normalize": ["finiteOrNull"],
+          "nullable": true
+        },
+        "price": {
+          "kind": "decimal",
+          "normalize": ["finiteOrNull"],
+          "nullable": true
+        },
+        "priceAsOf": {
+          "default": {
+            "value": null
+          },
+          "kind": "timestamp",
+          "nullable": true
+        },
+        "priceKind": {
+          "default": {
+            "value": null
+          },
+          "kind": "enum",
+          "nullable": true,
+          "open": true,
+          "values": ["realtime", "close"]
+        },
+        "quantity": {
+          "kind": "decimal",
+          "normalize": ["finiteOrNull"],
+          "nullable": true
+        },
+        "status": {
+          "default": {
+            "value": "pending"
+          },
+          "kind": "enum",
+          "nullable": false,
+          "open": true,
+          "values": ["pending", "ordered", "filled"]
+        },
+        "ticker": {
+          "kind": "text",
+          "nullable": false
+        }
+      },
+      "key": {
+        "kind": "derived",
+        "name": ["accountId", "allocationId"],
+        "namespace": "parent"
+      },
+      "parent": {
+        "column": "rebalancingId",
+        "onParentDelete": "tombstone",
+        "type": "rebalancing"
+      },
+      "sortable": true,
+      "table": "rebalancing_task"
+    },
+    "settings": {
+      "fields": {
+        "accountSortOption": {
+          "default": {
+            "value": "evalDesc"
+          },
+          "kind": "enum",
+          "nullable": false,
+          "open": true,
+          "values": ["evalDesc", "evalAsc"]
+        },
+        "holdingsSortOption": {
+          "default": {
+            "value": "evalDesc"
+          },
+          "kind": "enum",
+          "nullable": false,
+          "open": true,
+          "values": ["evalDesc", "evalAsc", "priceDesc", "priceAsc", "nameAsc", "nameDesc"]
+        },
+        "portfolioStockSortOption": {
+          "default": {
+            "value": "driftDesc"
+          },
+          "kind": "enum",
+          "nullable": false,
+          "open": true,
+          "values": ["driftDesc", "evalDesc", "evalAsc", "nameAsc", "nameDesc"]
+        },
+        "rebalancingCollapsedSections": {
+          "default": {
+            "value": []
+          },
+          "kind": "enum",
+          "list": true,
+          "nullable": false,
+          "open": true,
+          "values": ["pending", "ordered", "filled"]
+        },
+        "rebalancingTaskSort": {
+          "default": {
+            "value": "nameDesc"
+          },
+          "kind": "enum",
+          "nullable": false,
+          "open": true,
+          "values": ["nameDesc", "nameAsc", "evalDesc", "evalAsc"]
+        }
+      },
+      "key": {
+        "kind": "singleton"
+      },
+      "parent": null,
+      "sortable": false,
+      "table": "user_preference"
+    },
+    "wish": {
+      "fields": {
+        "doneAt": {
+          "default": {
+            "value": null
+          },
+          "kind": "timestamp",
+          "nullable": true
+        },
+        "text": {
+          "kind": "text",
+          "nullable": false
+        },
+        "writtenAt": {
+          "default": {
+            "value": null
+          },
+          "kind": "timestamp",
+          "nullable": true
+        }
+      },
+      "key": {
+        "kind": "uuid"
+      },
+      "parent": {
+        "column": "goalId",
+        "onParentDelete": "tombstone",
+        "type": "goal"
+      },
+      "sortable": true,
+      "table": "goal_wish"
+    }
+  },
+  "schemaVersion": 6
+}

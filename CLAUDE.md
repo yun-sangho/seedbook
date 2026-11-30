@@ -142,7 +142,9 @@ dev 의 계정·자산 데이터는 **시나리오** 로 시딩한다 (`apps/web
 
 ## Domain Rules
 
-**Monetary unit**: All amounts are in 원 (KRW) internally (레코드 정의의 `money` 필드). `numberToKorean()` converts 원 → 만원 display (만원 미만 절삭).
+**Monetary unit**: 모든 금액(레코드 정의의 `money` 필드)은 **그 행 통화의 최소 단위 정수**다 — 행에 통화 칸이 없으면 계좌 통화이고, 지금은 모두 KRW 라 원 정수다 (다른 통화가 생겨도 값의 뜻은 그대로, 예: USD 면 센트). `numberToKorean()` converts 원 → 만원 display (만원 미만 절삭).
+
+**Account country & kind**: 계좌는 나라(`account.country`, ISO 3166-1 alpha-2, 기본 `KR` — v6)와 종류(`accountKind`)로 나눈다. 나라별 허용 종류 표는 `packages/domain/src/records/account.ts` 의 `ACCOUNT_KINDS_BY_COUNTRY` 한 곳 (KR: `general`·`isa`·`irp`·`pension`·`other`, 새 계좌 선택지는 `pickable`) 이고, 옛 앱이 만든 값(`LEGACY_ACCOUNT_KINDS`, `foreign`)도 계속 받는다 — 필드 검증은 open enum 이라 나라와 맞지 않는 종류를 거부하지 않는다 (검증 강화는 깨는 변경). 종류 이름은 `m.accounts_kind_<country 소문자>_<kind>` (`features/investments/utils/account-kind.ts`).
 
 **Portfolio links**: 한 계좌는 최대 하나의 포트폴리오에만 연결된다 (`features/portfolio/utils/portfolio-links.ts`, 서버 `investment_account.portfolioId`).
 

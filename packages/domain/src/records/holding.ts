@@ -6,7 +6,7 @@ export const STOCK_CODE_PATTERN = /\S/;
 
 /**
  * 보유 종목 (`stock_holding`). `market`·`ticker` 가 종목 마스터(`Stock`)를 가리키고, `name` 은 시세를 받지
- * 못할 때(오프라인) 보여 줄 이름 캐시다. 금액은 원이라 통화 칸이 없다 (해외 종목은 그때 확장으로 설계한다).
+ * 못할 때(오프라인) 보여 줄 이름 캐시다. 통화 칸이 없어 계좌 통화(지금은 KRW)로 본다 (해외 종목은 그때 확장으로 설계한다).
  */
 export const holding = defineRecord({
   type: "holding",

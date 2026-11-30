@@ -6,6 +6,7 @@ function account(principal: number, value: number): ValuedAccount {
   return {
     id: crypto.randomUUID(),
     accountName: "계좌",
+    country: "KR",
     accountKind: "isa",
     principal,
     value,

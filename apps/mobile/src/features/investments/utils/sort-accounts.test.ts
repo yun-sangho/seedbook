@@ -6,6 +6,7 @@ function account(id: string, value: number): ValuedAccount {
   return {
     id,
     accountName: id,
+    country: "KR",
     accountKind: "isa",
     principal: 0,
     value,
