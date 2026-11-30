@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { __unstable__loadDesignSystem } from "tailwindcss";
 
 /**
  * SEED Design 으로 될 UI 를 직접 만드는 것을 막는 가드 (CLAUDE.md "UI 는 SEED Design 먼저").
@@ -14,6 +15,11 @@ import { fileURLToPath } from "node:url";
  *   클래스(`text-red-600`·`bg-white`). SEED 색은 `bg-bg-*`·`text-fg-*`·`border-stroke-*`·`*-palette-*`.
  * - SEED 토큰이 아닌 간격·크기: Tailwind 임의값(`mt-[2px]`·`rounded-[20px]`, `var(--seed-…)` 만 쓴 것은 제외),
  *   Tailwind 숫자 간격(`p-4`·`gap-2` — SEED 는 `p-x4`·`gap-x2`).
+ * - CSS 가 나오지 않는 SEED 토큰 클래스: SEED tailwind4 테마는 `p-*`·`m-*`·`gap-*`·`w-*` 같은 몇 유틸리티만
+ *   `--dimension-*` 로 정의해, 그 밖의 유틸리티에 SEED 값을 붙이거나(`inset-y-x3`·`top-x2`·`translate-x-x2`)
+ *   음수로 쓰면(`-mx-x4`) 빌드 CSS 에 아무것도 나오지 않고 조용히 무시된다. 앱의 `globals.css` 를 Tailwind 로
+ *   그대로 읽어(`loadSeedTheme`) SEED 값(`x3`·`r2`·`s1` …)으로 끝나는 클래스가 실제로 CSS 를 만드는지 본다 →
+ *   `inset-y-[var(--seed-dimension-x3)]`, 음수는 `-mx-[var(--seed-dimension-x4)]` 나 SEED `Box` 의 `bleed*`.
  *
  * `seed-ui-guard.test.ts` 가 파일별 **찾은 것 목록**을 기준선(`seed-ui.baseline.json`)과 비교한다 — 새로 생기면
  * 실패, 없어지면 기준선을 줄이라고 실패 (ratchet). 줄 번호에는 기대지 않는다. 꼭 직접 만들어야 하는 줄은 그 줄이나
@@ -99,6 +105,93 @@ const TOKEN_ONLY = /^(?:var\(--seed-[a-z0-9_-]+\)|env\(safe-area-inset-[a-z]+\))
 
 const HEX_COLOR = /(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g;
 const COLOR_FUNCTION = /\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(/g;
+
+/**
+ * 앱의 Tailwind 설정(`src/globals.css` — tailwindcss + SEED tailwind4 테마)으로 클래스가 CSS 를 만드는지 아는 것.
+ * `loadSeedTheme()` 으로 만든다.
+ */
+export interface SeedTheme {
+  /** SEED 테마의 값 이름 (`x3`·`spacing-x-global-gutter`·`r2`·`s1`) — 이것으로 끝나는 클래스만 본다. */
+  values: ReadonlySet<string>;
+  /** 클래스(변형 포함)가 CSS 를 만드는가. */
+  generates: (className: string) => boolean;
+}
+
+/** 값 이름을 모으는 SEED 테마 이름공간 — 색은 Tailwind 기본 유틸리티가 다 받아 빼고, `full` 은 글에도 흔한 말이라 뺀다. */
+const SEED_VALUE_NAMESPACES = /^\s*--(dimension|radius|shadow)-([a-z0-9_-]+)\s*:/gm;
+
+function packageDir(name: string, from: string): string {
+  let dir = from;
+  for (;;) {
+    const candidate = join(dir, "node_modules", name);
+    if (fs.existsSync(join(candidate, "package.json"))) return candidate;
+    const up = dirname(dir);
+    if (up === dir) throw new Error(`${name} 를 ${from} 에서 찾지 못했다`);
+    dir = up;
+  }
+}
+
+/** CSS `@import` 를 푼다 — 패키지는 `exports["."].style` (Vite·@tailwindcss/postcss 와 같은 `style` 조건). */
+function resolveStylesheet(id: string, base: string): string {
+  if (id.startsWith(".") || id.startsWith("/")) return resolve(base, id);
+  const dir = packageDir(id, base);
+  const pkg = JSON.parse(fs.readFileSync(join(dir, "package.json"), "utf8")) as {
+    exports?: Record<string, string | { style?: string }>;
+    style?: string;
+  };
+  const entry = pkg.exports?.["."];
+  const file = typeof entry === "string" ? entry : (entry?.style ?? pkg.style ?? "index.css");
+  return join(dir, file);
+}
+
+export async function loadSeedTheme(root = SCAN_ROOT): Promise<SeedTheme> {
+  const values = new Set<string>();
+  const designSystem = await __unstable__loadDesignSystem(
+    fs.readFileSync(join(root, "globals.css"), "utf8"),
+    {
+      base: root,
+      loadStylesheet: async (id, base) => {
+        const path = resolveStylesheet(id, base);
+        const content = fs.readFileSync(path, "utf8");
+        if (id === "@seed-design/tailwind4-theme") {
+          for (const m of content.matchAll(SEED_VALUE_NAMESPACES)) {
+            if (m[2] !== "full") values.add(m[2] ?? "");
+          }
+        }
+        return { path, base: dirname(path), content };
+      },
+    }
+  );
+  if (values.size === 0) throw new Error("SEED tailwind4 테마의 값 이름을 찾지 못했다");
+  return {
+    values,
+    generates: (className) => designSystem.candidatesToCss([className])[0] != null,
+  };
+}
+
+/** 변형(`dark:`·`max-[359px]:`)과 `!` 를 뗀 유틸리티. */
+function utilityOf(token: string): string {
+  const important = token.replace(/^!|!$/g, "");
+  // 변형 구분 `:` 은 대괄호 밖의 것만.
+  let depth = 0;
+  let cut = 0;
+  for (let i = 0; i < important.length; i += 1) {
+    const c = important[i];
+    if (c === "[") depth += 1;
+    else if (c === "]") depth -= 1;
+    else if (c === ":" && depth === 0) cut = i + 1;
+  }
+  return important.slice(cut);
+}
+
+/** SEED 값으로 끝나는데 CSS 를 만들지 않는 클래스면 그 클래스를 돌려준다 (`inset-y-x3`, `-mx-x4`). */
+export function noCssFinding(token: string, theme: SeedTheme): string | null {
+  const utility = utilityOf(token);
+  if (!/^-?[a-z][a-z0-9_-]*$/.test(utility)) return null;
+  const seedValue = [...theme.values].some((name) => utility.endsWith(`-${name}`));
+  if (!seedValue || theme.generates(token)) return null;
+  return `no CSS: ${token}`;
+}
 
 const IGNORE_MARK = /\/[/*]\s*seed-ignore:\s*\S/;
 
@@ -208,17 +301,7 @@ function tagEnd(code: string, from: number): number {
 
 /** 클래스 토큰 하나를 본다 — 변형(`dark:`·`max-[359px]:`·`group-has-[…]:`)을 떼고 유틸리티만. */
 export function classFinding(token: string): string | null {
-  const important = token.replace(/^!|!$/g, "");
-  // 변형 구분 `:` 은 대괄호 밖의 것만.
-  let depth = 0;
-  let cut = 0;
-  for (let i = 0; i < important.length; i += 1) {
-    const c = important[i];
-    if (c === "[") depth += 1;
-    else if (c === "]") depth -= 1;
-    else if (c === ":" && depth === 0) cut = i + 1;
-  }
-  const utility = important.slice(cut);
+  const utility = utilityOf(token);
   if (TAILWIND_COLOR_CLASS.test(utility)) return utility;
   if (TAILWIND_SPACING_CLASS.test(utility)) return utility;
   const arbitrary = ARBITRARY_VALUE.exec(utility);
@@ -268,8 +351,11 @@ function classTextsOf(text: string): { text: string; start: number }[] {
   return parts;
 }
 
-/** 소스 하나에서 SEED 가 아닌 UI 를 찾는다. `file` 이 `.css` 면 색 값만 본다. */
-export function findSeedUiIssues(source: string, file = ""): SeedUiFinding[] {
+/**
+ * 소스 하나에서 SEED 가 아닌 UI 를 찾는다. `file` 이 `.css` 면 색 값만 본다. `theme` 을 주면 CSS 가 나오지 않는
+ * SEED 토큰 클래스도 찾는다.
+ */
+export function findSeedUiIssues(source: string, file = "", theme?: SeedTheme): SeedUiFinding[] {
   const css = file.endsWith(".css");
   const lines = source.split("\n");
   const lineOf = (offset: number) => source.slice(0, offset).split("\n").length;
@@ -295,8 +381,11 @@ export function findSeedUiIssues(source: string, file = ""): SeedUiFinding[] {
     colorLiterals(text, start);
     for (const part of classTextsOf(text)) {
       for (const m of part.text.matchAll(/\S+/g)) {
+        const offset = start + part.start + (m.index ?? 0);
         const finding = classFinding(m[0]);
-        if (finding) report(finding, start + part.start + (m.index ?? 0));
+        if (finding) report(finding, offset);
+        const noCss = theme ? noCssFinding(m[0], theme) : null;
+        if (noCss) report(noCss, offset);
       }
     }
   }
@@ -331,12 +420,12 @@ function sourceFiles(dir: string): string[] {
 }
 
 /** `apps/mobile/src` 전체 — 파일(`src` 기준 경로) → 찾은 것. */
-export function scanApp(root = SCAN_ROOT): Map<string, SeedUiFinding[]> {
+export function scanApp(root = SCAN_ROOT, theme?: SeedTheme): Map<string, SeedUiFinding[]> {
   const result = new Map<string, SeedUiFinding[]>();
   for (const path of sourceFiles(root)) {
     const file = relative(root, path);
     if (EXCLUDED.some((pattern) => pattern.test(file))) continue;
-    const found = findSeedUiIssues(fs.readFileSync(path, "utf8"), file);
+    const found = findSeedUiIssues(fs.readFileSync(path, "utf8"), file, theme);
     if (found.length > 0) result.set(file, found);
   }
   return new Map([...result].sort(([a], [b]) => a.localeCompare(b)));
