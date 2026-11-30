@@ -19,6 +19,12 @@ import { AccountDetailMobile } from "../accounts/[id]/_components/account-detail
 import { HomeMobile } from "../home/_components/home-mobile";
 import { PortfolioListMobile } from "../portfolios/_components/portfolio-list-mobile";
 import { PortfolioDetailMobile } from "../portfolios/[id]/_components/portfolio-detail-mobile";
+import {
+  goalNewText,
+  lastHarvestedWish,
+  PortfolioGoalEditMobile,
+  PortfolioGoalNewMobile,
+} from "../portfolios/[id]/goals/_components/goal-form-mobile";
 import { PortfolioGoalMobile } from "../portfolios/[id]/goals/_components/portfolio-goal-mobile";
 import { RebalancingHomeMobile } from "../rebalancing/_components/rebalancing-home-mobile";
 import { RebalancingListMobile } from "../rebalancing/_components/rebalancing-list-mobile";
@@ -176,6 +182,35 @@ export function PortfolioGoalActivity({ params }: { params: { id: string; goal: 
   return (
     <DetailScreen title={m.portfolios_goal_screen_title()} subtitle={portfolio?.name || undefined}>
       <PortfolioGoalMobile id={params.id} goalKey={params.goal} />
+    </DetailScreen>
+  );
+}
+
+/** 포트폴리오 진행 상황 → 목표 만들기 (씨앗 심기, 수확 뒤 다시 심기). 심으면 닫는다. */
+export function PortfolioGoalNewActivity({
+  params,
+}: {
+  params: { id: string; harvested?: string };
+}) {
+  useCopyVersion();
+  const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === params.id));
+  const harvested = params.harvested !== undefined;
+  // 화면 설명과 같은 기준 — 수확한 목표가 없으면 처음 심기.
+  const { title } = goalNewText(harvested && portfolio ? lastHarvestedWish(portfolio) : undefined);
+  return (
+    <DetailScreen title={title} subtitle={portfolio?.name || undefined}>
+      <PortfolioGoalNewMobile id={params.id} harvested={harvested} />
+    </DetailScreen>
+  );
+}
+
+/** 포트폴리오 진행 상황 → 목표 금액 고치기. 저장하면 닫는다. */
+export function PortfolioGoalEditActivity({ params }: { params: { id: string; goal: string } }) {
+  useCopyVersion();
+  const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === params.id));
+  return (
+    <DetailScreen title={m.portfolios_goal_amount()} subtitle={portfolio?.name || undefined}>
+      <PortfolioGoalEditMobile id={params.id} goalKey={params.goal} />
     </DetailScreen>
   );
 }
