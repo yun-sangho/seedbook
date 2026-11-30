@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useState } from "react";
+import { AppLoading } from "@mobile/components/app-loading";
 import { ProfileSetupGate } from "@mobile/components/profile-setup-gate";
 import { StorageChoiceGate } from "@mobile/components/storage-choice-gate";
 import { useSession } from "@mobile/lib/auth-client";
@@ -13,7 +14,6 @@ import {
 import { randomNickname } from "@mobile/lib/seed-identity/seed-nickname";
 import { fetchPendingStorageChoice, type PendingStorageChoice } from "@mobile/lib/storage-choice";
 import { m } from "@seedbook/domain/copy";
-import { Loader2 } from "lucide-react";
 import { clearOnboardingProgress, OnboardingFlow } from "./onboarding-flow";
 
 type GateState =
@@ -70,14 +70,5 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
       </ProfileSetupGate>
     );
   }
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="w-screen h-screen flex items-center justify-center"
-    >
-      <Loader2 className="w-6 h-6 animate-spin text-fg-neutral-subtle" />
-      <span className="sr-only">{m.common_onboarding_checking()}</span>
-    </div>
-  );
+  return <AppLoading label={m.common_onboarding_checking()} />;
 }
