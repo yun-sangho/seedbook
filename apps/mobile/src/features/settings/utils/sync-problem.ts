@@ -1,5 +1,6 @@
 import type { StorageMode } from "@mobile/lib/storage-mode";
 import type { SyncStatus } from "@mobile/lib/sync/v2/engine";
+import { m } from "@seedbook/domain/copy";
 
 /** 마지막 동기화 성공에서 이만큼 지나면 홈에 알린다 (설계 §5.8 권장 기본값). */
 export const SYNC_STALE_MS = 3 * 24 * 60 * 60 * 1000;
@@ -23,11 +24,17 @@ export function syncProblem(
   return null;
 }
 
-export const SYNC_PROBLEM_TITLES: Record<SyncProblem, string> = {
-  stale: "며칠째 동기화되지 않았어요",
-  update_required: "업데이트하면 동기화가 다시 켜져요",
-  quarantine: "일부 변경을 저장하지 못했어요",
-};
+/** 홈 배너 제목. 부를 때마다 읽는다 — 받은 문구로 바뀐다 (`lib/live-copy.ts`). */
+export function syncProblemTitle(problem: SyncProblem): string {
+  switch (problem) {
+    case "stale":
+      return m.home_sync_problem_stale();
+    case "update_required":
+      return m.home_sync_problem_update_required();
+    case "quarantine":
+      return m.home_sync_problem_quarantine();
+  }
+}
 
 /** 저장 위치 화면의 멈춘 이유 한 줄. 잠깐의 실패는 적지 않는다. */
 export function describeSyncStop(status: SyncStatus | null): string | null {

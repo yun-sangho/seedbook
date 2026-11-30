@@ -2,12 +2,14 @@
 
 import { useMemo } from "react";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   BottomSheetBody,
   BottomSheetContent,
   BottomSheetRoot,
 } from "@mobile/seed-design/ui/bottom-sheet";
+import { m } from "@seedbook/domain/copy";
 import { type BasketCard, basketCards } from "../utils/basket";
 import { PlantAvatar } from "./plant-avatar";
 
@@ -22,16 +24,19 @@ export function BasketSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const copyVersion = useCopyVersion();
   const portfolios = usePortfolioStore((s) => s.portfolios);
   const toggleDone = usePortfolioStore((s) => s.toggleWishDone);
-  const cards = useMemo(() => basketCards(portfolios), [portfolios]);
+  // 카드에 카탈로그 문구(하고 싶은 일 없음·이름 없는 포트폴리오)가 들어가 문구가 바뀌면 다시 만든다.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: copyVersion 은 받은 문구로 다시 만들기 위한 의존성
+  const cards = useMemo(() => basketCards(portfolios), [copyVersion, portfolios]);
   return (
     <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
-      <BottomSheetContent title="바구니" showHandle>
+      <BottomSheetContent title={m.home_basket_title()} showHandle>
         <BottomSheetBody>
           {cards.length === 0 ? (
             <p className="t4-regular text-fg-neutral-subtle py-x6 text-center">
-              목표를 이루고 수확하면 여기에 담겨요
+              {m.home_basket_empty()}
             </p>
           ) : (
             <ul className="flex flex-col gap-x3 pb-x4">
@@ -60,16 +65,20 @@ function BasketCardItem({ card, onToggleDone }: { card: BasketCard; onToggleDone
         <p className="t5-bold break-words">{card.wish}</p>
         <p className="t3-regular text-fg-neutral-subtle mt-x1">{card.source}</p>
         <p className="t3-regular text-fg-neutral-subtle tabular-nums">{card.period}</p>
-        <p className="t3-regular text-fg-neutral-muted mt-x1 tabular-nums">목표 {card.goal}</p>
+        <p className="t3-regular text-fg-neutral-muted mt-x1 tabular-nums">
+          {m.home_basket_goal({ amount: card.goal })}
+        </p>
         <div className="mt-x3">
           <ActionButton
             variant={card.doneOn === null ? "neutralWeak" : "neutralSolid"}
             size="xsmall"
             onClick={onToggleDone}
             aria-pressed={card.doneOn !== null}
-            aria-label={`${card.wish} 했어요`}
+            aria-label={m.home_basket_done_label({ wish: card.wish })}
           >
-            {card.doneOn === null ? "했어요" : `✓ 했어요 · ${card.doneOn}`}
+            {card.doneOn === null
+              ? m.home_basket_done()
+              : m.home_basket_done_on({ date: card.doneOn })}
           </ActionButton>
         </div>
       </div>

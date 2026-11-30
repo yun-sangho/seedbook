@@ -7,7 +7,9 @@ import { useLegalNotices } from "@mobile/components/consent-gate";
 import { getDeviceStorage } from "@mobile/lib/device-storage";
 import type { LegalNotice } from "@mobile/lib/legal/catalog";
 import { koreanDate } from "@mobile/lib/legal-documents";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { DismissibleCallout } from "@mobile/seed-design/ui/callout";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
 /** 이 기기에서 닫은 안내 ("문서@버전" 목록). 계정 데이터가 아니라 화면 편의라 기기 저장소에 둔다. */
@@ -24,10 +26,18 @@ function readDismissed(): string[] {
 
 const keyOf = (notice: LegalNotice) => `${notice.document}@${notice.version}`;
 
-/** 받침이 있으면 "이", 없으면 "가". */
-function subjectParticle(word: string): string {
+/** 받침이 있으면 "이"(`i`), 없으면 "가"(`ga`). 문구 `home_legal_notice_title` 의 `particle` 값. */
+function subjectParticle(word: string): "i" | "ga" {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
-  return code >= 0 && code <= 11171 && code % 28 === 0 ? "가" : "이";
+  return code >= 0 && code <= 11171 && code % 28 === 0 ? "ga" : "i";
+}
+
+/** "2026년 12월 1일부터", 요약이 있으면 " · 요약" 을 붙인다. */
+function noticeDescription(notice: LegalNotice): string {
+  const date = koreanDate(notice.effectiveDate);
+  return notice.summary
+    ? m.home_legal_notice_from_summary({ date, summary: notice.summary })
+    : m.home_legal_notice_from({ date });
 }
 
 /**
@@ -35,6 +45,7 @@ function subjectParticle(word: string): string {
  * "자세히 보기" 는 사이트 페이지로 나가지 않고 그 버전을 앱 안 문서 화면(설정의 약관 화면)으로 연다.
  */
 export function LegalNoticeBanner() {
+  useCopyVersion();
   const notices = useLegalNotices();
   const { push } = useFlow();
   const [dismissed, setDismissed] = useState(readDismissed);
@@ -58,12 +69,13 @@ export function LegalNoticeBanner() {
           key={keyOf(notice)}
           tone="informative"
           prefixIcon={<IconDocumentLine />}
-          title={`${notice.title}${subjectParticle(notice.title)} 바뀌어요`}
-          description={[`${koreanDate(notice.effectiveDate)}부터`, notice.summary]
-            .filter(Boolean)
-            .join(" · ")}
+          title={m.home_legal_notice_title({
+            title: notice.title,
+            particle: subjectParticle(notice.title),
+          })}
+          description={noticeDescription(notice)}
           linkProps={{
-            children: "자세히 보기",
+            children: m.home_legal_notice_more(),
             onClick: () => push(legalActivityOf(notice.document), { version: notice.version }),
           }}
           onDismiss={() => dismiss(notice)}

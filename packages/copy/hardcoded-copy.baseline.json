@@ -4,10 +4,9 @@
     "리밸런싱",
     "매매",
     "새 리밸런싱",
-    "알림",
     "포트폴리오"
   ],
-  "apps/mobile/src/app/_stack/screens.tsx": ["계좌", "리밸런싱", "씨드북", "포트폴리오", "홈"],
+  "apps/mobile/src/app/_stack/screens.tsx": ["계좌", "리밸런싱", "씨드북", "포트폴리오"],
   "apps/mobile/src/app/accounts/_components/account-summary-card.tsx": ["0원", "이름 없는 계좌"],
   "apps/mobile/src/app/accounts/_components/add-account-sheet.tsx": [
     "${} · 수량은 추가 후 입력합니다",
@@ -105,37 +104,6 @@
     "종목",
     "주",
     "주당 ${}원${}"
-  ],
-  "apps/mobile/src/app/home/_components/garden-overview-list.tsx": [
-    "🧺 바구니",
-    "${} 목표 도달",
-    "${} 포트폴리오 보기",
-    "0원",
-    "0원",
-    "0원",
-    "개 포트폴리오",
-    "연결 계좌 없음",
-    "첫 포트폴리오를 만들어 보세요",
-    "총 평가금액",
-    "포트폴리오 만들기",
-    "포트폴리오 추가",
-    "포트폴리오를 만들면 정원에 빈 화분이 놓여요. 목표를 더하면 씨앗이 심기고 자라기 시작해요."
-  ],
-  "apps/mobile/src/app/home/_components/garden-sheet.tsx": [
-    "목록 줄이기",
-    "목록 펼치기",
-    "정원 목록"
-  ],
-  "apps/mobile/src/app/home/_components/home-mobile.tsx": [
-    "(으)로",
-    "${} 식물이",
-    "${} 자세히 보기",
-    "로",
-    "식물이",
-    "아직 화분이 없어요",
-    "으로",
-    "자랐어요",
-    "자세히 보기"
   ],
   "apps/mobile/src/app/portfolios/_components/portfolio-list-mobile.tsx": [
     "0원",
@@ -545,13 +513,6 @@
   "apps/mobile/src/components/mobile/confirm-dialog.tsx": ["삭제", "취소"],
   "apps/mobile/src/components/mobile/delete-account-dialog.tsx": ["취소"],
   "apps/mobile/src/components/mobile/detail-layout.tsx": ["${} 수정", "수정", "수정"],
-  "apps/mobile/src/components/mobile/legal-notice-banner.tsx": [
-    "${}${} 바뀌어요",
-    "${}부터",
-    "가",
-    "이",
-    "자세히 보기"
-  ],
   "apps/mobile/src/components/mobile/linked-portfolio-chip.tsx": [
     "· 기준 벗어남",
     "· 기준 안",
@@ -560,7 +521,6 @@
   ],
   "apps/mobile/src/components/mobile/money-field.tsx": ["금액", "원", "초기화"],
   "apps/mobile/src/components/mobile/profile-menu.tsx": ["저장"],
-  "apps/mobile/src/components/mobile/sync-problem-banner.tsx": ["저장 위치에서 확인해 주세요"],
   "apps/mobile/src/components/profile-editor.tsx": [
     "닉네임",
     "닉네임",
@@ -598,14 +558,6 @@
     "클라우드에 저장"
   ],
   "apps/mobile/src/components/theme-provider.tsx": ["useTheme 은 ThemeProvider 안에서만 쓴다"],
-  "apps/mobile/src/features/garden/components/basket-sheet.tsx": [
-    "✓ 했어요 · ${}",
-    "${} 했어요",
-    "목표",
-    "목표를 이루고 수확하면 여기에 담겨요",
-    "바구니",
-    "했어요"
-  ],
   "apps/mobile/src/features/garden/components/garden-canvas-impl.tsx": [
     "이 기기에서는 3D 를 그릴 수 없어요"
   ],
@@ -631,18 +583,13 @@
     "씨앗",
     "어린 잎"
   ],
-  "apps/mobile/src/features/garden/utils/basket.ts": [
-    "이름 없는 포트폴리오",
-    "하고 싶은 일 없이 수확했어요"
-  ],
   "apps/mobile/src/features/garden/utils/garden-home.ts": [
     "많이 시들었어요",
     "비가 많이 와요",
     "비가 와요",
     "빈 화분",
     "시들기 시작했어요",
-    "시들해요",
-    "이름 없는 포트폴리오"
+    "시들해요"
   ],
   "apps/mobile/src/features/investments/components/stock-search-sheet.tsx": [
     "${} · ${} · 이미 추가됨",
@@ -666,24 +613,6 @@
     "오늘",
     "일부 종목은 이전 시세로 계산했어요"
   ],
-  "apps/mobile/src/features/notifications/components/notification-bell.tsx": [
-    "알림",
-    "알림, 읽지 않은 알림 ${}개"
-  ],
-  "apps/mobile/src/features/notifications/components/notification-inbox.tsx": [
-    "기준 벗어남",
-    "다시 불러오기",
-    "리밸런싱",
-    "모두 읽음",
-    "목표 도달",
-    "목표에 닿거나 포트폴리오가 기준을 벗어나면 여기에 모여요.",
-    "받은 알림",
-    "아직 받은 알림이 없어요",
-    "알림 설정",
-    "알림은 클라우드에 저장할 때 받을 수 있어요. 저장 위치는 설정에서 바꿀 수 있어요.",
-    "알림을 불러오지 못했어요.",
-    "읽지 않음"
-  ],
   "apps/mobile/src/features/notifications/components/notification-prompt.tsx": [
     "나중에",
     "알림 받기"
@@ -695,13 +624,6 @@
     "평가금액이 정한 목표에 닿으면 장 마감 뒤 종가로 계산해서 알려 드려요. 설정에서 언제든 바꿀 수 있어요.",
     "포트폴리오가 기준을 벗어나면 알려 드릴까요?",
     "할 일이 남으면 알려 드릴까요?"
-  ],
-  "apps/mobile/src/features/notifications/utils/relative-time.ts": [
-    "${}분 전",
-    "${}시간 전",
-    "${}월 ${}일",
-    "${}일 전",
-    "방금"
   ],
   "apps/mobile/src/features/onboarding/components/nickname-step.tsx": [
     "${}자까지",
@@ -764,17 +686,6 @@
     "${}년 ${}",
     "${}월 ${}일"
   ],
-  "apps/mobile/src/features/rebalancing/utils/in-progress-banner.ts": [
-    "${} · ${}건은 완료만 남았어요",
-    "${}, ${}건 주문 중",
-    "리밸런싱 ${}건, 완료만 남았어요",
-    "리밸런싱 완료만 남았어요",
-    "매매 ${}건 중 ${}건 체결",
-    "매매 ${}건을 모두 체결했어요",
-    "이름 없는 계좌",
-    "진행 중인 리밸런싱 ${}건 이어가기",
-    "진행 중인 리밸런싱 이어가기"
-  ],
   "apps/mobile/src/features/rebalancing/utils/price-age.ts": [
     "${}분",
     "${}시간",
@@ -798,11 +709,8 @@
   "apps/mobile/src/features/settings/utils/sync-problem.ts": [
     "${}월 ${}일 ${}시 ${}분",
     "다시 로그인하면 동기화가 이어져요",
-    "며칠째 동기화되지 않았어요",
     "서버 업데이트를 기다리는 중이에요",
     "앱을 업데이트해야 동기화가 다시 켜져요",
-    "업데이트하면 동기화가 다시 켜져요",
-    "일부 변경을 저장하지 못했어요",
     "일부 변경을 저장하지 못했어요"
   ],
   "apps/mobile/src/hooks/use-delete-account.ts": [

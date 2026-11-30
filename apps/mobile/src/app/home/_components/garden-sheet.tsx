@@ -10,7 +10,9 @@ import {
   useState,
 } from "react";
 import { clampSheetHeight, sheetSnap } from "@mobile/features/garden/utils/sheet-snap";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { bottomSheetHandle } from "@seed-design/css/recipes/bottom-sheet-handle";
+import { m } from "@seedbook/domain/copy";
 
 /** 머리만 보일 때 높이 (손잡이 + 총 평가금액). */
 const PEEK_HEIGHT = 100;
@@ -52,6 +54,7 @@ export function GardenSheet({
   collapsed?: boolean;
   floating?: ReactNode;
 }) {
+  useCopyVersion();
   const [areaHeight, setAreaHeight] = useState(0);
   const [height, setHeight] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -152,7 +155,7 @@ export function GardenSheet({
 
   return (
     <section
-      aria-label="정원 목록"
+      aria-label={m.home_garden_sheet_label()}
       // seed-ignore: SEED 그림자(s1~s3)는 모두 아래로 떨어져 화면 아래에 붙은 시트 위쪽에는 보이지 않는다 — 위로 올린 그림자만 직접 둔다
       className="bg-bg-layer-floating absolute inset-x-0 bottom-0 z-1 flex flex-col rounded-t-r5 shadow-[0_-4px_16px_rgba(0,0,0,0.18)]"
       style={{
@@ -177,7 +180,7 @@ export function GardenSheet({
           {/* seed-ignore: SEED BottomSheet.Handle 은 BottomSheet(모달 Drawer) 안에서만 동작한다 — 정원 시트는 정원과 함께 보이는 비모달 시트라 손잡이 모양(bottomSheetHandle 레시피)만 쓰고 키보드용 버튼은 직접 둔다 */}
           <button
             type="button"
-            aria-label={shown < top ? "목록 펼치기" : "목록 줄이기"}
+            aria-label={shown < top ? m.home_garden_sheet_expand() : m.home_garden_sheet_collapse()}
             onClick={(event) => {
               // 포인터 탭은 onPointerUp 이 처리한다. 키보드(Enter·Space)일 때만 여기서 바꾼다.
               if (event.detail !== 0) return;
