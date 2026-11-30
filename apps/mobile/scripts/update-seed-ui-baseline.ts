@@ -3,6 +3,7 @@ import {
   APP_ROOT,
   BASELINE_PATH,
   diffBaseline,
+  loadSeedTheme,
   readBaseline,
   scanApp,
   textsOf,
@@ -15,7 +16,7 @@ import {
  * 넣어야 하면 `--allow-new` (PR 본문에 어떤 SEED 컴포넌트를 봤고 왜 안 되는지 적는다).
  */
 const allowNew = process.argv.includes("--allow-new");
-const current = textsOf(scanApp());
+const current = textsOf(scanApp(undefined, await loadSeedTheme()));
 const { added } = diffBaseline(current, readBaseline());
 if (Object.keys(added).length > 0 && !allowNew) {
   for (const [file, texts] of Object.entries(added)) {
