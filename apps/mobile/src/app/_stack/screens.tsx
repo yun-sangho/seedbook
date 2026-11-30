@@ -29,8 +29,8 @@ type Tab = TabBarItem & { key: TabKey };
 function tabItems(): Tab[] {
   return [
     { key: "home", label: m.home_tab_label(), icon: "house" },
-    { key: "accounts", label: "계좌", icon: "linechart" },
-    { key: "rebalancing", label: "리밸런싱", icon: "arrows" },
+    { key: "accounts", label: m.accounts_tab_label(), icon: "linechart" },
+    { key: "rebalancing", label: m.rebalancing_tab_label(), icon: "arrows" },
     { key: "portfolios", label: m.portfolios_tab_label(), icon: "barchart" },
     { key: "settings", label: m.settings_tab_label(), icon: "person" },
   ];
@@ -40,7 +40,7 @@ function tabItems(): Tab[] {
 const TITLES: Partial<Record<TabKey, string>> = { settings: "" };
 
 function tabTitle(tabs: readonly Tab[], key: TabKey): string {
-  return TITLES[key] ?? tabs.find((tab) => tab.key === key)?.label ?? "씨드북";
+  return TITLES[key] ?? tabs.find((tab) => tab.key === key)?.label ?? m.common_app_name();
 }
 
 interface TabsScreenProps {

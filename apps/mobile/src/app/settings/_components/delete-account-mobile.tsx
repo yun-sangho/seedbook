@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BottomAction } from "@mobile/components/mobile/bottom-action";
 import { useSessionUser } from "@mobile/components/mobile/profile-menu";
-import { DELETE_ACCOUNT_COPY, useDeleteAccount } from "@mobile/hooks/use-delete-account";
+import { deleteAccountCopy, useDeleteAccount } from "@mobile/hooks/use-delete-account";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Callout } from "@mobile/seed-design/ui/callout";
@@ -32,11 +32,11 @@ export function DeleteAccountMobile() {
   if (outcome === "reauth-required") {
     return (
       <div className="flex flex-col gap-x4 px-x4 pt-x4 pb-x8">
-        <h1 className="t7-bold text-fg-neutral">{DELETE_ACCOUNT_COPY.reauthTitle}</h1>
-        <p className="t4-regular text-fg-neutral-muted">{DELETE_ACCOUNT_COPY.reauthDescription}</p>
+        <h1 className="t7-bold text-fg-neutral">{deleteAccountCopy().reauthTitle}</h1>
+        <p className="t4-regular text-fg-neutral-muted">{deleteAccountCopy().reauthDescription}</p>
         <BottomAction>
           <ActionButton size="large" variant="neutralSolid" onClick={signOutToReauthenticate}>
-            {DELETE_ACCOUNT_COPY.reauthLabel}
+            {deleteAccountCopy().reauthLabel}
           </ActionButton>
         </BottomAction>
       </div>
@@ -53,7 +53,7 @@ export function DeleteAccountMobile() {
           </li>
         ))}
       </ul>
-      {outcome === "failed" && <Callout tone="critical" description={DELETE_ACCOUNT_COPY.failed} />}
+      {outcome === "failed" && <Callout tone="critical" description={deleteAccountCopy().failed} />}
       <Checkbox
         label={m.settings_delete_agree()}
         checked={agreed}
@@ -70,7 +70,7 @@ export function DeleteAccountMobile() {
             if (agreed && !pending) void confirmDelete();
           }}
         >
-          {DELETE_ACCOUNT_COPY.confirmLabel}
+          {deleteAccountCopy().confirmLabel}
         </ActionButton>
       </BottomAction>
     </div>

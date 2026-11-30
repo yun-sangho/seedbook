@@ -5,8 +5,9 @@ import { IconFaceViewfinderLine, IconFingerprintLine } from "@karrotmarket/react
 import { useBiometricLoginDeps } from "@mobile/hooks/use-biometric-login-deps";
 import { useBiometryLabel } from "@mobile/hooks/use-biometry-label";
 import { useSession } from "@mobile/lib/auth-client";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { APP_LOCK_GRACE_MS } from "@mobile/lib/native/app-lock";
-import { BIOMETRY_WITH_RO, type BiometryName } from "@mobile/lib/native/biometric";
+import { type BiometryName, biometryKind } from "@mobile/lib/native/biometric";
 import {
   biometricProtectionEnabledFor,
   disableBiometricProtection,
@@ -27,6 +28,7 @@ import {
 } from "@mobile/seed-design/ui/alert-dialog";
 import { ListButtonItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 interface SessionInfo {
   userId: string;
@@ -51,9 +53,9 @@ const GRACE_MINUTES = APP_LOCK_GRACE_MS / 60_000;
 function loginFailureMessage(login: EnrollResult): string | null {
   if (login === "enrolled") return null;
   if (login === "reauth-required") {
-    return "앱 잠금은 켰어요. 로그인에도 쓰려면 로그아웃한 뒤 다시 로그인해서 켜 주세요";
+    return m.settings_biometric_login_reauth();
   }
-  return "앱 잠금은 켰어요. 로그인에는 아직 쓸 수 없어요. 잠시 뒤 다시 시도해 주세요";
+  return m.settings_biometric_login_failed();
 }
 
 /**
@@ -62,6 +64,7 @@ function loginFailureMessage(login: EnrollResult): string | null {
  * 묻지 않는다 (설정에서 켤 수 있다). 켜면 앱 잠금과 생체 인증 로그인을 함께 켠다.
  */
 export function BiometricLoginOffer() {
+  useCopyVersion();
   const deps = useBiometricLoginDeps();
   const biometryLabel = useBiometryLabel();
   const session = useSessionInfo();
@@ -96,17 +99,18 @@ export function BiometricLoginOffer() {
     if (result.status === "enabled") close();
   };
 
-  const withRo = BIOMETRY_WITH_RO[biometryLabel];
   return (
     <AlertDialogRoot open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>다음부터 {withRo} 열까요?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {m.common_biometric_offer_title({ kind: biometryKind(biometryLabel) })}
+          </AlertDialogTitle>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <div className="flex w-full gap-x2">
             <AlertDialogAction variant="neutralWeak" size="large" flexGrow onClick={close}>
-              나중에
+              {m.common_later()}
             </AlertDialogAction>
             {/* 결과를 보고 닫는다 — 취소하면 다이얼로그를 그대로 둔다. */}
             <ActionButton
@@ -116,7 +120,7 @@ export function BiometricLoginOffer() {
               loading={busy}
               onClick={enable}
             >
-              사용하기
+              {m.common_biometric_offer_enable()}
             </ActionButton>
           </div>
         </AlertDialogFooter>
@@ -130,6 +134,7 @@ export function BiometricLoginOffer() {
  * 사용자 결정 — 둘을 따로 두면 하나만 켜져 헷갈린다). 네이티브 앱에서 생체 인증을 쓸 수 있을 때만 보인다.
  */
 export function BiometricSettingItem() {
+  useCopyVersion();
   const deps = useBiometricLoginDeps();
   const biometryLabel = useBiometryLabel();
   const session = useSessionInfo();
@@ -167,12 +172,12 @@ export function BiometricSettingItem() {
   };
 
   const status = enabled
-    ? `켜짐 · 앱을 열거나 ${GRACE_MINUTES}분 넘게 떠나 있으면 잠기고, 로그인에도 써요`
-    : "꺼짐 · 앱 잠금과 로그인에 써요";
+    ? m.settings_biometric_on({ minutes: GRACE_MINUTES })
+    : m.settings_biometric_off();
   return (
     <ListButtonItem
       prefix={<Icon svg={biometryIcon(biometryLabel)} />}
-      title={`${biometryLabel} 사용`}
+      title={m.settings_biometric_title({ kind: biometryKind(biometryLabel) })}
       detail={message ?? status}
       onClick={toggle}
     />

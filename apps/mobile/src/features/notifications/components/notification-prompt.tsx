@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { accountStorage } from "@mobile/lib/account-storage";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { notificationsSupported } from "@mobile/lib/native/dev-notifications";
 import {
   notificationPermission,
@@ -21,6 +22,7 @@ import {
   AlertDialogRoot,
   AlertDialogTitle,
 } from "@mobile/seed-design/ui/alert-dialog";
+import { m } from "@seedbook/domain/copy";
 import type { NotificationKind } from "@seedbook/domain/notifications";
 import {
   currentNotificationSettings,
@@ -31,7 +33,7 @@ import {
   askDecision,
   askedNotificationKinds,
   dueNotificationAsk,
-  NOTIFICATION_ASK_COPY,
+  notificationAskCopy,
   notificationAskKey,
 } from "../utils/notification-asks";
 import { NOTIFICATIONS_CHANGED_EVENT } from "./notification-runner";
@@ -66,6 +68,7 @@ export function NotificationPrompt() {
 }
 
 function NotificationAsk() {
+  useCopyVersion();
   const [ask, setAsk] = useState<NotificationKind | null>(null);
   const [busy, setBusy] = useState(false);
   /** 안내가 떠 있다 — 닫힐 때까지 다음 안내를 고르지 않는다. */
@@ -148,7 +151,7 @@ function NotificationAsk() {
     finish(ask);
   };
 
-  const copy = ask ? NOTIFICATION_ASK_COPY[ask] : null;
+  const copy = ask ? notificationAskCopy(ask) : null;
 
   return (
     <AlertDialogRoot open={ask !== null} onOpenChange={(next) => !next && later()}>
@@ -160,7 +163,7 @@ function NotificationAsk() {
         <AlertDialogFooter>
           <div className="flex w-full gap-x2">
             <AlertDialogAction variant="neutralWeak" size="large" flexGrow disabled={busy}>
-              나중에
+              {m.common_later()}
             </AlertDialogAction>
             <ActionButton
               variant="neutralSolid"
@@ -169,7 +172,7 @@ function NotificationAsk() {
               loading={busy}
               onClick={allow}
             >
-              알림 받기
+              {m.notify_ask_allow()}
             </ActionButton>
           </div>
         </AlertDialogFooter>

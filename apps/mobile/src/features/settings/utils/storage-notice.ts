@@ -1,5 +1,6 @@
 import { needsSeparateStorageNotice } from "@mobile/lib/pwa-install";
 import type { StorageMode } from "@mobile/lib/storage-mode";
+import { m } from "@seedbook/domain/copy";
 
 /**
  * 이 기기에만 저장할 때, 같은 기기의 다른 실행 환경과 데이터가 따로라는 안내 (설정 메뉴의 저장 위치
@@ -12,6 +13,6 @@ export function separateStorageNotice(input: {
 }): string | null {
   if (!needsSeparateStorageNotice(input)) return null;
   return input.isNativeApp
-    ? "앱과 브라우저는 데이터가 따로 저장돼요"
-    : "Safari와 홈 화면 앱은 데이터가 따로 저장돼요";
+    ? m.settings_storage_separate_native()
+    : m.settings_storage_separate_web();
 }

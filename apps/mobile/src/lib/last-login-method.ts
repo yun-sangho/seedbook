@@ -12,6 +12,7 @@ import { m } from "@seedbook/domain/copy";
 export type SocialProvider = "kakao" | "apple";
 
 export const SOCIAL_PROVIDER_LABELS: Record<SocialProvider, string> = {
+  // copy-ignore: 로그인 수단 이름 (고유명사)
   kakao: "카카오",
   apple: "Apple",
 };

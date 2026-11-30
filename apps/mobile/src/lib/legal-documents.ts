@@ -1,3 +1,4 @@
+import { m } from "@seedbook/domain/copy";
 import type { LegalDocumentId } from "@seedbook/domain/legal";
 
 export type { LegalDocumentId };
@@ -7,9 +8,19 @@ export type { LegalDocumentId };
  * 에 있고, 서버는 `server/legal/legal-versions.ts` 로 읽는다.
  */
 export const LEGAL_DOCUMENTS = [
-  { id: "terms", title: "이용약관", href: "/terms" },
-  { id: "privacy", title: "개인정보처리방침", href: "/privacy" },
-] as const satisfies ReadonlyArray<{ id: LegalDocumentId; title: string; href: string }>;
+  { id: "terms", href: "/terms" },
+  { id: "privacy", href: "/privacy" },
+] as const satisfies ReadonlyArray<{ id: LegalDocumentId; href: string }>;
+
+/** 문서 이름. 부를 때마다 읽는다 — 받은 문구로 바뀐다 (`lib/live-copy.ts`). */
+export function legalDocumentTitle(id: LegalDocumentId): string {
+  return id === "terms" ? m.common_legal_terms_title() : m.common_legal_privacy_title();
+}
+
+/** 문서 목록과 이름 (로그인 화면·설정 메뉴의 약관 링크). */
+export function legalDocuments(): { id: LegalDocumentId; title: string; href: string }[] {
+  return LEGAL_DOCUMENTS.map(({ id, href }) => ({ id, title: legalDocumentTitle(id), href }));
+}
 
 /** 문서 주소. 버전을 주면 그 버전 (지난·시행 예정 버전 보기). */
 export function legalDocumentHref(id: LegalDocumentId, version?: string): string {
@@ -21,7 +32,11 @@ export function legalDocumentHref(id: LegalDocumentId, version?: string): string
 /** "2026-11-25" → "2026년 11월 25일". */
 export function koreanDate(day: string): string {
   const [year, month, dayOfMonth] = day.split("-").map(Number);
-  return `${year}년 ${month}월 ${dayOfMonth}일`;
+  return m.common_date_full({
+    year: String(year),
+    month: String(month),
+    day: String(dayOfMonth),
+  });
 }
 
 export interface LegalDocumentTarget {

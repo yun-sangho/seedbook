@@ -8,8 +8,10 @@ import {
   withRememberedConsent,
 } from "@mobile/lib/consent-client";
 import type { LegalNotice } from "@mobile/lib/legal/catalog";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { offlineSession } from "@mobile/lib/offline-session";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
+import { m } from "@seedbook/domain/copy";
 import { Loader2 } from "lucide-react";
 
 const NO_NOTICES: LegalNotice[] = [];
@@ -26,6 +28,7 @@ export function useLegalNotices(): LegalNotice[] {
  * 확인한 동의로 연다 (`withRememberedConsent`).
  */
 export function ConsentGate({ children }: { children: ReactNode }) {
+  useCopyVersion();
   const [status, setStatus] = useState<ConsentStatus | null>(null);
 
   const load = useCallback(async () => {
@@ -47,11 +50,9 @@ export function ConsentGate({ children }: { children: ReactNode }) {
   if (status?.kind === "failed") {
     return (
       <main className="bg-bg-layer-default text-fg-neutral flex h-dvh w-full flex-col items-center justify-center gap-x4 p-x6 text-center">
-        <p className="t5-regular break-keep">
-          서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.
-        </p>
+        <p className="t5-regular break-keep">{m.error_server_unreachable()}</p>
         <ActionButton variant="neutralSolid" size="large" onClick={load}>
-          다시 시도
+          {m.common_retry()}
         </ActionButton>
       </main>
     );
@@ -63,7 +64,7 @@ export function ConsentGate({ children }: { children: ReactNode }) {
       className="w-screen h-screen flex items-center justify-center"
     >
       <Loader2 className="w-6 h-6 animate-spin text-fg-neutral-subtle" />
-      <span className="sr-only">약관 동의를 확인하는 중...</span>
+      <span className="sr-only">{m.common_consent_checking()}</span>
     </div>
   );
 }

@@ -19,15 +19,25 @@ async function nativeBiometric() {
   return { plugin: NativeBiometric };
 }
 
+// copy-ignore: 생체 인증 종류 값 — 화면에 보이는 이름은 문구가 `biometryKind` 로 고른다
 export type BiometryName = "Face ID" | "Touch ID" | "지문" | "생체 인증";
 
-/** 문구용 "~(으)로" — 받침이 있는 이름에는 "으로". */
-export const BIOMETRY_WITH_RO: Record<BiometryName, string> = {
-  "Face ID": "Face ID로",
-  "Touch ID": "Touch ID로",
-  지문: "지문으로",
-  "생체 인증": "생체 인증으로",
-};
+/** 문구의 `kind` (select 값). 화면 이름·"~(으)로" 는 카탈로그가 정한다 (`common_login_biometric` 등). */
+export type BiometryKind = "faceId" | "touchId" | "fingerprint" | "biometric";
+
+export function biometryKind(name: BiometryName): BiometryKind {
+  switch (name) {
+    case "Face ID":
+      return "faceId";
+    case "Touch ID":
+      return "touchId";
+    // copy-ignore: 생체 인증 종류 값
+    case "지문":
+      return "fingerprint";
+    default:
+      return "biometric";
+  }
+}
 
 /** 쓸 수 있는 생체 인증 이름 (설정 문구용). 없으면 null. */
 export async function availableBiometryLabel(): Promise<BiometryName | null> {
@@ -40,7 +50,9 @@ export async function availableBiometryLabel(): Promise<BiometryName | null> {
     if (!result.isAvailable) return null;
     if (result.biometryType === BiometryType.FACE_ID) return "Face ID";
     if (result.biometryType === BiometryType.TOUCH_ID) return "Touch ID";
+    // copy-ignore: 생체 인증 종류 값 (`BiometryName`)
     if (result.biometryType === BiometryType.FINGERPRINT) return "지문";
+    // copy-ignore: 생체 인증 종류 값 (`BiometryName`)
     return "생체 인증";
   } catch {
     return null;

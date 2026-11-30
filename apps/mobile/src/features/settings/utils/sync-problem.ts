@@ -40,18 +40,23 @@ export function syncProblemTitle(problem: SyncProblem): string {
 export function describeSyncStop(status: SyncStatus | null): string | null {
   switch (status?.stoppedReason) {
     case "update_required":
-      return "앱을 업데이트해야 동기화가 다시 켜져요";
+      return m.settings_storage_stop_update_required();
     case "server_behind":
-      return "서버 업데이트를 기다리는 중이에요";
+      return m.settings_storage_stop_server_behind();
     case "unauthenticated":
-      return "다시 로그인하면 동기화가 이어져요";
+      return m.settings_storage_stop_unauthenticated();
     default:
-      return status?.hasQuarantine ? "일부 변경을 저장하지 못했어요" : null;
+      return status?.hasQuarantine ? m.settings_storage_stop_quarantine() : null;
   }
 }
 
 /** "11월 28일 13시 5분" (기기 시간대). */
 export function formatSyncTime(iso: string): string {
   const date = new Date(iso);
-  return `${date.getMonth() + 1}월 ${date.getDate()}일 ${date.getHours()}시 ${date.getMinutes()}분`;
+  return m.settings_storage_sync_time({
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+    hour: date.getHours(),
+    minute: date.getMinutes(),
+  });
 }

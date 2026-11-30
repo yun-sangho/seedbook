@@ -73,6 +73,11 @@ describe("screen resolver (repo app code)", () => {
     expect(ids(login, lineOf(login, "m.error_login_cancelled()"))).toEqual(["AppGate"]);
   });
 
+  it('follows a lazy import (`import("./x")`) to the screen that draws it (3D garden → home tab)', () => {
+    const impl = "apps/mobile/src/features/garden/components/garden-canvas-impl.tsx";
+    expect(ids(impl, lineOf(impl, "m.home_garden_webgl_unavailable()"))).toContain("Tabs:home");
+  });
+
   it("names code outside the app by where it runs", () => {
     expect(ids("packages/domain/src/notifications.ts", 1)).toEqual(["shared"]);
     expect(ids("apps/web/server/x.ts", 1)).toEqual(["server"]);

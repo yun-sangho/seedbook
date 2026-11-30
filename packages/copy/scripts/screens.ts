@@ -63,6 +63,8 @@ const OUTSIDE_APP: readonly { prefix: string; page: AppPage }[] = [
 interface Decl {
   name: string;
   exported: boolean;
+  /** `export default` — 가져오는 쪽은 `default` 로 찾는다. */
+  isDefault: boolean;
   /** 0 부터, 끝 줄 포함. */
   start: number;
   end: number;
@@ -85,6 +87,8 @@ const DECL =
   /^(?:export\s+)?(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|var|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)/;
 const IMPORT =
   /import\s+(?:type\s+)?(?:([A-Za-z_$][\w$]*)\s*,?\s*)?(?:\{([^}]*)\})?\s*from\s*["']([^"']+)["']/g;
+/** 늦게 불러오기 (`lazy(() => import("./x"))`) — 그 모듈의 default 를 쓴다. */
+const DYNAMIC_IMPORT = /\bimport\(\s*(["'])([^"']+)\1\s*\)/g;
 const SOURCE = /\.(ts|tsx)$/;
 const SKIPPED = /\.test\.tsx?$|\.generated\.ts$/;
 
@@ -93,7 +97,7 @@ function stripComments(text: string): string {
 }
 
 function wordRe(name: string): RegExp {
-  return new RegExp(`(?<![\\w$])${name.replace(/\$/g, "\\$")}(?![\\w$])`);
+  return new RegExp(`(?<![\\w$])${name.replace(/[$.]/g, "\\$&")}(?![\\w$])`);
 }
 
 export function createScreenResolver(repoRoot: string, paths: ScreenPaths = APP_SCREEN_PATHS) {
@@ -124,6 +128,7 @@ export function createScreenResolver(repoRoot: string, paths: ScreenPaths = APP_
       decls.push({
         name: match[1],
         exported: line.startsWith("export"),
+        isDefault: /^export\s+default\b/.test(line),
         start: i,
         end: lines.length - 1,
       });
@@ -140,6 +145,13 @@ export function createScreenResolver(repoRoot: string, paths: ScreenPaths = APP_
           .map((s) => s.trim());
         if (imported) imports.set(local || imported, { file: target, name: imported });
       }
+    }
+    // 늦게 불러온 모듈은 지역 이름이 없다 — 주소 문자열 그대로(`"./x"`)를 이름으로 두어, 그 문자열을 쓰는
+    // 선언(`const Impl = lazy(() => import("./x"))`)이 그 모듈을 쓰는 것으로 본다.
+    for (const match of text.matchAll(DYNAMIC_IMPORT)) {
+      const target = resolveSpecifier(path, match[2] ?? "");
+      if (target)
+        imports.set(match[0].slice("import(".length, -1).trim(), { file: target, name: "default" });
     }
     return { path, lines, decls, imports };
   };
@@ -306,10 +318,14 @@ export function createScreenResolver(repoRoot: string, paths: ScreenPaths = APP_
         continue;
       }
       for (const name of closure(file, names)) {
-        const exported = file.decls.find((d) => d.name === name)?.exported;
-        if (!exported || visited.has(`${file.path}#${name}`)) continue;
+        const decl = file.decls.find((d) => d.name === name);
+        if (!decl?.exported || visited.has(`${file.path}#${name}`)) continue;
         visited.add(`${file.path}#${name}`);
-        for (const user of importers.get(`${file.path}#${name}`) ?? []) {
+        const importedBy = [
+          ...(importers.get(`${file.path}#${name}`) ?? []),
+          ...(decl.isDefault ? (importers.get(`${file.path}#default`) ?? []) : []),
+        ];
+        for (const user of importedBy) {
           const importer = files.get(user.file);
           if (!importer) continue;
           if (importer.path === activitiesPath) {

@@ -19,7 +19,7 @@ import { SessionUserAvatar, useSessionUser } from "@mobile/components/mobile/pro
 import { useTheme } from "@mobile/components/theme-provider";
 import { separateStorageNotice } from "@mobile/features/settings/utils/storage-notice";
 import { usePwaInstallState } from "@mobile/hooks/use-pwa-install";
-import { koreanDate, LEGAL_DOCUMENTS } from "@mobile/lib/legal-documents";
+import { koreanDate, legalDocuments } from "@mobile/lib/legal-documents";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { notificationsSupported } from "@mobile/lib/native/dev-notifications";
 import { signOutAndReload } from "@mobile/lib/sign-out";
@@ -157,7 +157,7 @@ export function SettingsMenuMobile() {
       </MenuCard>
 
       <MenuCard title={m.settings_menu_section_info()}>
-        {LEGAL_DOCUMENTS.map(({ id, title }) => {
+        {legalDocuments().map(({ id, title }) => {
           // 시행일 전 개정이 있으면 함께 알린다 (홈 배너를 닫아도 여기엔 남는다).
           const notice = legalNotices.find((n) => n.document === id);
           return (

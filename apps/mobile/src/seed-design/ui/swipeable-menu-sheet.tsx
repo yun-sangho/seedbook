@@ -13,6 +13,7 @@ import {
   SwipeableMenuSheet as SeedSwipeableMenuSheet,
   VisuallyHidden,
 } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useOverlayContainer } from "./overlay-container";
 
 export interface SwipeableMenuSheetRootProps extends SeedSwipeableMenuSheet.RootProps {}
@@ -81,11 +82,15 @@ export const SwipeableMenuSheetContent = forwardRef<HTMLDivElement, SwipeableMen
             {/* You may implement your own i18n for dismiss label */}
             {showCloseButton ? (
               <SeedSwipeableMenuSheet.Footer>
-                <SeedSwipeableMenuSheet.CloseButton>닫기</SeedSwipeableMenuSheet.CloseButton>
+                <SeedSwipeableMenuSheet.CloseButton>
+                  {m.common_close()}
+                </SeedSwipeableMenuSheet.CloseButton>
               </SeedSwipeableMenuSheet.Footer>
             ) : (
               <VisuallyHidden asChild>
-                <SeedSwipeableMenuSheet.CloseButton>닫기</SeedSwipeableMenuSheet.CloseButton>
+                <SeedSwipeableMenuSheet.CloseButton>
+                  {m.common_close()}
+                </SeedSwipeableMenuSheet.CloseButton>
               </VisuallyHidden>
             )}
           </SeedSwipeableMenuSheet.Content>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { IconArrowClockwiseCircularLine } from "@karrotmarket/react-monochrome-icon";
 import { CoinAvatar } from "@mobile/components/coin-avatar";
 import { authClient } from "@mobile/lib/auth-client";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { coinOf, otherCoinAvatar } from "@mobile/lib/seed-identity/coin-avatar";
 import {
   NICKNAME_MAX_LENGTH,
@@ -17,6 +18,7 @@ import { randomNickname } from "@mobile/lib/seed-identity/seed-nickname";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { PrefixIcon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 /**
  * 프로필(동전·닉네임) 편집 상태. 저장은 `updateUser` — 서버도 같은 규칙으로 검사한다. 동전은 아바타 키로
@@ -59,7 +61,7 @@ export function useProfileDraft(initial: { avatar: SeedAvatarVariant; nickname: 
       if (result?.error) throw new Error(result.error.message ?? "update failed");
       return true;
     } catch {
-      setError("저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      setError(m.error_save_failed());
       return false;
     } finally {
       setSaving(false);
@@ -90,6 +92,7 @@ export function ProfileFields({
   rerollNickname: boolean;
   avatarSize: number;
 }) {
+  useCopyVersion();
   return (
     <div className="flex w-full min-w-0 flex-col items-center gap-x5">
       <CoinAvatar coin={coinOf(draft.avatar)} size={avatarSize} />
@@ -99,18 +102,21 @@ export function ProfileFields({
         onClick={() => draft.reroll({ nickname: rerollNickname })}
       >
         <PrefixIcon svg={<IconArrowClockwiseCircularLine />} />
-        {rerollNickname ? "다시 뽑기" : "다른 모양"}
+        {rerollNickname ? m.common_profile_reroll_nickname() : m.common_profile_reroll_coin()}
       </ActionButton>
       <div className="w-full">
         <TextField
-          label="닉네임"
-          description={`실명이 아니어도 괜찮아요 · ${NICKNAME_MAX_LENGTH}자까지`}
+          label={m.common_profile_nickname_label()}
+          description={m.common_profile_nickname_hint({ max: NICKNAME_MAX_LENGTH })}
           value={draft.nickname}
           onValueChange={({ value }) => draft.changeNickname(value)}
           invalid={!!draft.error}
           errorMessage={draft.error ?? undefined}
         >
-          <TextFieldInput placeholder="닉네임" maxLength={NICKNAME_MAX_LENGTH} />
+          <TextFieldInput
+            placeholder={m.common_profile_nickname_placeholder()}
+            maxLength={NICKNAME_MAX_LENGTH}
+          />
         </TextField>
       </div>
     </div>

@@ -12,6 +12,7 @@ import { forwardRef } from "react";
 import { IconChevronLeftLine, IconXmarkLine } from "@karrotmarket/react-monochrome-icon"; // "@daangn/react-monochrome-icon"과 동일합니다.
 import { VStack } from "@seed-design/react";
 import { AppBar as SeedAppBar } from "@seed-design/stackflow";
+import { m } from "@seedbook/domain/copy";
 import { useActivity, useFlow } from "@stackflow/react";
 
 export interface AppBarProps extends SeedAppBar.RootProps {}
@@ -97,7 +98,7 @@ export const AppBarBackButton = forwardRef<HTMLButtonElement, AppBarIconButtonPr
     return (
       <SeedAppBar.IconButton
         ref={ref}
-        aria-label="뒤로"
+        aria-label={m.common_back()}
         type="button"
         onClick={handleOnClick}
         {...otherProps}
@@ -130,6 +131,7 @@ export const AppBarCloseButton = forwardRef<HTMLButtonElement, AppBarIconButtonP
     return (
       <AppBarIconButton
         ref={ref}
+        // copy-ignore: 앱에서 쓰지 않는 SEED 스니펫 버튼 — 쓰게 되면 카탈로그 "닫기"(common_close)로 옮긴다
         aria-label="닫기"
         type="button"
         onClick={handleOnClick}

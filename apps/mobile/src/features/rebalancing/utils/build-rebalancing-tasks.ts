@@ -26,7 +26,7 @@ export function buildRebalancingTasks(
 ): RebalancingTask[] {
   const tasks: RebalancingTask[] = [];
   for (const row of summary.rows) {
-    if (row.action === "유지") continue;
+    if (row.action === "유지") continue; // copy-ignore: 판정 값 (`RebalancingAction`)
     const amount = Math.round(Math.abs(row.gapValue));
     const point = prices.get(stockPriceKey(row.market, row.ticker));
     const price = point?.close ?? null;
@@ -37,7 +37,7 @@ export function buildRebalancingTasks(
       market: row.market,
       ticker: row.ticker,
       name: row.name,
-      action: row.action === "매도" ? "sell" : "buy",
+      action: row.action === "매도" ? "sell" : "buy", // copy-ignore: 판정 값 (`RebalancingAction`)
       amount,
       price,
       quantity: price && price > 0 ? Math.round(amount / price) : null,

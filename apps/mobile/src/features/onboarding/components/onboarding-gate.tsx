@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { ProfileSetupGate } from "@mobile/components/profile-setup-gate";
 import { StorageChoiceGate } from "@mobile/components/storage-choice-gate";
 import { useSession } from "@mobile/lib/auth-client";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import {
   needsProfileSetup,
   type ProfileUser,
@@ -11,6 +12,7 @@ import {
 } from "@mobile/lib/seed-identity/profile";
 import { randomNickname } from "@mobile/lib/seed-identity/seed-nickname";
 import { fetchPendingStorageChoice, type PendingStorageChoice } from "@mobile/lib/storage-choice";
+import { m } from "@seedbook/domain/copy";
 import { Loader2 } from "lucide-react";
 import { clearOnboardingProgress, OnboardingFlow } from "./onboarding-flow";
 
@@ -27,6 +29,7 @@ type GateState =
  * 앱을 연다 — 다음에 열 때 다시 묻는다.
  */
 export function OnboardingGate({ children }: { children: ReactNode }) {
+  useCopyVersion();
   const { data: session } = useSession();
   const user = session?.user as ProfileUser | undefined;
   const [state, setState] = useState<GateState>({ kind: "loading" });
@@ -74,7 +77,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
       className="w-screen h-screen flex items-center justify-center"
     >
       <Loader2 className="w-6 h-6 animate-spin text-fg-neutral-subtle" />
-      <span className="sr-only">가입 단계를 확인하는 중...</span>
+      <span className="sr-only">{m.common_onboarding_checking()}</span>
     </div>
   );
 }

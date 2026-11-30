@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import {
   BottomSheetBody,
   BottomSheetContent,
@@ -8,6 +9,7 @@ import {
 } from "@mobile/seed-design/ui/bottom-sheet";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { SearchInput } from "@mobile/seed-design/ui/search-input";
+import { m } from "@seedbook/domain/copy";
 import type { Stock } from "../types/stock";
 import { useStockSearch } from "../utils/use-stock-search";
 
@@ -29,8 +31,9 @@ export function StockSearchSheet({
   onOpenChange,
   onSelect,
   disabledKeys,
-  title = "종목 검색",
+  title,
 }: StockSearchSheetProps) {
+  useCopyVersion();
   const [query, setQuery] = useState("");
   const { results, isLoading, error } = useStockSearch(query);
 
@@ -42,24 +45,28 @@ export function StockSearchSheet({
   const trimmed = query.trim();
   const emptyMessage =
     trimmed.length === 0
-      ? "종목명 또는 종목코드를 입력하세요"
+      ? m.common_stock_search_hint()
       : isLoading
-        ? "검색 중..."
+        ? m.common_stock_search_loading()
         : error
-          ? "검색에 실패했습니다"
+          ? m.common_stock_search_failed()
           : results.length === 0
-            ? "검색 결과 없음"
+            ? m.common_stock_search_empty()
             : null;
 
   return (
     <BottomSheetRoot open={open} onOpenChange={handleOpenChange}>
-      <BottomSheetContent title={title} showHandle className="!max-h-[90dvh]">
+      <BottomSheetContent
+        title={title ?? m.common_stock_search_title()}
+        showHandle
+        className="!max-h-[90dvh]"
+      >
         <BottomSheetBody>
           <div className="pb-x2">
             <SearchInput
               value={query}
               onValueChange={(next) => setQuery(next)}
-              placeholder="종목명 / 종목코드"
+              placeholder={m.common_stock_search_placeholder()}
               inputProps={{ autoFocus: true }}
             />
           </div>
@@ -77,7 +84,10 @@ export function StockSearchSheet({
                       title={stock.name}
                       detail={
                         disabled
-                          ? `${stock.market} · ${stock.ticker} · 이미 추가됨`
+                          ? m.common_stock_search_added({
+                              market: stock.market,
+                              ticker: stock.ticker,
+                            })
                           : `${stock.market} · ${stock.ticker}`
                       }
                       disabled={disabled}

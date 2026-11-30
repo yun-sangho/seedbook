@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import {
   AlertDialogAction,
   AlertDialogContent,
@@ -9,6 +10,7 @@ import {
   AlertDialogRoot,
   AlertDialogTitle,
 } from "@mobile/seed-design/ui/alert-dialog";
+import { m } from "@seedbook/domain/copy";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -25,9 +27,10 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "삭제",
+  confirmLabel,
   onConfirm,
 }: ConfirmDialogProps) {
+  useCopyVersion();
   return (
     <AlertDialogRoot open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
@@ -38,10 +41,10 @@ export function ConfirmDialog({
         <AlertDialogFooter>
           <div className="flex w-full gap-x2">
             <AlertDialogAction variant="neutralWeak" size="large" flexGrow>
-              취소
+              {m.common_cancel()}
             </AlertDialogAction>
             <AlertDialogAction variant="criticalSolid" size="large" flexGrow onClick={onConfirm}>
-              {confirmLabel}
+              {confirmLabel ?? m.common_delete()}
             </AlertDialogAction>
           </div>
         </AlertDialogFooter>

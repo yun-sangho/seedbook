@@ -14,6 +14,7 @@ import {
   type StorageMode,
   saveStorageMode,
 } from "@mobile/lib/storage-mode";
+import { m } from "@seedbook/domain/copy";
 
 export type SwitchDirection = "to-cloud" | "to-local";
 
@@ -39,7 +40,7 @@ export function useStorageModeSwitch() {
   }, []);
 
   async function finish(next: StorageMode) {
-    if (!(await saveStorageMode(next))) throw new Error("이 기기에 저장하지 못했어요");
+    if (!(await saveStorageMode(next))) throw new Error(m.settings_storage_error_device_save());
     await pushStorageModeToServer(next);
     await reloadApp();
   }
@@ -57,7 +58,7 @@ export function useStorageModeSwitch() {
         await finish("local");
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "알 수 없는 오류";
+      const message = err instanceof Error ? err.message : m.error_unknown();
       setState({ kind: "error", direction, message });
     }
   }
@@ -86,9 +87,11 @@ export function describeSwitchProgress(
 ): string {
   if (!progress) {
     return direction === "to-cloud"
-      ? "올릴 데이터를 준비하고 있어요"
-      : "받을 데이터를 준비하고 있어요";
+      ? m.settings_storage_progress_prepare_upload()
+      : m.settings_storage_progress_prepare_download();
   }
-  if (progress.step === "history") return "계좌 금액 기록을 맞추고 있어요";
-  return direction === "to-cloud" ? "자산 데이터를 올리는 중 (1/2)" : "자산 데이터를 받는 중 (1/2)";
+  if (progress.step === "history") return m.settings_storage_progress_history();
+  return direction === "to-cloud"
+    ? m.settings_storage_progress_upload()
+    : m.settings_storage_progress_download();
 }

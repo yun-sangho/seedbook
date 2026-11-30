@@ -5,11 +5,13 @@ import { BottomAction } from "@mobile/components/mobile/bottom-action";
 import { ProfileAvatarImage } from "@mobile/components/profile-avatar";
 import { ProfileFields, useProfileDraft } from "@mobile/components/profile-editor";
 import { useSession } from "@mobile/lib/auth-client";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import type { ProfileUser } from "@mobile/lib/seed-identity/profile";
 import { parseProfileImage } from "@mobile/lib/seed-identity/profile-image";
 import { randomSignUpAvatar } from "@mobile/lib/seed-identity/seed-avatar";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
+import { m } from "@seedbook/domain/copy";
 
 // 로그인에서 이름·이메일·사진을 받지 않는다 (`lib/auth-privacy.ts`). 프로필 동전과 닉네임은 가입
 // 단계(`components/profile-setup-gate.tsx`)에서 정하고, 여기서 다시 바꾼다.
@@ -29,6 +31,7 @@ export function SessionUserAvatar({ size }: { size: number }) {
  * (`BottomAction`). 저장하면 `onSaved` (화면을 닫는다).
  */
 export function ProfileEditor({ onSaved }: { onSaved: () => void }) {
+  useCopyVersion();
   const user = useSessionUser();
   const [initial] = useState(() => {
     const image = parseProfileImage(user?.image);
@@ -55,7 +58,7 @@ export function ProfileEditor({ onSaved }: { onSaved: () => void }) {
           disabled={draft.saving || unchanged}
           onClick={save}
         >
-          저장
+          {m.common_save()}
         </ActionButton>
       </BottomAction>
     </div>

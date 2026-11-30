@@ -2,8 +2,10 @@
 
 import type { ReactNode } from "react";
 import { IconPlusLine } from "@karrotmarket/react-monochrome-icon";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 /*
  * 모바일 상세 화면 공용 조각 (계좌 상세, 포트폴리오 상세).
@@ -45,6 +47,7 @@ export function InlineAmount({
   value: string;
   onEdit?: () => void;
 }) {
+  useCopyVersion();
   return (
     <div className="flex items-center justify-between gap-x2">
       <span className="t5-regular text-fg-neutral-muted flex min-w-0 items-center gap-x1">
@@ -56,9 +59,9 @@ export function InlineAmount({
           variant="neutralWeak"
           size="xsmall"
           onClick={onEdit}
-          aria-label={`${label} 수정`}
+          aria-label={m.common_edit_label({ label })}
         >
-          수정
+          {m.common_edit()}
         </ActionButton>
       )}
     </div>
@@ -67,9 +70,10 @@ export function InlineAmount({
 
 /** 편집 가능함을 알리는 밑줄 "수정" 표시. 실제 동작은 감싼 버튼/행이 맡는다. */
 export function EditHint() {
+  useCopyVersion();
   return (
     <span className="t3-medium text-fg-neutral-muted underline underline-offset-2" aria-hidden>
-      수정
+      {m.common_edit()}
     </span>
   );
 }

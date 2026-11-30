@@ -167,6 +167,8 @@ export const ALLOWED: Partial<Record<CopyRuleId, Record<string, string>>> = {
       "추천이 아니라고 밝히는 시작 전 동의 문구 — 사용자가 이 문장에 동의해야 리밸런싱을 시작한다",
     site_home_fact_no_management_description:
       "종목을 추천하지 않는다고 밝히는 소개 사이트 문구 — 씨드북이 하지 않는 일을 알린다",
+    common_onboarding_nickname_reroll:
+      "가입 단계의 닉네임을 다시 뽑는 버튼 — 투자와 상관없는 닉네임 추천이다",
   },
 };
 

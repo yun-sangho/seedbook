@@ -7,6 +7,7 @@ import { declineConsent, submitConsent } from "@mobile/lib/consent-client";
 import { reloadApp } from "@mobile/lib/device-storage";
 import type { ConsentDocument } from "@mobile/lib/legal/catalog";
 import { koreanDate, type LegalDocumentId } from "@mobile/lib/legal-documents";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { useHideSplash } from "@mobile/lib/native/splash";
 import { signOutAndReload } from "@mobile/lib/sign-out";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
@@ -21,11 +22,7 @@ import {
 } from "@mobile/seed-design/ui/alert-dialog";
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { Checkbox } from "@mobile/seed-design/ui/checkbox";
-
-const DECLINE_DESCRIPTION = {
-  newSignUp: "가입을 멈추고 방금 만든 계정을 지워요. 이 기기에 있던 자산은 지우지 않아요.",
-  existing: "동의하기 전에는 서비스를 쓸 수 없어 로그아웃해요. 계정과 자산은 지우지 않아요.",
-};
+import { m } from "@seedbook/domain/copy";
 
 /**
  * 약관·개인정보 동의 화면. 첫 가입, 기존 사용자, 약관 개정 때 모두 이 화면을 쓴다. 개정이면 바뀐
@@ -38,6 +35,7 @@ export function ConsentScreen({
   newSignUp: boolean;
   documents: readonly ConsentDocument[];
 }) {
+  useCopyVersion();
   useHideSplash();
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
   const [pending, setPending] = useState<"agree" | "decline" | null>(null);
@@ -85,17 +83,17 @@ export function ConsentScreen({
     <main className="bg-bg-layer-default text-fg-neutral flex h-dvh w-full flex-col overflow-y-auto px-x6 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+24px)]">
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-x8 pt-x16">
         <div className="flex flex-col gap-x2">
-          <h1 className="t8-bold">{revised ? "약관이 바뀌었어요" : "약관에 동의해 주세요"}</h1>
+          <h1 className="t8-bold">
+            {revised ? m.common_consent_title_revised() : m.common_consent_title()}
+          </h1>
           <p className="t5-regular text-fg-neutral-muted break-keep">
-            {revised
-              ? "바뀐 내용을 확인하고 동의해야 씨드북을 계속 이용할 수 있어요."
-              : "씨드북을 이용하려면 아래 내용에 동의해야 해요."}
+            {revised ? m.common_consent_description_revised() : m.common_consent_description()}
           </p>
         </div>
 
         <div className="flex flex-col gap-x4">
           <Checkbox
-            label="전체 동의"
+            label={m.common_consent_agree_all()}
             size="large"
             weight="bold"
             tone="neutral"
@@ -109,7 +107,7 @@ export function ConsentScreen({
             <div key={document} className="flex flex-col gap-x1">
               <div className="flex items-center justify-between gap-x2">
                 <Checkbox
-                  label={`${title} 동의 (필수)`}
+                  label={m.common_consent_agree_document({ title })}
                   size="large"
                   tone="neutral"
                   checked={checked.has(document)}
@@ -117,16 +115,19 @@ export function ConsentScreen({
                 />
                 <button
                   type="button"
-                  aria-label={`${title} 보기`}
+                  aria-label={m.common_consent_view_document_label({ title })}
                   onClick={() => setViewing(document)}
                   className="t4-regular text-fg-neutral-subtle shrink-0 underline underline-offset-4"
                 >
-                  보기
+                  {m.common_consent_view_document()}
                 </button>
               </div>
               {change && (
                 <p className="t4-regular text-fg-neutral-muted break-keep pl-x8">
-                  {[`${koreanDate(change.effectiveDate)}부터`, change.summary]
+                  {[
+                    m.common_consent_change_date({ date: koreanDate(change.effectiveDate) }),
+                    change.summary,
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
@@ -138,10 +139,7 @@ export function ConsentScreen({
         <div className="mt-auto flex flex-col gap-x2">
           {failed && (
             <div role="alert" className="pb-x2">
-              <Callout
-                tone="neutral"
-                description="처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."
-              />
+              <Callout tone="neutral" description={m.error_action_failed()} />
             </div>
           )}
           <ActionButton
@@ -151,7 +149,7 @@ export function ConsentScreen({
             loading={pending === "agree"}
             onClick={agree}
           >
-            동의하고 계속하기
+            {m.common_consent_agree()}
           </ActionButton>
           <ActionButton
             variant="ghost"
@@ -159,7 +157,7 @@ export function ConsentScreen({
             disabled={pending !== null}
             onClick={() => setDeclineOpen(true)}
           >
-            동의하지 않기
+            {m.common_consent_decline()}
           </ActionButton>
           {!newSignUp && (
             <ActionButton
@@ -169,7 +167,7 @@ export function ConsentScreen({
               disabled={pending !== null}
               onClick={() => setDeleteOpen(true)}
             >
-              회원 탈퇴
+              {m.common_consent_delete_account()}
             </ActionButton>
           )}
         </div>
@@ -183,9 +181,11 @@ export function ConsentScreen({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>동의하지 않을까요?</AlertDialogTitle>
+            <AlertDialogTitle>{m.common_consent_decline_title()}</AlertDialogTitle>
             <AlertDialogDescription>
-              {newSignUp ? DECLINE_DESCRIPTION.newSignUp : DECLINE_DESCRIPTION.existing}
+              {newSignUp
+                ? m.common_consent_decline_new_sign_up()
+                : m.common_consent_decline_existing()}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -196,7 +196,7 @@ export function ConsentScreen({
                 flexGrow
                 disabled={pending !== null}
               >
-                취소
+                {m.common_cancel()}
               </AlertDialogAction>
               <ActionButton
                 variant="criticalSolid"
@@ -205,7 +205,9 @@ export function ConsentScreen({
                 loading={pending === "decline"}
                 onClick={decline}
               >
-                {newSignUp ? "가입 취소" : "나가기"}
+                {newSignUp
+                  ? m.common_consent_decline_cancel_sign_up()
+                  : m.common_consent_decline_leave()}
               </ActionButton>
             </div>
           </AlertDialogFooter>

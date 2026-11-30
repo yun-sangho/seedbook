@@ -45,5 +45,6 @@ export function formatProfitKorean(value: number): string {
  */
 export function formatProfitWon(value: number): string {
   const rounded = Math.round(value);
+  // copy-ignore: 금액 표기 규칙 (`utils/number-format.ts`)
   return `${getProfitPrefix(rounded)}${formatWithCommas(Math.abs(rounded))}원`;
 }

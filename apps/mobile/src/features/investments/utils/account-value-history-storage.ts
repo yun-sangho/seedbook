@@ -2,6 +2,7 @@
 
 import { accountFetch, accountStorage } from "@mobile/lib/account-storage";
 import { snapshotPriceKey } from "@seedbook/domain/account-snapshot-values";
+import { m } from "@seedbook/domain/copy";
 import { kstDateString } from "@seedbook/domain/kst";
 import {
   type AccountSnapshotPayload,
@@ -143,7 +144,7 @@ export async function fetchDailyCloses(
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ items: symbols.slice(i, i + PRICE_ITEMS_PER_REQUEST), from, to }),
       });
-      if (!res.ok) throw new Error(`종가 이력을 받지 못했어요 (${res.status})`);
+      if (!res.ok) throw new Error(m.error_price_history_failed({ status: res.status }));
       const body = (await res.json()) as {
         prices?: Array<{ market: string; ticker: string; closes: DailyClose[] }>;
       };
@@ -178,7 +179,7 @@ export function uploadAccountSnapshots(): Promise<void> {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ snapshots: snapshots.slice(i, i + SNAPSHOTS_PER_REQUEST) }),
       });
-      if (!res.ok) throw new Error(`계좌 총액 기록 업로드 실패: ${res.status}`);
+      if (!res.ok) throw new Error(m.error_snapshot_upload_failed({ status: res.status }));
     }
   });
 }
@@ -187,7 +188,7 @@ export function uploadAccountSnapshots(): Promise<void> {
 export function downloadAccountSnapshots(): Promise<void> {
   return exclusive(async () => {
     const res = await accountFetch("/api/account-snapshots", { credentials: "include" });
-    if (!res.ok) throw new Error(`계좌 총액 기록 다운로드 실패: ${res.status}`);
+    if (!res.ok) throw new Error(m.error_snapshot_download_failed({ status: res.status }));
     const body = (await res.json()) as { snapshots?: unknown };
     const incoming: AccountSnapshotPayload[] = parseSnapshotPayloads(body.snapshots) ?? [];
     if (incoming.length === 0) return;
