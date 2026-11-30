@@ -14,6 +14,7 @@ import {
   composeEnvelope,
   decomposeStore,
   envelopeState,
+  RECORD_STORE_KEYS,
   type RecordStoreKey,
   STORE_SHAPES,
   storeOfType,
@@ -161,6 +162,13 @@ export function createRecordLayer(deps: RecordLayerDeps) {
         if (!(await store.everStored(types))) return null;
         return composeEnvelope(key, await store.load());
       });
+    },
+
+    /** 이 기기에 자산 store 를 한 번이라도 저장했는가 (지금은 비어 있어도). */
+    hasStoredAnyStore(): Promise<boolean> {
+      return withLock(async () =>
+        deps.store().everStored(RECORD_STORE_KEYS.flatMap((key) => STORE_SHAPES[key].types))
+      );
     },
 
     /** store 의 persist envelope 를 레코드로 저장한다 (cloud 면 바뀐 것을 outbox 에). */

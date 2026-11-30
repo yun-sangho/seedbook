@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useSyncExternalStore } from "react";
+import { AppLoading } from "@mobile/components/app-loading";
 import {
   activateAccount,
   getActiveAccount,
@@ -10,7 +11,6 @@ import { useSession } from "@mobile/lib/auth-client";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { useAllStoresHydrated } from "@mobile/lib/zustand-hydration";
 import { m } from "@seedbook/domain/copy";
-import { Loader2 } from "lucide-react";
 
 /**
  * 로그인한 계정의 저장 자리를 열고(`account-storage.ts`), 모든 persist store 가 하이드레이션을
@@ -25,6 +25,10 @@ import { Loader2 } from "lucide-react";
  *     내보내며 가짜 progress point 를 만들어낸다.
  *
  * 루트 레이아웃에서 한 번 감싸면 두 문제 모두 해결된다.
+ *
+ * cloud 계정은 하이드레이션이 첫 동기화(pull)를 기다린다 — 이 기기가 계정을 처음 열면 서버의 저장 방식부터
+ * 확인한다 (`lib/hybrid-storage.ts`). 그동안 네이티브 앱은 스플래시, 웹은 로딩 화면이고, 오프라인·시간
+ * 초과·서버 거절이면 기기 기록으로 연다.
  */
 export function HydrationGate({ children }: { children: ReactNode }) {
   useCopyVersion();
@@ -41,16 +45,7 @@ export function HydrationGate({ children }: { children: ReactNode }) {
   const isOtherAccount = userId !== null && account !== userId;
 
   if (!hydrated || isOtherAccount) {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="w-screen h-screen flex items-center justify-center"
-      >
-        <Loader2 className="w-6 h-6 animate-spin text-fg-neutral-subtle" />
-        <span className="sr-only">{m.common_data_loading()}</span>
-      </div>
-    );
+    return <AppLoading label={m.common_data_loading()} />;
   }
 
   return <>{children}</>;
