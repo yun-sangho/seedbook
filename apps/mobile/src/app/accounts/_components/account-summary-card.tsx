@@ -6,10 +6,12 @@ import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import type { ValuedAccount } from "@mobile/features/investments/types/types";
 import { accountKindLabel } from "@mobile/features/investments/utils/account-kind";
 import type { LinkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { calculateReturnRate, formatReturnRate, numberToKorean } from "@mobile/utils/number-format";
 import { formatProfitKorean } from "@mobile/utils/profit-color";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
 interface AccountSummaryCardProps {
@@ -23,6 +25,7 @@ interface AccountSummaryCardProps {
  * 보여준다. 연결된 포트폴리오가 리밸런싱이 필요하면 왼쪽에 빨간 막대로 강조한다.
  */
 export function AccountSummaryCard({ item, linkedPortfolio }: AccountSummaryCardProps) {
+  useCopyVersion();
   const needsRebalancing = linkedPortfolio?.state === "needs-rebalancing";
   const profit = item.value - item.principal;
   const returnRate = calculateReturnRate(item.value, item.principal);
@@ -47,7 +50,9 @@ export function AccountSummaryCard({ item, linkedPortfolio }: AccountSummaryCard
             />
           }
           title={
-            <span className="t5-bold block truncate">{item.accountName || "이름 없는 계좌"}</span>
+            <span className="t5-bold block truncate">
+              {item.accountName || m.accounts_list_unnamed()}
+            </span>
           }
           detail={
             <span className="t3-regular text-fg-neutral-subtle">
@@ -58,7 +63,7 @@ export function AccountSummaryCard({ item, linkedPortfolio }: AccountSummaryCard
             <>
               <span className="block text-right">
                 <span className="t5-bold text-fg-neutral block tabular-nums">
-                  {numberToKorean(item.value) || "0원"}
+                  {numberToKorean(item.value) || m.common_zero_won()}
                 </span>
                 <span className={`t3-medium block tabular-nums ${profitToneClass(profit)}`}>
                   {formatProfitKorean(profit)} ({formatReturnRate(returnRate)})

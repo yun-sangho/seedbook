@@ -23,6 +23,7 @@ import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import { useAccountValuation } from "@mobile/features/investments/utils/use-account-valuation";
 import { stockPriceKey } from "@mobile/features/investments/utils/use-stock-prices";
 import { useLinkedPortfolioStatus } from "@mobile/features/portfolio/utils/use-linked-portfolio-status";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { savePreferences } from "@mobile/lib/preferences";
 import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
@@ -44,10 +45,11 @@ import {
 } from "@mobile/utils/number-format";
 import { formatProfitWon } from "@mobile/utils/profit-color";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 import {
   AddHoldingFlow,
-  HOLDINGS_SORT_OPTIONS,
+  holdingsSortOptions,
   SortSheet,
   sortOptionLabel,
 } from "../../_components/investment-sheets";
@@ -64,9 +66,6 @@ type Editing =
 
 type Tab = "holdings" | "records";
 
-/** 계좌의 현금 항목 합계를 부르는 이름. 예수금·주문가능금액·CMA 등을 따로 구분하지 않는다. */
-const CASH_LABEL = "현금성 자산";
-
 // 보유 종목 행: 위아래 16px, 구분선은 좌우 16px 들여서 (SEED 기본 12px / 전체 폭보다 여유 있게).
 const HOLDING_ROW_STYLE: CSSProperties = {
   paddingTop: "var(--seed-dimension-x4)",
@@ -79,6 +78,7 @@ const HOLDING_DIVIDER_STYLE: CSSProperties = {
 
 /** 모바일 계좌 상세 (`/accounts/[id]`). */
 export function AccountDetailMobile({ id }: { id: string }) {
+  useCopyVersion();
   const item = useInvestmentStore((s) => s.investments.find((inv) => inv.id === id));
   const { pop } = useFlow();
 
@@ -89,10 +89,10 @@ export function AccountDetailMobile({ id }: { id: string }) {
         className="flex min-h-[60dvh] flex-col"
       >
         <ResultSection
-          title="계좌를 찾을 수 없어요"
-          description="삭제되었거나 잘못된 링크일 수 있습니다."
+          title={m.accounts_detail_not_found_title()}
+          description={m.common_not_found_description()}
           primaryActionProps={{
-            children: "돌아가기",
+            children: m.common_go_back(),
             onClick: () => pop(),
           }}
         />
@@ -106,6 +106,8 @@ export function AccountDetailMobile({ id }: { id: string }) {
 function AccountDetailBody({ item }: { item: InvestmentItem }) {
   const [tab, setTab] = useState<Tab>("holdings");
   const [editing, setEditing] = useState<Editing | null>(null);
+  // 계좌의 현금 항목 합계를 부르는 이름. 예수금·주문가능금액·CMA 등을 따로 구분하지 않는다.
+  const cashLabel = m.accounts_detail_cash_label();
 
   const updateInvestment = useInvestmentStore((s) => s.updateInvestment);
   const removeInvestment = useInvestmentStore((s) => s.removeInvestment);
@@ -186,11 +188,11 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
         <section className="px-x4 pt-x4 pb-x3">
           <p className="flex flex-wrap items-baseline gap-x-x2">
             <span className="t9-bold tabular-nums">
-              {formatWithCommas(Math.round(displayValue))}원
+              {m.accounts_detail_total_won({ amount: formatWithCommas(Math.round(displayValue)) })}
             </span>
             {/* 큰 금액을 한눈에 읽도록 만원 단위 한글 금액을 작게 덧붙인다. */}
             <span className="t4-regular text-fg-neutral-subtle tabular-nums">
-              {numberToKorean(displayValue) || "0원"}
+              {numberToKorean(displayValue) || m.common_zero_won()}
             </span>
           </p>
           <p className={`t4-medium mt-x1 tabular-nums ${profitToneClass(profit)}`}>
@@ -199,12 +201,16 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
           {/* 투자원금·현금성 자산은 수익 아래 테두리 박스 안에 한 줄씩. 각 줄 오른쪽 [수정] 버튼으로 편집한다. */}
           <div className="border-stroke-neutral-muted rounded-r3 mt-x3 border-2 flex flex-col gap-y-x3 px-x4 py-x3">
             <InlineAmount
-              label="투자원금"
-              value={item.principal ? `${formatWithCommas(item.principal)}원` : "입력"}
+              label={m.accounts_detail_principal_label()}
+              value={
+                item.principal
+                  ? m.accounts_detail_principal_value({ amount: formatWithCommas(item.principal) })
+                  : m.accounts_detail_principal_empty()
+              }
               onEdit={() => setEditing({ kind: "initial" })}
             />
             <InlineAmount
-              label={CASH_LABEL}
+              label={cashLabel}
               value={formatSignedWon(cashTotal)}
               onEdit={() => setEditing({ kind: "cash" })}
             />
@@ -222,8 +228,8 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
       >
         <div className="pt-x3">
           <ChipTabsList>
-            <ChipTabsTrigger value="holdings">보유 종목</ChipTabsTrigger>
-            <ChipTabsTrigger value="records">기록</ChipTabsTrigger>
+            <ChipTabsTrigger value="holdings">{m.accounts_detail_tab_holdings()}</ChipTabsTrigger>
+            <ChipTabsTrigger value="records">{m.accounts_detail_tab_records()}</ChipTabsTrigger>
           </ChipTabsList>
         </div>
 
@@ -232,10 +238,13 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
             meta={
               [
                 validHoldingCount > 0
-                  ? `${validHoldingCount}종목 · ${numberToKorean(stocksTotal)}`
+                  ? m.accounts_detail_holdings_summary({
+                      count: validHoldingCount,
+                      value: numberToKorean(stocksTotal),
+                    })
                   : null,
                 // 가격 기준 시각은 화면 상단 PriceAsOfBanner 가 보여준다.
-                pricesLoading ? "시세 불러오는 중" : null,
+                pricesLoading ? m.accounts_detail_prices_loading() : null,
               ]
                 .filter(Boolean)
                 .join(" · ") || undefined
@@ -248,30 +257,40 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
                 bleedX="asPadding"
                 onClick={() => setEditing({ kind: "holdings-sort" })}
               >
-                {sortOptionLabel(HOLDINGS_SORT_OPTIONS, holdingsSortOption)}
+                {sortOptionLabel(holdingsSortOptions(), holdingsSortOption)}
                 <Icon svg={<IconChevronDownSmallLine />} />
               </ActionButton>
             )}
           </TabToolbar>
           {sortedHoldings.length === 0 ? (
-            <EmptyLine>보유 종목이 없습니다.</EmptyLine>
+            <EmptyLine>{m.accounts_detail_holdings_empty()}</EmptyLine>
           ) : (
             <List>
               {sortedHoldings.map((h, index) => {
                 const price = holdingPrice(h.market, h.ticker);
-                const detail =
+                const status =
                   !h.market || !h.ticker
-                    ? `${h.quantity.toLocaleString()}주 · 종목 미선택`
+                    ? m.accounts_detail_holding_unselected()
                     : price === null
-                      ? `${h.quantity.toLocaleString()}주 · ${pricesLoading ? "..." : "시세 없음"}`
-                      : `${h.quantity.toLocaleString()}주 · 주당 ${price.toLocaleString()}원`;
+                      ? pricesLoading
+                        ? "..."
+                        : m.accounts_detail_holding_no_price()
+                      : m.accounts_detail_holding_price({ price: price.toLocaleString() });
+                const detail = m.accounts_detail_holding_line({
+                  quantity: h.quantity.toLocaleString(),
+                  status,
+                });
                 return (
                   <Fragment key={h.id}>
                     {/* 종목 사이에만 구분선 (맨 위·맨 아래 제외). */}
                     {index > 0 && <ListDivider style={HOLDING_DIVIDER_STYLE} />}
                     <ListButtonItem
                       // 종목명 16px medium, 평가액 16px bold (행 가운데 정렬).
-                      title={<span className="t5-medium">{h.name || h.ticker || "(미지정)"}</span>}
+                      title={
+                        <span className="t5-medium">
+                          {h.name || h.ticker || m.accounts_detail_holding_unnamed()}
+                        </span>
+                      }
                       detail={
                         // 수량은 이 줄에서 고치므로 "수정" 표시도 수량 옆에 둔다.
                         <span className="t4-regular text-fg-neutral-muted mt-x0_5 inline-flex items-center gap-x1">
@@ -281,12 +300,16 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
                       }
                       suffix={
                         <span className="t5-bold text-fg-neutral tabular-nums">
-                          {price !== null ? numberToKorean(price * h.quantity) || "0원" : "-"}
+                          {price !== null
+                            ? numberToKorean(price * h.quantity) || m.common_zero_won()
+                            : "-"}
                         </span>
                       }
                       alignItems="center"
                       rootProps={{ style: HOLDING_ROW_STYLE }}
-                      aria-label={`${h.name || h.ticker || "종목"} 수량 수정`}
+                      aria-label={m.accounts_detail_holding_edit_label({
+                        name: h.name || h.ticker || m.accounts_detail_holding_fallback_name(),
+                      })}
                       onClick={() => setEditing({ kind: "holding", id: h.id })}
                     />
                   </Fragment>
@@ -302,7 +325,7 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
               onClick={() => setEditing({ kind: "add-holding" })}
             >
               <Icon svg={<IconPlusLine />} />
-              종목 추가
+              {m.accounts_detail_add_holding()}
             </ActionButton>
           </div>
         </ChipTabsContent>
@@ -316,17 +339,17 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
         <ActionButton
           variant="ghost"
           size="small"
-          aria-label="계좌 수정"
+          aria-label={m.accounts_detail_edit_label()}
           onClick={() => setEditing({ kind: "settings" })}
         >
-          수정
+          {m.accounts_detail_edit()}
         </ActionButton>
       </HeaderAction>
 
       <SortSheet
         {...sheetProps(editing?.kind === "holdings-sort")}
-        title="보유 종목 정렬"
-        options={HOLDINGS_SORT_OPTIONS}
+        title={m.accounts_detail_holdings_sort_title()}
+        options={holdingsSortOptions()}
         value={holdingsSortOption}
         onChange={setHoldingsSortOption}
       />
@@ -334,18 +357,18 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
       <EditAmountSheet
         key={`initial-${editing?.kind === "initial"}`}
         {...sheetProps(editing?.kind === "initial")}
-        title="투자원금"
+        title={m.accounts_detail_principal_label()}
         value={item.principal}
         onSave={(value) => updateInvestment(item.id, "principal", value)}
       />
       <EditAmountSheet
         key={`cash-${editing?.kind === "cash"}`}
         {...sheetProps(editing?.kind === "cash")}
-        title={CASH_LABEL}
+        title={cashLabel}
         description={
           otherCash.length > 0
-            ? `PC에서 나눠 둔 현금 항목 ${cashItems.length}개가 하나로 합쳐져요.`
-            : "예수금·CMA·MMF 등 바로 쓸 수 있는 현금을 합친 금액이에요."
+            ? m.accounts_detail_cash_merge_notice({ count: cashItems.length })
+            : m.accounts_detail_cash_description()
         }
         value={cashTotal}
         onSave={saveCashTotal}
