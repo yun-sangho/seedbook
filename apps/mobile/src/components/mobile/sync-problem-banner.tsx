@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import { IconExclamationmarkCircleLine } from "@karrotmarket/react-monochrome-icon";
 import { useSyncStatusStore } from "@mobile/features/settings/stores/sync-status-store";
-import { SYNC_PROBLEM_TITLES, syncProblem } from "@mobile/features/settings/utils/sync-problem";
+import { syncProblem, syncProblemTitle } from "@mobile/features/settings/utils/sync-problem";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { getStorageMode, type StorageMode } from "@mobile/lib/storage-mode";
 import { PageBanner, PrefixIcon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
 /**
@@ -13,6 +15,7 @@ import { useFlow } from "@stackflow/react";
  * 보이고, 누르면 설정 → 저장 위치로 간다.
  */
 export function SyncProblemBanner() {
+  useCopyVersion();
   const status = useSyncStatusStore((s) => s.sync);
   const [mode, setMode] = useState<StorageMode>("local");
   useEffect(() => setMode(getStorageMode()), []);
@@ -31,8 +34,8 @@ export function SyncProblemBanner() {
         <PrefixIcon svg={<IconExclamationmarkCircleLine />} />
         <PageBanner.Content>
           <PageBanner.Body>
-            <PageBanner.Title>{SYNC_PROBLEM_TITLES[problem]}</PageBanner.Title>
-            <PageBanner.Description>저장 위치에서 확인해 주세요</PageBanner.Description>
+            <PageBanner.Title>{syncProblemTitle(problem)}</PageBanner.Title>
+            <PageBanner.Description>{m.home_sync_problem_description()}</PageBanner.Description>
           </PageBanner.Body>
         </PageBanner.Content>
       </PageBanner.Root>

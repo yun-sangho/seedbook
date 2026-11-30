@@ -3,6 +3,7 @@ import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { openGoalOf } from "@mobile/features/portfolio/utils/goal-progress";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { calculateReturnRate } from "@mobile/utils/number-format";
+import { m } from "@seedbook/domain/copy";
 import {
   FERN_STAGE_LABELS,
   PLANT_KINDS,
@@ -158,7 +159,7 @@ function linkedReturnRate(accounts: readonly RowAccount[]): number | null {
 function gardenRow(plant: PortfolioPlantView, accounts: readonly RowAccount[]): GardenRow {
   return {
     portfolioId: plant.portfolioId,
-    name: plant.name || "이름 없는 포트폴리오",
+    name: plant.name || m.home_garden_unnamed_portfolio(),
     stage: plant.stage,
     pot: potForPortfolio(plant.portfolioId),
     kind: plant.kind,
