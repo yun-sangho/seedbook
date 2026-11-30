@@ -263,7 +263,7 @@ export function GoalNewForm({
   const [goalDraft, setGoalDraft] = useState("");
   const [goalError, setGoalError] = useState<string | undefined>();
   const invalidWish = wishError(wish) !== null;
-  const base = goalPresetBase(progress, valuation);
+  const base = goalPresetBase(valuation);
 
   const plant = () => {
     const goalAmount = goalDraft.trim() === "" ? 0 : parseNumericString(goalDraft);
@@ -386,7 +386,7 @@ export function GoalEditForm({
   const finalGoal = finalGoalOf(progress);
   const [draft, setDraft] = useState(finalGoal === null ? "" : formatMoneyDraft(String(finalGoal)));
   const [error, setError] = useState<string | undefined>();
-  const base = goalPresetBase(progress, valuation);
+  const base = goalPresetBase(valuation);
 
   const save = () => {
     const amount = parseNumericString(draft);

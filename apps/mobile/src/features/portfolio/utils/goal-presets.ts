@@ -1,8 +1,7 @@
-import type { PlantProgress } from "../types/types";
-import { lastReachedGoal, type PortfolioValuation } from "./portfolio-plant";
+import type { PortfolioValuation } from "./portfolio-plant";
 
 /**
- * 목표 금액 프리셋 (목표 만들기·고치기 화면의 칩). 기준 금액(지금 평가금액과 마지막으로 이룬 목표 중 큰 값)에
+ * 목표 금액 프리셋 (목표 만들기·고치기 화면의 칩). 기준 금액(지금 평가금액)에
  * 퍼센트나 금액을 더한 값을 만원 단위로 올려 목표 칸에 넣는다. 정할 수 있는 목표를 막지는 않는다 (하한 없음).
  */
 
@@ -22,11 +21,10 @@ export type GoalPreset =
 
 /** 프리셋의 기준 금액. 시세가 다 오기 전에는 평가금액이 실제보다 작을 수 있어 정하지 않는다 (null). */
 export function goalPresetBase(
-  progress: Pick<PlantProgress, "goalHistory">,
   valuation: Pick<PortfolioValuation, "value" | "pricesComplete">
 ): number | null {
   if (!valuation.pricesComplete) return null;
-  return Math.max(0, Math.round(valuation.value), lastReachedGoal(progress)?.amount ?? 0);
+  return Math.max(0, Math.round(valuation.value));
 }
 
 /**

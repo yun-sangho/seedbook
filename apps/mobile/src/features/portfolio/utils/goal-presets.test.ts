@@ -1,29 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { INITIAL_PLANT_PROGRESS } from "../types/constants";
 import { amountPresetSteps, goalPresetBase, goalPresets } from "./goal-presets";
 
-const reached = (amount: number) => ({ amount, reachedAt: "2026-11-01T00:00:00.000Z" });
-
 describe("goalPresetBase", () => {
-  it("is the current value when nothing was reached yet", () => {
-    expect(
-      goalPresetBase(INITIAL_PLANT_PROGRESS, { value: 12_345_678, pricesComplete: true })
-    ).toBe(12_345_678);
-  });
-
-  it("is the last reached goal when the value fell below it", () => {
-    const progress = { ...INITIAL_PLANT_PROGRESS, goalHistory: [reached(20_000_000)] };
-    expect(goalPresetBase(progress, { value: 15_000_000, pricesComplete: true })).toBe(20_000_000);
+  it("is the current value", () => {
+    expect(goalPresetBase({ value: 12_345_678, pricesComplete: true })).toBe(12_345_678);
   });
 
   it("waits for prices", () => {
-    expect(
-      goalPresetBase(INITIAL_PLANT_PROGRESS, { value: 1_000_000, pricesComplete: false })
-    ).toBeNull();
+    expect(goalPresetBase({ value: 1_000_000, pricesComplete: false })).toBeNull();
   });
 
   it("is 0 without linked accounts", () => {
-    expect(goalPresetBase(INITIAL_PLANT_PROGRESS, { value: 0, pricesComplete: true })).toBe(0);
+    expect(goalPresetBase({ value: 0, pricesComplete: true })).toBe(0);
   });
 });
 
