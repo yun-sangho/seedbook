@@ -1,5 +1,6 @@
 "use client";
 
+import { requestNotificationAsk } from "@mobile/features/notifications/utils/notification-asks";
 import { createHybridStorage } from "@mobile/lib/hybrid-storage";
 import { rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
 import { create } from "zustand";
@@ -71,6 +72,7 @@ export const useRebalancingStore = create<RebalancingState>()(
           completedAt: null,
         };
         set((state) => ({ sessions: [session, ...state.sessions] }));
+        requestNotificationAsk("rebalancing");
         return id;
       },
 

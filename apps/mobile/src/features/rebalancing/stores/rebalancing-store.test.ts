@@ -1,3 +1,5 @@
+import { onNotificationAskRequest } from "@mobile/features/notifications/utils/notification-asks";
+import type { NotificationKind } from "@seedbook/domain/notifications";
 import { rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { RebalancingTask } from "../types/types";
@@ -47,6 +49,14 @@ describe("useRebalancingStore", () => {
       rebalancingTaskIdFor(id, "acc", "al-1"),
       rebalancingTaskIdFor(id, "acc", "al-2"),
     ]);
+  });
+
+  it("asks about rebalancing reminders right after starting one", () => {
+    const asks: NotificationKind[] = [];
+    const stop = onNotificationAskRequest((kind) => asks.push(kind));
+    useRebalancingStore.getState().startRebalancing(START);
+    stop();
+    expect(asks).toEqual(["rebalancing"]);
   });
 
   it("stores the result on the account when completing", () => {
