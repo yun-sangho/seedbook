@@ -1,5 +1,7 @@
+import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { __resetAccountForTests, activateAccount } from "@mobile/lib/account-storage";
 import { STORAGE_MODE_KEY } from "@mobile/lib/storage-mode";
+import { getRecordLayer } from "@mobile/lib/sync/record-sync";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StorageChoiceGate } from "./storage-choice-gate";
@@ -9,6 +11,17 @@ const { uploadAllToCloud, downloadAllFromCloud } = vi.hoisted(() => ({
   downloadAllFromCloud: vi.fn(),
 }));
 vi.mock("@mobile/lib/storage-migration", () => ({ uploadAllToCloud, downloadAllFromCloud }));
+
+const serverAccount = {
+  id: "11111111-1111-4111-8111-1111111111bb",
+  accountName: "서버 계좌",
+  country: "KR",
+  accountKind: "general",
+  principal: 0,
+  color: "#000000",
+  holdings: [],
+  cashItems: [],
+};
 
 const puts: unknown[] = [];
 let status: () => Response;
@@ -94,12 +107,30 @@ describe("StorageChoiceGate", () => {
       expect(app()).toBeInTheDocument();
     });
 
-    it("switches to the cloud and reloads", async () => {
+    it("switches to the cloud and opens the app without reloading", async () => {
       await open();
       await choose(CLOUD);
       expect(puts).toEqual([{ storageMode: "cloud", onlyIfUnchosen: true }]);
       expect(deviceMode()).toBe("cloud");
-      expect(reload).toHaveBeenCalledTimes(1);
+      expect(reload).not.toHaveBeenCalled();
+      expect(app()).toBeInTheDocument();
+    });
+
+    it("re-reads the screens from what switching to the cloud brought to this device", async () => {
+      await useInvestmentStore.persist.rehydrate();
+      uploadAllToCloud.mockImplementation(async () => {
+        // 합치기의 전체 pull 이 서버에만 있던 계좌를 기기 레코드에 담는다.
+        await getRecordLayer().saveStore(
+          "investment-storage",
+          JSON.stringify({ state: { investments: [serverAccount] }, version: 0 })
+        );
+      });
+      await open();
+      await choose(CLOUD);
+      expect(app()).toBeInTheDocument();
+      expect(useInvestmentStore.getState().investments.map((a) => a.id)).toEqual([
+        serverAccount.id,
+      ]);
     });
   });
 

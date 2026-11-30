@@ -1,3 +1,4 @@
+import { RecordSyncRunner } from "@mobile/components/record-sync-runner";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import {
   __resetAccountForTests,
@@ -11,13 +12,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ONBOARDING_PROGRESS_KEY } from "../utils/onboarding-flow";
 import { OnboardingGate } from "./onboarding-gate";
 
-const { updateUser, session } = vi.hoisted(() => ({
+const { updateUser, session, reloadApp } = vi.hoisted(() => ({
   updateUser: vi.fn(),
+  reloadApp: vi.fn(),
   session: { user: { id: "u-1", name: "사용자", image: null as string | null } },
 }));
 vi.mock("@mobile/lib/auth-client", () => ({
   authClient: { updateUser },
   useSession: () => ({ data: session, isPending: false }),
+}));
+vi.mock("@mobile/lib/device-storage", async (original) => ({
+  ...(await original<typeof import("@mobile/lib/device-storage")>()),
+  reloadApp,
 }));
 vi.mock("@mobile/lib/storage-migration", () => ({
   uploadAllToCloud: vi.fn(async () => undefined),
@@ -29,6 +35,7 @@ vi.mock("@mobile/features/garden/components/garden-canvas", () => ({
 }));
 
 const puts: unknown[] = [];
+const gets: string[] = [];
 let status: () => Response;
 const server = (chosen: boolean, inUse: boolean) => () =>
   Response.json({ storageMode: "local", chosen, inUse });
@@ -39,11 +46,25 @@ beforeEach(async () => {
   await activateAccount("u-1");
   usePortfolioStore.setState({ portfolios: [] });
   puts.length = 0;
+  gets.length = 0;
   status = server(false, false);
   session.user.image = null;
   updateUser.mockReset().mockResolvedValue({ data: {} });
-  vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
-    if ((init?.method ?? "GET") === "GET") return status();
+  reloadApp.mockReset();
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if ((init?.method ?? "GET") === "GET") {
+      gets.push(String(url));
+      if (String(url).startsWith("/api/sync/v2/pull")) {
+        return Response.json({
+          protocol: 2,
+          records: [],
+          cursor: "c",
+          hasMore: false,
+          reset: false,
+        });
+      }
+      return status();
+    }
     puts.push(JSON.parse(String(init?.body)));
     return Response.json({ ok: true });
   });
@@ -199,6 +220,26 @@ describe("OnboardingGate", () => {
       fireEvent.click(screen.getByRole("radio", { name: /클라우드에 저장/ }));
       await click("시작하기");
       expect(puts).toEqual([{ storageMode: "cloud", onlyIfUnchosen: true }]);
+      expect(reloadApp).not.toHaveBeenCalled();
+      expect(app()).toBeInTheDocument();
+      expect(window.location.pathname).toBe("/home");
+      expect(portfolios()).toEqual([]);
+    });
+
+    it("starts syncing with the cloud once home opens after choosing cloud", async () => {
+      session.user.image = "seed:sprout-2-mint";
+      await act(async () => {
+        render(
+          <OnboardingGate>
+            <RecordSyncRunner />
+          </OnboardingGate>
+        );
+      });
+      fireEvent.click(screen.getByRole("radio", { name: /클라우드에 저장/ }));
+      expect(gets.some((url) => url.startsWith("/api/sync/v2/pull"))).toBe(false);
+      await click("시작하기");
+      await act(async () => {});
+      expect(gets.some((url) => url.startsWith("/api/sync/v2/pull"))).toBe(true);
     });
 
     it("has no skip on where to save — choosing this device opens an empty home", async () => {

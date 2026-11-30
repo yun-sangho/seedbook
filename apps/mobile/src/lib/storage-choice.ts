@@ -1,6 +1,7 @@
 import { accountFetch } from "./account-storage";
 import { downloadAllFromCloud, uploadAllToCloud } from "./storage-migration";
 import { type StorageMode, saveStorageMode } from "./storage-mode";
+import { rehydrateAllRecordStores } from "./sync/record-sync-stores";
 
 const STORAGE_MODE_URL = "/api/me/storage-mode";
 
@@ -36,6 +37,11 @@ export type StorageChoiceResult = "open" | "reload" | "failed";
 /**
  * 고른 방식을 적용한다. 쓰던 방식 그대로면 골랐다는 것만 남긴다. 다르면 설정 화면의 전환처럼 먼저
  * 양쪽을 합치고, 서버에 저장된 뒤에만 이 기기의 모드를 바꾼다 (다시 시도해도 결과가 같다).
+ *
+ * 가입 중(`current` null — 쓰던 데이터가 없는 계정)에 클라우드를 고르면 새로고침하지 않고 그 자리에서
+ * 바꾼다: 아직 동기화 엔진(`RecordSyncRunner`)·자산 화면이 뜨기 전이라 모드를 읽어 둔 곳이 없고, 합치기가
+ * 받은 레코드는 store 를 다시 읽어 담는다. 앱이 열리면 엔진이 cloud 모드로 시작한다. 데이터가 있는 계정은
+ * 이미 떠 있는 화면·엔진이 옛 모드를 쥐고 있어 전처럼 새로고침한다.
  */
 export async function applyStorageChoice(
   current: StorageMode | null,
@@ -60,5 +66,13 @@ export async function applyStorageChoice(
     return "failed";
   }
   if (!switching) return "open";
-  return (await saveStorageMode(next)) ? "reload" : "failed";
+  if (!(await saveStorageMode(next))) return "failed";
+  if (current !== null) return "reload";
+  try {
+    await rehydrateAllRecordStores();
+    return "open";
+  } catch {
+    // 모드는 이미 바뀌었다 — 다시 불러와 새 모드로 읽는다.
+    return "reload";
+  }
 }
