@@ -7,7 +7,9 @@
  *   믿는 앱 잠금과 달리 JS 가 인증 없이 토큰을 꺼낼 수 없다.
  * - 생체 정보가 바뀌면 (`BIOMETRY_CURRENT_SET`) 금고 항목이 무효가 된다. 그때와 서버가 거절할 때
  *   (만료·폐기) 는 이 기기의 등록을 지우고 카카오/Apple 로그인으로 돌아간다.
- * - 로그아웃해도 등록은 남는다 — 다음 로그인을 생체 인증으로 하기 위한 기능이다. 끄기는 설정에서.
+ * - 로그아웃하면 이 기기의 등록을 지운다 (`forgetBiometricOnSignOut`) — 카카오/Apple 로 다시 로그인한 뒤
+ *   홈에서 다시 묻는다. 로그인 화면의 생체 인증 로그인은 로그아웃하지 않았는데 세션이 끝났을 때(만료·
+ *   다른 기기에서 끊음) 쓴다. 끄기는 설정에서.
  * - 기기 저장소에는 어느 자격 증명이 누구 것인지만 둔다 (토큰은 금고에만).
  */
 
@@ -202,13 +204,20 @@ async function vaultHoldsToken(vault: BiometricVault): Promise<boolean> {
 }
 
 /**
- * 이 기기에 생체 인증 로그인 토큰이 있는지 (로그인 화면 버튼·자동 프롬프트). 금고(Keychain/Keystore)
- * 를 기준으로 본다 — 금고가 비었으면 기기 저장소의 등록 표시도 지운다. 누구의 것인지 표시가 없어도
- * 금고에 토큰이 있으면 그 토큰으로 로그인할 수 있다.
+ * 이 기기에 생체 인증 로그인 토큰이 있는지 (로그인 화면 버튼·자동 프롬프트). 이 설치가 등록한 표시(기기
+ * 저장소)와 금고(Keychain/Keystore)의 토큰이 둘 다 있을 때만 — 금고가 비었으면 표시를 지운다.
+ *
+ * 표시가 없으면 금고를 읽지 않고 지운다: iOS 는 앱을 지워도 Keychain 이 남아, 다시 설치한 앱이 예전 설치의
+ * 토큰을 만난다. 읽기만 해도 Face ID 허용 알림이 뜰 수 있어, 로그인 화면에서 생체 인증을 처음 쓰게 된다
+ * (생체 인증은 가입을 마치고 홈에서 묻는다 — `BiometricLoginOffer`). 지우기는 생체 인증을 거치지 않는다.
  */
 export async function hasBiometricLoginOnDevice(deps: BiometricLoginDeps): Promise<boolean> {
+  if (!readBiometricLoginEnrollment(deps.storage)) {
+    await deps.vault.remove().catch(() => {});
+    return false;
+  }
   if (await vaultHoldsToken(deps.vault)) return true;
-  if (readBiometricLoginEnrollment(deps.storage)) clearEnrollment(deps.storage);
+  clearEnrollment(deps.storage);
   return false;
 }
 
@@ -233,7 +242,7 @@ export function isBiometricLoginEnrolledFor(storage: KeyValueStorage, userId: st
   return readBiometricLoginEnrollment(storage)?.userId === userId;
 }
 
-/** 로그인 직후 "다음부터 생체 인증으로 로그인할까요?" 를 물을지. "나중에" 를 고르면 다시 묻지 않는다. */
+/** 홈에서 "다음부터 생체 인증으로 로그인할까요?" 를 물을지 (로그인한 지 하루 안). "나중에" 를 고르면 다시 묻지 않는다. */
 export function shouldOfferBiometricLogin(
   storage: KeyValueStorage,
   input: { userId: string; sessionCreatedAt: Date; now: Date }
@@ -319,4 +328,16 @@ export async function biometricProtectionEnabledFor(
   const login = await biometricLoginEnabledFor(deps, userId);
   if (login && !isAppLockEnabled(deps.storage)) setAppLockEnabled(deps.storage, true);
   return login || isAppLockEnabled(deps.storage);
+}
+
+/**
+ * 로그아웃할 때 이 기기의 생체 인증을 지운다 (2026-11-30 사용자 결정 — 로그아웃하면 생체 인증 기록도 버리고,
+ * 카카오/Apple 로 다시 로그인한 뒤 다시 등록한다). 서버 폐기는 세션이 있어야 하니 세션을 끝내기 전에 부른다.
+ * 앱 잠금도 끄고 (한 스위치), "나중에" 답도 지워 다음 로그인 뒤 홈에서 다시 묻는다. 서버에 닿지 않아도
+ * 기기 쪽은 지운다.
+ */
+export async function forgetBiometricOnSignOut(deps: BiometricLoginDeps): Promise<void> {
+  setAppLockEnabled(deps.storage, false);
+  deps.storage.removeItem(OFFER_DISMISSED_STORAGE_KEY);
+  await disableBiometricLogin(deps);
 }

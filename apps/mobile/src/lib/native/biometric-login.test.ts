@@ -12,6 +12,7 @@ import {
   dismissBiometricLoginOffer,
   enableBiometricProtection,
   enrollBiometricLogin,
+  forgetBiometricOnSignOut,
   hasBiometricLoginOnDevice,
   isSignedOutMarked,
   markSignedOut,
@@ -445,15 +446,35 @@ describe("hasBiometricLoginOnDevice (login screen button and automatic prompt)",
     expect(readBiometricLoginEnrollment(storage)).toBeNull();
   });
 
-  it("is true when the vault holds a token even if this device lost its enrollment note", async () => {
+  it("is false and deletes a vault item this install did not enroll (iOS keeps the Keychain after the app is deleted)", async () => {
     const { deps, vault } = setup();
     vault.stored = { credentialId: "cred-x", token: "token-x" };
 
-    expect(await hasBiometricLoginOnDevice(deps)).toBe(true);
+    expect(await hasBiometricLoginOnDevice(deps)).toBe(false);
+    expect(vault.stored).toBeNull();
+  });
+
+  it("does not touch a leftover vault item before deleting it, so no Face ID permission alert opens on the login screen", async () => {
+    const { deps, vault } = setup();
+    vault.stored = { credentialId: "cred-x", token: "token-x" };
+    const touched: string[] = [];
+    deps.vault.exists = async () => {
+      touched.push("exists");
+      return true;
+    };
+    deps.vault.read = async () => {
+      touched.push("read");
+      return { ok: false, failure: "cancelled" };
+    };
+
+    await hasBiometricLoginOnDevice(deps);
+
+    expect(touched).toEqual([]);
   });
 
   it("treats a failing existence check as no vault item", async () => {
     const { deps } = setup();
+    await enrollBiometricLogin(deps, "user-1");
     deps.vault.exists = async () => {
       throw new Error("keychain unavailable");
     };
@@ -570,5 +591,52 @@ describe("biometricProtectionEnabledFor", () => {
 
     expect(await biometricProtectionEnabledFor(deps, "user-2")).toBe(false);
     expect(isAppLockEnabled(storage)).toBe(false);
+  });
+});
+
+describe("forgetBiometricOnSignOut (signing out throws away this device's biometric login)", () => {
+  const now = new Date("2026-11-16T12:00:00Z");
+  const justSignedIn = new Date("2026-11-16T11:59:00Z");
+
+  it("revokes the credential and empties the vault, so the login screen shows no Face ID button", async () => {
+    const { deps, vault, server } = setup();
+    await enableBiometricProtection(deps, "user-1");
+
+    await forgetBiometricOnSignOut(deps);
+
+    expect(server.revoked).toEqual(["cred-1"]);
+    expect(vault.stored).toBeNull();
+    expect(await hasBiometricLoginOnDevice(deps)).toBe(false);
+  });
+
+  it("turns the app lock off with it (one 'Face ID 사용' switch)", async () => {
+    const { deps, storage } = setup();
+    await enableBiometricProtection(deps, "user-1");
+
+    await forgetBiometricOnSignOut(deps);
+
+    expect(isAppLockEnabled(storage)).toBe(false);
+  });
+
+  it("asks again on home after the next Kakao/Apple login, even if the user once said later", async () => {
+    const { deps, storage } = setup();
+    dismissBiometricLoginOffer(storage);
+
+    await forgetBiometricOnSignOut(deps);
+
+    expect(
+      shouldOfferBiometricLogin(storage, { userId: "user-1", sessionCreatedAt: justSignedIn, now })
+    ).toBe(true);
+  });
+
+  it("still empties this device when the server cannot be reached", async () => {
+    const { deps, vault, server, storage } = setup();
+    await enableBiometricProtection(deps, "user-1");
+    server.failNetwork = true;
+
+    await forgetBiometricOnSignOut(deps);
+
+    expect(vault.stored).toBeNull();
+    expect(readBiometricLoginEnrollment(storage)).toBeNull();
   });
 });

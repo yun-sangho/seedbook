@@ -13,7 +13,19 @@ vi.mock("./native/bundled-app", async (importOriginal) => ({
   isBundledApp: () => bundled.value,
 }));
 
+const forgetBiometricOnSignOut = vi.fn(async (_deps: unknown) => undefined);
+const biometricDeps = vi.hoisted(() => ({ value: null as object | null }));
+vi.mock("./native/biometric-login-client", () => ({
+  getBiometricLoginDeps: async () => biometricDeps.value,
+}));
+vi.mock("./native/biometric-login", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./native/biometric-login")>()),
+  forgetBiometricOnSignOut: (deps: unknown) => forgetBiometricOnSignOut(deps as never),
+}));
+
 afterEach(() => {
+  forgetBiometricOnSignOut.mockClear();
+  biometricDeps.value = null;
   vi.unstubAllGlobals();
   restartAppAt.mockClear();
   bundled.value = false;
@@ -69,5 +81,35 @@ describe("signOutAndReload", () => {
     await signOutAndReload();
 
     expect(restartAppAt).toHaveBeenCalledWith("/");
+  });
+
+  it("throws away this device's biometric login before the session ends (the server revoke needs it)", async () => {
+    const order: string[] = [];
+    biometricDeps.value = { native: true };
+    forgetBiometricOnSignOut.mockImplementation(async () => {
+      order.push("forget");
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (String(url).includes("sign-out")) order.push("sign-out");
+        return new Response("{}", { status: 200 });
+      })
+    );
+    const { signOutAndReload } = await import("./sign-out");
+
+    await signOutAndReload();
+
+    expect(forgetBiometricOnSignOut).toHaveBeenCalledWith(biometricDeps.value);
+    expect(order.indexOf("forget")).toBeLessThan(order.indexOf("sign-out"));
+  });
+
+  it("does nothing about biometrics in the browser", async () => {
+    stubServerOk();
+    const { signOutAndReload } = await import("./sign-out");
+
+    await signOutAndReload();
+
+    expect(forgetBiometricOnSignOut).not.toHaveBeenCalled();
   });
 });
