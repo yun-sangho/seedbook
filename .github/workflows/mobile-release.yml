@@ -5,7 +5,9 @@ name: Mobile release
 #   - iOS: fastlane `ios beta` → TestFlight (내부 테스트). upload=false 면 서명 없이 빌드만 (`ios build`).
 #   - Android: fastlane `android build` → 업로드 키로 서명한 .aab 를 run artifact 로. Play 업로드(`android beta`)는
 #     Variable ANDROID_PLAY_UPLOAD=true 일 때만 (Google Play 계정이 생기면).
-# 버전: apps/mobile/package.json `version` + 빌드 번호(이 워크플로의 run number) + 번들의 커밋 sha.
+# 버전: apps/mobile/package.json `version` + 빌드 번호 + 번들의 커밋 sha. 빌드 번호의 바닥값은 run number +
+# Variable BUILD_NUMBER_OFFSET (기본 10 — 2026-12 에 맥에서 손으로 올린 빌드 3 을 넘는다, plan 이 정한다). iOS 는
+# fastlane 이 App Store Connect 의 마지막 업로드 + 1 과 큰 쪽을 쓴다 (손으로 올린 빌드와 겹치지 않게, README "릴리스").
 on:
   workflow_dispatch:
     inputs:
@@ -32,7 +34,6 @@ env:
   # 앱 번들 빌드 값 (apps/mobile/vite.config.ts define). 번들 안의 커밋 sha 로 어느 빌드인지 찾는다.
   SEEDBOOK_APP_BUILD: ${{ github.sha }}
   SEEDBOOK_API_BASE_URL: ${{ vars.BETTER_AUTH_URL || 'https://seedbook.boogie.ing' }}
-  SEEDBOOK_BUILD_NUMBER: ${{ github.run_number }}
   KAKAO_NATIVE_APP_KEY: ${{ vars.KAKAO_NATIVE_APP_KEY }}
   # OTA 번들 서명 확인용 공개 키 (capacitor.config.ts LiveUpdate). 없으면 이 바이너리는 OTA 를 받지 않는다 —
   # 스토어에 올리는 빌드는 막는다 (plan). 짝인 개인 키는 Secret APP_BUNDLE_SIGNING_KEY (app-bundle.yml).
@@ -53,6 +54,7 @@ jobs:
       ios: ${{ steps.plan.outputs.ios }}
       android: ${{ steps.plan.outputs.android }}
       upload: ${{ steps.plan.outputs.upload }}
+      build_number: ${{ steps.plan.outputs.build_number }}
     steps:
       - uses: actions/checkout@v4
       - name: 버전·대상 정하기
@@ -62,6 +64,8 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           PLATFORM: ${{ inputs.platform }}
           UPLOAD: ${{ inputs.upload }}
+          RUN_NUMBER: ${{ github.run_number }}
+          BUILD_NUMBER_OFFSET: ${{ vars.BUILD_NUMBER_OFFSET }}
         run: |
           version=$(node -p "require('./apps/mobile/package.json').version")
           if [ "$EVENT" = push ]; then
@@ -78,6 +82,11 @@ jobs:
             echo "::error::Variable APP_BUNDLE_PUBLIC_KEY 가 없다 — apps/mobile/README.md \"OTA 번들\" 의 키 만들기"
             exit 1
           fi
+          offset=${BUILD_NUMBER_OFFSET:-10}
+          case "$offset" in
+            ''|*[!0-9]*) echo "::error::Variable BUILD_NUMBER_OFFSET 는 0 이상의 정수여야 한다: $offset"; exit 1 ;;
+          esac
+          build_number=$((RUN_NUMBER + offset))
           ios=false; android=false
           case "$PLATFORM" in
             ios) ios=true ;;
@@ -89,14 +98,21 @@ jobs:
             echo "ios=$ios"
             echo "android=$android"
             echo "upload=$UPLOAD"
+            echo "build_number=$build_number"
           } >> "$GITHUB_OUTPUT"
-          echo "앱 $version (빌드 $SEEDBOOK_BUILD_NUMBER, ${GITHUB_SHA:0:7}) — iOS: $ios, Android: $android, 업로드: $UPLOAD" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "앱 $version (빌드 $build_number = run $RUN_NUMBER + $offset, ${GITHUB_SHA:0:7}) — iOS: $ios, Android: $android, 업로드: $UPLOAD"
+            echo ""
+            echo "iOS 업로드는 App Store Connect 의 마지막 업로드 + 1 이 더 크면 그 번호를 쓴다 (ios job 요약)."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   ios:
     needs: [checks, plan]
     if: needs.plan.outputs.ios == 'true'
     runs-on: macos-26
     timeout-minutes: 60
+    env:
+      SEEDBOOK_BUILD_NUMBER: ${{ needs.plan.outputs.build_number }}
     defaults:
       run:
         working-directory: apps/mobile
@@ -170,6 +186,8 @@ jobs:
     if: needs.plan.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      SEEDBOOK_BUILD_NUMBER: ${{ needs.plan.outputs.build_number }}
     defaults:
       run:
         working-directory: apps/mobile
@@ -230,7 +248,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: seedbook-android-${{ needs.plan.outputs.version }}-${{ github.run_number }}
+          name: seedbook-android-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.build_number }}
           path: apps/mobile/build/*.aab
           retention-days: 14
           if-no-files-found: error

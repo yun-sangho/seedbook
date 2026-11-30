@@ -255,9 +255,19 @@ sqlite3 app.db "select id, accountName, portfolioId from investment_account;"
 
 순서: `ci.yml` 전체 통과 → `vite build`(번들에 커밋 sha, `SEEDBOOK_APP_BUILD`) → `cap sync <플랫폼>` → fastlane.
 
-**버전**: marketing version = `package.json` `version` 하나. 빌드 번호 = 워크플로 run number (iOS `CFBundleVersion`,
-Android `versionCode`). 프로젝트 파일의 `1.0`/`1` 은 로컬 개발용 기본값이라 고치지 않는다. 워크플로 파일 이름을 바꾸면
-run number 가 1 부터 다시 시작하니 바꾸지 않는다.
+**버전**: marketing version = `package.json` `version` 하나. 프로젝트 파일의 `1.0`/`1` 은 로컬 개발용 기본값이라 고치지
+않는다.
+
+**빌드 번호** (iOS `CFBundleVersion`, Android `versionCode`) — 손으로 올린 빌드와 겹치지 않게 두 겹으로 정한다:
+
+- **바닥값** = run number + Variable `BUILD_NUMBER_OFFSET` (없으면 10). `plan` 이 정해 run 요약에 남기고 iOS·Android 가 같이
+  쓴다. 2026-12-01 러너를 못 받아 맥에서 1.0.0 (3) 을 올렸기 때문에 오프셋을 둔다 (run 1 → 빌드 1, run 2 취소). 워크플로
+  파일 이름을 바꾸면 run number 가 1 부터 다시 시작하니 바꾸지 않는다 (바꿔야 하면 오프셋을 그만큼 올린다).
+- **iOS 업로드** (`ios beta`·`ios beta_local`) 는 App Store Connect API 로 이 앱의 마지막 업로드(처리 중·실패 포함, 모든
+  버전) 빌드 번호를 읽어 `max(바닥값, 마지막 + 1)` 을 쓴다 (fastlane `latest_testflight_build_number`). 그래서 맥에서 몇 번을
+  올렸든 다음 CI 업로드가 그 위로 간다. 조회가 실패하면 짐작하지 않고 멈춘다. 실제 번호는 ios job 요약에 남는다.
+- **Android** 는 아직 Play 업로드가 없어(손으로 올린 것도 없다) 바닥값 그대로다. Play 업로드를 켜면 같은 방식(Play 의 마지막
+  `versionCode` + 1 과 큰 쪽)을 더한다.
 
 **iOS 서명** — match 를 쓰지 않는다 (인증서용 git 레포·스토리지가 없다):
 
@@ -303,6 +313,28 @@ gh secret set ANDROID_UPLOAD_STORE_PASSWORD; gh secret set ANDROID_UPLOAD_KEY_AL
 **로컬에서** (Ruby 3.4+, `brew install ruby`): `apps/mobile` 에서 `bundle install` 뒤 `pnpm build && pnpm sync:ios` →
 `bundle exec fastlane ios build` (서명 없이 Release archive, Apple 계정 불필요). Android 는 `pnpm sync:android` →
 `JAVA_HOME=<JDK 21> ANDROID_HOME=~/Library/Android/sdk bundle exec fastlane android build`. 결과는 `build/` (gitignore).
+
+**맥에서 바로 TestFlight 에 올리기** (GitHub macOS 러너를 못 받을 때만 — 보통은 워크플로):
+
+```bash
+cd apps/mobile && bundle install
+# App Store Connect API 키가 있으면 빌드 번호를 알아서 정한다 (beta 와 같은 규칙)
+ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_KEY_PATH=~/keys/AuthKey_….p8 pnpm release:ios-local
+# 키가 없으면 TestFlight 의 마지막 빌드 번호 + 1 이상을 직접 준다
+SEEDBOOK_BUILD_NUMBER=14 pnpm release:ios-local
+```
+
+`fastlane ios beta_local` 이 CI 와 같은 값으로 빌드한다: `SEEDBOOK_APP_BUILD` = HEAD sha (커밋 안 한 변경이 있으면 멈춘다 —
+main 을 받은 깨끗한 체크아웃에서 돌린다), `SEEDBOOK_API_BASE_URL`·`KAKAO_NATIVE_APP_KEY`·`SEEDBOOK_OTA_PUBLIC_KEY`·`APPLE_TEAM_ID`
+는 GitHub Variables(`BETTER_AUTH_URL`·`KAKAO_NATIVE_APP_KEY`·`APP_BUNDLE_PUBLIC_KEY`·`APPLE_TEAM_ID`)를 `gh variable get` 으로
+읽는다 (env 에 있으면 그 값). 그 뒤 `pnpm sync:ios` → LiveUpdate 공개 키 확인 → `xcodebuild archive -allowProvisioningUpdates`
+(Xcode 자동 서명, Xcode 에 팀 Apple 계정 로그인 필요) → `xcodebuild -exportArchive` (`method` app-store-connect,
+`destination` upload, `manageAppVersionAndBuildNumber` false — API 키가 있으면 그 키로, 없으면 Xcode 계정으로 올린다).
+결과는 `build/` 에 남는다. 올린 번호는 다음 CI 업로드가 App Store Connect 에서 읽어 넘기니 따로 적어 둘 필요는 없다.
+
+- **Xcode 27 이상** 으로 올린다: App Store Connect 경고 90725 — 2027-04 부터 iOS 27 SDK(Xcode 27+)로 빌드한 것만 받는다.
+  `beta`·`beta_local` 은 `xcodebuild -version` 이 27 미만이면 경고하고, 2027-04-01 부터는 실패한다 (`check_xcode_for_upload`).
+  Xcode 가 여러 개면 `DEVELOPER_DIR=/Applications/Xcode-27.app/Contents/Developer pnpm release:ios-local`.
 
 ## OTA 번들 (무심사 화면 업데이트)
 
