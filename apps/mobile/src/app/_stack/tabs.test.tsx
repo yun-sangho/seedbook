@@ -16,6 +16,20 @@ function FakeTab({ name }: { name: string }) {
   }, [name]);
   return <input aria-label={name} />;
 }
+/** 생체 인증 사용 안내가 묻고 있는지 (안내의 effect 가 도는 동안). */
+const offer = vi.hoisted(() => ({ asking: false }));
+function FakeBiometricOffer() {
+  useEffect(() => {
+    offer.asking = true;
+    return () => {
+      offer.asking = false;
+    };
+  }, []);
+  return null;
+}
+vi.mock("@mobile/components/mobile/biometric-login", () => ({
+  BiometricLoginOffer: () => <FakeBiometricOffer />,
+}));
 vi.mock("../home/_components/home-mobile", () => ({ HomeMobile: () => <FakeTab name="home" /> }));
 vi.mock("../accounts/_components/investment-mobile", () => ({
   InvestmentMobile: () => <FakeTab name="accounts" />,
@@ -107,6 +121,7 @@ const visibleInput = (name: string) => screen.queryByRole("textbox", { name });
 
 afterEach(() => {
   live.clear();
+  offer.asking = false;
   device.nativeApp = false;
 });
 
@@ -153,6 +168,24 @@ describe("switching tabs", () => {
     expect(screen.getByRole("button", { current: "page" }).textContent).toBe("포트폴리오");
     expect(window.location.pathname).toBe("/portfolios/");
     expect(window.history.length).toBe(length);
+  });
+});
+
+describe("biometric offer (asked when home is entered)", () => {
+  it("asks on home", async () => {
+    await open("/home");
+
+    expect(offer.asking).toBe(true);
+  });
+
+  it("does not ask on another screen opened first (a link or a notification), only once home is shown", async () => {
+    await open("/accounts");
+    expect(offer.asking).toBe(false);
+
+    fireEvent.click(tabButton("홈"));
+    await tick();
+
+    expect(offer.asking).toBe(true);
   });
 });
 

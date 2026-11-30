@@ -1,7 +1,8 @@
 import { authClient, currentSessionId } from "./auth-client";
 import { APP_HOME } from "./device";
 import { restartAppAt } from "./device-storage";
-import { markSignedOut } from "./native/biometric-login";
+import { forgetBiometricOnSignOut, markSignedOut } from "./native/biometric-login";
+import { getBiometricLoginDeps } from "./native/biometric-login-client";
 import { isBundledApp } from "./native/bundled-app";
 import { stopNotificationsOnSignOut } from "./native/notifications";
 import { nativeSessionToken, type SessionTokenStore } from "./native/session-token";
@@ -78,6 +79,12 @@ export function signedOutStartPath(): string {
   return isBundledApp() ? "/" : APP_HOME;
 }
 
+/** 네이티브 앱이면 이 기기의 생체 인증 로그인·앱 잠금을 지운다 (`forgetBiometricOnSignOut`). */
+async function forgetBiometricLogin(): Promise<void> {
+  const deps = await getBiometricLoginDeps().catch(() => null);
+  if (deps) await forgetBiometricOnSignOut(deps).catch(() => undefined);
+}
+
 /**
  * 화면의 로그아웃 (설정·로그인 수단·탈퇴 재로그인·약관 거부). 무엇이 실패해도 앱 홈에서 새로 시작해
  * 로그인 화면으로 간다 — history 항목을 바꿔 써 뒤로가기로 떠난 화면에 돌아가지 않는다. 로그인 화면이
@@ -89,9 +96,10 @@ export async function signOutAndReload(): Promise<void> {
   } catch {
     // sessionStorage 를 쓸 수 없으면 프롬프트가 한 번 더 뜰 뿐이다.
   }
-  // 세션이 살아 있을 때 알림 등록부터 끊는다 — 서버에 닿지 못해도 오래 기다리지 않는다.
+  // 세션이 살아 있을 때 알림 등록과 이 기기의 생체 인증 로그인부터 끊는다 (서버 폐기에 세션이 필요하다) —
+  // 서버에 닿지 못해도 오래 기다리지 않는다.
   await Promise.race([
-    stopNotificationsOnSignOut(),
+    Promise.all([stopNotificationsOnSignOut(), forgetBiometricLogin()]),
     new Promise((resolve) => setTimeout(resolve, SIGN_OUT_TIMEOUT_MS)),
   ]);
   await signOutOnDevice().catch(() => undefined);
