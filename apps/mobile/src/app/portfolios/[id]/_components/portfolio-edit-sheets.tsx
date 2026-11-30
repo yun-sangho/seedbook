@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@mobile/components/mobile/confirm-dialog";
 import { sanitizePercentDraft } from "@mobile/components/mobile/input-format";
-import { DRIFT_MODE_LABELS } from "@mobile/features/portfolio/types/constants";
+import { DRIFT_MODES, driftModeLabel } from "@mobile/features/portfolio/types/constants";
 import type { DriftMode, PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   BottomSheetBody,
@@ -18,6 +19,7 @@ import { Switchmark } from "@mobile/seed-design/ui/switch";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { parseNumericString } from "@mobile/utils/number-format";
 import { Box } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { DriftRuleExample } from "./portfolio-drift-card";
 
 /*
@@ -51,6 +53,7 @@ export function EditDriftThresholdSheet({
   notify: boolean | null;
   onSave: (mode: DriftMode, value: number, notify: boolean | null) => void;
 }) {
+  useCopyVersion();
   const [modeDraft, setModeDraft] = useState(mode);
   const [notifyDraft, setNotifyDraft] = useState(notify);
   const [draft, setDraft] = useState(String(value));
@@ -58,19 +61,19 @@ export function EditDriftThresholdSheet({
   const parsedDraft = Number.isFinite(parsed) ? parsed : 0;
   return (
     <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
-      <BottomSheetContent title="기준 정하기" showHandle>
+      <BottomSheetContent title={m.portfolios_drift_sheet_title()} showHandle>
         {/* 키보드가 올라오면 시트가 키보드 위 공간에 들어가야 한다 (iOS 는 하단 안전 영역도 남는다).
             라벨 없이 간격을 줄여 한 화면에 들어가게 한다 — 무엇을 입력하는지는 제목과 예시가 말해 준다. */}
         <BottomSheetBody>
           <div className="pb-x3">
             <SegmentedControl
-              aria-label="벗어남을 재는 방식"
+              aria-label={m.portfolios_drift_sheet_mode_label()}
               value={modeDraft}
               onValueChange={(next) => setModeDraft(next as DriftMode)}
             >
-              {(Object.keys(DRIFT_MODE_LABELS) as DriftMode[]).map((m) => (
-                <SegmentedControlItem key={m} value={m}>
-                  {DRIFT_MODE_LABELS[m]}
+              {DRIFT_MODES.map((mode) => (
+                <SegmentedControlItem key={mode} value={mode}>
+                  {driftModeLabel(mode)}
                 </SegmentedControlItem>
               ))}
             </SegmentedControl>
@@ -89,7 +92,11 @@ export function EditDriftThresholdSheet({
             onValueChange={({ value: next }) => setDraft(sanitizePercentDraft(next))}
             suffix={modeDraft === "absolute" ? "%p" : "%"}
           >
-            <TextFieldInput aria-label="벗어남 기준" inputMode="decimal" autoFocus />
+            <TextFieldInput
+              aria-label={m.portfolios_drift_sheet_threshold_label()}
+              inputMode="decimal"
+              autoFocus
+            />
           </TextField>
           {notifyDraft !== null && (
             // 목록 행의 좌우 여백만큼 당겨 시트 제목·입력칸과 스위치 행 글자를 같은 선에 맞춘다 (SEED bleed —
@@ -98,7 +105,7 @@ export function EditDriftThresholdSheet({
               <List>
                 <ListSwitchItem
                   suffix={<Switchmark />}
-                  title="이 포트폴리오 비중 알림 받기"
+                  title={m.portfolios_drift_sheet_notify()}
                   checked={notifyDraft}
                   onCheckedChange={setNotifyDraft}
                 />
@@ -115,7 +122,7 @@ export function EditDriftThresholdSheet({
               onOpenChange(false);
             }}
           >
-            저장
+            {m.portfolios_drift_sheet_save()}
           </ActionButton>
         </BottomSheetFooter>
       </BottomSheetContent>
@@ -135,28 +142,29 @@ export function PortfolioSettingsSheet({
   onRename: (name: string) => void;
   onDelete: () => void;
 }) {
+  useCopyVersion();
   const [name, setName] = useState(portfolio.name);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   return (
     <>
       <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
-        <BottomSheetContent title="포트폴리오 수정" showHandle>
+        <BottomSheetContent title={m.portfolios_settings_title()} showHandle>
           <BottomSheetBody>
             <div className="flex flex-col gap-x5">
               <TextField
-                label="포트폴리오 이름"
+                label={m.portfolios_settings_name_label()}
                 value={name}
                 onValueChange={({ value }) => setName(value)}
               >
-                <TextFieldInput placeholder="포트폴리오 이름" />
+                <TextFieldInput placeholder={m.portfolios_settings_name_placeholder()} />
               </TextField>
             </div>
           </BottomSheetBody>
           <BottomSheetFooter>
             <div className="flex w-full gap-x2">
               <ActionButton variant="neutralWeak" size="large" onClick={() => setConfirmOpen(true)}>
-                삭제
+                {m.portfolios_settings_delete()}
               </ActionButton>
               <ActionButton
                 size="large"
@@ -166,7 +174,7 @@ export function PortfolioSettingsSheet({
                   onOpenChange(false);
                 }}
               >
-                저장
+                {m.portfolios_settings_save()}
               </ActionButton>
             </div>
           </BottomSheetFooter>
@@ -175,8 +183,8 @@ export function PortfolioSettingsSheet({
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={`"${portfolio.name}" 포트폴리오를 삭제할까요?`}
-        description="목표 비중과 메모가 모두 삭제됩니다."
+        title={m.portfolios_settings_delete_confirm_title({ name: portfolio.name })}
+        description={m.portfolios_settings_delete_confirm_description()}
         onConfirm={() => {
           onDelete();
           onOpenChange(false);

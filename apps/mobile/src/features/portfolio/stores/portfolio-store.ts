@@ -8,13 +8,10 @@ import {
 import { createHybridStorage } from "@mobile/lib/hybrid-storage";
 import { getNextColor as getNextColorUtil } from "@mobile/utils/color-selection";
 import { parseNumericString } from "@mobile/utils/number-format";
+import { m } from "@seedbook/domain/copy";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import {
-  DEFAULT_DRIFT_MODE,
-  DEFAULT_DRIFT_THRESHOLD_PERCENT,
-  DEFAULT_PORTFOLIO_NAME_PREFIX,
-} from "../types/constants";
+import { DEFAULT_DRIFT_MODE, DEFAULT_DRIFT_THRESHOLD_PERCENT } from "../types/constants";
 import type { DriftMode, PlantKind, PortfolioAllocation, PortfolioItem } from "../types/types";
 import {
   currentWishOf,
@@ -42,12 +39,12 @@ const getNextColor = (existing: PortfolioItem[]): string => {
   return getNextColorUtil(used, ACCOUNT_COLORS, COLOR_FAMILIES);
 };
 
-/** "포트폴리오 N" 중 아직 쓰이지 않은 가장 작은 N 을 고른다. */
+/** 새 포트폴리오 기본 이름 ("포트폴리오 N") 중 아직 쓰이지 않은 가장 작은 N 을 고른다. */
 const nextDefaultName = (existing: PortfolioItem[]): string => {
   const used = new Set(existing.map((p) => p.name));
   let n = 1;
-  while (used.has(`${DEFAULT_PORTFOLIO_NAME_PREFIX} ${n}`)) n++;
-  return `${DEFAULT_PORTFOLIO_NAME_PREFIX} ${n}`;
+  while (used.has(m.portfolios_new_default_name({ n }))) n++;
+  return m.portfolios_new_default_name({ n });
 };
 
 interface PortfolioState {

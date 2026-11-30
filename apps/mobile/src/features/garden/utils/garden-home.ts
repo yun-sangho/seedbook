@@ -5,14 +5,13 @@ import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfo
 import { calculateReturnRate } from "@mobile/utils/number-format";
 import { m } from "@seedbook/domain/copy";
 import {
-  FERN_STAGE_LABELS,
   PLANT_KINDS,
-  PLANT_STAGE_LABELS,
   PLANT_STAGES,
   type PlantKind,
   type PlantOptions,
   POT_COLOR_IDS,
   type PotColor,
+  plantStageName,
 } from "../plant-3d/plant-options";
 
 /**
@@ -86,23 +85,29 @@ export function plantStageLabel(
   stage: PortfolioPlantView["stage"],
   empty = false
 ): string {
-  if (empty) return "빈 화분";
-  const labels = kind === "fern" ? FERN_STAGE_LABELS : PLANT_STAGE_LABELS;
-  return labels[PLANT_STAGES[stage]];
+  if (empty) return m.portfolios_plant_empty_pot();
+  return plantStageName(kind, PLANT_STAGES[stage]);
 }
 
-/** 시듦 정도(`plantWilt`) → 문구. 큰 것부터. */
-const WILT_LABELS: readonly { wilt: number; label: string }[] = [
-  { wilt: 1, label: "많이 시들었어요" },
-  { wilt: 0.7, label: "시들해요" },
-  { wilt: 0.35, label: "시들기 시작했어요" },
+/** 시듦 정도(`plantWilt`) → 문구. 큰 것부터. 문구는 부를 때마다 지금 문구로 만든다. */
+const WILT_LABELS: readonly { wilt: number; label: () => string }[] = [
+  { wilt: 1, label: () => m.portfolios_plant_wilt_heavy() },
+  { wilt: 0.7, label: () => m.portfolios_plant_wilt_medium() },
+  { wilt: 0.35, label: () => m.portfolios_plant_wilt_light() },
 ];
 
 /** 비 세기가 이만큼이면 (마지막 달성 목표보다 20% 아래) "많이" 온다. */
 const HEAVY_RAIN = 1;
 
+/** 비 세기(`plantRain`) → 문구. 비가 오지 않으면 null. */
+function rainLabel(rain: number): string | null {
+  if (rain >= HEAVY_RAIN) return m.portfolios_plant_rain_heavy();
+  if (rain > 0) return m.portfolios_plant_rain();
+  return null;
+}
+
 /**
- * 식물 상태 문구 — 시듦(비중 이탈 기간)과 비(시장 하락). 아무 일 없으면 null. 열매가 열렸으면 null —
+ * 식물 상태 문구 —시듦(비중 이탈 기간)과 비(시장 하락). 아무 일 없으면 null. 열매가 열렸으면 null —
  * 이룬 것은 시듦·비와 상관없이 그대로이고, 목표 막대가 "열매가 열렸어요" 라고 말한다. 화면마다 한 번만
  * 보인다 (막대는 비를 색으로만 나타낸다).
  */
@@ -110,12 +115,10 @@ export function plantConditionLabel(
   plant: Pick<PortfolioPlantView, "wilt" | "rain" | "ripe">
 ): string | null {
   if (plant.ripe) return null;
-  const parts: string[] = [];
-  const wilt = WILT_LABELS.find((step) => plant.wilt >= step.wilt);
-  if (wilt) parts.push(wilt.label);
-  if (plant.rain >= HEAVY_RAIN) parts.push("비가 많이 와요");
-  else if (plant.rain > 0) parts.push("비가 와요");
-  return parts.length > 0 ? parts.join(" · ") : null;
+  const wilt = WILT_LABELS.find((step) => plant.wilt >= step.wilt)?.label() ?? null;
+  const rain = rainLabel(plant.rain);
+  if (wilt !== null && rain !== null) return m.portfolios_plant_condition_both({ wilt, rain });
+  return wilt ?? rain;
 }
 
 /** 정원 목록(포커스 풀림)의 행 하나. */

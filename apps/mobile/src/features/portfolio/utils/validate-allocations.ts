@@ -1,3 +1,4 @@
+import { m } from "@seedbook/domain/copy";
 import { MAX_TOTAL_PERCENT } from "../types/constants";
 import type { PortfolioAllocation } from "../types/types";
 
@@ -32,14 +33,19 @@ function findDuplicateKeys(allocations: PortfolioAllocation[]): string[] {
 }
 
 const MESSAGES: Record<AllocationValidationCode, (ctx: { totalPercent: number }) => string> = {
-  OK: () => "비중 합이 100% 입니다.",
+  OK: () => m.portfolios_allocation_check_ok(),
   SUM_EXCEEDS_100: ({ totalPercent }) =>
-    `합계가 ${totalPercent.toFixed(1)}% 입니다. ${MAX_TOTAL_PERCENT}% 이하로 맞춰주세요.`,
-  DUPLICATE_TICKER: () => "같은 종목이 두 번 이상 추가되었습니다.",
-  NEGATIVE_PERCENT: () => "비중은 0% 이상이어야 합니다.",
-  MISSING_TICKER: () => "종목이 선택되지 않은 행이 있습니다.",
+    m.portfolios_allocation_check_over({
+      total: totalPercent.toFixed(1),
+      max: MAX_TOTAL_PERCENT,
+    }),
+  DUPLICATE_TICKER: () => m.portfolios_allocation_check_duplicate(),
+  NEGATIVE_PERCENT: () => m.portfolios_allocation_check_negative(),
+  MISSING_TICKER: () => m.portfolios_allocation_check_missing(),
   UNDER_100: ({ totalPercent }) =>
-    `미배정 ${(MAX_TOTAL_PERCENT - totalPercent).toFixed(1)}% 가 남아 있습니다.`,
+    m.portfolios_allocation_check_under({
+      remaining: (MAX_TOTAL_PERCENT - totalPercent).toFixed(1),
+    }),
 };
 
 /**

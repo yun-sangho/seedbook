@@ -63,6 +63,7 @@ type Editing =
 
 /** 모바일 포트폴리오 상세 (`/portfolios/[id]`). 계좌 상세와 같은 레이아웃. */
 export function PortfolioDetailMobile({ id }: { id: string }) {
+  useCopyVersion();
   const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === id));
   const { pop } = useFlow();
 
@@ -73,10 +74,10 @@ export function PortfolioDetailMobile({ id }: { id: string }) {
         className="flex min-h-[60dvh] flex-col"
       >
         <ResultSection
-          title="포트폴리오를 찾을 수 없어요"
-          description="삭제되었거나 잘못된 링크일 수 있습니다."
+          title={m.portfolios_detail_not_found_title()}
+          description={m.common_not_found_description()}
           primaryActionProps={{
-            children: "돌아가기",
+            children: m.common_go_back(),
             onClick: () => pop(),
           }}
         />
@@ -88,7 +89,7 @@ export function PortfolioDetailMobile({ id }: { id: string }) {
 }
 
 function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
-  useCopyVersion();
+  const copyVersion = useCopyVersion();
   const [tab, setTab] = useState<Tab>("progress");
   const [editing, setEditing] = useState<Editing | null>(null);
   const mutedPortfolioIds = useNotificationSettingsStore((s) => s.mutedPortfolioIds);
@@ -110,9 +111,11 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   const setPlantWish = usePortfolioStore((s) => s.setPlantWish);
 
   const investments = useInvestmentStore((s) => s.investments);
+  // 검사 문구는 카탈로그 문구라 문구가 바뀌면 다시 만든다.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: copyVersion 은 받은 문구로 다시 만들기 위한 의존성
   const validation = useMemo(
     () => validateAllocations(portfolio.allocations),
-    [portfolio.allocations]
+    [copyVersion, portfolio.allocations]
   );
   const usedKeys = useMemo(
     () =>
@@ -215,10 +218,12 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
             {/* 계좌 상세와 같은 모양 (1원 단위 + 만원 단위 보조) — 이 포트폴리오에 연결된 계좌만 합친다. */}
             <p className="flex flex-wrap items-baseline gap-x-x2">
               <span className="t8-bold tabular-nums">
-                {formatWithCommas(Math.round(linkedTotals.current))}원
+                {m.portfolios_detail_total_won({
+                  amount: formatWithCommas(Math.round(linkedTotals.current)),
+                })}
               </span>
               <span className="t3-regular text-fg-neutral-subtle tabular-nums">
-                {numberToKorean(linkedTotals.current) || "0원"}
+                {numberToKorean(linkedTotals.current) || m.common_zero_won()}
               </span>
             </p>
             {linkedCount > 0 ? (
@@ -228,7 +233,10 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
                   {formatReturnRate(linkedTotals.returnRate)})
                 </p>
                 <p className="t3-regular text-fg-neutral-subtle mt-x0_5">
-                  투자원금 {formatWithCommas(linkedTotals.initial)}원 · 계좌 {linkedCount}개
+                  {m.portfolios_detail_principal_line({
+                    amount: formatWithCommas(linkedTotals.initial),
+                    count: linkedCount,
+                  })}
                 </p>
               </>
             ) : (
@@ -306,10 +314,10 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
         <ActionButton
           variant="ghost"
           size="small"
-          aria-label="포트폴리오 수정"
+          aria-label={m.portfolios_detail_edit_label()}
           onClick={() => setEditing({ kind: "settings" })}
         >
-          수정
+          {m.portfolios_detail_edit()}
         </ActionButton>
       </HeaderAction>
 

@@ -5,12 +5,11 @@ import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
 import { gardenLayout } from "@mobile/features/garden/plant-3d/garden-layout";
 import {
   DEFAULT_PLANT_OPTIONS,
-  FERN_STAGE_LABELS,
-  PLANT_STAGE_LABELS,
   PLANT_STAGES,
   type PlantKind,
   type PlantOptions,
   type PlantStage,
+  plantStageName,
 } from "@mobile/features/garden/plant-3d/plant-options";
 import type { PlantSlot } from "@mobile/features/garden/plant-3d/plant-renderer";
 import { GardenCanvas } from "@web/app/(site)/_components/garden-canvas";
@@ -287,9 +286,9 @@ function AvatarCompare() {
             ))}
           </div>
           <span className="ml-auto w-12 text-right text-[11px] leading-4 font-semibold text-neutral-500">
-            {PLANT_STAGE_LABELS[stage]}
+            {plantStageName("tree", stage)}
             <br />
-            {FERN_STAGE_LABELS[stage]}
+            {plantStageName("fern", stage)}
           </span>
         </div>
       ))}
@@ -360,7 +359,7 @@ function WeightTable() {
         <tbody className="font-mono">
           {(rows ?? []).map((row) => (
             <tr key={row.stage} className="border-t border-black/5">
-              <td className="py-1 font-sans">{FERN_STAGE_LABELS[row.stage]}</td>
+              <td className="py-1 font-sans">{plantStageName("fern", row.stage)}</td>
               {[row.tree, row.fern].map((w, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: 열 순서가 고정된 표
                 <td key={i}>
