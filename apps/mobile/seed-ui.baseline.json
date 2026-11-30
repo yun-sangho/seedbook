@@ -3,18 +3,6 @@
     "mr-[6px]",
     "size-[10px]"
   ],
-  "app/portfolios/_components/portfolio-list-mobile.tsx": [
-    "<button>",
-    "min-h-[60dvh]"
-  ],
-  "app/portfolios/[id]/_components/import-allocations-sheet.tsx": [
-    "max-h-[55dvh]",
-    "max-h-[90dvh]",
-    "min-h-[30dvh]"
-  ],
-  "app/portfolios/[id]/_components/portfolio-detail-mobile.tsx": [
-    "min-h-[60dvh]"
-  ],
   "components/brand-mark.tsx": [
     "#33823e",
     "#3e9f4c",
@@ -92,10 +80,6 @@
   ],
   "features/onboarding/components/onboarding-step-layout.tsx": [
     "pb-[calc(env(safe-area-inset-bottom)+16px)]"
-  ],
-  "features/portfolio/components/portfolio-plant-avatar.tsx": [
-    "-right-[2px]",
-    "-top-[2px]"
   ],
   "utils/profit-color.ts": [
     "text-blue-600",
