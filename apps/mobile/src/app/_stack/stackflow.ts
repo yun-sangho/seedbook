@@ -19,6 +19,8 @@ import {
   NotificationsActivity,
   PortfolioDetailActivity,
   PortfolioGoalActivity,
+  PortfolioGoalEditActivity,
+  PortfolioGoalNewActivity,
   PrivacyActivity,
   ProfileActivity,
   RebalancingDetailActivity,
@@ -56,6 +58,9 @@ declare module "@stackflow/config" {
     RebalancingTrade: { id: string; taskId: string };
     PortfolioDetail: { id: string };
     PortfolioGoal: { id: string; goal: string };
+    /** `harvested` 가 있으면 방금 수확한 뒤 다시 심기 (`?harvested=1`). */
+    PortfolioGoalNew: { id: string; harvested?: string };
+    PortfolioGoalEdit: { id: string; goal: string };
     Profile: Record<string, never>;
     StorageMode: Record<string, never>;
     Theme: Record<string, never>;
@@ -75,6 +80,14 @@ declare module "@stackflow/config" {
 /** 상세 URL 로 바로 들어와도 뒤로가기가 해당 탭 목록으로 가도록 아래에 깔 화면. */
 function underTab(tab: TabKey) {
   return () => [{ activityName: "Tabs" as const, activityParams: tabParams(tab) }];
+}
+
+/** 포트폴리오의 하위 화면 (목표): 바로 들어와도 뒤로가기가 그 포트폴리오로 간다. */
+function underPortfolio(params: { id?: string }) {
+  return [
+    ...underTab("portfolios")(),
+    { activityName: "PortfolioDetail" as const, activityParams: { id: params.id ?? "" } },
+  ];
 }
 
 /** 설정의 하위 화면: 바로 들어와도 뒤로가기가 설정 탭으로 간다. */
@@ -131,14 +144,21 @@ const config = defineConfig({
       },
     },
     {
+      // 목표 만들기 (씨앗 심기). 정적 경로(`new`)가 `:goal` 보다 먼저 매칭된다 (history-sync 정렬).
+      name: "PortfolioGoalNew",
+      route: { path: "/portfolios/:id/goals/new", defaultHistory: underPortfolio },
+    },
+    {
+      // 진행 중 목표의 목표 금액 고치기.
+      name: "PortfolioGoalEdit",
+      route: { path: "/portfolios/:id/goals/:goal/edit", defaultHistory: underPortfolio },
+    },
+    {
       // 포트폴리오의 이룬 목표 하나. 바로 들어와도 뒤로가기가 그 포트폴리오로 간다.
       name: "PortfolioGoal",
       route: {
         path: "/portfolios/:id/goals/:goal",
-        defaultHistory: (params) => [
-          ...underTab("portfolios")(),
-          { activityName: "PortfolioDetail" as const, activityParams: { id: params.id ?? "" } },
-        ],
+        defaultHistory: underPortfolio,
       },
     },
     {
@@ -224,6 +244,8 @@ export const { Stack, actions } = stackflow({
     RebalancingTrade: RebalancingTradeActivity,
     PortfolioDetail: PortfolioDetailActivity,
     PortfolioGoal: PortfolioGoalActivity,
+    PortfolioGoalNew: PortfolioGoalNewActivity,
+    PortfolioGoalEdit: PortfolioGoalEditActivity,
     LoginMethods: LoginMethodsActivity,
     Profile: ProfileActivity,
     StorageMode: StorageModeActivity,
