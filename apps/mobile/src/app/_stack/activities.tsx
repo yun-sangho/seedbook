@@ -2,6 +2,7 @@
 
 import { type ReactNode, useCallback } from "react";
 import { LegalDocumentView } from "@mobile/components/legal-document-view";
+import { BiometricLoginOffer } from "@mobile/components/mobile/biometric-login";
 import { LegalNoticeBanner } from "@mobile/components/mobile/legal-notice-banner";
 import { ProfileEditor } from "@mobile/components/mobile/profile-menu";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
@@ -49,6 +50,8 @@ const TAB_SCREENS: Record<TabKey, ReactNode> = {
     <>
       <LegalNoticeBanner />
       <HomeMobile />
+      {/* 가입(약관·닉네임·저장 방식)을 마치고 홈이 보일 때 한 번, 생체 인증을 쓸지 묻는다 (네이티브 앱). */}
+      <BiometricLoginOffer />
     </>
   ),
   accounts: <InvestmentMobile />,
