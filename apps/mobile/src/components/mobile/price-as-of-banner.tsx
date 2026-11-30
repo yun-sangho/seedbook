@@ -55,7 +55,7 @@ export function PriceBanner({
   tone?: PriceAsOfLabel["tone"] | "warning";
 }) {
   return (
-    <div className="bg-bg-layer-default sticky top-0 z-[1]">
+    <div className="bg-bg-layer-default sticky top-0 z-1">
       <PageBanner.Root variant="weak" tone={tone} role="status" aria-live="polite">
         <PrefixIcon svg={<IconClockLine />} />
         <PageBanner.Content>

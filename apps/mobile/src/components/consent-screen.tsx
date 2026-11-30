@@ -80,8 +80,8 @@ export function ConsentScreen({
   };
 
   return (
-    <main className="bg-bg-layer-default text-fg-neutral flex h-dvh w-full flex-col overflow-y-auto px-x6 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+24px)]">
-      <div className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-x8 pt-x16">
+    <main className="bg-bg-layer-default text-fg-neutral flex h-dvh w-full flex-col overflow-y-auto px-x6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-x8 pt-x16 pb-x6">
         <div className="flex flex-col gap-x2">
           <h1 className="t8-bold">
             {revised ? m.common_consent_title_revised() : m.common_consent_title()}
@@ -113,14 +113,21 @@ export function ConsentScreen({
                   checked={checked.has(document)}
                   onCheckedChange={(next) => toggle(document, next)}
                 />
-                <button
-                  type="button"
+                <ActionButton
+                  variant="ghost"
+                  size="small"
+                  color="fg.neutralSubtle"
+                  fontWeight="regular"
+                  bleedX="asPadding"
                   aria-label={m.common_consent_view_document_label({ title })}
                   onClick={() => setViewing(document)}
-                  className="t4-regular text-fg-neutral-subtle shrink-0 underline underline-offset-4"
+                  className="shrink-0"
                 >
-                  {m.common_consent_view_document()}
-                </button>
+                  {/* SEED 버튼은 text-decoration 을 지워 밑줄은 글자에 단다. */}
+                  <span className="underline underline-offset-4">
+                    {m.common_consent_view_document()}
+                  </span>
+                </ActionButton>
               </div>
               {change && (
                 <p className="t4-regular text-fg-neutral-muted break-keep pl-x8">

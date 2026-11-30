@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import { AccountValueHistoryRunner } from "@mobile/components/account-value-history-runner";
+import { AppLoading } from "@mobile/components/app-loading";
 import { sessionStorageOrNull } from "@mobile/components/biometric-sign-in-button";
 import { ConsentGate } from "@mobile/components/consent-gate";
 import { LoginScreen } from "@mobile/components/login-screen";
@@ -22,7 +23,6 @@ import {
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { clearSignedOutMark } from "@mobile/lib/native/biometric-login";
 import { m } from "@seedbook/domain/copy";
-import { Loader2 } from "lucide-react";
 
 /**
  * 세션이 없으면 앱 콘텐츠 대신 로그인 화면을 강제 노출한다.
@@ -69,16 +69,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (isPending && !checked) {
     // HydrationGate 의 로딩 화면과 같은 모양이라 이어져 보인다.
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="w-screen h-screen flex items-center justify-center"
-      >
-        <Loader2 className="w-6 h-6 animate-spin text-fg-neutral-subtle" />
-        <span className="sr-only">{m.common_login_checking()}</span>
-      </div>
-    );
+    return <AppLoading label={m.common_login_checking()} />;
   }
 
   if (session?.user) {

@@ -6,13 +6,13 @@ import { useSyncStatusStore } from "@mobile/features/settings/stores/sync-status
 import { syncProblem, syncProblemTitle } from "@mobile/features/settings/utils/sync-problem";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { getStorageMode, type StorageMode } from "@mobile/lib/storage-mode";
-import { PageBanner, PrefixIcon } from "@seed-design/react";
+import { ActionablePageBanner } from "@mobile/seed-design/ui/page-banner";
 import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
 /**
  * 홈의 동기화 문제 표시 (설계 §5.8). 마지막 성공이 3일 넘음 / 앱 업데이트 필요(426) / 격리 발생일 때만
- * 보이고, 누르면 설정 → 저장 위치로 간다.
+ * 보이고, 누르면 설정 → 저장 위치로 간다 (SEED Actionable Page Banner).
  */
 export function SyncProblemBanner() {
   useCopyVersion();
@@ -25,20 +25,16 @@ export function SyncProblemBanner() {
   if (!problem) return null;
 
   return (
-    <button
-      type="button"
-      className="bg-bg-layer-default sticky top-0 z-[1] block w-full text-left"
-      onClick={() => push("StorageMode", {})}
-    >
-      <PageBanner.Root variant="weak" tone="warning" role="status" aria-live="polite">
-        <PrefixIcon svg={<IconExclamationmarkCircleLine />} />
-        <PageBanner.Content>
-          <PageBanner.Body>
-            <PageBanner.Title>{syncProblemTitle(problem)}</PageBanner.Title>
-            <PageBanner.Description>{m.home_sync_problem_description()}</PageBanner.Description>
-          </PageBanner.Body>
-        </PageBanner.Content>
-      </PageBanner.Root>
-    </button>
+    // 버튼에 status 역할을 덮지 않도록 알림 영역은 감싸는 쪽에 둔다.
+    <div className="bg-bg-layer-default sticky top-0 z-1" role="status" aria-live="polite">
+      <ActionablePageBanner
+        variant="weak"
+        tone="warning"
+        prefixIcon={<IconExclamationmarkCircleLine />}
+        title={syncProblemTitle(problem)}
+        description={m.home_sync_problem_description()}
+        onClick={() => push("StorageMode", {})}
+      />
+    </div>
   );
 }

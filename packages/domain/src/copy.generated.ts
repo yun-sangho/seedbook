@@ -38,11 +38,14 @@ registerBundledCopy("ko", {
   accounts_detail_holdings_sort_title: "보유 종목 정렬",
   accounts_detail_holdings_summary: "{count}종목 · {value}",
   accounts_detail_not_found_title: "계좌를 찾을 수 없어요",
+  accounts_detail_portfolio_link: "포트폴리오 연결하기",
+  accounts_detail_portfolio_outside: "기준 벗어남 {count}개",
   accounts_detail_prices_loading: "시세 불러오는 중",
   accounts_detail_principal_empty: "입력",
   accounts_detail_principal_label: "투자원금",
   accounts_detail_principal_value: "{amount}원",
   accounts_detail_tab_holdings: "보유 종목",
+  accounts_detail_tab_portfolio: "포트폴리오",
   accounts_detail_tab_records: "기록",
   accounts_detail_title_fallback: "계좌",
   accounts_detail_total_won: "{amount}원",
@@ -85,6 +88,8 @@ registerBundledCopy("ko", {
   accounts_list_holdings_price: "주당 {price}원",
   accounts_list_holdings_sort_title: "보유 종목 정렬",
   accounts_list_monthly_empty: "기록이 없습니다.",
+  accounts_list_row_in_progress: "리밸런싱 진행 중",
+  accounts_list_row_outside: "기준 벗어남",
   accounts_list_sort_title: "계좌 정렬",
   accounts_list_sort_value_asc: "평가액 낮은 순",
   accounts_list_sort_value_desc: "평가액 높은 순",
@@ -94,12 +99,16 @@ registerBundledCopy("ko", {
   accounts_list_unnamed: "이름 없는 계좌",
   accounts_monthly_month: "{year}년 {month}월",
   accounts_new_default_name: "{kind} {n}",
-  accounts_records_count: "{count}건",
   accounts_records_empty: "아직 기록이 없어요.",
   accounts_records_fold: "접기",
   accounts_records_load_failed: "기록을 불러오지 못했어요.",
+  accounts_records_month_as_of: "{date} 기준",
   accounts_records_more: "기록 {count}건 더 보기",
   accounts_records_note: "평일 장 마감 뒤 그날 종가로 하루에 한 번 기록돼요.",
+  accounts_records_note_local: "앱을 열면 자동으로 기록돼요.",
+  accounts_records_view_daily: "일별",
+  accounts_records_view_label: "기록 보기",
+  accounts_records_view_monthly: "월별",
   accounts_sort_default: "기본 순서",
   accounts_tab_label: "계좌",
   common_app_lock_label: "앱 잠금",
@@ -163,10 +172,6 @@ registerBundledCopy("ko", {
   common_legal_upcoming_summary: "바뀌는 내용: {summary}",
   common_legal_view_current: "지금 시행 중인 {title} 보기",
   common_legal_view_next: "바뀌는 {title} 보기",
-  common_linked_portfolio_in_progress: "· 리밸런싱 진행 중",
-  common_linked_portfolio_none: "연결된 포트폴리오 없음",
-  common_linked_portfolio_outside: "· 기준 벗어남",
-  common_linked_portfolio_within: "· 기준 안",
   common_login_apple: "Apple로 로그인",
   common_login_biometric: "{kind, select, faceId {Face ID로} touchId {Touch ID로} fingerprint {지문으로} other {생체 인증으로}} 로그인",
   common_login_checking: "로그인 상태를 확인하는 중...",
@@ -261,7 +266,6 @@ registerBundledCopy("ko", {
   home_garden_detail_label_unnamed: "포트폴리오 자세히 보기",
   home_garden_empty: "아직 화분이 없어요",
   home_garden_first_action: "포트폴리오 만들기",
-  home_garden_first_description: "포트폴리오를 만들면 정원에 빈 화분이 놓여요. 목표를 더하면 씨앗이 심기고 자라기 시작해요.",
   home_garden_first_title: "첫 포트폴리오를 만들어 보세요",
   home_garden_grown: "🎉 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요",
   home_garden_grown_named: "🎉 {name} 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요",
@@ -352,7 +356,6 @@ registerBundledCopy("ko", {
   portfolios_detail_no_linked_account_hint: "연결된 계좌가 없어요. 계좌 탭에서 연결하세요.",
   portfolios_detail_not_found_title: "포트폴리오를 찾을 수 없어요",
   portfolios_detail_plant_action_harvest: "수확하기",
-  portfolios_detail_plant_action_plant_seed: "씨앗 심기",
   portfolios_detail_plant_action_set_fruit_goal: "열매 목표 정하기",
   portfolios_detail_plant_action_set_goal: "목표 정하기",
   portfolios_detail_plant_goal_bar_label: "식물 목표 도달",
@@ -470,10 +473,8 @@ registerBundledCopy("ko", {
   portfolios_plant_bar_blocked_by_drift: "비중을 맞추면 자라요",
   portfolios_plant_bar_bloom: "꽃이 피었어요",
   portfolios_plant_bar_goal_reached: "목표 달성!",
-  portfolios_plant_bar_needs_seed: "목표를 더하면 씨앗을 심어요",
   portfolios_plant_bar_ripe: "열매가 열렸어요",
   portfolios_plant_condition_both: "{wilt} · {rain}",
-  portfolios_plant_empty_pot: "빈 화분",
   portfolios_plant_fern_stage_bloom: "꽃·열매",
   portfolios_plant_fern_stage_sapling: "어린 잎",
   portfolios_plant_fern_stage_seed: "씨앗",
@@ -481,6 +482,7 @@ registerBundledCopy("ko", {
   portfolios_plant_fern_stage_tree: "고사리",
   portfolios_plant_kind_fern: "고사리",
   portfolios_plant_kind_tree: "나무",
+  portfolios_plant_no_goal: "아직 설정된 목표가 없어요",
   portfolios_plant_rain: "비가 와요",
   portfolios_plant_rain_heavy: "비가 많이 와요",
   portfolios_plant_rebalance_mark: "기준 벗어남",
@@ -1101,6 +1103,12 @@ export const m = {
   /** 계좌를 찾을 수 없어요 */
   accounts_detail_not_found_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_not_found_title", inputs, options),
+  /** 포트폴리오 연결하기 */
+  accounts_detail_portfolio_link: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_portfolio_link", inputs, options),
+  /** 기준 벗어남 {count}개 */
+  accounts_detail_portfolio_outside: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_portfolio_outside", inputs, options),
   /** 시세 불러오는 중 */
   accounts_detail_prices_loading: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_prices_loading", inputs, options),
@@ -1116,6 +1124,9 @@ export const m = {
   /** 보유 종목 */
   accounts_detail_tab_holdings: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_tab_holdings", inputs, options),
+  /** 포트폴리오 */
+  accounts_detail_tab_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_tab_portfolio", inputs, options),
   /** 기록 */
   accounts_detail_tab_records: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_tab_records", inputs, options),
@@ -1242,6 +1253,12 @@ export const m = {
   /** 기록이 없습니다. */
   accounts_list_monthly_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_list_monthly_empty", inputs, options),
+  /** 리밸런싱 진행 중 */
+  accounts_list_row_in_progress: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_row_in_progress", inputs, options),
+  /** 기준 벗어남 */
+  accounts_list_row_outside: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_row_outside", inputs, options),
   /** 계좌 정렬 */
   accounts_list_sort_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_list_sort_title", inputs, options),
@@ -1269,9 +1286,6 @@ export const m = {
   /** {kind} {n} */
   accounts_new_default_name: (inputs: { kind: CopyValue; n: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_new_default_name", inputs, options),
-  /** {count}건 */
-  accounts_records_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
-    copyText("accounts_records_count", inputs, options),
   /** 아직 기록이 없어요. */
   accounts_records_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_empty", inputs, options),
@@ -1281,12 +1295,27 @@ export const m = {
   /** 기록을 불러오지 못했어요. */
   accounts_records_load_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_load_failed", inputs, options),
+  /** {date} 기준 */
+  accounts_records_month_as_of: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_records_month_as_of", inputs, options),
   /** 기록 {count}건 더 보기 */
   accounts_records_more: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_records_more", inputs, options),
   /** 평일 장 마감 뒤 그날 종가로 하루에 한 번 기록돼요. */
   accounts_records_note: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_note", inputs, options),
+  /** 앱을 열면 자동으로 기록돼요. */
+  accounts_records_note_local: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_note_local", inputs, options),
+  /** 일별 */
+  accounts_records_view_daily: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_view_daily", inputs, options),
+  /** 기록 보기 */
+  accounts_records_view_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_view_label", inputs, options),
+  /** 월별 */
+  accounts_records_view_monthly: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_view_monthly", inputs, options),
   /** 기본 순서 */
   accounts_sort_default: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_sort_default", inputs, options),
@@ -1476,18 +1505,6 @@ export const m = {
   /** 바뀌는 {title} 보기 */
   common_legal_view_next: (inputs: { title: CopyValue }, options?: CopyOptions): string =>
     copyText("common_legal_view_next", inputs, options),
-  /** · 리밸런싱 진행 중 */
-  common_linked_portfolio_in_progress: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("common_linked_portfolio_in_progress", inputs, options),
-  /** 연결된 포트폴리오 없음 */
-  common_linked_portfolio_none: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("common_linked_portfolio_none", inputs, options),
-  /** · 기준 벗어남 */
-  common_linked_portfolio_outside: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("common_linked_portfolio_outside", inputs, options),
-  /** · 기준 안 */
-  common_linked_portfolio_within: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("common_linked_portfolio_within", inputs, options),
   /** Apple로 로그인 */
   common_login_apple: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_login_apple", inputs, options),
@@ -1770,9 +1787,6 @@ export const m = {
   /** 포트폴리오 만들기 */
   home_garden_first_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_garden_first_action", inputs, options),
-  /** 포트폴리오를 만들면 정원에 빈 화분이 놓여요. 목표를 더하면 씨앗이 심기고 자라기 시작해요. */
-  home_garden_first_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("home_garden_first_description", inputs, options),
   /** 첫 포트폴리오를 만들어 보세요 */
   home_garden_first_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_garden_first_title", inputs, options),
@@ -2043,9 +2057,6 @@ export const m = {
   /** 수확하기 */
   portfolios_detail_plant_action_harvest: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_plant_action_harvest", inputs, options),
-  /** 씨앗 심기 */
-  portfolios_detail_plant_action_plant_seed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_detail_plant_action_plant_seed", inputs, options),
   /** 열매 목표 정하기 */
   portfolios_detail_plant_action_set_fruit_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_plant_action_set_fruit_goal", inputs, options),
@@ -2397,18 +2408,12 @@ export const m = {
   /** 목표 달성! */
   portfolios_plant_bar_goal_reached: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_bar_goal_reached", inputs, options),
-  /** 목표를 더하면 씨앗을 심어요 */
-  portfolios_plant_bar_needs_seed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_plant_bar_needs_seed", inputs, options),
   /** 열매가 열렸어요 */
   portfolios_plant_bar_ripe: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_bar_ripe", inputs, options),
   /** {wilt} · {rain} */
   portfolios_plant_condition_both: (inputs: { wilt: CopyValue; rain: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_plant_condition_both", inputs, options),
-  /** 빈 화분 */
-  portfolios_plant_empty_pot: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_plant_empty_pot", inputs, options),
   /** 꽃·열매 */
   portfolios_plant_fern_stage_bloom: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_fern_stage_bloom", inputs, options),
@@ -2430,6 +2435,9 @@ export const m = {
   /** 나무 */
   portfolios_plant_kind_tree: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_kind_tree", inputs, options),
+  /** 아직 설정된 목표가 없어요 */
+  portfolios_plant_no_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_no_goal", inputs, options),
   /** 비가 와요 */
   portfolios_plant_rain: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_rain", inputs, options),

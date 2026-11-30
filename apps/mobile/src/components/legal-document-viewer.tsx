@@ -5,6 +5,7 @@ import { IconChevronLeftLine } from "@karrotmarket/react-monochrome-icon";
 import { LegalDocumentView } from "@mobile/components/legal-document-view";
 import { type LegalDocumentTarget, legalDocumentTitle } from "@mobile/lib/legal-documents";
 import { useCopyVersion } from "@mobile/lib/live-copy";
+import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 import type { LegalDocumentId } from "@seedbook/domain/legal";
@@ -96,28 +97,32 @@ export function LegalDocumentViewer({
       aria-modal="true"
       aria-label={title}
       data-open=""
-      className="bg-bg-layer-default text-fg-neutral fixed inset-0 z-[900] flex flex-col"
+      className="bg-bg-layer-default text-fg-neutral shadow-s3 fixed inset-0 z-900 flex flex-col"
       style={{
         transform,
         transition: dragX !== null ? "none" : `transform ${TRANSITION_MS}ms ease-out`,
-        boxShadow: "-8px 0 24px rgb(0 0 0 / 0.12)",
       }}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
       onTouchCancel={onTouchEnd}
     >
-      <header className="border-stroke-neutral-subtle grid shrink-0 grid-cols-[44px_1fr_44px] items-center border-b pt-[env(safe-area-inset-top)]">
-        <button
-          ref={backButton}
-          type="button"
-          aria-label={m.common_back()}
-          onClick={close}
-          className="flex h-[44px] items-center justify-center"
-        >
-          <Icon svg={<IconChevronLeftLine />} size="x6" />
-        </button>
-        <h2 className="t6-bold truncate text-center">{title}</h2>
+      <header className="border-stroke-neutral-subtle shrink-0 border-b pt-[env(safe-area-inset-top)]">
+        <div className="flex items-center gap-x1 px-x1 py-x0_5">
+          <ActionButton
+            ref={backButton}
+            variant="ghost"
+            size="medium"
+            layout="iconOnly"
+            aria-label={m.common_back()}
+            onClick={close}
+          >
+            <Icon svg={<IconChevronLeftLine />} size="x6" />
+          </ActionButton>
+          <h2 className="t6-bold min-w-0 flex-1 truncate text-center">{title}</h2>
+          {/* 제목을 가운데 두려고 뒤로 버튼만큼 비워 둔다. */}
+          <span aria-hidden className="size-x10 shrink-0" />
+        </div>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
         <LegalDocumentView document={target.document} version={target.version} onOpen={setTarget} />

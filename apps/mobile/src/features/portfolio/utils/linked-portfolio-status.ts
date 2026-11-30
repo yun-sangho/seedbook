@@ -1,9 +1,7 @@
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
 import type { PortfolioItem } from "../types/types";
-import { computeActualAllocation } from "./compute-actual-allocation";
-import { computeDriftAlert } from "./compute-drift-alert";
-import { computeRebalancingGap, portfolioStockValue } from "./compute-rebalancing-gap";
+import { accountDrift, sumCash } from "./account-drift";
 
 export type LinkedPortfolioState = "needs-rebalancing" | "ok" | "unknown";
 
@@ -39,32 +37,15 @@ export function linkedPortfolioStatus(
 
   const base = { portfolioId: portfolio.id, name: portfolio.name, color: portfolio.color };
   const account = investments.find((inv) => inv.id === accountId);
-  const actual = computeActualAllocation(account ? [account] : [], prices);
-  // 예수금도 리밸런싱 대상이다 (목표 0원 — 모두 목표 비중대로 투자).
-  const cashBalance = sumCash(account);
-
-  if (portfolio.allocations.length === 0 || actual.totalStockValue + cashBalance <= 0) {
-    // 값을 매길 게 없거나, 마이너스 현금(미수)이 보유 종목보다 커서 비중을 정할 수 없다.
-    return { ...base, state: "unknown", breachedCount: 0, maxAbsGapPercent: 0 };
-  }
-
-  const summary = computeRebalancingGap(
-    portfolio.allocations,
-    actual.perStock,
-    portfolioStockValue(portfolio.allocations, actual.perStock),
-    0,
-    { cashBalance }
-  );
-  const drift = computeDriftAlert(summary, portfolio);
+  const result = accountDrift(account, portfolio, prices);
+  if (!result) return { ...base, state: "unknown", breachedCount: 0, maxAbsGapPercent: 0 };
   return {
     ...base,
-    state: drift.hasBreach ? "needs-rebalancing" : "ok",
-    breachedCount: drift.breachedRows.length,
-    maxAbsGapPercent: drift.maxAbsGapPercent,
+    state: result.drift.hasBreach ? "needs-rebalancing" : "ok",
+    breachedCount: result.drift.breachedRows.length,
+    maxAbsGapPercent: result.drift.maxAbsGapPercent,
   };
 }
 
-/** 계좌의 예수금 합계 (원). 모든 현금 항목을 더한다. */
-export function sumCash(account: InvestmentItem | undefined): number {
-  return (account?.cashItems ?? []).reduce((sum, c) => sum + (c.amount || 0), 0);
-}
+/** 계좌의 예수금 합계 — `account-drift.ts` 에 있다 (리밸런싱 화면이 여기서 가져다 쓴다). */
+export { sumCash };
