@@ -158,6 +158,7 @@ export function DataBackupMobile() {
           onClick={() => fileInputRef.current?.click()}
         />
       </List>
+      {/* seed-ignore: 숨긴 파일 선택 창 — "가져오기" 행(ListButtonItem)이 연다 */}
       <input
         ref={fileInputRef}
         type="file"
