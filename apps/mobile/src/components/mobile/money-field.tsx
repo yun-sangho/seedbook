@@ -2,6 +2,7 @@
 
 import type React from "react";
 import { useCopyVersion } from "@mobile/lib/live-copy";
+import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { m } from "@seedbook/domain/copy";
 import { formatMoneyDraft, moneyDraftReading } from "./input-format";
@@ -56,14 +57,17 @@ export function MoneyField({
             reading,
             ...hints,
             showClear && (
-              // 버튼은 기본 스타일에서 글꼴을 물려받아 설명 글자와 같은 크기로 보인다.
-              <button
-                type="button"
-                className="text-fg-neutral-muted underline underline-offset-2"
+              // 설명 줄 높이를 늘리지 않게 위아래 여백만큼 당긴다.
+              <ActionButton
+                variant="ghost"
+                size="xsmall"
+                color="fg.neutralMuted"
+                fontWeight="regular"
+                bleed="asPadding"
                 onClick={() => onValueChange("")}
               >
-                {m.common_money_clear()}
-              </button>
+                <span className="underline underline-offset-2">{m.common_money_clear()}</span>
+              </ActionButton>
             ),
           ]}
         />
