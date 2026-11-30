@@ -7,17 +7,8 @@
     "알림",
     "포트폴리오"
   ],
-  "apps/mobile/src/app/_stack/screens.tsx": [
-    "계좌",
-    "리밸런싱",
-    "씨드북",
-    "포트폴리오",
-    "홈"
-  ],
-  "apps/mobile/src/app/accounts/_components/account-summary-card.tsx": [
-    "0원",
-    "이름 없는 계좌"
-  ],
+  "apps/mobile/src/app/_stack/screens.tsx": ["계좌", "리밸런싱", "씨드북", "포트폴리오", "홈"],
+  "apps/mobile/src/app/accounts/_components/account-summary-card.tsx": ["0원", "이름 없는 계좌"],
   "apps/mobile/src/app/accounts/_components/add-account-sheet.tsx": [
     "${} · 수량은 추가 후 입력합니다",
     "${}종목 · ${}",
@@ -234,12 +225,8 @@
     "지웠어요",
     "처음"
   ],
-  "apps/mobile/src/components/apple-sign-in-action-button.tsx": [
-    "Apple로 로그인"
-  ],
-  "apps/mobile/src/components/auth-gate.tsx": [
-    "로그인 상태를 확인하는 중..."
-  ],
+  "apps/mobile/src/components/apple-sign-in-action-button.tsx": ["Apple로 로그인"],
+  "apps/mobile/src/components/auth-gate.tsx": ["로그인 상태를 확인하는 중..."],
   "apps/mobile/src/components/biometric-sign-in-button.tsx": [
     "로그인",
     "로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
@@ -272,12 +259,8 @@
     "취소",
     "회원 탈퇴"
   ],
-  "apps/mobile/src/components/hydration-gate.tsx": [
-    "데이터를 불러오는 중..."
-  ],
-  "apps/mobile/src/components/kakao-sign-in-button.tsx": [
-    "카카오 로그인"
-  ],
+  "apps/mobile/src/components/hydration-gate.tsx": ["데이터를 불러오는 중..."],
+  "apps/mobile/src/components/kakao-sign-in-button.tsx": ["카카오 로그인"],
   "apps/mobile/src/components/legal-document-content.tsx": [
     "(시행 예정)",
     "(예정)",
@@ -297,9 +280,7 @@
     "문서를 불러오는 중",
     "문서를 불러오지 못했어요."
   ],
-  "apps/mobile/src/components/legal-document-viewer.tsx": [
-    "뒤로"
-  ],
+  "apps/mobile/src/components/legal-document-viewer.tsx": ["뒤로"],
   "apps/mobile/src/components/login-screen.tsx": [
     "개발용 빠른 로그인 (카카오 우회)",
     "목표를 세우고 달성하며",
@@ -314,9 +295,7 @@
     "자산 정보를 보려면 잠금을 해제하세요",
     "잠금 해제"
   ],
-  "apps/mobile/src/components/mobile/app-tab-bar.tsx": [
-    "주 메뉴"
-  ],
+  "apps/mobile/src/components/mobile/app-tab-bar.tsx": ["주 메뉴"],
   "apps/mobile/src/components/mobile/biometric-login.tsx": [
     "${} 사용",
     "꺼짐 · 앱 잠금과 로그인에 써요",
@@ -328,18 +307,9 @@
     "열까요?",
     "켜짐 · 앱을 열거나 ${}분 넘게 떠나 있으면 잠기고, 로그인에도 써요"
   ],
-  "apps/mobile/src/components/mobile/confirm-dialog.tsx": [
-    "삭제",
-    "취소"
-  ],
-  "apps/mobile/src/components/mobile/delete-account-dialog.tsx": [
-    "취소"
-  ],
-  "apps/mobile/src/components/mobile/detail-layout.tsx": [
-    "${} 수정",
-    "수정",
-    "수정"
-  ],
+  "apps/mobile/src/components/mobile/confirm-dialog.tsx": ["삭제", "취소"],
+  "apps/mobile/src/components/mobile/delete-account-dialog.tsx": ["취소"],
+  "apps/mobile/src/components/mobile/detail-layout.tsx": ["${} 수정", "수정", "수정"],
   "apps/mobile/src/components/mobile/legal-notice-banner.tsx": [
     "${}${} 바뀌어요",
     "${}부터",
@@ -353,17 +323,9 @@
     "· 리밸런싱 진행 중",
     "연결된 포트폴리오 없음"
   ],
-  "apps/mobile/src/components/mobile/money-field.tsx": [
-    "금액",
-    "원",
-    "초기화"
-  ],
-  "apps/mobile/src/components/mobile/profile-menu.tsx": [
-    "저장"
-  ],
-  "apps/mobile/src/components/mobile/sync-problem-banner.tsx": [
-    "저장 위치에서 확인해 주세요"
-  ],
+  "apps/mobile/src/components/mobile/money-field.tsx": ["금액", "원", "초기화"],
+  "apps/mobile/src/components/mobile/profile-menu.tsx": ["저장"],
+  "apps/mobile/src/components/mobile/sync-problem-banner.tsx": ["저장 위치에서 확인해 주세요"],
   "apps/mobile/src/components/profile-editor.tsx": [
     "닉네임",
     "닉네임",
@@ -377,9 +339,7 @@
     "씨드북에서는 이름과 사진 대신 동전 프로필과 닉네임을 써요. 언제든 프로필에서 바꿀 수 있어요.",
     "프로필과 닉네임을 정해 주세요"
   ],
-  "apps/mobile/src/components/storage-choice-gate.tsx": [
-    "저장 방식을 확인하는 중..."
-  ],
+  "apps/mobile/src/components/storage-choice-gate.tsx": ["저장 방식을 확인하는 중..."],
   "apps/mobile/src/components/storage-choice-screen.tsx": [
     "기기를 바꾸거나 앱을 지워도 남아요",
     "기기를 이동하면 직접 자산 파일을 옮겨야 해요",
@@ -402,9 +362,7 @@
     "클라우드 데이터를 이 기기로 받아 합쳐요. 지워지는 항목은 없고, 같은 항목은 이 기기의 내용을 유지해요. 다른 기기도 각자 저장해요.",
     "클라우드에 저장"
   ],
-  "apps/mobile/src/components/theme-provider.tsx": [
-    "useTheme 은 ThemeProvider 안에서만 쓴다"
-  ],
+  "apps/mobile/src/components/theme-provider.tsx": ["useTheme 은 ThemeProvider 안에서만 쓴다"],
   "apps/mobile/src/features/garden/components/basket-sheet.tsx": [
     "✓ 했어요 · ${}",
     "${} 했어요",
@@ -423,9 +381,7 @@
     "비중을 맞추면 자라요",
     "열매가 열렸어요"
   ],
-  "apps/mobile/src/features/garden/components/rebalance-mark.tsx": [
-    "기준 벗어남"
-  ],
+  "apps/mobile/src/features/garden/components/rebalance-mark.tsx": ["기준 벗어남"],
   "apps/mobile/src/features/garden/plant-3d/plant-options.ts": [
     "고사리",
     "고사리",
@@ -462,18 +418,13 @@
     "종목명 / 종목코드",
     "종목명 또는 종목코드를 입력하세요"
   ],
-  "apps/mobile/src/features/investments/stores/investment-store.ts": [
-    "예수금",
-    "예수금"
-  ],
+  "apps/mobile/src/features/investments/stores/investment-store.ts": ["예수금", "예수금"],
   "apps/mobile/src/features/investments/utils/account-value-history-storage.ts": [
     "계좌 총액 기록 다운로드 실패: ${}",
     "계좌 총액 기록 업로드 실패: ${}",
     "종가 이력을 받지 못했어요 (${})"
   ],
-  "apps/mobile/src/features/investments/utils/aggregate-holdings.ts": [
-    "(미지정)"
-  ],
+  "apps/mobile/src/features/investments/utils/aggregate-holdings.ts": ["(미지정)"],
   "apps/mobile/src/features/investments/utils/price-as-of.ts": [
     "${} ${} 기준",
     "${} 종가 기준",
@@ -558,13 +509,8 @@
     "종목이 선택되지 않은 행이 있습니다.",
     "합계가 ${}% 입니다. ${}% 이하로 맞춰주세요."
   ],
-  "apps/mobile/src/features/rebalancing/utils/apply-rebalancing-to-account.ts": [
-    "예수금"
-  ],
-  "apps/mobile/src/features/rebalancing/utils/build-rebalancing-tasks.ts": [
-    "매도",
-    "유지"
-  ],
+  "apps/mobile/src/features/rebalancing/utils/apply-rebalancing-to-account.ts": ["예수금"],
+  "apps/mobile/src/features/rebalancing/utils/build-rebalancing-tasks.ts": ["매도", "유지"],
   "apps/mobile/src/features/rebalancing/utils/in-progress-banner.ts": [
     "${} · ${}건은 완료만 남았어요",
     "${}, ${}건 주문 중",
@@ -608,14 +554,8 @@
     "탈퇴하지 못했어요. 잠시 후 다시 시도해주세요.",
     "회원 탈퇴"
   ],
-  "apps/mobile/src/lib/last-login-method.ts": [
-    "카카오"
-  ],
-  "apps/mobile/src/lib/legal-documents.ts": [
-    "${}년 ${}월 ${}일",
-    "개인정보처리방침",
-    "이용약관"
-  ],
+  "apps/mobile/src/lib/last-login-method.ts": ["카카오"],
+  "apps/mobile/src/lib/legal-documents.ts": ["${}년 ${}월 ${}일", "개인정보처리방침", "이용약관"],
   "apps/mobile/src/lib/native/biometric.ts": [
     ", 지문:",
     "Face ID로",
@@ -714,33 +654,14 @@
     "해바라기",
     "향긋한"
   ],
-  "apps/mobile/src/lib/sync/v2/record-layer.ts": [
-    "[sync] 저장·전송하지 못한 값을 격리했다"
-  ],
-  "apps/mobile/src/main.tsx": [
-    "#root 가 없다 (index.html)"
-  ],
-  "apps/mobile/src/seed-design/ui/app-bar.tsx": [
-    "닫기",
-    "뒤로"
-  ],
-  "apps/mobile/src/seed-design/ui/bottom-sheet.tsx": [
-    "닫기"
-  ],
-  "apps/mobile/src/seed-design/ui/callout.tsx": [
-    "닫기"
-  ],
-  "apps/mobile/src/seed-design/ui/search-input.tsx": [
-    "검색",
-    "지우기"
-  ],
-  "apps/mobile/src/seed-design/ui/swipeable-menu-sheet.tsx": [
-    "닫기",
-    "닫기"
-  ],
-  "apps/mobile/src/utils/monthly-summary-utils.ts": [
-    "${}년 ${}월"
-  ],
+  "apps/mobile/src/lib/sync/v2/record-layer.ts": ["[sync] 저장·전송하지 못한 값을 격리했다"],
+  "apps/mobile/src/main.tsx": ["#root 가 없다 (index.html)"],
+  "apps/mobile/src/seed-design/ui/app-bar.tsx": ["닫기", "뒤로"],
+  "apps/mobile/src/seed-design/ui/bottom-sheet.tsx": ["닫기"],
+  "apps/mobile/src/seed-design/ui/callout.tsx": ["닫기"],
+  "apps/mobile/src/seed-design/ui/search-input.tsx": ["검색", "지우기"],
+  "apps/mobile/src/seed-design/ui/swipeable-menu-sheet.tsx": ["닫기", "닫기"],
+  "apps/mobile/src/utils/monthly-summary-utils.ts": ["${}년 ${}월"],
   "apps/mobile/src/utils/number-format.ts": [
     "${}${}원",
     "${}${}원",
@@ -756,9 +677,7 @@
     "억",
     "조"
   ],
-  "apps/mobile/src/utils/profit-color.ts": [
-    "${}${}원"
-  ],
+  "apps/mobile/src/utils/profit-color.ts": ["${}${}원"],
   "packages/domain/src/compat.ts": [
     "${} 강화 (${} → ${}) — 옛 앱이 만든 값이 거부된다",
     "${} 강화 (${} → ${}), clamp 로 고쳐 받음",
@@ -807,13 +726,7 @@
     "지원하지 않는 문법이에요: ${}",
     "허용하지 않는 링크예요: ${}"
   ],
-  "packages/domain/src/notifications.ts": [
-    "${}${}원",
-    "${}만",
-    "${}억",
-    "${}조",
-    "0원"
-  ],
+  "packages/domain/src/notifications.ts": ["${}${}원", "${}만", "${}억", "${}조", "0원"],
   "packages/domain/src/validate-definitions.ts": [
     "${}: clamp 에는 min 이나 max 가 필요하다",
     "${}: derived 키는 부모가 있어야 한다",
