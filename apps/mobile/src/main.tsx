@@ -9,7 +9,6 @@ import { DevTools } from "@mobile/components/dev-tools/dev-tools";
 import { HydrationGate } from "@mobile/components/hydration-gate";
 import { LiveCopyRunner } from "@mobile/components/live-copy-runner";
 import { LiveUpdateRunner } from "@mobile/components/live-update-runner";
-import { BiometricLoginOffer } from "@mobile/components/mobile/biometric-login";
 import { SystemBackButton } from "@mobile/components/mobile/system-back-button";
 import { ThemeProvider } from "@mobile/components/theme-provider";
 import { UpdateGate } from "@mobile/components/update-gate";
@@ -40,8 +39,6 @@ function App() {
             <Suspense fallback={null}>
               <MobileStack />
             </Suspense>
-            {/* 로그인 직후 한 번, 생체 인증 로그인을 켤지 묻는다 (네이티브 앱). */}
-            <BiometricLoginOffer />
             {/* 목표·목표 비중을 저장하거나 리밸런싱을 시작한 바로 뒤 한 번, 그 알림을 받을지 묻는다 (네이티브 앱·클라우드 저장). */}
             <NotificationPrompt />
           </AuthGate>
