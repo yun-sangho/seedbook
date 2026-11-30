@@ -5,6 +5,7 @@ import {
   COLOR_FAMILIES,
   DEFAULT_ACCOUNT_COLOR,
 } from "@mobile/features/investments/types/constants";
+import { requestNotificationAsk } from "@mobile/features/notifications/utils/notification-asks";
 import { createHybridStorage } from "@mobile/lib/hybrid-storage";
 import { getNextColor as getNextColorUtil } from "@mobile/utils/color-selection";
 import { parseNumericString } from "@mobile/utils/number-format";
@@ -172,6 +173,7 @@ export const usePortfolioStore = create<PortfolioState>()(
             return touch({ ...p, allocations: [...p.allocations, newAllocation] });
           }),
         }));
+        if ((initial?.targetPercent ?? 0) > 0) requestNotificationAsk("drift");
       },
 
       updateAllocation: (portfolioId, allocationId, field, value) => {
@@ -194,6 +196,11 @@ export const usePortfolioStore = create<PortfolioState>()(
             return touch({ ...p, allocations });
           }),
         }));
+        if (field !== "targetPercent") return;
+        const saved = get()
+          .portfolios.find((p) => p.id === portfolioId)
+          ?.allocations.find((a) => a.id === allocationId);
+        if (saved && saved.targetPercent > 0) requestNotificationAsk("drift");
       },
 
       removeAllocation: (portfolioId, allocationId) => {
@@ -262,6 +269,7 @@ export const usePortfolioStore = create<PortfolioState>()(
               : p
           ),
         }));
+        if (amount !== null) requestNotificationAsk("goal");
         return true;
       },
 
@@ -290,6 +298,7 @@ export const usePortfolioStore = create<PortfolioState>()(
             p.id === portfolioId ? touch(withProgress(p, planted, now)) : p
           ),
         }));
+        requestNotificationAsk("goal");
         return true;
       },
 
