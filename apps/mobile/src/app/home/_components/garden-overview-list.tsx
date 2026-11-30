@@ -145,7 +145,6 @@ export function GardenOverviewList({
       {rows.length === 0 ? (
         <ResultSection
           title={m.home_garden_first_title()}
-          description={m.home_garden_first_description()}
           primaryActionProps={{ children: m.home_garden_first_action(), onClick: onPlantFirstSeed }}
         />
       ) : (

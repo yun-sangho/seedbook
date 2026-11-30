@@ -243,8 +243,8 @@ describe("plantStageLabel", () => {
 });
 
 describe("plantStageLabel (empty pot)", () => {
-  it("names a portfolio without a goal an empty pot", () => {
-    expect(plantStageLabel("fern", 0, true)).toBe("빈 화분");
+  it("says a portfolio without a goal has no goal yet", () => {
+    expect(plantStageLabel("fern", 0, true)).toBe("아직 설정된 목표가 없어요");
   });
 });
 
