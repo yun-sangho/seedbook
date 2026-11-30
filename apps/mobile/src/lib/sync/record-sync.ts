@@ -62,7 +62,7 @@ export function onSyncStatus(listener: (status: SyncStatus) => void): () => void
 let initial: Promise<void> | null = null;
 
 /** 첫 화면을 그리기 전에 기다리는 최대 시간 — 넘으면 기기 레코드로 그리고 동기화는 이어서 한다. */
-const INITIAL_SYNC_WAIT_MS = 8_000;
+export const INITIAL_SYNC_WAIT_MS = 8_000;
 
 /**
  * cloud 모드에서 store 를 처음 읽기 전에 한 번 동기화한다 (새 기기·오래 쉰 기기도 첫 화면이 서버와

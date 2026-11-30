@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import { AppLoading } from "@mobile/components/app-loading";
 import { ConsentScreen } from "@mobile/components/consent-screen";
 import {
   type ConsentStatus,
@@ -12,7 +13,6 @@ import { useCopyVersion } from "@mobile/lib/live-copy";
 import { offlineSession } from "@mobile/lib/offline-session";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { m } from "@seedbook/domain/copy";
-import { Loader2 } from "lucide-react";
 
 const NO_NOTICES: LegalNotice[] = [];
 const LegalNoticesContext = createContext<LegalNotice[]>(NO_NOTICES);
@@ -57,14 +57,5 @@ export function ConsentGate({ children }: { children: ReactNode }) {
       </main>
     );
   }
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="w-screen h-screen flex items-center justify-center"
-    >
-      <Loader2 className="w-6 h-6 animate-spin text-fg-neutral-subtle" />
-      <span className="sr-only">{m.common_consent_checking()}</span>
-    </div>
-  );
+  return <AppLoading label={m.common_consent_checking()} />;
 }
