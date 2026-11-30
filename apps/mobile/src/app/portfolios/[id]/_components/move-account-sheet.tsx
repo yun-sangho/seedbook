@@ -1,5 +1,7 @@
 "use client";
 
+import { markCopyValue, splitMarkedCopy } from "@mobile/lib/copy-marks";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   BottomSheetBody,
@@ -7,6 +9,7 @@ import {
   BottomSheetFooter,
   BottomSheetRoot,
 } from "@mobile/seed-design/ui/bottom-sheet";
+import { m } from "@seedbook/domain/copy";
 
 export interface AccountMove {
   accountId: string;
@@ -29,23 +32,39 @@ export function MoveAccountSheet({
   onConfirm: (accountId: string) => void;
   onClose: () => void;
 }) {
+  useCopyVersion();
   return (
     <BottomSheetRoot open={move !== null} onOpenChange={(open) => !open && onClose()}>
-      <BottomSheetContent title="정말 이동하시겠습니까?" showHandle>
+      <BottomSheetContent title={m.portfolios_move_title()} showHandle>
         <BottomSheetBody>
           {move && (
             <p className="t4-regular text-fg-neutral-subtle">
-              <span className="text-fg-neutral font-bold">{move.accountName}</span>은(는) 지금{" "}
-              <span className="text-fg-neutral font-bold">{move.fromPortfolioName}</span>에 연결돼
-              있어요. {toPortfolioName || "이 포트폴리오"}(으)로 옮기면 {move.fromPortfolioName}와의
-              연결은 해제돼요.
+              {splitMarkedCopy(
+                m.portfolios_move_linked_now({
+                  account: markCopyValue(move.accountName),
+                  portfolio: markCopyValue(move.fromPortfolioName),
+                })
+              ).map((part, i) =>
+                part.marked ? (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 한 문장을 나눈 조각 — 순서가 바뀌지 않는다
+                  <span key={i} className="text-fg-neutral font-bold">
+                    {part.text}
+                  </span>
+                ) : (
+                  part.text
+                )
+              )}{" "}
+              {m.portfolios_move_unlinked_after({
+                target: toPortfolioName || m.portfolios_move_this_portfolio(),
+                portfolio: move.fromPortfolioName,
+              })}
             </p>
           )}
         </BottomSheetBody>
         <BottomSheetFooter>
           <div className="flex w-full gap-x2">
             <ActionButton variant="neutralWeak" size="large" flexGrow onClick={onClose}>
-              취소
+              {m.common_cancel()}
             </ActionButton>
             <ActionButton
               size="large"
@@ -55,7 +74,7 @@ export function MoveAccountSheet({
                 onClose();
               }}
             >
-              이동
+              {m.portfolios_move_confirm()}
             </ActionButton>
           </div>
         </BottomSheetFooter>

@@ -31,7 +31,7 @@ function tabItems(): Tab[] {
     { key: "home", label: m.home_tab_label(), icon: "house" },
     { key: "accounts", label: "계좌", icon: "linechart" },
     { key: "rebalancing", label: "리밸런싱", icon: "arrows" },
-    { key: "portfolios", label: "포트폴리오", icon: "barchart" },
+    { key: "portfolios", label: m.portfolios_tab_label(), icon: "barchart" },
     { key: "settings", label: m.settings_tab_label(), icon: "person" },
   ];
 }

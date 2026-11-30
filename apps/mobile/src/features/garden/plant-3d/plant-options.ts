@@ -1,3 +1,4 @@
+import { m } from "@seedbook/domain/copy";
 import type { PlantKind } from "@seedbook/domain/v1/portfolio-types";
 
 /**
@@ -8,31 +9,37 @@ import type { PlantKind } from "@seedbook/domain/v1/portfolio-types";
 export const PLANT_STAGES = ["seed", "sprout", "sapling", "tree", "bloom"] as const;
 export type PlantStage = (typeof PLANT_STAGES)[number];
 
-export const PLANT_STAGE_LABELS: Record<PlantStage, string> = {
-  seed: "씨앗",
-  sprout: "새싹",
-  sapling: "묘목",
-  tree: "나무",
-  bloom: "꽃·열매",
+/** 나무 단계 이름 (씨앗·새싹·묘목·나무·꽃·열매). 카탈로그 문구라 부를 때마다 지금 문구로 만든다. */
+const TREE_STAGE_LABELS: Record<PlantStage, () => string> = {
+  seed: () => m.portfolios_plant_stage_seed(),
+  sprout: () => m.portfolios_plant_stage_sprout(),
+  sapling: () => m.portfolios_plant_stage_sapling(),
+  tree: () => m.portfolios_plant_stage_tree(),
+  bloom: () => m.portfolios_plant_stage_bloom(),
 };
 
 /** 식물 종류. `tree` 는 씨앗 → 나무 → 꽃·열매, `fern` 은 보스턴고사리. 포트폴리오마다 정해진다 (`kindForPortfolio`). 없으면 `tree`. */
 export { PLANT_KINDS } from "@seedbook/domain";
 export type { PlantKind };
 
-export const PLANT_KIND_LABELS: Record<PlantKind, string> = {
-  tree: "나무",
-  fern: "고사리",
-};
+/** 식물 종류 이름 (나무·고사리). */
+export function plantKindLabel(kind: PlantKind): string {
+  return kind === "fern" ? m.portfolios_plant_kind_fern() : m.portfolios_plant_kind_tree();
+}
 
 /** 고사리 단계 이름. 4단계는 나무처럼 꽃이 피고, 열매 목표를 이루면 열매가 열린다. */
-export const FERN_STAGE_LABELS: Record<PlantStage, string> = {
-  seed: "씨앗",
-  sprout: "새순",
-  sapling: "어린 잎",
-  tree: "고사리",
-  bloom: "꽃·열매",
+const FERN_STAGE_LABELS: Record<PlantStage, () => string> = {
+  seed: () => m.portfolios_plant_fern_stage_seed(),
+  sprout: () => m.portfolios_plant_fern_stage_sprout(),
+  sapling: () => m.portfolios_plant_fern_stage_sapling(),
+  tree: () => m.portfolios_plant_fern_stage_tree(),
+  bloom: () => m.portfolios_plant_fern_stage_bloom(),
 };
+
+/** 종류별 단계 이름 — 나무는 씨앗·새싹·묘목·나무, 고사리는 씨앗·새순·어린 잎·고사리, 4단계는 둘 다 꽃·열매. */
+export function plantStageName(kind: PlantKind, stage: PlantStage): string {
+  return (kind === "fern" ? FERN_STAGE_LABELS : TREE_STAGE_LABELS)[stage]();
+}
 
 /** 화분 색 (포트폴리오 구분). 씨앗 아바타(`lib/seed-identity/seed-avatar.ts`) 톤에 맞춘 파스텔. */
 export const POT_COLORS = {

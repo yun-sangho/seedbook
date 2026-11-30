@@ -11,6 +11,7 @@ import { PortfolioPlantAvatar } from "@mobile/features/portfolio/components/port
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { resolvePortfolioAccounts } from "@mobile/features/portfolio/utils/resolve-portfolio-accounts";
 import { usePortfolioPlantViews } from "@mobile/features/portfolio/utils/use-portfolio-plants";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Badge } from "@mobile/seed-design/ui/badge";
 import { List, ListButtonItem, ListDivider } from "@mobile/seed-design/ui/list";
@@ -18,9 +19,11 @@ import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { formatReturnRate, numberToKorean } from "@mobile/utils/number-format";
 import { formatProfitKorean } from "@mobile/utils/profit-color";
 import { Divider, Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
 export function PortfolioListMobile() {
+  useCopyVersion();
   const portfolios = usePortfolioStore((s) => s.portfolios);
   const addPortfolio = usePortfolioStore((s) => s.addPortfolio);
   const storedInvestments = useInvestmentStore((s) => s.investments);
@@ -48,9 +51,9 @@ export function PortfolioListMobile() {
         className="flex min-h-[60dvh] flex-col"
       >
         <ResultSection
-          title="포트폴리오가 없어요"
-          description="목표 비중을 정의하면 리밸런싱 탭에서 실제 보유와 비교할 수 있어요."
-          primaryActionProps={{ children: "첫 포트폴리오 만들기", onClick: handleAdd }}
+          title={m.portfolios_list_empty_title()}
+          description={m.portfolios_list_empty_description()}
+          primaryActionProps={{ children: m.portfolios_list_empty_action(), onClick: handleAdd }}
         />
       </div>
     );
@@ -61,7 +64,7 @@ export function PortfolioListMobile() {
     <div className="pb-x4">
       <HoldingsPriceAsOfBanner investments={linkedAccounts} />
       <p className="t3-regular text-fg-neutral-subtle flex h-x12 items-center px-x4">
-        {portfolios.length}개 포트폴리오
+        {m.portfolios_list_count({ count: portfolios.length })}
       </p>
       <List>
         {portfolios.map((portfolio) => {
@@ -91,10 +94,12 @@ export function PortfolioListMobile() {
                 detail={
                   <span className="mt-x1_5 flex flex-wrap gap-x1">
                     <Badge tone="neutral" variant="weak">
-                      {portfolio.allocations.length}종목
+                      {m.portfolios_list_stock_count({ count: portfolio.allocations.length })}
                     </Badge>
                     <Badge tone={linkEmpty ? "warning" : "neutral"} variant="weak">
-                      {linkEmpty ? "연결 계좌 없음" : `계좌 ${scopedAccounts.length}개`}
+                      {linkEmpty
+                        ? m.portfolios_list_no_account()
+                        : m.portfolios_list_account_count({ count: scopedAccounts.length })}
                     </Badge>
                   </span>
                 }
@@ -103,7 +108,7 @@ export function PortfolioListMobile() {
                     {!linkEmpty && (
                       <span className="shrink-0 text-right">
                         <span className="t5-bold text-fg-neutral block tabular-nums">
-                          {numberToKorean(totals.current) || "0원"}
+                          {numberToKorean(totals.current) || m.common_zero_won()}
                         </span>
                         <span
                           className={`t3-medium block tabular-nums ${profitToneClass(totals.profit)}`}
@@ -126,7 +131,7 @@ export function PortfolioListMobile() {
       <div className="flex justify-center pt-x4">
         <ActionButton variant="ghost" size="medium" onClick={handleAdd}>
           <Icon svg={<IconPlusLine />} />
-          포트폴리오 추가
+          {m.portfolios_list_add()}
         </ActionButton>
       </div>
     </div>

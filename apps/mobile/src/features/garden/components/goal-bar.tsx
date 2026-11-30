@@ -1,5 +1,7 @@
 import type { PlantStage } from "@mobile/features/portfolio/types/types";
 import type { SeasonGoalState } from "@mobile/features/portfolio/utils/plant-season";
+import { useCopyVersion } from "@mobile/lib/live-copy";
+import { m } from "@seedbook/domain/copy";
 
 interface GoalBarInput {
   stage: PlantStage;
@@ -32,17 +34,22 @@ export function goalBarState({ stage, goalState, goalPercent, wilt, rain }: Goal
   tone: GoalBarTone;
 } {
   // 이룬 열매는 시듦·비와 상관없이 그대로 보인다.
-  if (goalState === "ripe") return { percent: 100, label: "열매가 열렸어요", tone: "brand" };
+  if (goalState === "ripe")
+    return { percent: 100, label: m.portfolios_plant_bar_ripe(), tone: "brand" };
   const tone: GoalBarTone = wilt > 0 ? "warning" : rain > 0 ? "neutral" : "brand";
   switch (goalState) {
     case "needs-fruit-goal":
-      return { percent: 100, label: "꽃이 피었어요", tone };
+      return { percent: 100, label: m.portfolios_plant_bar_bloom(), tone };
     case "needs-goal":
       return stage === 0
-        ? { percent: null, label: "목표를 더하면 씨앗을 심어요", tone }
-        : { percent: 100, label: "목표 달성!", tone };
+        ? { percent: null, label: m.portfolios_plant_bar_needs_seed(), tone }
+        : { percent: 100, label: m.portfolios_plant_bar_goal_reached(), tone };
     case "blocked-by-drift":
-      return { percent: goalPercent ?? 100, label: "비중을 맞추면 자라요", tone };
+      return {
+        percent: goalPercent ?? 100,
+        label: m.portfolios_plant_bar_blocked_by_drift(),
+        tone,
+      };
     case "set":
       return { percent: goalPercent ?? 0, label: null, tone };
   }
@@ -54,6 +61,7 @@ export function GoalBar({
   className,
   ...input
 }: GoalBarInput & { ariaLabel: string; className?: string }) {
+  useCopyVersion();
   const { percent, label, tone } = goalBarState(input);
   if (percent === null) {
     return (

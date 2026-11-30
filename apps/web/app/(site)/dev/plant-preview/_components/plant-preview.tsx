@@ -5,21 +5,31 @@ import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
 import { gardenLayout } from "@mobile/features/garden/plant-3d/garden-layout";
 import {
   DEFAULT_PLANT_OPTIONS,
-  FERN_STAGE_LABELS,
-  PLANT_KIND_LABELS,
   PLANT_KINDS,
-  PLANT_STAGE_LABELS,
   PLANT_STAGES,
   type PlantKind,
   type PlantOptions,
+  type PlantStage,
   POT_COLOR_IDS,
   POT_COLORS,
   type PotColor,
+  plantKindLabel,
+  plantStageName,
 } from "@mobile/features/garden/plant-3d/plant-options";
 import type { PlantSceneMetrics, PlantSlot } from "@mobile/features/garden/plant-3d/plant-renderer";
 import { plantRain, plantWilt } from "@mobile/features/portfolio/utils/plant-season";
 import { GardenCanvas } from "@web/app/(site)/_components/garden-canvas";
 import { FernCompare } from "./fern-compare";
+
+const KIND_LABELS = Object.fromEntries(PLANT_KINDS.map((k) => [k, plantKindLabel(k)])) as Record<
+  PlantKind,
+  string
+>;
+const stageLabels = (kind: PlantKind) =>
+  Object.fromEntries(PLANT_STAGES.map((s) => [s, plantStageName(kind, s)])) as Record<
+    PlantStage,
+    string
+  >;
 
 /**
  * 식물 렌더링 컴포넌트 미리보기 (dev 전용). 데이터 없이 props 만 바꿔 본다.
@@ -264,14 +274,14 @@ function SinglePlant() {
         label="종류"
         value={options.kind ?? "tree"}
         options={PLANT_KINDS}
-        labels={PLANT_KIND_LABELS}
+        labels={KIND_LABELS}
         onChange={(v) => set("kind", v)}
       />
       <Segmented
         label="성장 단계"
         value={options.stage}
         options={PLANT_STAGES}
-        labels={options.kind === "fern" ? FERN_STAGE_LABELS : PLANT_STAGE_LABELS}
+        labels={stageLabels(options.kind ?? "tree")}
         onChange={(v) => set("stage", v)}
       />
       <ConditionControls value={condition} onChange={setCondition} />
@@ -324,7 +334,7 @@ function Stages() {
         label="종류"
         value={kind}
         options={PLANT_KINDS}
-        labels={PLANT_KIND_LABELS}
+        labels={KIND_LABELS}
         onChange={setKind}
       />
       <ConditionControls value={condition} onChange={setCondition} />
@@ -491,7 +501,7 @@ function Avatars() {
       {PLANT_STAGES.map((stage) => (
         <div key={stage} className="flex items-end gap-3 rounded-2xl bg-black/[0.03] p-3">
           <span className="w-14 text-xs font-semibold text-neutral-500">
-            {PLANT_STAGE_LABELS[stage]}
+            {plantStageName("tree", stage)}
           </span>
           {AVATAR_SIZES.map((size) => (
             <PlantAvatar key={size} stage={stage} pot={pot} size={size} />

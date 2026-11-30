@@ -189,6 +189,20 @@ registerBundledCopy("ko", {
   notify_repeat_daily: "매일",
   notify_repeat_every_days: "{days}일마다",
   notify_repeat_once: "반복 안 함",
+  portfolios_allocation_add_submit: "추가하기",
+  portfolios_allocation_check_duplicate: "같은 종목이 두 번 이상 추가되었습니다.",
+  portfolios_allocation_check_missing: "종목이 선택되지 않은 행이 있습니다.",
+  portfolios_allocation_check_negative: "비중은 0% 이상이어야 합니다.",
+  portfolios_allocation_check_ok: "비중 합이 100% 입니다.",
+  portfolios_allocation_check_over: "합계가 {total}% 입니다. {max}% 이하로 맞춰주세요.",
+  portfolios_allocation_check_under: "미배정 {remaining}% 가 남아 있습니다.",
+  portfolios_allocation_delete: "삭제",
+  portfolios_allocation_percent_label: "목표 비중",
+  portfolios_allocation_remaining: "남은 비중 {percent}%",
+  portfolios_allocation_save: "저장",
+  portfolios_allocation_search_title: "종목 추가",
+  portfolios_allocation_sheet_title: "목표 비중",
+  portfolios_allocation_unselected: "(종목 미선택)",
   portfolios_detail_accounts_empty: "연결된 계좌가 없어요. 연결한 계좌를 이 비중으로 리밸런싱해요.",
   portfolios_detail_accounts_link_action: "계좌 연결·해제",
   portfolios_detail_accounts_link_description: "체크한 계좌를 이 포트폴리오의 비중으로 리밸런싱해요.",
@@ -198,6 +212,8 @@ registerBundledCopy("ko", {
   portfolios_detail_accounts_other_portfolio: "다른 포트폴리오",
   portfolios_detail_accounts_unnamed: "이름 없는 계좌",
   portfolios_detail_accounts_value_line: "{type} · {value}",
+  portfolios_detail_edit: "수정",
+  portfolios_detail_edit_label: "포트폴리오 수정",
   portfolios_detail_no_linked_account_hint: "연결된 계좌가 없어요. 계좌 탭에서 연결하세요.",
   portfolios_detail_not_found_title: "포트폴리오를 찾을 수 없어요",
   portfolios_detail_plant_action_harvest: "수확하기",
@@ -210,9 +226,12 @@ registerBundledCopy("ko", {
   portfolios_detail_plant_ripe: "열매가 열렸어요",
   portfolios_detail_plant_to_goal: "목표까지",
   portfolios_detail_plant_to_next_stage: "다음 단계 {amount}까지",
+  portfolios_detail_principal_line: "투자원금 {amount}원 · 계좌 {count}개",
   portfolios_detail_rule_absolute_short: "비중 ±{threshold}%p",
   portfolios_detail_rule_all_within: "모든 계좌가 기준에 맞아요.",
-  portfolios_detail_rule_example_prefix: "비중 {target} →",
+  portfolios_detail_rule_example_any: "비중 {target} → {condition} 기준 벗어남",
+  portfolios_detail_rule_example_any_condition: "조금만 달라도",
+  portfolios_detail_rule_example_range: "비중 {target} → {range} 밖이면 기준 벗어남",
   portfolios_detail_rule_go_rebalance: "리밸런싱 하러 가기",
   portfolios_detail_rule_relative_short: "비중의 ±{threshold}%",
   portfolios_detail_rule_some_outside: "기준을 벗어난 계좌가 있어요.",
@@ -238,6 +257,15 @@ registerBundledCopy("ko", {
   portfolios_detail_tab_goals: "목표 {count}",
   portfolios_detail_tab_progress: "진행 상황",
   portfolios_detail_tab_stocks: "종목 {count}",
+  portfolios_detail_title_fallback: "포트폴리오",
+  portfolios_detail_total_won: "{amount}원",
+  portfolios_drift_mode_absolute: "똑같은 폭으로",
+  portfolios_drift_mode_relative: "목표에 비례해서",
+  portfolios_drift_sheet_mode_label: "벗어남을 재는 방식",
+  portfolios_drift_sheet_notify: "이 포트폴리오 비중 알림 받기",
+  portfolios_drift_sheet_save: "저장",
+  portfolios_drift_sheet_threshold_label: "벗어남 기준",
+  portfolios_drift_sheet_title: "기준 정하기",
   portfolios_goal_amount: "목표 금액",
   portfolios_goal_edit_delete: "목표 지우기",
   portfolios_goal_edit_description: "목표에 가까워질수록 자라요. 처음엔 빨리, 목표에 가까울수록 천천히 자라고, 포트폴리오가 기준 안이어야 자라요. 목표에 닿으면 열매가 열려요.",
@@ -273,6 +301,75 @@ registerBundledCopy("ko", {
   portfolios_goal_wish_none: "적지 않았어요",
   portfolios_goal_wish_past: "이루면 하고 싶었던 일",
   portfolios_goals_empty: "아직 정한 목표가 없어요",
+  portfolios_import_candidate_added: "{ticker} · 이미 추가됨",
+  portfolios_import_candidate_percent: "{ticker} · 비중 {percent}%",
+  portfolios_import_candidate_picked: "{ticker} · 다른 곳에서 선택됨",
+  portfolios_import_description: "계좌나 다른 포트폴리오의 종목을 골라 추가해요",
+  portfolios_import_no_accounts: "보유 종목이 있는 계좌가 없어요.",
+  portfolios_import_no_portfolios: "종목이 있는 다른 포트폴리오가 없어요.",
+  portfolios_import_none: "가져올 수 있는 종목이 없어요.",
+  portfolios_import_source_accounts: "계좌 {count}",
+  portfolios_import_source_label: "가져올 곳",
+  portfolios_import_source_portfolios: "포트폴리오 {count}",
+  portfolios_import_submit: "{count}개 추가",
+  portfolios_import_submit_empty: "종목을 선택하세요",
+  portfolios_import_title: "가져오기",
+  portfolios_import_unnamed_account: "이름 없는 계좌",
+  portfolios_list_account_count: "계좌 {count}개",
+  portfolios_list_add: "포트폴리오 추가",
+  portfolios_list_count: "{count}개 포트폴리오",
+  portfolios_list_empty_action: "첫 포트폴리오 만들기",
+  portfolios_list_empty_description: "목표 비중을 정의하면 리밸런싱 탭에서 실제 보유와 비교할 수 있어요.",
+  portfolios_list_empty_title: "포트폴리오가 없어요",
+  portfolios_list_no_account: "연결 계좌 없음",
+  portfolios_list_stock_count: "{count}종목",
+  portfolios_move_confirm: "이동",
+  portfolios_move_linked_now: "{account}은(는) 지금 {portfolio}에 연결돼 있어요.",
+  portfolios_move_this_portfolio: "이 포트폴리오",
+  portfolios_move_title: "정말 이동하시겠습니까?",
+  portfolios_move_unlinked_after: "{target}(으)로 옮기면 {portfolio}와의 연결은 해제돼요.",
+  portfolios_new_default_name: "포트폴리오 {n}",
+  portfolios_plant_bar_blocked_by_drift: "비중을 맞추면 자라요",
+  portfolios_plant_bar_bloom: "꽃이 피었어요",
+  portfolios_plant_bar_goal_reached: "목표 달성!",
+  portfolios_plant_bar_needs_seed: "목표를 더하면 씨앗을 심어요",
+  portfolios_plant_bar_ripe: "열매가 열렸어요",
+  portfolios_plant_condition_both: "{wilt} · {rain}",
+  portfolios_plant_empty_pot: "빈 화분",
+  portfolios_plant_fern_stage_bloom: "꽃·열매",
+  portfolios_plant_fern_stage_sapling: "어린 잎",
+  portfolios_plant_fern_stage_seed: "씨앗",
+  portfolios_plant_fern_stage_sprout: "새순",
+  portfolios_plant_fern_stage_tree: "고사리",
+  portfolios_plant_kind_fern: "고사리",
+  portfolios_plant_kind_tree: "나무",
+  portfolios_plant_rain: "비가 와요",
+  portfolios_plant_rain_heavy: "비가 많이 와요",
+  portfolios_plant_rebalance_mark: "기준 벗어남",
+  portfolios_plant_stage_bloom: "꽃·열매",
+  portfolios_plant_stage_sapling: "묘목",
+  portfolios_plant_stage_seed: "씨앗",
+  portfolios_plant_stage_sprout: "새싹",
+  portfolios_plant_stage_tree: "나무",
+  portfolios_plant_wilt_heavy: "많이 시들었어요",
+  portfolios_plant_wilt_light: "시들기 시작했어요",
+  portfolios_plant_wilt_medium: "시들해요",
+  portfolios_settings_delete: "삭제",
+  portfolios_settings_delete_confirm_description: "목표 비중과 메모가 모두 삭제됩니다.",
+  portfolios_settings_delete_confirm_title: "\"{name}\" 포트폴리오를 삭제할까요?",
+  portfolios_settings_name_label: "포트폴리오 이름",
+  portfolios_settings_name_placeholder: "포트폴리오 이름",
+  portfolios_settings_save: "저장",
+  portfolios_settings_title: "포트폴리오 수정",
+  portfolios_tab_label: "포트폴리오",
+  portfolios_wish_sheet_description: "고치면 이력에 남아요",
+  portfolios_wish_sheet_history: "고친 이력",
+  portfolios_wish_sheet_history_cleared: "지웠어요",
+  portfolios_wish_sheet_history_first: "처음",
+  portfolios_wish_sheet_input_label: "이루면 하고 싶은 일",
+  portfolios_wish_sheet_placeholder: "예: 부모님과 제주 여행",
+  portfolios_wish_sheet_save: "저장",
+  portfolios_wish_sheet_title: "이루면 하고 싶은 일",
   push_drift_body: "{days, plural, =0 {포트폴리오가 기준을 벗어났어요.} other {포트폴리오가 기준을 벗어난 지 #일째예요.}} {worst, select, cash {가장 많이 벗어난 것} other {가장 많이 벗어난 종목}}: {detail}",
   push_drift_worst_cash: "예수금 비중 {actual}% (목표 0%)",
   push_drift_worst_stock: "{name} 목표보다 {amount}{unit} {direction, select, under {적어요} other {많아요}} (기준 ±{threshold}{unit})",
@@ -1102,6 +1199,48 @@ export const m = {
   /** 반복 안 함 */
   notify_repeat_once: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("notify_repeat_once", inputs, options),
+  /** 추가하기 */
+  portfolios_allocation_add_submit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_allocation_add_submit", inputs, options),
+  /** 같은 종목이 두 번 이상 추가되었습니다. */
+  portfolios_allocation_check_duplicate: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_allocation_check_duplicate", inputs, options),
+  /** 종목이 선택되지 않은 행이 있습니다. */
+  portfolios_allocation_check_missing: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_allocation_check_missing", inputs, options),
+  /** 비중은 0% 이상이어야 합니다. */
+  portfolios_allocation_check_negative: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_allocation_check_negative", inputs, options),
+  /** 비중 합이 100% 입니다. */
+  portfolios_allocation_check_ok: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_allocation_check_ok", inputs, options),
+  /** 합계가 {total}% 입니다. {max}% 이하로 맞춰주세요. */
+  portfolios_allocation_check_over: (inputs: { total: CopyValue; max: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_allocation_check_over", inputs, options),
+  /** 미배정 {remaining}% 가 남아 있습니다. */
+  portfolios_allocation_check_under: (inputs: { remaining: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_allocation_check_under", inputs, options),
+  /** 삭제 */
+  portfolios_allocation_delete: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_allocation_delete", inputs, options),
+  /** 목표 비중 */
+  portfolios_allocation_percent_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_allocation_percent_label", inputs, options),
+  /** 남은 비중 {percent}% */
+  portfolios_allocation_remaining: (inputs: { percent: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_allocation_remaining", inputs, options),
+  /** 저장 */
+  portfolios_allocation_save: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_allocation_save", inputs, options),
+  /** 종목 추가 */
+  portfolios_allocation_search_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_allocation_search_title", inputs, options),
+  /** 목표 비중 */
+  portfolios_allocation_sheet_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_allocation_sheet_title", inputs, options),
+  /** (종목 미선택) */
+  portfolios_allocation_unselected: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_allocation_unselected", inputs, options),
   /** 연결된 계좌가 없어요. 연결한 계좌를 이 비중으로 리밸런싱해요. */
   portfolios_detail_accounts_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_accounts_empty", inputs, options),
@@ -1129,6 +1268,12 @@ export const m = {
   /** {type} · {value} */
   portfolios_detail_accounts_value_line: (inputs: { type: CopyValue; value: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_detail_accounts_value_line", inputs, options),
+  /** 수정 */
+  portfolios_detail_edit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_edit", inputs, options),
+  /** 포트폴리오 수정 */
+  portfolios_detail_edit_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_edit_label", inputs, options),
   /** 연결된 계좌가 없어요. 계좌 탭에서 연결하세요. */
   portfolios_detail_no_linked_account_hint: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_no_linked_account_hint", inputs, options),
@@ -1165,15 +1310,24 @@ export const m = {
   /** 다음 단계 {amount}까지 */
   portfolios_detail_plant_to_next_stage: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_detail_plant_to_next_stage", inputs, options),
+  /** 투자원금 {amount}원 · 계좌 {count}개 */
+  portfolios_detail_principal_line: (inputs: { amount: CopyValue; count: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_detail_principal_line", inputs, options),
   /** 비중 ±{threshold}%p */
   portfolios_detail_rule_absolute_short: (inputs: { threshold: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_detail_rule_absolute_short", inputs, options),
   /** 모든 계좌가 기준에 맞아요. */
   portfolios_detail_rule_all_within: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_rule_all_within", inputs, options),
-  /** 비중 {target} → */
-  portfolios_detail_rule_example_prefix: (inputs: { target: CopyValue }, options?: CopyOptions): string =>
-    copyText("portfolios_detail_rule_example_prefix", inputs, options),
+  /** 비중 {target} → {condition} 기준 벗어남 */
+  portfolios_detail_rule_example_any: (inputs: { target: CopyValue; condition: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_detail_rule_example_any", inputs, options),
+  /** 조금만 달라도 */
+  portfolios_detail_rule_example_any_condition: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_rule_example_any_condition", inputs, options),
+  /** 비중 {target} → {range} 밖이면 기준 벗어남 */
+  portfolios_detail_rule_example_range: (inputs: { target: CopyValue; range: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_detail_rule_example_range", inputs, options),
   /** 리밸런싱 하러 가기 */
   portfolios_detail_rule_go_rebalance: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_rule_go_rebalance", inputs, options),
@@ -1249,6 +1403,33 @@ export const m = {
   /** 종목 {count} */
   portfolios_detail_tab_stocks: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_detail_tab_stocks", inputs, options),
+  /** 포트폴리오 */
+  portfolios_detail_title_fallback: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_title_fallback", inputs, options),
+  /** {amount}원 */
+  portfolios_detail_total_won: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_detail_total_won", inputs, options),
+  /** 똑같은 폭으로 */
+  portfolios_drift_mode_absolute: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_drift_mode_absolute", inputs, options),
+  /** 목표에 비례해서 */
+  portfolios_drift_mode_relative: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_drift_mode_relative", inputs, options),
+  /** 벗어남을 재는 방식 */
+  portfolios_drift_sheet_mode_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_drift_sheet_mode_label", inputs, options),
+  /** 이 포트폴리오 비중 알림 받기 */
+  portfolios_drift_sheet_notify: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_drift_sheet_notify", inputs, options),
+  /** 저장 */
+  portfolios_drift_sheet_save: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_drift_sheet_save", inputs, options),
+  /** 벗어남 기준 */
+  portfolios_drift_sheet_threshold_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_drift_sheet_threshold_label", inputs, options),
+  /** 기준 정하기 */
+  portfolios_drift_sheet_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_drift_sheet_title", inputs, options),
   /** 목표 금액 */
   portfolios_goal_amount: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_amount", inputs, options),
@@ -1354,6 +1535,213 @@ export const m = {
   /** 아직 정한 목표가 없어요 */
   portfolios_goals_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goals_empty", inputs, options),
+  /** {ticker} · 이미 추가됨 */
+  portfolios_import_candidate_added: (inputs: { ticker: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_import_candidate_added", inputs, options),
+  /** {ticker} · 비중 {percent}% */
+  portfolios_import_candidate_percent: (inputs: { ticker: CopyValue; percent: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_import_candidate_percent", inputs, options),
+  /** {ticker} · 다른 곳에서 선택됨 */
+  portfolios_import_candidate_picked: (inputs: { ticker: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_import_candidate_picked", inputs, options),
+  /** 계좌나 다른 포트폴리오의 종목을 골라 추가해요 */
+  portfolios_import_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_import_description", inputs, options),
+  /** 보유 종목이 있는 계좌가 없어요. */
+  portfolios_import_no_accounts: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_import_no_accounts", inputs, options),
+  /** 종목이 있는 다른 포트폴리오가 없어요. */
+  portfolios_import_no_portfolios: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_import_no_portfolios", inputs, options),
+  /** 가져올 수 있는 종목이 없어요. */
+  portfolios_import_none: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_import_none", inputs, options),
+  /** 계좌 {count} */
+  portfolios_import_source_accounts: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_import_source_accounts", inputs, options),
+  /** 가져올 곳 */
+  portfolios_import_source_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_import_source_label", inputs, options),
+  /** 포트폴리오 {count} */
+  portfolios_import_source_portfolios: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_import_source_portfolios", inputs, options),
+  /** {count}개 추가 */
+  portfolios_import_submit: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_import_submit", inputs, options),
+  /** 종목을 선택하세요 */
+  portfolios_import_submit_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_import_submit_empty", inputs, options),
+  /** 가져오기 */
+  portfolios_import_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_import_title", inputs, options),
+  /** 이름 없는 계좌 */
+  portfolios_import_unnamed_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_import_unnamed_account", inputs, options),
+  /** 계좌 {count}개 */
+  portfolios_list_account_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_list_account_count", inputs, options),
+  /** 포트폴리오 추가 */
+  portfolios_list_add: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_list_add", inputs, options),
+  /** {count}개 포트폴리오 */
+  portfolios_list_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_list_count", inputs, options),
+  /** 첫 포트폴리오 만들기 */
+  portfolios_list_empty_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_list_empty_action", inputs, options),
+  /** 목표 비중을 정의하면 리밸런싱 탭에서 실제 보유와 비교할 수 있어요. */
+  portfolios_list_empty_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_list_empty_description", inputs, options),
+  /** 포트폴리오가 없어요 */
+  portfolios_list_empty_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_list_empty_title", inputs, options),
+  /** 연결 계좌 없음 */
+  portfolios_list_no_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_list_no_account", inputs, options),
+  /** {count}종목 */
+  portfolios_list_stock_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_list_stock_count", inputs, options),
+  /** 이동 */
+  portfolios_move_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_move_confirm", inputs, options),
+  /** {account}은(는) 지금 {portfolio}에 연결돼 있어요. */
+  portfolios_move_linked_now: (inputs: { account: CopyValue; portfolio: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_move_linked_now", inputs, options),
+  /** 이 포트폴리오 */
+  portfolios_move_this_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_move_this_portfolio", inputs, options),
+  /** 정말 이동하시겠습니까? */
+  portfolios_move_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_move_title", inputs, options),
+  /** {target}(으)로 옮기면 {portfolio}와의 연결은 해제돼요. */
+  portfolios_move_unlinked_after: (inputs: { target: CopyValue; portfolio: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_move_unlinked_after", inputs, options),
+  /** 포트폴리오 {n} */
+  portfolios_new_default_name: (inputs: { n: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_new_default_name", inputs, options),
+  /** 비중을 맞추면 자라요 */
+  portfolios_plant_bar_blocked_by_drift: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_bar_blocked_by_drift", inputs, options),
+  /** 꽃이 피었어요 */
+  portfolios_plant_bar_bloom: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_bar_bloom", inputs, options),
+  /** 목표 달성! */
+  portfolios_plant_bar_goal_reached: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_bar_goal_reached", inputs, options),
+  /** 목표를 더하면 씨앗을 심어요 */
+  portfolios_plant_bar_needs_seed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_bar_needs_seed", inputs, options),
+  /** 열매가 열렸어요 */
+  portfolios_plant_bar_ripe: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_bar_ripe", inputs, options),
+  /** {wilt} · {rain} */
+  portfolios_plant_condition_both: (inputs: { wilt: CopyValue; rain: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_plant_condition_both", inputs, options),
+  /** 빈 화분 */
+  portfolios_plant_empty_pot: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_empty_pot", inputs, options),
+  /** 꽃·열매 */
+  portfolios_plant_fern_stage_bloom: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_fern_stage_bloom", inputs, options),
+  /** 어린 잎 */
+  portfolios_plant_fern_stage_sapling: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_fern_stage_sapling", inputs, options),
+  /** 씨앗 */
+  portfolios_plant_fern_stage_seed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_fern_stage_seed", inputs, options),
+  /** 새순 */
+  portfolios_plant_fern_stage_sprout: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_fern_stage_sprout", inputs, options),
+  /** 고사리 */
+  portfolios_plant_fern_stage_tree: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_fern_stage_tree", inputs, options),
+  /** 고사리 */
+  portfolios_plant_kind_fern: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_kind_fern", inputs, options),
+  /** 나무 */
+  portfolios_plant_kind_tree: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_kind_tree", inputs, options),
+  /** 비가 와요 */
+  portfolios_plant_rain: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_rain", inputs, options),
+  /** 비가 많이 와요 */
+  portfolios_plant_rain_heavy: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_rain_heavy", inputs, options),
+  /** 기준 벗어남 */
+  portfolios_plant_rebalance_mark: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_rebalance_mark", inputs, options),
+  /** 꽃·열매 */
+  portfolios_plant_stage_bloom: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_stage_bloom", inputs, options),
+  /** 묘목 */
+  portfolios_plant_stage_sapling: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_stage_sapling", inputs, options),
+  /** 씨앗 */
+  portfolios_plant_stage_seed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_stage_seed", inputs, options),
+  /** 새싹 */
+  portfolios_plant_stage_sprout: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_stage_sprout", inputs, options),
+  /** 나무 */
+  portfolios_plant_stage_tree: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_stage_tree", inputs, options),
+  /** 많이 시들었어요 */
+  portfolios_plant_wilt_heavy: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_wilt_heavy", inputs, options),
+  /** 시들기 시작했어요 */
+  portfolios_plant_wilt_light: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_wilt_light", inputs, options),
+  /** 시들해요 */
+  portfolios_plant_wilt_medium: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_wilt_medium", inputs, options),
+  /** 삭제 */
+  portfolios_settings_delete: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_settings_delete", inputs, options),
+  /** 목표 비중과 메모가 모두 삭제됩니다. */
+  portfolios_settings_delete_confirm_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_settings_delete_confirm_description", inputs, options),
+  /** "{name}" 포트폴리오를 삭제할까요? */
+  portfolios_settings_delete_confirm_title: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_settings_delete_confirm_title", inputs, options),
+  /** 포트폴리오 이름 */
+  portfolios_settings_name_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_settings_name_label", inputs, options),
+  /** 포트폴리오 이름 */
+  portfolios_settings_name_placeholder: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_settings_name_placeholder", inputs, options),
+  /** 저장 */
+  portfolios_settings_save: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_settings_save", inputs, options),
+  /** 포트폴리오 수정 */
+  portfolios_settings_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_settings_title", inputs, options),
+  /** 포트폴리오 */
+  portfolios_tab_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_tab_label", inputs, options),
+  /** 고치면 이력에 남아요 */
+  portfolios_wish_sheet_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_wish_sheet_description", inputs, options),
+  /** 고친 이력 */
+  portfolios_wish_sheet_history: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_wish_sheet_history", inputs, options),
+  /** 지웠어요 */
+  portfolios_wish_sheet_history_cleared: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_wish_sheet_history_cleared", inputs, options),
+  /** 처음 */
+  portfolios_wish_sheet_history_first: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_wish_sheet_history_first", inputs, options),
+  /** 이루면 하고 싶은 일 */
+  portfolios_wish_sheet_input_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_wish_sheet_input_label", inputs, options),
+  /** 예: 부모님과 제주 여행 */
+  portfolios_wish_sheet_placeholder: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_wish_sheet_placeholder", inputs, options),
+  /** 저장 */
+  portfolios_wish_sheet_save: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_wish_sheet_save", inputs, options),
+  /** 이루면 하고 싶은 일 */
+  portfolios_wish_sheet_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_wish_sheet_title", inputs, options),
   /** {days, plural, =0 {포트폴리오가 기준을 벗어났어요.} other {포트폴리오가 기준을 벗어난 지 #일째예요.}} {worst, select, cash {가장 많이 벗어난 것} other {가장 많이 벗어난 종목}}: {detail} */
   push_drift_body: (inputs: { days: number; worst: string; detail: CopyValue }, options?: CopyOptions): string =>
     copyText("push_drift_body", inputs, options),
