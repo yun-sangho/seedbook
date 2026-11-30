@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { IconCheckmarkLine, IconXmarkLine } from "@karrotmarket/react-monochrome-icon";
 import { reloadApp } from "@mobile/lib/device-storage";
 import { useCopyVersion } from "@mobile/lib/live-copy";
+import { notificationsSupported } from "@mobile/lib/native/dev-notifications";
 import { applyStorageChoice } from "@mobile/lib/storage-choice";
 import type { StorageMode } from "@mobile/lib/storage-mode";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
@@ -14,64 +14,47 @@ import {
   RadioSelectBoxRadiomark,
   RadioSelectBoxRoot,
 } from "@mobile/seed-design/ui/select-box";
-import { Icon, VisuallyHidden } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 
-/** 장점(✓)·단점(✕) 한 줄. */
-interface StoragePoint {
-  good: boolean;
-  text: string;
-}
-
 /**
- * 두 방식의 장단점 — 같은 순서(서버 · 다른 기기 · 기기 이동)로 두어 줄마다 비교해 고르게 한다 (사용자 결정
- * 2026-11-29, 화면 글을 줄이려고 세 줄만).
+ * 두 방식의 특징 — 앞 세 줄은 같은 순서(서버 · 다른 기기 · 기기 이동)로 두어 줄마다 비교해 고르게 한다 (사용자 결정
+ * 2026-11-29). 장점·단점 표식(✓·✗)은 달지 않는다 — 어느 쪽도 잘못 고른 것처럼 보이지 않게 (사용자 결정
+ * 2026-11-30). 클라우드에서만 되는 것(서버가 쌓는 계좌 기록, 알림)은 그 뒤에 더한다 — 알림은 받을 수 있는 곳에서만.
  */
-function storageOptions(): ReadonlyArray<{
+function storageOptions(withNotifications: boolean): ReadonlyArray<{
   mode: StorageMode;
   title: string;
-  points: StoragePoint[];
+  points: string[];
 }> {
   return [
     {
       mode: "local",
       title: m.common_storage_choice_local_title(),
       points: [
-        { good: true, text: m.common_storage_choice_local_private() },
-        { good: false, text: m.common_storage_choice_local_other_devices() },
-        { good: false, text: m.common_storage_choice_local_moving() },
+        m.common_storage_choice_local_private(),
+        m.common_storage_choice_local_other_devices(),
+        m.common_storage_choice_local_moving(),
       ],
     },
     {
       mode: "cloud",
       title: m.common_storage_choice_cloud_title(),
       points: [
-        { good: false, text: m.common_storage_choice_cloud_server() },
-        { good: true, text: m.common_storage_choice_cloud_other_devices() },
-        { good: true, text: m.common_storage_choice_cloud_moving() },
+        m.common_storage_choice_cloud_server(),
+        m.common_storage_choice_cloud_other_devices(),
+        m.common_storage_choice_cloud_moving(),
+        m.common_storage_choice_cloud_daily_record(),
+        ...(withNotifications ? [m.common_storage_choice_cloud_notifications()] : []),
       ],
     },
   ];
 }
 
-function StoragePoints({ points }: { points: StoragePoint[] }) {
-  useCopyVersion();
+function StoragePoints({ points }: { points: string[] }) {
   return (
-    <ul className="flex flex-col gap-x1 pt-x1">
-      {points.map(({ good, text }) => (
-        <li key={text} className="flex items-start gap-x1_5">
-          <span className="mt-[3px] flex shrink-0">
-            <Icon
-              svg={good ? <IconCheckmarkLine /> : <IconXmarkLine />}
-              size="x3_5"
-              color={good ? "fg.positive" : "fg.neutralSubtle"}
-            />
-          </span>
-          <VisuallyHidden>
-            {good ? m.common_storage_choice_pro() : m.common_storage_choice_con()}
-          </VisuallyHidden>
-          <span>{text}</span>
-        </li>
+    <ul className="flex list-disc flex-col gap-x1 pt-x1 pl-x4 break-keep">
+      {points.map((text) => (
+        <li key={text}>{text}</li>
       ))}
     </ul>
   );
@@ -139,24 +122,26 @@ export function StorageChoiceScreen({ current, onDone }: StorageChoiceScreenProp
           disabled={pending}
           onValueChange={(value) => setSelected(value as StorageMode)}
         >
-          {storageOptions().map(({ mode, title, points }) => (
-            <RadioSelectBoxItem
-              key={mode}
-              value={mode}
-              label={
-                <span className="flex items-center gap-x2">
-                  {title}
-                  {mode === current && (
-                    <Badge tone="neutral" variant="weak">
-                      {m.common_storage_choice_current()}
-                    </Badge>
-                  )}
-                </span>
-              }
-              description={<StoragePoints points={points} />}
-              suffix={<RadioSelectBoxRadiomark />}
-            />
-          ))}
+          {storageOptions(notificationsSupported(window.navigator.userAgent)).map(
+            ({ mode, title, points }) => (
+              <RadioSelectBoxItem
+                key={mode}
+                value={mode}
+                label={
+                  <span className="flex items-center gap-x2">
+                    {title}
+                    {mode === current && (
+                      <Badge tone="neutral" variant="weak">
+                        {m.common_storage_choice_current()}
+                      </Badge>
+                    )}
+                  </span>
+                }
+                description={<StoragePoints points={points} />}
+                suffix={<RadioSelectBoxRadiomark />}
+              />
+            )
+          )}
         </RadioSelectBoxRoot>
 
         {switching && <Callout tone="neutral" description={switchNotice(selected)} />}

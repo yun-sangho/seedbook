@@ -210,11 +210,12 @@ registerBundledCopy("ko", {
   common_stock_search_placeholder: "종목명 / 종목코드",
   common_stock_search_title: "종목 검색",
   common_storage_choice_checking: "저장 방식을 확인하는 중...",
+  common_storage_choice_cloud_daily_record: "앱을 열지 않아도 평일마다 계좌 금액을 기록해요",
   common_storage_choice_cloud_moving: "기기를 바꾸거나 앱을 지워도 남아요",
+  common_storage_choice_cloud_notifications: "목표를 이루거나 비중이 기준을 벗어나면 알림을 보내요",
   common_storage_choice_cloud_other_devices: "내 다른 기기에서도 볼 수 있어요",
   common_storage_choice_cloud_server: "자산 정보가 씨드북 서버에 저장돼요",
   common_storage_choice_cloud_title: "클라우드에 저장",
-  common_storage_choice_con: "단점",
   common_storage_choice_current: "지금 방식",
   common_storage_choice_description_existing: "지금 방식을 그대로 쓰거나 바꿀 수 있어요. 나중에 설정에서도 바꿀 수 있어요.",
   common_storage_choice_description_new: "저장 방식은 언제든 설정에서 바꿀 수 있어요.",
@@ -223,7 +224,6 @@ registerBundledCopy("ko", {
   common_storage_choice_local_other_devices: "내 다른 기기에서는 볼 수 없어요",
   common_storage_choice_local_private: "자산 정보가 이 기기 밖으로 나가지 않아요",
   common_storage_choice_local_title: "이 기기에만 저장",
-  common_storage_choice_pro: "장점",
   common_storage_choice_title_existing: "저장 방식을 확인해 주세요",
   common_storage_choice_title_new: "어디에 저장할까요?",
   common_storage_choice_to_cloud: "이 기기의 데이터를 클라우드에 올려 합쳐요. 지워지는 항목은 없고, 같은 항목은 이 기기의 내용으로 맞춰요.",
@@ -1614,9 +1614,15 @@ export const m = {
   /** 저장 방식을 확인하는 중... */
   common_storage_choice_checking: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_storage_choice_checking", inputs, options),
+  /** 앱을 열지 않아도 평일마다 계좌 금액을 기록해요 */
+  common_storage_choice_cloud_daily_record: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_cloud_daily_record", inputs, options),
   /** 기기를 바꾸거나 앱을 지워도 남아요 */
   common_storage_choice_cloud_moving: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_storage_choice_cloud_moving", inputs, options),
+  /** 목표를 이루거나 비중이 기준을 벗어나면 알림을 보내요 */
+  common_storage_choice_cloud_notifications: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_cloud_notifications", inputs, options),
   /** 내 다른 기기에서도 볼 수 있어요 */
   common_storage_choice_cloud_other_devices: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_storage_choice_cloud_other_devices", inputs, options),
@@ -1626,9 +1632,6 @@ export const m = {
   /** 클라우드에 저장 */
   common_storage_choice_cloud_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_storage_choice_cloud_title", inputs, options),
-  /** 단점 */
-  common_storage_choice_con: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("common_storage_choice_con", inputs, options),
   /** 지금 방식 */
   common_storage_choice_current: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_storage_choice_current", inputs, options),
@@ -1653,9 +1656,6 @@ export const m = {
   /** 이 기기에만 저장 */
   common_storage_choice_local_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_storage_choice_local_title", inputs, options),
-  /** 장점 */
-  common_storage_choice_pro: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("common_storage_choice_pro", inputs, options),
   /** 저장 방식을 확인해 주세요 */
   common_storage_choice_title_existing: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_storage_choice_title_existing", inputs, options),
