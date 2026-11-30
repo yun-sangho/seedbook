@@ -75,7 +75,7 @@ interface PortfolioState {
   setDriftMode: (portfolioId: string, mode: DriftMode) => void;
   /**
    * 식물의 지금 목표 금액 (원, 4단계면 열매 목표) 을 정한다. `null` 이면 목표를 지운다. 지금 평가
-   * (`valuation`) 로 본 규칙(`nextGoalError`: 하한 +10%, 시세 다 옴, 열매 전)에 어긋나면 바꾸지 않고 false.
+   * (`valuation`) 로 본 규칙(`nextGoalError`: 1원 이상, 시세 다 옴, 열매 전, 지금 평가금액보다 큼)에 어긋나면 바꾸지 않고 false.
    */
   setPlantGoal: (
     portfolioId: string,

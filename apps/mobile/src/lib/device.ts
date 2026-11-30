@@ -46,8 +46,10 @@ const APP_PAGE_PATTERNS = [
   /^\/accounts\/[^/]+$/,
   /^\/portfolios$/,
   /^\/portfolios\/[^/]+$/,
-  // 포트폴리오의 이룬 목표 하나 (목표 탭에서 누르면).
+  // 포트폴리오의 목표 하나 (목표 탭에서 누르면) · 목표 만들기(`/goals/new`).
   /^\/portfolios\/[^/]+\/goals\/[^/]+$/,
+  // 진행 중 목표의 목표 금액 고치기.
+  /^\/portfolios\/[^/]+\/goals\/[^/]+\/edit$/,
   /^\/rebalancing$/,
   // 계좌 리밸런싱 계산(`/:accountId`) 과 새 리밸런싱(`/new`).
   /^\/rebalancing\/[^/]+$/,

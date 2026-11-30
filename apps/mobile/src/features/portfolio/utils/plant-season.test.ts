@@ -6,9 +6,8 @@ import {
   advancePlant,
   changePlantWish,
   driftDays,
-  NEXT_GOAL_ERROR_MESSAGES,
   nextGoalError,
-  nextGoalFloor,
+  nextGoalErrorMessage,
   planStageGoals,
   plantRain,
   plantWilt,
@@ -43,39 +42,20 @@ const evaluation = (
   ...overrides,
 });
 
-describe("nextGoalFloor", () => {
-  it("is 10% above the current value, rounded up to 만원", () => {
-    expect(nextGoalFloor(progress(), { value: 1_234_567, pricesComplete: true })).toBe(1_360_000);
-  });
-
-  it("is 10% above the last reached goal when the value is lower", () => {
-    const p = progress({ growthStage: 1, goalHistory: [reached(2_000_000)] });
-
-    expect(nextGoalFloor(p, { value: 1_000_000, pricesComplete: true })).toBe(2_200_000);
-  });
-
-  it("does not round an exact 만원 floor up (no float error)", () => {
-    expect(nextGoalFloor(progress(), { value: 1_000_000, pricesComplete: true })).toBe(1_100_000);
-  });
-
-  it("is zero for a portfolio with no value and no reached goal", () => {
-    expect(nextGoalFloor(progress(), { value: 0, pricesComplete: true })).toBe(0);
-  });
-
-  it("is unknown before every price has arrived", () => {
-    expect(nextGoalFloor(progress(), { value: 1_000_000, pricesComplete: false })).toBeNull();
-  });
-});
-
 describe("nextGoalError", () => {
   const valuation = { value: 1_000_000, pricesComplete: true };
 
-  it("accepts a goal at the floor", () => {
-    expect(nextGoalError(progress(), 1_100_000, valuation)).toBeNull();
+  it("accepts a goal above the current value", () => {
+    expect(nextGoalError(progress(), 1_000_001, valuation)).toBeNull();
+    expect(nextGoalError(progress(), 1_050_000, valuation)).toBeNull();
   });
 
-  it("rejects a goal below the floor", () => {
-    expect(nextGoalError(progress(), 1_099_999, valuation)).toBe("below-floor");
+  it.each([1, 900_000, 1_000_000])("rejects %s, not above the current value", (amount) => {
+    expect(nextGoalError(progress(), amount, valuation)).toBe("not-above-value");
+  });
+
+  it("takes any goal of 1원 or more without linked accounts (value 0)", () => {
+    expect(nextGoalError(progress(), 1, { value: 0, pricesComplete: true })).toBeNull();
   });
 
   it.each([0, -1, 1.5, Number.NaN])("rejects %s", (amount) => {
@@ -100,10 +80,11 @@ describe("nextGoalError", () => {
     expect(nextGoalError(p, 5_000_000, valuation)).toBe("ripe");
   });
 
-  it("explains the floor in 만원", () => {
-    expect(NEXT_GOAL_ERROR_MESSAGES["below-floor"](1_100_000)).toBe(
-      "목표는 110만원 이상이어야 해요 (지금보다 10% 이상)"
-    );
+  it("explains each error", () => {
+    expect(nextGoalErrorMessage("invalid")).toBe("목표 금액을 1원 이상으로 입력해 주세요");
+    expect(nextGoalErrorMessage("ripe")).toBe("열매가 열렸어요 — 수확한 뒤 새 목표를 정해요");
+    expect(nextGoalErrorMessage("prices-loading")).toBe("시세를 불러오는 중이에요");
+    expect(nextGoalErrorMessage("not-above-value")).toBe("지금 평가금액보다 큰 금액을 적어 주세요");
   });
 });
 
@@ -228,6 +209,12 @@ describe("planStageGoals", () => {
     expect(goals).toHaveLength(5);
     const steps = goals.slice(2).map((g, i, all) => g - (all[i - 1] ?? 1_300_000));
     expect(steps).toEqual([...steps].sort((a, b) => a - b));
+  });
+
+  it("puts every step at the goal when the goal is below today's amount", () => {
+    expect(planStageGoals(progress(), 900_000, 1_000_000)).toEqual([
+      900_000, 900_000, 900_000, 900_000, 900_000,
+    ]);
   });
 
   it("rounds the steps up to 10,000 won", () => {
