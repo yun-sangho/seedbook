@@ -49,8 +49,8 @@ export type OpRejectCode =
 
 /** op 하나의 결과. `changeSeq` 는 bigint 라 문자열이다. */
 export type SyncOpResult =
-  | { status: "ok"; version?: number; changeSeq?: string }
-  | { status: "partial"; version: number; changeSeq: string; rejected: Rejection[] }
+  | { status: "ok"; changeSeq?: string }
+  | { status: "partial"; changeSeq: string; rejected: Rejection[] }
   | { status: "rejected"; code: OpRejectCode; rejected?: Rejection[] };
 
 export interface PushResponse {
@@ -62,7 +62,6 @@ export interface PulledRecord {
   type: string;
   id: string;
   parentId: string | null;
-  version: number;
   changeSeq: string;
   deletedAt: string | null;
   sortKey: string | null;

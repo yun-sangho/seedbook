@@ -126,11 +126,11 @@ function changedColumns(rt: RecordTable, patch: Record<string, unknown>, row: Ro
   return changed;
 }
 
-function okResult(version: number, changeSeq: number, rejected: Rejection[]): SyncOpResult {
+function okResult(changeSeq: number, rejected: Rejection[]): SyncOpResult {
   const seq = String(changeSeq);
   return rejected.length > 0
-    ? { status: "partial", version, changeSeq: seq, rejected }
-    : { status: "ok", version, changeSeq: seq };
+    ? { status: "partial", changeSeq: seq, rejected }
+    : { status: "ok", changeSeq: seq };
 }
 
 /** op 하나를 적용한다. 같은 트랜잭션 안에서 ops 를 순서대로 부른다. */
@@ -210,7 +210,6 @@ async function createRecord(
   const values: Row = {
     [rt.key.name]: id,
     userId,
-    version: 1,
     changeSeq,
     updatedAt: sql`now()`,
   };
@@ -218,7 +217,7 @@ async function createRecord(
   if (rt.sortKey) values.sortKey = sortKey;
   for (const field of rt.fields) values[field.name] = toColumnValue(field, patch[field.name]);
   await tx.insert(asTable(rt)).values(values as never);
-  return okResult(1, changeSeq, rejected);
+  return okResult(changeSeq, rejected);
 }
 
 async function patchRecord(
@@ -244,12 +243,11 @@ async function patchRecord(
     }
   }
 
-  const version = row.version as number;
   if (Object.keys(changed).length === 0) {
     if (rejected.length > 0 && Object.keys(patch).length === 0) {
       return rejectOp("invalid", rejected);
     }
-    return okResult(version, row.changeSeq as number, rejected);
+    return okResult(row.changeSeq as number, rejected);
   }
 
   const changeSeq = await nextSeq(tx, userId);
@@ -258,12 +256,11 @@ async function patchRecord(
     .set({
       ...changed,
       userId,
-      version: version + 1,
       changeSeq,
       updatedAt: sql`now()`,
     } as never)
     .where(eq(rt.key, row[rt.key.name]));
-  return okResult(version + 1, changeSeq, rejected);
+  return okResult(changeSeq, rejected);
 }
 
 async function deleteRecord(
@@ -279,8 +276,7 @@ async function deleteRecord(
   if (!row) return { status: "ok" };
   const parentRow = rt.parent ? await findParent(tx, rt, row[rt.parent.name]) : null;
   if (ownerOf(row, parentRow) !== userId) return rejectOp("forbidden");
-  const version = row.version as number;
-  if (row.deletedAt) return okResult(version, row.changeSeq as number, []);
+  if (row.deletedAt) return okResult(row.changeSeq as number, []);
 
   const changeSeq = await nextSeq(tx, userId);
   await tx
@@ -288,13 +284,12 @@ async function deleteRecord(
     .set({
       userId,
       deletedAt: sql`now()`,
-      version: version + 1,
       changeSeq,
       updatedAt: sql`now()`,
     } as never)
     .where(eq(rt.key, id));
   await tombstoneChildren(tx, userId, rt, id);
-  return okResult(version + 1, changeSeq, []);
+  return okResult(changeSeq, []);
 }
 
 /** 부모를 지울 때 살아 있는 하위 레코드에 톰스톤을 찍는다. 레코드마다 번호를 하나씩 받는다. */
@@ -302,10 +297,10 @@ async function tombstoneChildren(tx: Tx, userId: string, rt: RecordTable, parent
   for (const child of rt.children) {
     if (!child.parent) continue;
     const rows = (await tx
-      .select({ id: child.key, version: child.version })
+      .select({ id: child.key })
       .from(asTable(child) as never)
       .where(and(eq(child.parent, parentId), isNull(child.deletedAt)))
-      .orderBy(child.key)) as Array<{ id: string; version: number }>;
+      .orderBy(child.key)) as Array<{ id: string }>;
     if (rows.length === 0) continue;
     const { first } = await reserveChangeSeqs(tx, userId, rows.length);
     for (const [i, row] of rows.entries()) {
@@ -314,7 +309,6 @@ async function tombstoneChildren(tx: Tx, userId: string, rt: RecordTable, parent
         .set({
           userId,
           deletedAt: sql`now()`,
-          version: row.version + 1,
           changeSeq: first + i,
           updatedAt: sql`now()`,
         } as never)
@@ -344,7 +338,6 @@ function toPulled(rt: RecordTable, row: Row): PulledRecord {
     type: rt.definition.type,
     id: String(row[rt.key.name]),
     parentId: rt.parent ? String(row[rt.parent.name]) : null,
-    version: row.version as number,
     changeSeq: String(row.changeSeq),
     deletedAt: deletedAt ? deletedAt.toISOString() : null,
     sortKey: rt.sortKey ? ((row.sortKey as string | null) ?? null) : null,

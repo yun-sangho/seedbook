@@ -53,7 +53,6 @@ function synced(...records: LocalRecord[]): SyncState {
   for (const r of records) {
     state.shadow[`${r.type}:${r.id}`] = {
       parentId: r.parentId,
-      version: 1,
       changeSeq: "1",
       sortKey: r.sortKey,
       fields: { ...r.fields },
@@ -66,7 +65,6 @@ const pulled = (record: LocalRecord, extra: Partial<PulledRecord> = {}): PulledR
   type: record.type,
   id: record.id,
   parentId: record.parentId,
-  version: 2,
   changeSeq: "10",
   deletedAt: null,
   sortKey: record.sortKey,
@@ -186,13 +184,12 @@ describe("applyPushResults", () => {
     const result = applyPushResults(
       state,
       sent,
-      [{ status: "ok", version: 2, changeSeq: "5" }],
+      [{ status: "ok", changeSeq: "5" }],
       mapOf(holdingRecord({ quantity: 12 }))
     );
 
     expect(result.state.outbox).toEqual({});
     expect(result.state.shadow[`holding:${HOLDING}`]).toMatchObject({
-      version: 2,
       changeSeq: "5",
       fields: { quantity: 12, ticker: "005930" },
     });
@@ -208,7 +205,7 @@ describe("applyPushResults", () => {
     const result = applyPushResults(
       later,
       sent,
-      [{ status: "ok", version: 2, changeSeq: "5" }],
+      [{ status: "ok", changeSeq: "5" }],
       mapOf(holdingRecord({ quantity: 13 }))
     );
 
@@ -223,7 +220,6 @@ describe("applyPushResults", () => {
       [
         {
           status: "partial",
-          version: 1,
           changeSeq: "1",
           rejected: [{ field: "quantity", code: "min" }],
         },

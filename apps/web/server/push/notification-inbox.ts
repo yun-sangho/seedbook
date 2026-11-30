@@ -100,6 +100,7 @@ export async function addSampleNotifications(
 ): Promise<void> {
   const p = schema.portfolio;
   const r = schema.rebalancing;
+  const ra = schema.rebalancingAccount;
   const [[portfolio], [rebalancing]] = await Promise.all([
     db
       .select({ id: p.id, name: p.name })
@@ -107,8 +108,9 @@ export async function addSampleNotifications(
       .where(and(eq(p.userId, userId), isNull(p.deletedAt)))
       .limit(1),
     db
-      .select({ id: r.id, accountName: r.accountName })
+      .select({ id: r.id, accountName: ra.accountName })
       .from(r)
+      .leftJoin(ra, and(eq(ra.rebalancingId, r.id), isNull(ra.deletedAt)))
       .where(and(eq(r.userId, userId), isNull(r.deletedAt)))
       .limit(1),
   ]);

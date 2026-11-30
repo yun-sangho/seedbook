@@ -119,7 +119,6 @@ export function upgradeSyncState(
     const origin = state.shadow[k] ?? (r.parentId ? findParentShadow(state, r.parentId) : null);
     shadow[k] = {
       parentId: r.parentId,
-      version: origin?.version ?? 1,
       changeSeq: origin?.changeSeq ?? "0",
       sortKey: r.sortKey,
       fields: r.fields,

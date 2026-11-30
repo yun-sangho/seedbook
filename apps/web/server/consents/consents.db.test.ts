@@ -41,7 +41,7 @@ const userExists = async (id: string) =>
 const addPortfolio = (userId: string) =>
   db
     .insert(schema.portfolio)
-    .values({ id: randomUUID(), userId, name: "p", color: "#000000", changeSeq: 1 });
+    .values({ id: randomUUID(), userId, name: "p", color: "#000000", changeSeq: 1, sortKey: "a0" });
 
 describe("recording consent (real Postgres)", () => {
   it("is missing until the user agrees", async () => {
