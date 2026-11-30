@@ -12,6 +12,19 @@ export interface MonthlySummaryRow {
   change: number | null;
   /** 직전 달 대비 변화율 (%). 첫 달이면 null. */
   changeRate: number | null;
+  /** 그달 마지막 기록 날짜 (`YYYY-MM-DD`, 계좌가 여럿이면 가장 늦은 날). */
+  lastDate: string;
+  /** 마지막 기록이 그달 마지막 평일보다 앞이다 — 달 말 값이 아니다 (이번 달·기록이 끊긴 달). */
+  beforeMonthEnd: boolean;
+}
+
+/** 그달(`YYYY-MM`)의 마지막 평일 (`YYYY-MM-DD`). 공휴일은 보지 않는다. */
+export function lastWeekdayOfMonth(yearMonth: string): string {
+  const [year, month] = yearMonth.split("-").map(Number);
+  // 다음 달 0일 = 이 달 마지막 날 (UTC 로 계산해 시간대와 상관없다).
+  const day = new Date(Date.UTC(year ?? 1970, month ?? 1, 0));
+  while (day.getUTCDay() === 0 || day.getUTCDay() === 6) day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
 }
 
 /**
@@ -37,7 +50,9 @@ export function prepareMonthlyInvestmentSummary(
   let previous: number | null = null;
   for (const yearMonth of [...months.keys()].sort()) {
     const byAccount = months.get(yearMonth) as Map<string, AccountValueSnapshot>;
-    const value = [...byAccount.values()].reduce((sum, s) => sum + s.totalValue, 0);
+    const records = [...byAccount.values()];
+    const value = records.reduce((sum, s) => sum + s.totalValue, 0);
+    const lastDate = records.reduce((latest, s) => (s.date > latest ? s.date : latest), "");
     const [year, month] = yearMonth.split("-");
     rows.push({
       yearMonth,
@@ -48,6 +63,8 @@ export function prepareMonthlyInvestmentSummary(
       value,
       change: previous === null ? null : value - previous,
       changeRate: previous === null ? null : calculateReturnRate(value, previous),
+      lastDate,
+      beforeMonthEnd: lastDate < lastWeekdayOfMonth(yearMonth),
     });
     previous = value;
   }
