@@ -41,17 +41,18 @@ afterEach(() => {
 });
 
 describe("AccountSummaryCard", () => {
-  it("shows only the kind under the name when no portfolio is linked", () => {
+  it("shows only the name when no portfolio is linked", () => {
     render(<AccountSummaryCard item={account} linkedPortfolio={null} />);
 
-    expect(row().textContent).toContain("ISA 계좌");
+    expect(row().textContent).not.toContain("ISA 계좌");
     expect(screen.queryByText("연결된 포트폴리오 없음")).toBeNull();
   });
 
-  it("shows the kind and the linked portfolio in one line", () => {
+  it("shows only the name for a linked account within its weights", () => {
     render(<AccountSummaryCard item={account} linkedPortfolio={linked()} />);
 
-    expect(row().textContent).toContain("ISA 계좌 · 안정형");
+    expect(row().textContent).not.toContain("ISA 계좌");
+    expect(row().textContent).not.toContain("안정형");
     expect(row().textContent).not.toContain("기준 안");
   });
 
@@ -60,7 +61,8 @@ describe("AccountSummaryCard", () => {
       <AccountSummaryCard item={account} linkedPortfolio={linked({ state: "needs-rebalancing" })} />
     );
 
-    expect(screen.getByText("· 기준 벗어남").className).toContain("text-fg-warning");
+    expect(screen.getByText("기준 벗어남").className).toContain("text-fg-warning");
+    expect(row().textContent).not.toContain("안정형");
   });
 
   it("says rebalancing is in progress instead of the warning", () => {
@@ -77,8 +79,8 @@ describe("AccountSummaryCard", () => {
       <AccountSummaryCard item={account} linkedPortfolio={linked({ state: "needs-rebalancing" })} />
     );
 
-    expect(screen.getByText("· 리밸런싱 진행 중")).toBeTruthy();
-    expect(screen.queryByText("· 기준 벗어남")).toBeNull();
+    expect(screen.getByText("리밸런싱 진행 중")).toBeTruthy();
+    expect(screen.queryByText("기준 벗어남")).toBeNull();
   });
 
   it("has no color dot and no separate portfolio shortcut", () => {

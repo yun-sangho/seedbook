@@ -10,7 +10,6 @@ import {
   TabToolbar,
 } from "@mobile/components/mobile/detail-layout";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
-import { LinkedPortfolioChip } from "@mobile/components/mobile/linked-portfolio-chip";
 import { PriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import {
@@ -22,7 +21,6 @@ import type { Stock } from "@mobile/features/investments/types/stock";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import { useAccountValuation } from "@mobile/features/investments/utils/use-account-valuation";
 import { stockPriceKey } from "@mobile/features/investments/utils/use-stock-prices";
-import { useLinkedPortfolioStatus } from "@mobile/features/portfolio/utils/use-linked-portfolio-status";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { savePreferences } from "@mobile/lib/preferences";
 import { usePreferencesStore } from "@mobile/lib/preferences-store";
@@ -54,6 +52,7 @@ import {
   sortOptionLabel,
 } from "../../_components/investment-sheets";
 import { AccountSettingsSheet, EditAmountSheet, EditHoldingSheet } from "./account-edit-sheets";
+import { AccountPortfolioTab } from "./account-portfolio-tab";
 import { AccountValueRecords } from "./account-value-records";
 
 type Editing =
@@ -64,7 +63,7 @@ type Editing =
   | { kind: "add-holding" }
   | { kind: "holdings-sort" };
 
-type Tab = "holdings" | "records";
+type Tab = "holdings" | "portfolio" | "records";
 
 // 보유 종목 행: 위아래 16px, 구분선은 좌우 16px 들여서 (SEED 기본 12px / 전체 폭보다 여유 있게).
 const HOLDING_ROW_STYLE: CSSProperties = {
@@ -121,8 +120,6 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
   const holdingsSortOption = usePreferencesStore((s) => s.holdingsSortOption);
   const setHoldingsSortOption = (option: HoldingsSortOption) =>
     void savePreferences({ holdingsSortOption: option });
-
-  const linkedPortfolio = useLinkedPortfolioStatus()(item.id);
 
   const {
     cashItems,
@@ -216,8 +213,6 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
             />
           </div>
         </section>
-
-        <LinkedPortfolioChip accountId={item.id} status={linkedPortfolio} />
       </div>
 
       <ChipTabsRoot
@@ -229,6 +224,7 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
         <div className="pt-x3">
           <ChipTabsList>
             <ChipTabsTrigger value="holdings">{m.accounts_detail_tab_holdings()}</ChipTabsTrigger>
+            <ChipTabsTrigger value="portfolio">{m.accounts_detail_tab_portfolio()}</ChipTabsTrigger>
             <ChipTabsTrigger value="records">{m.accounts_detail_tab_records()}</ChipTabsTrigger>
           </ChipTabsList>
         </div>
@@ -328,6 +324,10 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
               {m.accounts_detail_add_holding()}
             </ActionButton>
           </div>
+        </ChipTabsContent>
+
+        <ChipTabsContent value="portfolio">
+          <AccountPortfolioTab account={item} prices={prices} />
         </ChipTabsContent>
 
         <ChipTabsContent value="records">

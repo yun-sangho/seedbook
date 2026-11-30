@@ -8,9 +8,9 @@ import {
 
 describe("getProfitColorClass", () => {
   it("should return red color class for positive values (국내 관례: 상승 빨강)", () => {
-    expect(getProfitColorClass(100)).toBe("text-red-600");
-    expect(getProfitColorClass(0.01)).toBe("text-red-600");
-    expect(getProfitColorClass(999999)).toBe("text-red-600");
+    expect(getProfitColorClass(100)).toBe("text-fg-critical");
+    expect(getProfitColorClass(0.01)).toBe("text-fg-critical");
+    expect(getProfitColorClass(999999)).toBe("text-fg-critical");
   });
 
   it("should return empty string for zero", () => {
@@ -18,9 +18,9 @@ describe("getProfitColorClass", () => {
   });
 
   it("should return blue color class for negative values (국내 관례: 하락 파랑)", () => {
-    expect(getProfitColorClass(-100)).toBe("text-blue-600");
-    expect(getProfitColorClass(-0.01)).toBe("text-blue-600");
-    expect(getProfitColorClass(-999999)).toBe("text-blue-600");
+    expect(getProfitColorClass(-100)).toBe("text-fg-informative");
+    expect(getProfitColorClass(-0.01)).toBe("text-fg-informative");
+    expect(getProfitColorClass(-999999)).toBe("text-fg-informative");
   });
 });
 
