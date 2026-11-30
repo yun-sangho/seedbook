@@ -94,12 +94,16 @@ registerBundledCopy("ko", {
   accounts_list_unnamed: "이름 없는 계좌",
   accounts_monthly_month: "{year}년 {month}월",
   accounts_new_default_name: "{kind} {n}",
-  accounts_records_count: "{count}건",
   accounts_records_empty: "아직 기록이 없어요.",
   accounts_records_fold: "접기",
   accounts_records_load_failed: "기록을 불러오지 못했어요.",
+  accounts_records_month_as_of: "{date} 기준",
   accounts_records_more: "기록 {count}건 더 보기",
   accounts_records_note: "평일 장 마감 뒤 그날 종가로 하루에 한 번 기록돼요.",
+  accounts_records_note_local: "앱을 열면 자동으로 기록돼요.",
+  accounts_records_view_daily: "일별",
+  accounts_records_view_label: "기록 보기",
+  accounts_records_view_monthly: "월별",
   accounts_sort_default: "기본 순서",
   accounts_tab_label: "계좌",
   common_app_lock_label: "앱 잠금",
@@ -1269,9 +1273,6 @@ export const m = {
   /** {kind} {n} */
   accounts_new_default_name: (inputs: { kind: CopyValue; n: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_new_default_name", inputs, options),
-  /** {count}건 */
-  accounts_records_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
-    copyText("accounts_records_count", inputs, options),
   /** 아직 기록이 없어요. */
   accounts_records_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_empty", inputs, options),
@@ -1281,12 +1282,27 @@ export const m = {
   /** 기록을 불러오지 못했어요. */
   accounts_records_load_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_load_failed", inputs, options),
+  /** {date} 기준 */
+  accounts_records_month_as_of: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_records_month_as_of", inputs, options),
   /** 기록 {count}건 더 보기 */
   accounts_records_more: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_records_more", inputs, options),
   /** 평일 장 마감 뒤 그날 종가로 하루에 한 번 기록돼요. */
   accounts_records_note: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_note", inputs, options),
+  /** 앱을 열면 자동으로 기록돼요. */
+  accounts_records_note_local: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_note_local", inputs, options),
+  /** 일별 */
+  accounts_records_view_daily: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_view_daily", inputs, options),
+  /** 기록 보기 */
+  accounts_records_view_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_view_label", inputs, options),
+  /** 월별 */
+  accounts_records_view_monthly: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_view_monthly", inputs, options),
   /** 기본 순서 */
   accounts_sort_default: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_sort_default", inputs, options),
