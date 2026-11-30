@@ -261,7 +261,6 @@ registerBundledCopy("ko", {
   home_garden_detail_label_unnamed: "포트폴리오 자세히 보기",
   home_garden_empty: "아직 화분이 없어요",
   home_garden_first_action: "포트폴리오 만들기",
-  home_garden_first_description: "포트폴리오를 만들면 정원에 빈 화분이 놓여요. 목표를 더하면 씨앗이 심기고 자라기 시작해요.",
   home_garden_first_title: "첫 포트폴리오를 만들어 보세요",
   home_garden_grown: "🎉 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요",
   home_garden_grown_named: "🎉 {name} 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요",
@@ -1768,9 +1767,6 @@ export const m = {
   /** 포트폴리오 만들기 */
   home_garden_first_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_garden_first_action", inputs, options),
-  /** 포트폴리오를 만들면 정원에 빈 화분이 놓여요. 목표를 더하면 씨앗이 심기고 자라기 시작해요. */
-  home_garden_first_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("home_garden_first_description", inputs, options),
   /** 첫 포트폴리오를 만들어 보세요 */
   home_garden_first_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_garden_first_title", inputs, options),
