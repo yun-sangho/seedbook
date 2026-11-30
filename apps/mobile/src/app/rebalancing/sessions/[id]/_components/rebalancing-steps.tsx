@@ -15,10 +15,12 @@ import {
   rebalancingTaskStatus,
   remainingOrderQuantity,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { formatWithCommas, numberToKorean } from "@mobile/utils/number-format";
 import { Icon, SuffixIcon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { SnapshotPriceBanner } from "./snapshot-price-banner";
 import { TradeEntryForm } from "./trade-entry-mobile";
 
@@ -49,6 +51,7 @@ export function RebalancingSteps({
   /** 전체 목록으로. */
   onShowList: () => void;
 }) {
+  useCopyVersion();
   const recommended = nextRebalancingAction(tasks, available);
   const recommendedId = recommended.kind === "done" ? null : recommended.task.id;
   const current =
@@ -68,7 +71,7 @@ export function RebalancingSteps({
           variant="ghost"
           size="small"
           layout="iconOnly"
-          aria-label="이전 거래"
+          aria-label={m.rebalancing_steps_previous()}
           // 다 끝낸 화면에서는 마지막 거래로 돌아가 기록을 볼 수 있다.
           disabled={index === 0 || tasks.length === 0}
           onClick={() => onSelect(tasks[(index < 0 ? tasks.length : index) - 1]?.id ?? null)}
@@ -84,7 +87,7 @@ export function RebalancingSteps({
           variant="ghost"
           size="small"
           layout="iconOnly"
-          aria-label="다음 거래"
+          aria-label={m.rebalancing_steps_next()}
           disabled={index < 0 || index >= tasks.length - 1}
           onClick={() => onSelect(tasks[index + 1]?.id ?? null)}
         >
@@ -97,14 +100,16 @@ export function RebalancingSteps({
           {current === null ? tasks.length : index + 1}/{tasks.length}
         </span>
         <ActionButton variant="ghost" size="small" bleedX="asPadding" onClick={onShowList}>
-          전체 {tasks.length}건 보기
+          {m.rebalancing_steps_show_all({ count: tasks.length })}
           <SuffixIcon svg={<IconChevronRightLine />} />
         </ActionButton>
       </div>
       {current === null ? (
         <section className="flex flex-col gap-x2 px-x4 py-x6">
-          <p className="t9-bold">모든 거래를 마쳤어요</p>
-          <p className="t4-regular text-fg-neutral-subtle">아래에서 리밸런싱을 마무리하세요.</p>
+          <p className="t9-bold">{m.rebalancing_steps_all_done_title()}</p>
+          <p className="t4-regular text-fg-neutral-subtle">
+            {m.rebalancing_steps_all_done_description()}
+          </p>
         </section>
       ) : (
         <CurrentStep
@@ -141,7 +146,7 @@ function StepProgress({
     <div
       // seed-ignore: SEED 에 단계 표시(스텝 인디케이터)가 없다 — ProgressCircle 은 원형 로딩, Slider 는 값 입력이라 매매마다 한 칸·누르면 그 단계로 가는 진행 칸이 안 된다. 토큰만 써서 만든다
       role="progressbar"
-      aria-label="거래 진행"
+      aria-label={m.rebalancing_steps_progress_label()}
       aria-valuemin={0}
       aria-valuemax={tasks.length}
       aria-valuenow={doneCount}
@@ -155,7 +160,7 @@ function StepProgress({
           <button
             key={task.id}
             type="button"
-            aria-label={`${i + 1}번째 거래 ${taskName(task)}`}
+            aria-label={m.rebalancing_steps_step_label({ index: i + 1, name: taskName(task) })}
             aria-current={isCurrent ? "step" : undefined}
             onClick={() => onSelect(task.id)}
             // 누르기 쉽게 칸보다 넓은 영역을 준다.
@@ -205,7 +210,7 @@ function CurrentStep({
             <>
               <span className="whitespace-nowrap">
                 {copy.price}
-                <span className="font-normal">에</span>
+                <span className="font-normal">{m.rebalancing_steps_price_suffix()}</span>
               </span>{" "}
             </>
           )}
@@ -249,9 +254,11 @@ function CurrentStep({
 }
 
 /** 원 금액을 만원 단위로 (1만원 미만이면 원 단위). */
-const wonLabel = (won: number) => numberToKorean(won) || `${formatWithCommas(Math.round(won))}원`;
+const wonLabel = (won: number) =>
+  numberToKorean(won) || m.rebalancing_task_amount({ amount: formatWithCommas(Math.round(won)) });
 
-const taskName = (task: RebalancingTask) => task.name || task.ticker || "(미선택)";
+const taskName = (task: RebalancingTask) =>
+  task.name || task.ticker || m.rebalancing_task_unnamed();
 
 /**
  * 단계의 큰 글씨 — 종목 수량과 쉬운 말 동사 ("111주 파세요"). 설명 문장은 두지 않고, 돈이 모자랄
@@ -274,28 +281,40 @@ function stepCopy(
       const price = executedPriceOf(task);
       // 끝난 거래도 가격과 수량으로 — "21,990원에 111주 팔았어요" (평균가는 원 단위로).
       return {
-        price: price === null ? null : `${formatWithCommas(Math.round(price))}원`,
-        quantity: quantity === null ? null : `${formatWithCommas(quantity)}주`,
-        verb: sell ? "팔았어요" : "샀어요",
+        price:
+          price === null
+            ? null
+            : m.rebalancing_task_amount({ amount: formatWithCommas(Math.round(price)) }),
+        quantity:
+          quantity === null
+            ? null
+            : m.rebalancing_task_quantity({ quantity: formatWithCommas(quantity) }),
+        verb: sell ? m.rebalancing_steps_verb_sold() : m.rebalancing_steps_verb_bought(),
         note: null,
       };
     }
     case "ordered":
       // 주문한 가격과 남은 수량이 가장 중요하다 — "21,990원에 / 111주 파는 중".
       return {
-        price: `${formatWithCommas(task.orderedPrice ?? 0)}원`,
-        quantity: `${formatWithCommas(remainingOrderQuantity(task))}주`,
-        verb: sell ? "파는 중" : "사는 중",
+        price: m.rebalancing_task_amount({ amount: formatWithCommas(task.orderedPrice ?? 0) }),
+        quantity: m.rebalancing_task_quantity({
+          quantity: formatWithCommas(remainingOrderQuantity(task)),
+        }),
+        verb: sell ? m.rebalancing_steps_verb_selling() : m.rebalancing_steps_verb_buying(),
         note: null,
       };
     case "pending": {
-      const quantity = task.quantity === null ? null : `${formatWithCommas(task.quantity)}주`;
+      const quantity =
+        task.quantity === null
+          ? null
+          : m.rebalancing_task_quantity({ quantity: formatWithCommas(task.quantity) });
       const shortfall = action?.kind === "buy" ? action.shortfall : 0;
       return {
         quantity,
         // 명령·권유로 읽히지 않게 계획 항목처럼 적는다 ("111주 팔기").
-        verb: sell ? "팔기" : "사기",
-        note: shortfall > 0 ? `쓸 수 있는 돈보다 ${wonLabel(shortfall)} 많아요` : null,
+        verb: sell ? m.rebalancing_steps_verb_sell() : m.rebalancing_steps_verb_buy(),
+        note: shortfall > 0 ? m.rebalancing_steps_shortfall({ amount: wonLabel(shortfall) }) : null,
+
         critical: shortfall > 0,
       };
     }

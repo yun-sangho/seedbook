@@ -23,14 +23,21 @@ import { List, ListButtonItem, ListDivider } from "@mobile/seed-design/ui/list";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { numberToKorean } from "@mobile/utils/number-format";
 import { Divider, Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
-const GROUP_TITLE: Record<AccountRebalancingState, string> = {
-  "needs-rebalancing": "기준 벗어남",
-  ok: "기준 안",
-  unknown: "판단 불가",
-  unlinked: "연결된 포트폴리오 없음",
-};
+function groupTitle(state: AccountRebalancingState): string {
+  switch (state) {
+    case "needs-rebalancing":
+      return m.rebalancing_list_group_outside();
+    case "ok":
+      return m.rebalancing_list_group_within();
+    case "unknown":
+      return m.rebalancing_list_group_unknown();
+    case "unlinked":
+      return m.rebalancing_list_group_unlinked();
+  }
+}
 
 /**
  * 하단 탭 "리밸런싱": 리밸런싱 대상은 계좌다. 계좌를 상태별(기준 벗어남 → 기준 안 →
@@ -61,10 +68,10 @@ export function RebalancingListMobile() {
         className="flex min-h-[60dvh] flex-col"
       >
         <ResultSection
-          title="투자 계좌가 없어요"
-          description="투자 계좌를 추가하고 포트폴리오에 연결하면 계좌별로 리밸런싱할 수 있어요."
+          title={m.rebalancing_list_empty_title()}
+          description={m.rebalancing_list_empty_description()}
           primaryActionProps={{
-            children: "계좌 탭으로 이동",
+            children: m.rebalancing_list_empty_action(),
             onClick: () => switchTab("accounts"),
           }}
         />
@@ -83,7 +90,7 @@ export function RebalancingListMobile() {
                 group.state === "needs-rebalancing" ? "t5-bold text-fg-warning" : "t5-bold"
               }
             >
-              {GROUP_TITLE[group.state]}
+              {groupTitle(group.state)}
             </h2>
             <span className="t3-regular text-fg-neutral-subtle tabular-nums">
               {group.rows.length}
@@ -123,25 +130,28 @@ export function RebalancingListMobile() {
                     }
                     title={
                       <span className="t5-bold block truncate">
-                        {account.accountName || "이름 없는 계좌"}
+                        {account.accountName || m.rebalancing_list_unnamed_account()}
                       </span>
                     }
                     detail={
                       <span className="block">
                         <span className="t3-regular text-fg-neutral-subtle block tabular-nums">
                           {accountKindLabel(account.country, account.accountKind)} ·{" "}
-                          {numberToKorean(account.value) || "0원"}
+                          {numberToKorean(account.value) || m.common_zero_won()}
                         </span>
                         <span className="mt-x2 flex flex-wrap gap-x1">
                           {progress ? (
                             <Badge tone="informative" variant="weak">
-                              리밸런싱 진행 중 {progress.done}/{progress.total}
+                              {m.rebalancing_list_in_progress({
+                                done: progress.done,
+                                total: progress.total,
+                              })}
                             </Badge>
                           ) : status ? (
                             <PortfolioStatusBadge status={status} />
                           ) : (
                             <Badge tone="neutral" variant="weak">
-                              연결된 포트폴리오 없음
+                              {m.rebalancing_list_unlinked()}
                             </Badge>
                           )}
                         </span>
@@ -165,20 +175,20 @@ function PortfolioStatusBadge({ status }: { status: LinkedPortfolioStatus }) {
   if (status.state === "needs-rebalancing") {
     return (
       <Badge tone="warning" variant="weak">
-        {status.name} · 기준 벗어남
+        {m.rebalancing_list_status_outside({ name: status.name })}
       </Badge>
     );
   }
   if (status.state === "ok") {
     return (
       <Badge tone="positive" variant="weak">
-        {status.name} · 기준 안
+        {m.rebalancing_list_status_within({ name: status.name })}
       </Badge>
     );
   }
   return (
     <Badge tone="neutral" variant="weak">
-      {status.name} · 판단 불가
+      {m.rebalancing_list_status_unknown({ name: status.name })}
     </Badge>
   );
 }

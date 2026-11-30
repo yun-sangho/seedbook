@@ -32,6 +32,7 @@ import {
   tradeCashPreviewFor,
 } from "@mobile/features/rebalancing/utils/trade-cash-check";
 import { useTaskSecurityTypes } from "@mobile/features/rebalancing/utils/use-task-security-types";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Callout } from "@mobile/seed-design/ui/callout";
@@ -47,6 +48,7 @@ import {
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { formatSignedWon, formatWithCommas, parseNumericString } from "@mobile/utils/number-format";
 import { Icon, ResponsivePair } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 import { SnapshotPriceBanner } from "./snapshot-price-banner";
 
@@ -74,6 +76,7 @@ import { SnapshotPriceBanner } from "./snapshot-price-banner";
  * - 대기 중인 매매는 권장 수량과 시작 시점 가격(이전에 체결을 기록했다 취소했으면 그 값)으로 채운다.
  */
 export function TradeEntryMobile({ sessionId, taskId }: { sessionId: string; taskId: string }) {
+  useCopyVersion();
   const session = useRebalancingStore((s) => s.sessions.find((x) => x.id === sessionId));
   const task = session?.tasks.find((t) => t.id === taskId);
   const { pop } = useFlow();
@@ -85,9 +88,9 @@ export function TradeEntryMobile({ sessionId, taskId }: { sessionId: string; tas
         className="flex min-h-[60dvh] flex-col"
       >
         <ResultSection
-          title="매매를 찾을 수 없어요"
-          description="삭제되었거나 잘못된 링크일 수 있습니다."
-          primaryActionProps={{ children: "돌아가기", onClick: () => pop() }}
+          title={m.rebalancing_trade_not_found_title()}
+          description={m.common_not_found_description()}
+          primaryActionProps={{ children: m.common_go_back(), onClick: () => pop() }}
         />
       </div>
     );
@@ -99,9 +102,9 @@ export function TradeEntryMobile({ sessionId, taskId }: { sessionId: string; tas
         className="flex min-h-[60dvh] flex-col"
       >
         <ResultSection
-          title="끝난 리밸런싱이에요"
-          description="완료하거나 종료한 리밸런싱의 매매는 고칠 수 없어요."
-          primaryActionProps={{ children: "돌아가기", onClick: () => pop() }}
+          title={m.rebalancing_trade_ended_title()}
+          description={m.rebalancing_trade_ended_description()}
+          primaryActionProps={{ children: m.common_go_back(), onClick: () => pop() }}
         />
       </div>
     );
@@ -130,6 +133,7 @@ export function TradeEntryForm({
   footerTop?: ReactNode;
   onDone?: () => void;
 }) {
+  useCopyVersion();
   const session = useRebalancingStore((s) => s.sessions.find((x) => x.id === sessionId))!;
   const completeTaskWith = useRebalancingStore((s) => s.completeTaskWith);
   const fillTaskOrder = useRebalancingStore((s) => s.fillTaskOrder);
@@ -288,25 +292,25 @@ export function TradeEntryForm({
   const actions = viewingDone ? null : confirming ? (
     <ResponsivePair gap="x3">
       <ActionButton variant="neutralWeak" size="large" onClick={() => setPartialInput(true)}>
-        일부만 거래됐어요
+        {m.rebalancing_trade_partially_filled()}
       </ActionButton>
       {/* 남은 주문 수량·주문가 그대로 체결로 기록한다. */}
-      {primary("다 거래됐어요", recordFill)}
+      {primary(m.rebalancing_trade_all_filled(), recordFill)}
     </ResponsivePair>
   ) : status === "pending" && !amending ? (
     <ResponsivePair gap="x3">
       {/* 시장가처럼 주문하자마자 체결됐으면 주문 기록을 건너뛴다. */}
       <ActionButton variant="neutralWeak" size="large" disabled={!canSave} onClick={recordFill}>
-        바로 거래됨
+        {m.rebalancing_trade_filled_now()}
       </ActionButton>
-      {primary(PRIMARY_LABEL.pending, recordOrder)}
+      {primary(primaryLabel("pending"), recordOrder)}
     </ResponsivePair>
   ) : (
     <div className="flex gap-x2">
-      {amending && dismiss("고치기 취소", stopAmend)}
+      {amending && dismiss(m.rebalancing_trade_cancel_edit(), stopAmend)}
       {fillingOrder &&
         // 일부만 거래됨 입력을 접고 다시 주문대로 확인하는 화면으로.
-        dismiss("취소", () => {
+        dismiss(m.common_cancel(), () => {
           setQuantityDraft(draftOf(remaining));
           setPriceDraft(draftOf(task.orderedPrice));
           setPartialInput(false);
@@ -314,14 +318,18 @@ export function TradeEntryForm({
       {status === "filled" &&
         (embedded
           ? // 고치기를 접고 결과 보기로 — 기록 취소는 결과 화면의 링크로 한다.
-            dismiss("취소", () => {
+            dismiss(m.common_cancel(), () => {
               setQuantityDraft(draftOf(executedQuantityOf(task) ?? task.quantity));
               setPriceDraft(draftOf(executedPriceOf(task) ?? task.price));
               setEditingDone(false);
             })
-          : dismiss("기록 취소", unfill))}
+          : dismiss(m.rebalancing_trade_undo_record(), unfill))}
       {primary(
-        amending ? "고친 주문 저장" : fillingOrder ? "기록하기" : PRIMARY_LABEL[status],
+        amending
+          ? m.rebalancing_trade_save_amend()
+          : fillingOrder
+            ? m.rebalancing_trade_record()
+            : primaryLabel(status),
         amending ? saveAmend : recordFill,
         7
       )}
@@ -347,13 +355,13 @@ export function TradeEntryForm({
               label={quantityLabel(task.action, isOrderInput, fillingOrder && partial)}
               value={quantityDraft}
               onValueChange={(value) => setQuantityDraft(formatMoneyDraft(value))}
-              suffix="주"
+              suffix={m.rebalancing_trade_unit_shares()}
               canStep={quantityOk}
               // 1주씩 움직이고 1주 아래로는 내려가지 않는다.
               onStep={(direction) =>
                 setQuantityDraft(formatWithCommas(Math.max(1, quantity + direction)))
               }
-              stepLabel="1주"
+              stepLabel={m.rebalancing_trade_step_share()}
               autoFocus={!embedded}
               hint={
                 fillingOrder ? (
@@ -363,29 +371,36 @@ export function TradeEntryForm({
                   )
                 ) : amending && partial ? (
                   <span className={cn(amendTooSmall && "text-fg-critical")}>
-                    이미 거래된 {formatWithCommas(filled)}주보다 많아야 해요
+                    {m.rebalancing_trade_amend_too_small({ filled: formatWithCommas(filled) })}
                   </span>
                 ) : task.quantity === null ? null : differs ? (
                   // 권장 수량은 시작할 때 계산한 계획이라, 다르게 사고팔면 그 차이는 다른 매매에 반영되지 않는다.
                   <span className="text-fg-warning">
-                    계산 {formatWithCommas(task.quantity)}주와 달라요 · 쓸 수 있는 돈이 남거나
-                    모자랄 수 있어요
+                    {m.rebalancing_trade_quantity_differs({
+                      quantity: formatWithCommas(task.quantity),
+                    })}
                   </span>
                 ) : embedded ? null : (
                   // 단계 화면은 위에 추천 수량을 크게 보여 준다.
-                  `계산 ${formatWithCommas(task.quantity)}주`
+                  m.rebalancing_task_planned_quantity({
+                    quantity: formatWithCommas(task.quantity),
+                  })
                 )
               }
             />
 
             <StepperField
-              label={isOrderInput ? "주문한 가격 (1주)" : "거래된 가격 (1주)"}
+              label={
+                isOrderInput
+                  ? m.rebalancing_trade_price_ordered()
+                  : m.rebalancing_trade_price_filled()
+              }
               value={priceDraft}
               onValueChange={(value) => setPriceDraft(formatMoneyDraft(value))}
-              suffix="원"
+              suffix={m.rebalancing_trade_unit_won()}
               canStep={priceOk}
               onStep={(direction) => setPrice(stepByTick(price, direction, securityType))}
-              stepLabel="한 칸"
+              stepLabel={m.rebalancing_trade_step_tick()}
               // 직접 입력한 값은 입력을 마치면 가장 가까운 호가로 맞춘다.
               onBlur={() => priceOk && setPrice(snapToTick(price, securityType))}
               hint={
@@ -396,12 +411,14 @@ export function TradeEntryForm({
             />
 
             <dl className="bg-bg-neutral-weak rounded-r3 flex flex-col gap-y-x2 px-x4 py-x3">
-              <SummaryRow label="거래 금액">
-                {amount !== null ? `${formatWithCommas(amount)}원` : "-"}
+              <SummaryRow label={m.rebalancing_trade_amount_label()}>
+                {amount !== null
+                  ? m.rebalancing_task_amount({ amount: formatWithCommas(amount) })
+                  : "-"}
               </SummaryRow>
               {/* 쓸 수 있는 돈은 목록에서 본다 — 단계 화면은 총 금액만. */}
               {cash && !embedded && (
-                <SummaryRow label="쓸 수 있는 돈">
+                <SummaryRow label={m.rebalancing_trade_cash_label()}>
                   <span className="text-fg-neutral-muted font-normal">
                     {formatSignedWon(cash.before)} →{" "}
                   </span>
@@ -417,17 +434,18 @@ export function TradeEntryForm({
         {oversold && (
           <Callout
             tone="warning"
-            description={`보유한 ${formatWithCommas(held)}주보다 많아요. 보유 수량까지만 계좌에 반영돼요.`}
+            description={m.rebalancing_trade_oversold({ held: formatWithCommas(held) })}
           />
         )}
         {shortOfCash && (
           <div className="flex flex-col items-start gap-x3">
             <p className="t4-regular text-fg-critical tabular-nums">
-              쓸 수 있는 돈이 {formatWithCommas(shortfall)}원 모자라요. 그대로 기록하면 리밸런싱을
-              마칠 때 계좌 현금이 −{formatWithCommas(shortfall)}원으로 남아요.
+              {m.rebalancing_trade_shortfall({ amount: formatWithCommas(shortfall) })}
             </p>
             <Checkbox
-              label={`모자란 ${formatWithCommas(shortfall)}원은 현금 마이너스로 두고 기록할게요`}
+              label={m.rebalancing_trade_shortfall_confirm({
+                amount: formatWithCommas(shortfall),
+              })}
               checked={shortfallConfirmed}
               onCheckedChange={(checked) => setConfirmedShortfall(checked ? shortfall : null)}
               tone="neutral"
@@ -438,7 +456,7 @@ export function TradeEntryForm({
                 size="small"
                 onClick={() => setQuantityDraft(formatWithCommas(affordable))}
               >
-                살 수 있는 {formatWithCommas(affordable)}주로 바꾸기
+                {m.rebalancing_trade_use_affordable({ quantity: formatWithCommas(affordable) })}
               </ActionButton>
             )}
           </div>
@@ -448,19 +466,23 @@ export function TradeEntryForm({
             되돌리는 동작은 Critical 톤으로 구분한다 (SEED Menu Sheet). */}
         {viewingDone && (
           <ChangeMenu
-            label="기록 바꾸기"
-            editLabel="기록 고치기"
+            label={m.rebalancing_trade_change_record()}
+            editLabel={m.rebalancing_trade_edit_record()}
             onEdit={() => setEditingDone(true)}
-            undoLabel="기록 취소"
+            undoLabel={m.rebalancing_trade_undo_record()}
             onUndo={unfill}
           />
         )}
         {confirming && (
           <ChangeMenu
-            label="주문 바꾸기"
-            editLabel="주문 고치기"
+            label={m.rebalancing_trade_change_order()}
+            editLabel={m.rebalancing_trade_edit_order()}
             onEdit={startAmend}
-            undoLabel={partial ? "남은 주문 취소" : "주문 취소"}
+            undoLabel={
+              partial
+                ? m.rebalancing_trade_cancel_remaining_order()
+                : m.rebalancing_trade_cancel_order()
+            }
             onUndo={cancelOrder}
           />
         )}
@@ -517,12 +539,18 @@ function OrderLine({ task, embedded }: { task: RebalancingTask; embedded: boolea
     <div className="flex flex-col gap-x0_5">
       {!embedded && (
         <p className="t4-regular text-fg-neutral-muted tabular-nums">
-          주문 {formatWithCommas(quantity)}주 · 1주 {formatWithCommas(task.orderedPrice ?? 0)}원
+          {m.rebalancing_trade_order_line({
+            quantity: formatWithCommas(quantity),
+            price: formatWithCommas(task.orderedPrice ?? 0),
+          })}
         </p>
       )}
       {partial && (
         <p className="t4-medium tabular-nums">
-          주문 {formatWithCommas(quantity)}주 중 {formatWithCommas(filledQuantityOf(task))}주 거래됨
+          {m.rebalancing_trade_order_partial({
+            quantity: formatWithCommas(quantity),
+            filled: formatWithCommas(filledQuantityOf(task)),
+          })}
         </p>
       )}
     </div>
@@ -563,7 +591,7 @@ function StepperField({
           variant="neutralWeak"
           size="large"
           layout="iconOnly"
-          aria-label={`${stepLabel} 내리기`}
+          aria-label={m.rebalancing_trade_step_down({ step: stepLabel })}
           disabled={!canStep}
           onClick={() => onStep(-1)}
         >
@@ -588,7 +616,7 @@ function StepperField({
           variant="neutralWeak"
           size="large"
           layout="iconOnly"
-          aria-label={`${stepLabel} 올리기`}
+          aria-label={m.rebalancing_trade_step_up({ step: stepLabel })}
           disabled={!canStep}
           onClick={() => onStep(1)}
         >
@@ -609,17 +637,16 @@ function SummaryRow({ label, children }: { label: string; children: ReactNode })
   );
 }
 
-const PRIMARY_LABEL: Record<RebalancingTaskStatus, string> = {
-  pending: "증권사에서 주문했어요",
-  ordered: "거래가 끝났어요",
-  filled: "저장",
-};
-
-const STATUS_SUFFIX: Record<RebalancingTaskStatus, string> = {
-  pending: "",
-  ordered: " 주문함",
-  filled: " 끝남",
-};
+function primaryLabel(status: RebalancingTaskStatus): string {
+  switch (status) {
+    case "pending":
+      return m.rebalancing_trade_primary_pending();
+    case "ordered":
+      return m.rebalancing_trade_primary_ordered();
+    case "filled":
+      return m.rebalancing_trade_primary_filled();
+  }
+}
 
 const isPositive = (value: number) => Number.isFinite(value) && value > 0;
 
@@ -632,27 +659,38 @@ function quantityLabel(
   isOrderInput: boolean,
   partial: boolean
 ): string {
-  const verb = action === "sell" ? "판" : "산";
-  if (isOrderInput) return "주문한 수량";
-  return partial ? `이번에 더 ${verb} 수량` : `${verb} 수량`;
+  if (isOrderInput) return m.rebalancing_trade_quantity_ordered();
+  return partial
+    ? m.rebalancing_trade_quantity_more({ action })
+    : m.rebalancing_trade_quantity_traded({ action });
 }
 
 /** 주문 체결 입력 아래: "잔량 32주" / 잔량보다 적으면 "잔량 32주 중 · 나머지 20주는 주문 중으로 남아요". */
 function fillHint(remaining: number, quantity: number | null): string {
-  const base = `남은 주문 ${formatWithCommas(remaining)}주`;
-  if (quantity === null || quantity >= remaining) return base;
-  return `${base} 중 일부 · 나머지 ${formatWithCommas(remaining - quantity)}주는 주문한 채로 남아요`;
+  if (quantity === null || quantity >= remaining) {
+    return m.rebalancing_trade_fill_hint({ remaining: formatWithCommas(remaining) });
+  }
+  return m.rebalancing_trade_fill_hint_partial({
+    remaining: formatWithCommas(remaining),
+    rest: formatWithCommas(remaining - quantity),
+  });
 }
 
 /** "사기 · 계산 40주 · 11,800원 기준" / 주문했으면 "매수 주문 중 · …", 체결했으면 "매수 체결 · …". */
 function headline(task: RebalancingTask): string {
-  const suffix = isPartiallyFilled(task)
-    ? " 일부 거래됨"
-    : STATUS_SUFFIX[rebalancingTaskStatus(task)];
-  const action = `${task.action === "sell" ? "팔기" : "사기"}${suffix}`;
-  if (task.quantity === null) return action;
-  const basis = task.price !== null ? ` · ${formatWithCommas(task.price)}원 기준` : "";
-  return `${action} · 계산 ${formatWithCommas(task.quantity)}주${basis}`;
+  const label = m.rebalancing_trade_status_label({
+    action: task.action,
+    status: isPartiallyFilled(task) ? "partial" : rebalancingTaskStatus(task),
+  });
+  if (task.quantity === null) return label;
+  const quantity = formatWithCommas(task.quantity);
+  return task.price !== null
+    ? m.rebalancing_trade_headline_with_price({
+        label,
+        quantity,
+        price: formatWithCommas(task.price),
+      })
+    : m.rebalancing_trade_headline({ label, quantity });
 }
 
 /** 가격 칸 아래: "호가 5원 · 시작 시점 기준가 11,800원". 호가 단위를 모르면 그 부분은 뺀다. */
@@ -663,10 +701,16 @@ function priceHint(
   isOrderInput: boolean
 ): string {
   if (price === null) {
-    return isOrderInput ? "주문한 1주 가격을 입력하세요" : "거래된 1주 가격을 입력하세요";
+    return isOrderInput
+      ? m.rebalancing_trade_price_hint_order_empty()
+      : m.rebalancing_trade_price_hint_fill_empty();
   }
   const parts: string[] = [];
-  if (tick !== null) parts.push(`한 칸 ${formatWithCommas(tick)}원`);
-  if (task.price !== null) parts.push(`시작할 때 가격 ${formatWithCommas(task.price)}원`);
+  if (tick !== null)
+    parts.push(m.rebalancing_trade_price_hint_tick({ tick: formatWithCommas(tick) }));
+  if (task.price !== null) {
+    parts.push(m.rebalancing_trade_price_hint_start({ price: formatWithCommas(task.price) }));
+  }
+
   return parts.join(" · ");
 }

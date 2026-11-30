@@ -2,6 +2,7 @@ import {
   type StockPricePoint,
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
+import { m } from "@seedbook/domain/copy";
 
 /**
  * 시세를 모르는 이유.
@@ -36,7 +37,8 @@ export function findUnpricedStocks(
   for (const { market, ticker, name } of stocks) {
     const key = stockPriceKey(market, ticker);
     const reason = unpricedReason(market && ticker ? key : null, cache);
-    if (reason) byKey.set(key, { key, name: name || ticker || "(미선택)", reason });
+    if (reason)
+      byKey.set(key, { key, name: name || ticker || m.rebalancing_task_unnamed(), reason });
   }
   return [...byKey.values()];
 }

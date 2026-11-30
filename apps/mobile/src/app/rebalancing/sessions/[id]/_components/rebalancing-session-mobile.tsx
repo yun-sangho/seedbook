@@ -34,6 +34,7 @@ import {
   type RebalancingCashOutlook,
   rebalancingCashOutlook,
 } from "@mobile/features/rebalancing/utils/trade-cash-check";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { savePreferences } from "@mobile/lib/preferences";
 import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import { cn } from "@mobile/lib/utils";
@@ -42,6 +43,7 @@ import { Callout } from "@mobile/seed-design/ui/callout";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { formatSignedWon, formatWithCommas, numberToKorean } from "@mobile/utils/number-format";
 import { Divider, Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 import { CompleteRebalancingSheet } from "./complete-rebalancing-sheet";
 import { RebalancingResultSection } from "./rebalancing-result-section";
@@ -54,6 +56,7 @@ import { SnapshotPriceBanner } from "./snapshot-price-banner";
  * 완료 기록을 남긴다 (원하면 계좌에도 반영).
  */
 export function RebalancingSessionMobile({ id }: { id: string }) {
+  useCopyVersion();
   const session = useRebalancingStore((s) => s.sessions.find((x) => x.id === id));
   const removeRebalancing = useRebalancingStore((s) => s.removeRebalancing);
   const { pop } = useFlow();
@@ -86,9 +89,12 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
         className="flex min-h-[60dvh] flex-col"
       >
         <ResultSection
-          title="리밸런싱을 찾을 수 없어요"
-          description="삭제되었거나 잘못된 링크일 수 있습니다."
-          primaryActionProps={{ children: "리밸런싱 목록으로", onClick: () => pop() }}
+          title={m.rebalancing_session_not_found_title()}
+          description={m.common_not_found_description()}
+          primaryActionProps={{
+            children: m.rebalancing_session_not_found_action(),
+            onClick: () => pop(),
+          }}
         />
       </div>
     );
@@ -116,7 +122,7 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
   // 다 끝냈으면 완료가 주된 다음 행동 — 하단 고정 줄 맨 위에 둔다.
   const completeButton = (
     <ActionButton size="large" className="w-full" onClick={() => setCompleting(true)}>
-      리밸런싱 완료하기
+      {m.rebalancing_session_complete()}
     </ActionButton>
   );
   const stopped = isRebalancingStopped(session);
@@ -146,7 +152,7 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
         (priceAsOf ? (
           <SnapshotPriceBanner summary={priceAsOf} live={false} />
         ) : (
-          <PriceBanner title="가격 기준 시각이 기록되지 않았어요" />
+          <PriceBanner title={m.rebalancing_session_price_as_of_missing()} />
         ))}
 
       {completed && (
@@ -154,13 +160,10 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
           {stopped ? (
             <Callout
               tone="neutral"
-              description={`매매 ${remaining}건을 하지 않고 종료했어요. 리밸런싱 기록에 남았습니다.`}
+              description={m.rebalancing_session_stopped_notice({ count: remaining })}
             />
           ) : (
-            <Callout
-              tone="positive"
-              description="모든 매매를 마쳤어요. 리밸런싱 기록에 남았습니다."
-            />
+            <Callout tone="positive" description={m.rebalancing_session_completed_notice()} />
           )}
         </div>
       )}
@@ -182,8 +185,12 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
           <section className="py-x4">
             <div className="flex items-center px-x4">
               <h2 className="t5-bold flex-1">
-                {completed ? "거래 내역" : "거래할 종목"}{" "}
-                <span className="text-fg-neutral-subtle tabular-nums">{total}건</span>
+                {completed
+                  ? m.rebalancing_session_list_title_ended()
+                  : m.rebalancing_session_list_title()}{" "}
+                <span className="text-fg-neutral-subtle tabular-nums">
+                  {m.rebalancing_session_list_count({ count: total })}
+                </span>
               </h2>
               {/* 어떤 정렬이든 파는 종목이 사는 종목보다 먼저 나온다. */}
               <ActionButton
@@ -192,14 +199,14 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
                 bleedX="asPadding"
                 onClick={() => setSortOpen(true)}
               >
-                {sortOptionLabel(TASK_SORT_OPTIONS, sort)}
+                {sortOptionLabel(taskSortOptions(), sort)}
                 <Icon svg={<IconChevronDownSmallLine />} />
               </ActionButton>
             </div>
             {/* 팔 것과 살 것이 다 있을 때만 순서를 안내한다. */}
             {bothSteps && (
               <p className="t3-regular text-fg-neutral-subtle px-x4 pt-x1">
-                판 금액은 쓸 수 있는 돈에 더해져요.
+                {m.rebalancing_session_sell_first_hint()}
               </p>
             )}
 
@@ -230,7 +237,7 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
                 topRef.current?.scrollIntoView();
               }}
             >
-              하나씩 기록하기
+              {m.rebalancing_session_record_one_by_one()}
             </ActionButton>
           )}
         </BottomAction>
@@ -243,15 +250,15 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
             className="w-full"
             onClick={() => setCompleting(true)}
           >
-            남은 {remaining}건은 하지 않고 끝내기
+            {m.rebalancing_session_stop_remaining({ count: remaining })}
           </ActionButton>
         </div>
       )}
       <SortSheet
         open={sortOpen}
         onOpenChange={setSortOpen}
-        title="매매 정렬"
-        options={TASK_SORT_OPTIONS}
+        title={m.rebalancing_session_sort_title()}
+        options={taskSortOptions()}
         value={sort}
         onChange={setSort}
       />
@@ -267,20 +274,20 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
         <ActionButton
           variant="ghost"
           size="small"
-          aria-label="리밸런싱 삭제"
+          aria-label={m.rebalancing_session_delete_label()}
           onClick={() => setConfirmingDelete(true)}
         >
-          삭제
+          {m.rebalancing_session_delete()}
         </ActionButton>
       </HeaderAction>
       <ConfirmDialog
         open={confirmingDelete}
         onOpenChange={setConfirmingDelete}
-        title="이 리밸런싱을 삭제할까요?"
+        title={m.rebalancing_session_delete_title()}
         description={
           completed
-            ? "완료 기록에서 사라집니다. 계좌에 반영한 내용은 그대로예요."
-            : "기록한 주문과 체결이 함께 사라지고, 계좌에는 반영되지 않아요."
+            ? m.rebalancing_session_delete_completed_description()
+            : m.rebalancing_session_delete_in_progress_description()
         }
         onConfirm={() => {
           removeRebalancing(session.id);
@@ -291,12 +298,14 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
   );
 }
 
-const TASK_SORT_OPTIONS: SortOptionList<RebalancingTaskSort> = [
-  { value: "nameDesc", label: "이름 내림차순" },
-  { value: "nameAsc", label: "이름 오름차순" },
-  { value: "evalDesc", label: "평가액 높은 순" },
-  { value: "evalAsc", label: "평가액 낮은 순" },
-];
+function taskSortOptions(): SortOptionList<RebalancingTaskSort> {
+  return [
+    { value: "nameDesc", label: m.rebalancing_session_sort_name_desc() },
+    { value: "nameAsc", label: m.rebalancing_session_sort_name_asc() },
+    { value: "evalDesc", label: m.rebalancing_session_sort_eval_desc() },
+    { value: "evalAsc", label: m.rebalancing_session_sort_eval_asc() },
+  ];
+}
 
 /**
  * 매매하면서 가장 자주 보는 건 남은 예수금 — 다음 매수를 할 수 있는지가 여기서 갈린다.
@@ -313,7 +322,7 @@ function CashOutlook({
 }) {
   const expected = (
     <>
-      남은 거래를 다 하면{" "}
+      {m.rebalancing_session_cash_expected_label()}{" "}
       <span className={cn("t3-bold", cash.expected < 0 ? "text-fg-critical" : "text-fg-neutral")}>
         {formatSignedWon(cash.expected)}
       </span>
@@ -321,16 +330,20 @@ function CashOutlook({
   );
   const held =
     cash.heldForOrders > 0
-      ? `사는 주문에 ${formatWithCommas(Math.round(cash.heldForOrders))}원 묶임`
+      ? m.rebalancing_session_cash_held({
+          amount: formatWithCommas(Math.round(cash.heldForOrders)),
+        })
       : null;
   const delta =
     cashDelta !== 0
-      ? `${cashDelta > 0 ? "새로 넣은 돈" : "남겨 둔 돈"} ${numberToKorean(Math.abs(cashDelta))} ${cashDelta > 0 ? "포함" : "제외"}`
+      ? cashDelta > 0
+        ? m.rebalancing_session_cash_added({ amount: numberToKorean(Math.abs(cashDelta)) })
+        : m.rebalancing_session_cash_kept({ amount: numberToKorean(Math.abs(cashDelta)) })
       : null;
   const notes = [held, delta].filter((note) => note !== null);
   return (
     <section className="px-x4 py-x4">
-      <p className="t3-regular text-fg-neutral-muted">쓸 수 있는 돈</p>
+      <p className="t3-regular text-fg-neutral-muted">{m.rebalancing_session_cash_title()}</p>
       <p className={cn("t7-bold mt-x0_5 tabular-nums", cash.now < 0 && "text-fg-critical")}>
         {formatSignedWon(cash.now)}
       </p>
@@ -340,9 +353,7 @@ function CashOutlook({
         {notes.join(" · ")}
       </p>
       {hasRemaining && cash.expected < 0 && (
-        <p className="t3-regular text-fg-critical mt-x1">
-          이대로면 돈이 모자라요. 사는 수량을 줄여서 기록하세요.
-        </p>
+        <p className="t3-regular text-fg-critical mt-x1">{m.rebalancing_session_cash_short()}</p>
       )}
     </section>
   );

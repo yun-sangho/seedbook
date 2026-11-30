@@ -3,8 +3,10 @@
 import type { RebalancingResult, RebalancingTask } from "@mobile/features/rebalancing/types/types";
 import { formatQuantityChange } from "@mobile/features/rebalancing/utils/format-quantity-change";
 import { executedPriceFor } from "@mobile/features/rebalancing/utils/rebalancing-session";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
 import { formatSignedWon, formatWithCommas } from "@mobile/utils/number-format";
+import { m } from "@seedbook/domain/copy";
 
 /** 목표 비중과 이 정도 차이까지는 맞춘 것으로 본다 (%p). */
 const ON_TARGET_TOLERANCE_PERCENT = 1;
@@ -26,11 +28,12 @@ export function RebalancingResultSection({
   /** 체결 가격을 찾을 이 리밸런싱의 매매 목록. */
   tasks: RebalancingTask[];
 }) {
+  useCopyVersion();
   const cashBefore = result.cashBefore ?? null;
   const cashChange = cashBefore === null ? 0 : result.cash - cashBefore;
   return (
     <section className="px-x4 pb-x4">
-      <h2 className="t5-bold pb-x1">리밸런싱 결과</h2>
+      <h2 className="t5-bold pb-x1">{m.rebalancing_result_title()}</h2>
       <ul className="divide-stroke-neutral-subtle divide-y">
         {result.holdings.map((h) => {
           const off =
@@ -48,7 +51,7 @@ export function RebalancingResultSection({
               </div>
               <div className="t4-regular text-fg-neutral-muted mt-x1 flex items-baseline gap-x3 tabular-nums">
                 <span className="min-w-0 flex-1">
-                  {formatWithCommas(h.quantity)}주
+                  {m.rebalancing_task_quantity({ quantity: formatWithCommas(h.quantity) })}
                   {h.change !== 0 && (
                     <span
                       className={cn(
@@ -59,16 +62,23 @@ export function RebalancingResultSection({
                       {formatQuantityChange(h.change)}
                     </span>
                   )}
-                  {price !== null && <> · {formatWithCommas(Math.round(price))}원</>}
+                  {price !== null && (
+                    <>
+                      {" "}
+                      · {m.rebalancing_task_amount({ amount: formatWithCommas(Math.round(price)) })}
+                    </>
+                  )}
                 </span>
-                <span className="shrink-0">목표 {formatPercent(h.targetPercent)}</span>
+                <span className="shrink-0">
+                  {m.rebalancing_result_target({ percent: formatPercent(h.targetPercent) })}
+                </span>
               </div>
             </li>
           );
         })}
         <li className="py-x3">
           <div className="flex items-baseline gap-x3">
-            <span className="t5-medium min-w-0 flex-1">주문가능금액</span>
+            <span className="t5-medium min-w-0 flex-1">{m.rebalancing_result_cash_label()}</span>
             <span className="t5-bold shrink-0 tabular-nums">
               {formatPercent(result.cashPercent)}
             </span>
@@ -84,7 +94,7 @@ export function RebalancingResultSection({
               >
                 {formatSignedWon(result.cash)}
                 {/* 주문가능금액이 모자란 채로 매수해 계좌 현금이 마이너스(미수)로 남았다. */}
-                {result.cash < 0 && " (부족)"}
+                {result.cash < 0 && ` ${m.rebalancing_result_cash_short()}`}
               </span>
             </span>
             {cashChange !== 0 && (
@@ -95,7 +105,7 @@ export function RebalancingResultSection({
                 )}
               >
                 {cashChange > 0 ? "+" : "−"}
-                {formatWithCommas(Math.abs(cashChange))}원
+                {m.rebalancing_task_amount({ amount: formatWithCommas(Math.abs(cashChange)) })}
               </span>
             )}
           </div>
