@@ -45,9 +45,17 @@ const evaluation = (
 describe("nextGoalError", () => {
   const valuation = { value: 1_000_000, pricesComplete: true };
 
-  it("accepts any goal of 1원 or more, even below the current value (no floor)", () => {
-    expect(nextGoalError(progress(), 1, valuation)).toBeNull();
+  it("accepts a goal above the current value", () => {
+    expect(nextGoalError(progress(), 1_000_001, valuation)).toBeNull();
     expect(nextGoalError(progress(), 1_050_000, valuation)).toBeNull();
+  });
+
+  it.each([1, 900_000, 1_000_000])("rejects %s, not above the current value", (amount) => {
+    expect(nextGoalError(progress(), amount, valuation)).toBe("not-above-value");
+  });
+
+  it("takes any goal of 1원 or more without linked accounts (value 0)", () => {
+    expect(nextGoalError(progress(), 1, { value: 0, pricesComplete: true })).toBeNull();
   });
 
   it.each([0, -1, 1.5, Number.NaN])("rejects %s", (amount) => {
@@ -55,7 +63,9 @@ describe("nextGoalError", () => {
   });
 
   it("waits for prices before accepting a goal", () => {
-    expect(nextGoalError(progress(), 5_000_000, { pricesComplete: false })).toBe("prices-loading");
+    expect(nextGoalError(progress(), 5_000_000, { value: 0, pricesComplete: false })).toBe(
+      "prices-loading"
+    );
   });
 
   it("accepts a fruit goal at flowers and fruit", () => {
@@ -74,6 +84,7 @@ describe("nextGoalError", () => {
     expect(nextGoalErrorMessage("invalid")).toBe("목표 금액을 1원 이상으로 입력해 주세요");
     expect(nextGoalErrorMessage("ripe")).toBe("열매가 열렸어요 — 수확한 뒤 새 목표를 정해요");
     expect(nextGoalErrorMessage("prices-loading")).toBe("시세를 불러오는 중이에요");
+    expect(nextGoalErrorMessage("not-above-value")).toBe("지금 평가금액보다 큰 금액을 적어 주세요");
   });
 });
 
@@ -200,7 +211,7 @@ describe("planStageGoals", () => {
     expect(steps).toEqual([...steps].sort((a, b) => a - b));
   });
 
-  it("puts every step at the goal when the goal is below today's amount (no floor)", () => {
+  it("puts every step at the goal when the goal is below today's amount", () => {
     expect(planStageGoals(progress(), 900_000, 1_000_000)).toEqual([
       900_000, 900_000, 900_000, 900_000, 900_000,
     ]);

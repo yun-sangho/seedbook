@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { INITIAL_PLANT_PROGRESS } from "../types/constants";
 import { amountPresetSteps, goalPresetBase, goalPresets } from "./goal-presets";
+import { nextGoalError } from "./plant-season";
 
 describe("goalPresetBase", () => {
   it("is the current value", () => {
@@ -64,5 +66,19 @@ describe("goalPresets", () => {
       "amount-5000000",
       "amount-10000000",
     ]);
+  });
+});
+
+describe("goal presets and the goal rule", () => {
+  it.each([
+    0, 1, 9_999, 10_000, 999_999, 1_000_000, 1_234_567.6, 9_740_000, 12_345_678, 99_999_999,
+    100_000_000, 123_456_789_012,
+  ])("every preset for a value of %s is above it", (value) => {
+    const valuation = { value, pricesComplete: true };
+    const base = goalPresetBase(valuation);
+    expect(base).not.toBeNull();
+    for (const preset of goalPresets(base ?? 0)) {
+      expect(nextGoalError(INITIAL_PLANT_PROGRESS, preset.amount, valuation)).toBeNull();
+    }
   });
 });

@@ -97,6 +97,7 @@ registerBundledCopy("ko", {
   portfolios_goal_edit_description: "목표에 가까워질수록 자라요. 처음엔 빨리, 목표에 가까울수록 천천히 자라고, 포트폴리오가 기준 안이어야 자라요. 목표에 닿으면 열매가 열려요.",
   portfolios_goal_edit_save: "저장",
   portfolios_goal_error_invalid: "목표 금액을 1원 이상으로 입력해 주세요",
+  portfolios_goal_error_not_above_value: "지금 평가금액보다 큰 금액을 적어 주세요",
   portfolios_goal_error_prices_loading: "시세를 불러오는 중이에요",
   portfolios_goal_error_ripe: "열매가 열렸어요 — 수확한 뒤 새 목표를 정해요",
   portfolios_goal_growth_hint: "목표에 가까워질수록 자라요. 처음엔 빨리, 목표에 가까울수록 천천히 자라고, 포트폴리오가 기준 안이어야 자라요.",
@@ -679,6 +680,9 @@ export const m = {
   /** 목표 금액을 1원 이상으로 입력해 주세요 */
   portfolios_goal_error_invalid: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_error_invalid", inputs, options),
+  /** 지금 평가금액보다 큰 금액을 적어 주세요 */
+  portfolios_goal_error_not_above_value: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_error_not_above_value", inputs, options),
   /** 시세를 불러오는 중이에요 */
   portfolios_goal_error_prices_loading: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_error_prices_loading", inputs, options),

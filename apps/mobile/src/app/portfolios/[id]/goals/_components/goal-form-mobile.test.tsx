@@ -122,7 +122,7 @@ describe("GoalNewForm", () => {
     });
   });
 
-  it("takes a goal below the current value (no floor)", () => {
+  it("refuses a goal not above the current value", () => {
     const onPlant = vi.fn();
     render(
       <WithBottomSlot>
@@ -131,7 +131,8 @@ describe("GoalNewForm", () => {
     );
     fireEvent.change(amountBox(), { target: { value: "500,000" } });
     fireEvent.click(screen.getByRole("button", { name: "심기" }));
-    expect(onPlant).toHaveBeenCalledWith({ plantKind: "tree", wish: "", goalAmount: 500_000 });
+    expect(screen.getByText("지금 평가금액보다 큰 금액을 적어 주세요")).toBeTruthy();
+    expect(onPlant).not.toHaveBeenCalled();
   });
 
   it("needs a goal", () => {

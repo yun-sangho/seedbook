@@ -7,7 +7,7 @@ import { lastReachedGoal, type PortfolioValuation } from "./portfolio-plant";
 /**
  * 포트폴리오 식물의 성장·수확 규칙 (명세 `docs/plant-growth.md` §3·§4·§5).
  *
- * - 씨앗을 심을 때 **최종 목표 하나**를 정한다 (1원 이상, 하한 없음 — 목표 금액 프리셋은 `goal-presets.ts`).
+ * - 씨앗을 심을 때 **최종 목표 하나**를 정한다 (지금 평가금액보다 큰 금액 — 목표 금액 프리셋은 `goal-presets.ts`).
  *   최종 목표까지를 다섯 걸음(새싹·묘목·나무·꽃·열매)으로 나눈 단계 목표
  *   (`stageGoals`, `planStageGoals`)는 처음엔 좁고 갈수록 넓다 — 처음엔 빨리 자라고 목표에 가까울수록 오래 걸린다.
  * - 금액이 다음 단계 목표에 닿고 **포트폴리오가 기준 안** 이어야 자란다. 한 평가에 지난 단계를 모두 지나간다.
@@ -39,7 +39,7 @@ export interface PlantEvaluation extends Pick<PortfolioValuation, "value" | "pri
 
 // ─── 목표 검사 ──────────────────────────────────────────────────────────────
 
-export type NextGoalError = "invalid" | "ripe" | "prices-loading";
+export type NextGoalError = "invalid" | "ripe" | "prices-loading" | "not-above-value";
 
 /** 목표 검사 실패 문구. */
 export function nextGoalErrorMessage(error: NextGoalError): string {
@@ -50,21 +50,24 @@ export function nextGoalErrorMessage(error: NextGoalError): string {
       return m.portfolios_goal_error_ripe();
     case "prices-loading":
       return m.portfolios_goal_error_prices_loading();
+    case "not-above-value":
+      return m.portfolios_goal_error_not_above_value();
   }
 }
 
 /**
  * 새 목표 (4단계면 열매 목표) 검사 — 1원 이상, 열매가 열리기 전, 시세가 다 온 뒤 (단계 목표를 지금 평가금액부터
- * 나누므로). 하한은 두지 않는다. 레코드 정의의 검증(`min: 1`)은 바꾸지 않는다.
+ * 나누므로), 지금 평가금액보다 클 것 (같으면 바로 도달이라 막는다). 레코드 정의의 검증(`min: 1`)은 바꾸지 않는다.
  */
 export function nextGoalError(
   progress: Pick<PlantProgress, "fruitGoal">,
   amount: number,
-  valuation: Pick<PortfolioValuation, "pricesComplete">
+  valuation: Pick<PortfolioValuation, "value" | "pricesComplete">
 ): NextGoalError | null {
   if (!Number.isSafeInteger(amount) || amount <= 0) return "invalid";
   if (progress.fruitGoal !== null) return "ripe";
   if (!valuation.pricesComplete) return "prices-loading";
+  if (amount <= valuation.value) return "not-above-value";
   return null;
 }
 

@@ -210,11 +210,16 @@ describe("Portfolio Store", () => {
       expect(portfolioById(id).goals).toEqual([]);
     });
 
-    it("takes any goal of 1원 or more, even below the value (no floor)", () => {
+    it("refuses a goal not above the current value", () => {
       const id = usePortfolioStore.getState().addPortfolio();
 
-      expect(usePortfolioStore.getState().setPlantGoal(id, 0, complete(1_000_000))).toBe(false);
       expect(usePortfolioStore.getState().setPlantGoal(id, 900_000, complete(1_000_000))).toBe(
+        false
+      );
+      expect(usePortfolioStore.getState().setPlantGoal(id, 1_000_000, complete(1_000_000))).toBe(
+        false
+      );
+      expect(usePortfolioStore.getState().setPlantGoal(id, 1_010_000, complete(1_000_000))).toBe(
         true
       );
     });
