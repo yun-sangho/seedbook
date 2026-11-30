@@ -68,7 +68,10 @@ export function PortfolioDetailMobile({ id }: { id: string }) {
 
   if (!portfolio) {
     return (
-      <div className="flex min-h-[60dvh] flex-col">
+      <div
+        // seed-ignore: 빈 화면을 세로 가운데 두는 높이 — SEED 에 화면 높이 토큰이 없고, 감싼 화면이 높이를 주지 않아 ResultSection 의 grow 만으로는 채워지지 않는다
+        className="flex min-h-[60dvh] flex-col"
+      >
         <ResultSection
           title="포트폴리오를 찾을 수 없어요"
           description="삭제되었거나 잘못된 링크일 수 있습니다."

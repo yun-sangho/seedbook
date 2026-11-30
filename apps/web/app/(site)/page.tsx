@@ -385,7 +385,7 @@ export default async function HomePage() {
                       alt={m.site_home_step_check_garden_alt()}
                       className="rounded-r6"
                     />
-                    <StandardCheckExample className="mx-auto -mt-x10 w-[88%] max-w-[340px] md:absolute md:right-[-16px] md:bottom-[-40px] md:mt-0 md:w-[300px]" />
+                    <StandardCheckExample className="relative mx-auto mt-[calc(var(--seed-dimension-x10)*-1)] w-[88%] max-w-[340px] md:absolute md:right-[-16px] md:bottom-[-40px] md:mt-0 md:w-[300px]" />
                   </div>
                   <figcaption className="t3-regular text-fg-neutral-subtle mt-x3 text-center md:mt-x12">
                     {m.site_home_step_check_caption()}

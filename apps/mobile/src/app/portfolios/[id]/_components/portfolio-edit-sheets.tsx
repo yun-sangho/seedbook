@@ -17,6 +17,7 @@ import { SegmentedControl, SegmentedControlItem } from "@mobile/seed-design/ui/s
 import { Switchmark } from "@mobile/seed-design/ui/switch";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { parseNumericString } from "@mobile/utils/number-format";
+import { Box } from "@seed-design/react";
 import { DriftRuleExample } from "./portfolio-drift-card";
 
 /*
@@ -75,14 +76,14 @@ export function EditDriftThresholdSheet({
             </SegmentedControl>
           </div>
           {/* 방식과 임계값을 바꿀 때마다 실제 범위가 어떻게 되는지 입력 전에 바로 보여준다. */}
-          <div className="bg-bg-neutral-weak rounded-r3 mb-x3 px-x4 py-x3" aria-live="polite">
+          <Box bg="bg.neutralWeak" borderRadius="r3" mb="x3" px="x4" py="x3" aria-live="polite">
             <DriftRuleExample
               rule={{ driftMode: modeDraft, driftThresholdPercent: parsedDraft }}
               targetPercent={exampleTarget}
               highlight
               className="t5-bold"
             />
-          </div>
+          </Box>
           <TextField
             value={draft}
             onValueChange={({ value: next }) => setDraft(sanitizePercentDraft(next))}
@@ -91,14 +92,18 @@ export function EditDriftThresholdSheet({
             <TextFieldInput aria-label="벗어남 기준" inputMode="decimal" autoFocus />
           </TextField>
           {notifyDraft !== null && (
-            <List className="-mx-x4 pt-x2">
-              <ListSwitchItem
-                suffix={<Switchmark />}
-                title="이 포트폴리오 비중 알림 받기"
-                checked={notifyDraft}
-                onCheckedChange={setNotifyDraft}
-              />
-            </List>
+            // 목록 행의 좌우 여백만큼 당겨 시트 제목·입력칸과 스위치 행 글자를 같은 선에 맞춘다 (SEED bleed —
+            // Tailwind 의 `-mx-x4` 는 SEED 테마에 음수 여백 유틸리티가 없어 CSS 가 나오지 않는다).
+            <Box bleedX="x4" pt="x2">
+              <List>
+                <ListSwitchItem
+                  suffix={<Switchmark />}
+                  title="이 포트폴리오 비중 알림 받기"
+                  checked={notifyDraft}
+                  onCheckedChange={setNotifyDraft}
+                />
+              </List>
+            </Box>
           )}
         </BottomSheetBody>
         <BottomSheetFooter>
