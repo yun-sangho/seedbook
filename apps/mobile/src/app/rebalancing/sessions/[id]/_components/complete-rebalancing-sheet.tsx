@@ -20,6 +20,7 @@ import {
   rebalancingTaskStatus,
   sessionAccountId,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
@@ -31,6 +32,7 @@ import {
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { Checkbox } from "@mobile/seed-design/ui/checkbox";
 import { formatSignedWon, formatWithCommas } from "@mobile/utils/number-format";
+import { m } from "@seedbook/domain/copy";
 
 /** 포트폴리오에서 통화를 찾지 못한 새 보유 종목의 통화 — 지금은 국내 주식만 다룬다. */
 
@@ -52,6 +54,7 @@ export function CompleteRebalancingSheet({
   /** 완료·종료를 기록한 뒤. */
   onCompleted?: () => void;
 }) {
+  useCopyVersion();
   const account = useInvestmentStore((s) =>
     s.investments.find((inv) => inv.id === sessionAccountId(session))
   );
@@ -115,27 +118,31 @@ export function CompleteRebalancingSheet({
   return (
     <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
       <BottomSheetContent
-        title={stopping ? "리밸런싱을 종료할까요?" : "리밸런싱을 완료할까요?"}
+        title={stopping ? m.rebalancing_complete_title_stop() : m.rebalancing_complete_title()}
         showHandle
       >
         <BottomSheetBody>
           {stopping && (
             <Callout
               tone="warning"
-              description={`남은 매매 ${uncheckedCount}건은 하지 않은 것으로 기록되고, 계좌에도 반영되지 않아요.${
-                partialCount > 0 ? ` 부분 체결된 ${partialCount}건은 체결된 수량만 반영돼요.` : ""
-              }${
+              description={[
+                m.rebalancing_complete_stop_notice({ count: uncheckedCount }),
+                partialCount > 0
+                  ? m.rebalancing_complete_stop_partial({ count: partialCount })
+                  : null,
                 orderedCount > 0
-                  ? ` 주문 중인 ${orderedCount}건은 증권사 앱에서 따로 취소해 주세요.`
-                  : ""
-              }`}
+                  ? m.rebalancing_complete_stop_ordered({ count: orderedCount })
+                  : null,
+              ]
+                .filter((sentence) => sentence !== null)
+                .join(" ")}
               className="mb-x4"
             />
           )}
           {preview ? (
             <>
               <Checkbox
-                label="계좌에 반영하기"
+                label={m.rebalancing_complete_apply()}
                 checked={applyToAccount}
                 onCheckedChange={setApplyToAccount}
                 size="large"
@@ -145,26 +152,29 @@ export function CompleteRebalancingSheet({
                 <ApplyPreview holdingChanges={preview.holdingChanges} cash={preview.cash} />
               ) : (
                 <p className="t4-regular text-fg-neutral-muted mt-x2">
-                  계좌는 그대로 두고 기록만 남겨요. 나중에 이 기록을 계좌에 반영할 수는 없어요.
+                  {m.rebalancing_complete_record_only_notice()}
                 </p>
               )}
               {applyToAccount && preview.skipped.length > 0 && (
                 <p className="t3-regular text-fg-warning mt-x2">
-                  {preview.skipped.map((t) => t.name || t.ticker).join(", ")}
-                  은(는) 예상 수량이 없거나 보유하지 않은 종목이라 반영하지 않아요.
+                  {m.rebalancing_complete_skipped({
+                    names: preview.skipped.map((t) => t.name || t.ticker).join(", "),
+                  })}
                 </p>
               )}
             </>
           ) : (
             <p className="t4-regular text-fg-neutral-muted">
-              계좌가 삭제되어 반영할 수 없어요. 기록만 남겨요.
+              {m.rebalancing_complete_account_deleted()}
             </p>
           )}
         </BottomSheetBody>
         <BottomSheetFooter>
           <ActionButton size="large" className="w-full" onClick={submit}>
-            {hasChanges && (applyToAccount ? "계좌에 반영하고 " : "기록만 남기고 ")}
-            {stopping ? "종료하기" : "완료하기"}
+            {m.rebalancing_complete_submit({
+              apply: hasChanges ? (applyToAccount ? "apply" : "record") : "none",
+              kind: stopping ? "stop" : "complete",
+            })}
           </ActionButton>
         </BottomSheetFooter>
       </BottomSheetContent>
@@ -186,7 +196,11 @@ function ApplyPreview({
 }) {
   const cashChanged = cash.before !== cash.after;
   if (holdingChanges.length === 0 && !cashChanged) {
-    return <p className="t4-regular text-fg-neutral-muted mt-x2">계좌에 반영할 매매가 없어요.</p>;
+    return (
+      <p className="t4-regular text-fg-neutral-muted mt-x2">
+        {m.rebalancing_complete_no_changes()}
+      </p>
+    );
   }
   return (
     <>
@@ -194,7 +208,10 @@ function ApplyPreview({
         // 주문가능금액이 모자란 채로 기록한 매수 — 모자란 금액은 계좌 현금에 마이너스(미수)로 남는다.
         <Callout
           tone="critical"
-          description={`현금이 ${formatWithCommas(-cash.after)}원 모자라요. 계좌 현금이 ${formatSignedWon(cash.after)}(부족)으로 남아요.`}
+          description={m.rebalancing_complete_cash_short({
+            shortfall: formatWithCommas(-cash.after),
+            after: formatSignedWon(cash.after),
+          })}
           className="mt-x2"
         />
       )}
@@ -211,19 +228,31 @@ function ApplyPreview({
               label={change.task.name || change.task.ticker}
               aside={
                 <span className={delta > 0 ? "text-fg-positive" : "text-fg-critical"}>
-                  {formatQuantityChange(delta)}주
+                  {m.rebalancing_complete_quantity_change({ change: formatQuantityChange(delta) })}
                 </span>
               }
-              before={`${formatWithCommas(change.before)}주`}
-              after={`${formatWithCommas(change.after)}주`}
-              price={price !== null ? `체결가 ${formatWithCommas(Math.round(price))}원` : undefined}
+              before={m.rebalancing_task_quantity({ quantity: formatWithCommas(change.before) })}
+              after={m.rebalancing_task_quantity({ quantity: formatWithCommas(change.after) })}
+              price={
+                price !== null
+                  ? m.rebalancing_complete_filled_price({
+                      price: formatWithCommas(Math.round(price)),
+                    })
+                  : undefined
+              }
             />
           );
         })}
         {cashChanged && (
           <ChangeRow
-            label="주문가능금액"
-            aside={cash.after < 0 ? <span className="text-fg-critical">부족</span> : undefined}
+            label={m.rebalancing_complete_cash_label()}
+            aside={
+              cash.after < 0 ? (
+                <span className="text-fg-critical">
+                  {m.rebalancing_complete_cash_short_badge()}
+                </span>
+              ) : undefined
+            }
             before={formatSignedWon(cash.before)}
             after={formatSignedWon(cash.after)}
             afterClassName={cash.after < 0 ? "text-fg-critical" : undefined}

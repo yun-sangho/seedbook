@@ -7,8 +7,17 @@
     "알림",
     "포트폴리오"
   ],
-  "apps/mobile/src/app/_stack/screens.tsx": ["계좌", "리밸런싱", "씨드북", "포트폴리오", "홈"],
-  "apps/mobile/src/app/accounts/_components/account-summary-card.tsx": ["0원", "이름 없는 계좌"],
+  "apps/mobile/src/app/_stack/screens.tsx": [
+    "계좌",
+    "리밸런싱",
+    "씨드북",
+    "포트폴리오",
+    "홈"
+  ],
+  "apps/mobile/src/app/accounts/_components/account-summary-card.tsx": [
+    "0원",
+    "이름 없는 계좌"
+  ],
   "apps/mobile/src/app/accounts/_components/add-account-sheet.tsx": [
     "${} · 수량은 추가 후 입력합니다",
     "${}종목 · ${}",
@@ -225,243 +234,12 @@
     "지웠어요",
     "처음"
   ],
-  "apps/mobile/src/app/rebalancing/_components/rebalancing-home-mobile.tsx": [
-    "${} ${} · 매도 ${} · 매수 ${}",
-    "${} 시작",
-    "계좌를 골라 목표 비중과의 차이를 계산하고, 사고팔 종목을 매매 목록으로 만들어 하나씩 처리하세요.",
-    "모든 매매를 마쳤어요. 눌러서 리밸런싱을 완료하세요.",
-    "새 리밸런싱",
-    "새 리밸런싱",
-    "아직 완료한 리밸런싱이 없어요. 매매를 모두 마치고 완료하면 여기에 기록돼요.",
-    "완료",
-    "완료 기록",
-    "완료하기",
-    "이름 없는 계좌",
-    "종료",
-    "진행 중",
-    "진행 중인 리밸런싱이 없어요",
-    "진행 중인 리밸런싱이 없어요."
+  "apps/mobile/src/components/apple-sign-in-action-button.tsx": [
+    "Apple로 로그인"
   ],
-  "apps/mobile/src/app/rebalancing/_components/rebalancing-list-mobile.tsx": [
-    "· 기준 벗어남",
-    "· 기준 안",
-    "· 판단 불가",
-    "0원",
-    "계좌 탭으로 이동",
-    "기준 벗어남",
-    "기준 안",
-    "리밸런싱 진행 중",
-    "연결된 포트폴리오 없음",
-    "연결된 포트폴리오 없음",
-    "이름 없는 계좌",
-    "투자 계좌가 없어요",
-    "투자 계좌를 추가하고 포트폴리오에 연결하면 계좌별로 리밸런싱할 수 있어요.",
-    "판단 불가"
+  "apps/mobile/src/components/auth-gate.tsx": [
+    "로그인 상태를 확인하는 중..."
   ],
-  "apps/mobile/src/app/rebalancing/[id]/_components/account-rebalancing-mobile.tsx": [
-    "(미선택)",
-    "% · 지금",
-    "거래 가능 금액",
-    "거래 가능 금액",
-    "거래 가능 금액",
-    "계좌에서 종목 정리하기",
-    "기준 안의 종목",
-    "기준: ${} 벗어나면",
-    "기준을 벗어난 종목 ${}개",
-    "나머지 ${}개 보기",
-    "되돌리기",
-    "리밸런싱 계산",
-    "리밸런싱 시작",
-    "모든 종목이 기준 안에 있어요",
-    "목표",
-    "시세 다시 확인",
-    "시세를 다시 확인한 뒤 시작할 수 있어요.",
-    "시세를 불러오는 중이에요.",
-    "시세를 찾을 수 없는 종목을 바꾸거나 뺀 뒤 시작할 수 있어요.",
-    "이 계좌에 보유 종목과 거래 가능 금액이 없습니다. 종목을 추가하거나 거래 가능 금액을 입력하세요.",
-    "이 계좌에 진행 중인 리밸런싱이 있어요. 먼저 마치거나 삭제한 뒤 새로 시작할 수 있어요.",
-    "접기",
-    "종목 시세를 모두 알아야 계산할 수 있어요.",
-    "종목 시세를 모두 알아야 비중을 계산할 수 있어요.",
-    "지금은 사고팔 종목이 없어요.",
-    "진행 중인 리밸런싱 보기",
-    "포트폴리오 수정",
-    "포트폴리오에 없는 종목을 정리한 뒤 시작할 수 있어요.",
-    "현금성 자산 ${}",
-    "현금성 자산 전부",
-    "현금이 마이너스(미수)예요. 그만큼 매수는 줄이고 매도는 늘려 계산해요."
-  ],
-  "apps/mobile/src/app/rebalancing/[id]/_components/rebalancing-detail-mobile.tsx": [
-    "\"${}\" 포트폴리오에서 목표 종목과 비중을 먼저 설정해주세요.",
-    "계좌를 찾을 수 없어요",
-    "리밸런싱 목록으로",
-    "목표 비중이 없어요",
-    "삭제되었거나 잘못된 링크일 수 있습니다.",
-    "연결된 포트폴리오가 없어요",
-    "포트폴리오 설정으로",
-    "포트폴리오로 이동"
-  ],
-  "apps/mobile/src/app/rebalancing/sessions/[id]/_components/complete-rebalancing-sheet.tsx": [
-    "${}주",
-    "${}주",
-    "계좌가 삭제되어 반영할 수 없어요. 기록만 남겨요.",
-    "계좌는 그대로 두고 기록만 남겨요. 나중에 이 기록을 계좌에 반영할 수는 없어요.",
-    "계좌에 반영하고",
-    "계좌에 반영하기",
-    "계좌에 반영할 매매가 없어요.",
-    "기록만 남기고",
-    "남은 매매 ${}건은 하지 않은 것으로 기록되고, 계좌에도 반영되지 않아요.${}${}",
-    "리밸런싱을 완료할까요?",
-    "리밸런싱을 종료할까요?",
-    "부족",
-    "완료하기",
-    "은(는) 예상 수량이 없거나 보유하지 않은 종목이라 반영하지 않아요.",
-    "종료하기",
-    "주",
-    "주문가능금액",
-    "체결가 ${}원",
-    "현금이 ${}원 모자라요. 계좌 현금이 ${}(부족)으로 남아요."
-  ],
-  "apps/mobile/src/app/rebalancing/sessions/[id]/_components/rebalancing-result-section.tsx": [
-    "(부족)",
-    "리밸런싱 결과",
-    "목표",
-    "원",
-    "원",
-    "주",
-    "주문가능금액"
-  ],
-  "apps/mobile/src/app/rebalancing/sessions/[id]/_components/rebalancing-session-mobile.tsx": [
-    "${} ${} ${}",
-    "가격 기준 시각이 기록되지 않았어요",
-    "거래 내역",
-    "거래할 종목",
-    "건",
-    "건은 하지 않고 끝내기",
-    "기록한 주문과 체결이 함께 사라지고, 계좌에는 반영되지 않아요.",
-    "남은",
-    "남은 거래를 다 하면",
-    "리밸런싱 목록으로",
-    "리밸런싱 삭제",
-    "리밸런싱 완료하기",
-    "리밸런싱을 찾을 수 없어요",
-    "매매 ${}건을 하지 않고 종료했어요. 리밸런싱 기록에 남았습니다.",
-    "매매 정렬",
-    "모든 매매를 마쳤어요. 리밸런싱 기록에 남았습니다.",
-    "사는 주문에 ${}원 묶임",
-    "삭제",
-    "삭제되었거나 잘못된 링크일 수 있습니다.",
-    "쓸 수 있는 돈",
-    "완료 기록에서 사라집니다. 계좌에 반영한 내용은 그대로예요.",
-    "이 리밸런싱을 삭제할까요?",
-    "이대로면 돈이 모자라요. 사는 수량을 줄여서 기록하세요.",
-    "이름 내림차순",
-    "이름 오름차순",
-    "판 금액은 쓸 수 있는 돈에 더해져요.",
-    "평가액 낮은 순",
-    "평가액 높은 순",
-    "하나씩 기록하기"
-  ],
-  "apps/mobile/src/app/rebalancing/sessions/[id]/_components/rebalancing-steps.tsx": [
-    "(미선택)",
-    "${}번째 거래 ${}",
-    "${}원",
-    "${}원",
-    "${}원",
-    "${}주",
-    "${}주",
-    "${}주",
-    "거래 진행",
-    "건 보기",
-    "다음 거래",
-    "모든 거래를 마쳤어요",
-    "사기",
-    "사는 중",
-    "샀어요",
-    "쓸 수 있는 돈보다 ${} 많아요",
-    "아래에서 리밸런싱을 마무리하세요.",
-    "에",
-    "이전 거래",
-    "전체",
-    "파는 중",
-    "팔기",
-    "팔았어요"
-  ],
-  "apps/mobile/src/app/rebalancing/sessions/[id]/_components/trade-entry-mobile.tsx": [
-    "· ${}원 기준",
-    "${} · 계산 ${}주${}",
-    "${} 내리기",
-    "${} 수량",
-    "${} 올리기",
-    "${} 중 일부 · 나머지 ${}주는 주문한 채로 남아요",
-    "${}${}",
-    "${}원",
-    "1주",
-    "거래 금액",
-    "거래가 끝났어요",
-    "거래된 1주 가격을 입력하세요",
-    "거래된 가격 (1주)",
-    "계산",
-    "계산 ${}주",
-    "고치기 취소",
-    "고친 주문 저장",
-    "기록 고치기",
-    "기록 바꾸기",
-    "기록 취소",
-    "기록 취소",
-    "기록하기",
-    "끝난 리밸런싱이에요",
-    "끝남",
-    "남은 주문 ${}주",
-    "남은 주문 취소",
-    "다 거래됐어요",
-    "돌아가기",
-    "돌아가기",
-    "매매를 찾을 수 없어요",
-    "모자란 ${}원은 현금 마이너스로 두고 기록할게요",
-    "바로 거래됨",
-    "보유한 ${}주보다 많아요. 보유 수량까지만 계좌에 반영돼요.",
-    "삭제되었거나 잘못된 링크일 수 있습니다.",
-    "산",
-    "살 수 있는",
-    "시작할 때 가격 ${}원",
-    "쓸 수 있는 돈",
-    "쓸 수 있는 돈이",
-    "완료하거나 종료한 리밸런싱의 매매는 고칠 수 없어요.",
-    "원",
-    "원",
-    "원 모자라요. 그대로 기록하면 리밸런싱을 마칠 때 계좌 현금이 −",
-    "원으로 남아요.",
-    "이미 거래된",
-    "이번에 더 ${} 수량",
-    "일부 거래됨",
-    "일부만 거래됐어요",
-    "저장",
-    "주",
-    "주 · 1주",
-    "주 거래됨",
-    "주 중",
-    "주로 바꾸기",
-    "주문",
-    "주문",
-    "주문 고치기",
-    "주문 바꾸기",
-    "주문 취소",
-    "주문한 1주 가격을 입력하세요",
-    "주문한 가격 (1주)",
-    "주문한 수량",
-    "주문함",
-    "주보다 많아야 해요",
-    "주와 달라요 · 쓸 수 있는 돈이 남거나 모자랄 수 있어요",
-    "증권사에서 주문했어요",
-    "취소",
-    "취소",
-    "판",
-    "한 칸",
-    "한 칸 ${}원"
-  ],
-  "apps/mobile/src/components/apple-sign-in-action-button.tsx": ["Apple로 로그인"],
-  "apps/mobile/src/components/auth-gate.tsx": ["로그인 상태를 확인하는 중..."],
   "apps/mobile/src/components/biometric-sign-in-button.tsx": [
     "로그인",
     "로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
@@ -494,8 +272,12 @@
     "취소",
     "회원 탈퇴"
   ],
-  "apps/mobile/src/components/hydration-gate.tsx": ["데이터를 불러오는 중..."],
-  "apps/mobile/src/components/kakao-sign-in-button.tsx": ["카카오 로그인"],
+  "apps/mobile/src/components/hydration-gate.tsx": [
+    "데이터를 불러오는 중..."
+  ],
+  "apps/mobile/src/components/kakao-sign-in-button.tsx": [
+    "카카오 로그인"
+  ],
   "apps/mobile/src/components/legal-document-content.tsx": [
     "(시행 예정)",
     "(예정)",
@@ -515,7 +297,9 @@
     "문서를 불러오는 중",
     "문서를 불러오지 못했어요."
   ],
-  "apps/mobile/src/components/legal-document-viewer.tsx": ["뒤로"],
+  "apps/mobile/src/components/legal-document-viewer.tsx": [
+    "뒤로"
+  ],
   "apps/mobile/src/components/login-screen.tsx": [
     "개발용 빠른 로그인 (카카오 우회)",
     "목표를 세우고 달성하며",
@@ -530,7 +314,9 @@
     "자산 정보를 보려면 잠금을 해제하세요",
     "잠금 해제"
   ],
-  "apps/mobile/src/components/mobile/app-tab-bar.tsx": ["주 메뉴"],
+  "apps/mobile/src/components/mobile/app-tab-bar.tsx": [
+    "주 메뉴"
+  ],
   "apps/mobile/src/components/mobile/biometric-login.tsx": [
     "${} 사용",
     "꺼짐 · 앱 잠금과 로그인에 써요",
@@ -542,9 +328,18 @@
     "열까요?",
     "켜짐 · 앱을 열거나 ${}분 넘게 떠나 있으면 잠기고, 로그인에도 써요"
   ],
-  "apps/mobile/src/components/mobile/confirm-dialog.tsx": ["삭제", "취소"],
-  "apps/mobile/src/components/mobile/delete-account-dialog.tsx": ["취소"],
-  "apps/mobile/src/components/mobile/detail-layout.tsx": ["${} 수정", "수정", "수정"],
+  "apps/mobile/src/components/mobile/confirm-dialog.tsx": [
+    "삭제",
+    "취소"
+  ],
+  "apps/mobile/src/components/mobile/delete-account-dialog.tsx": [
+    "취소"
+  ],
+  "apps/mobile/src/components/mobile/detail-layout.tsx": [
+    "${} 수정",
+    "수정",
+    "수정"
+  ],
   "apps/mobile/src/components/mobile/legal-notice-banner.tsx": [
     "${}${} 바뀌어요",
     "${}부터",
@@ -558,9 +353,17 @@
     "· 리밸런싱 진행 중",
     "연결된 포트폴리오 없음"
   ],
-  "apps/mobile/src/components/mobile/money-field.tsx": ["금액", "원", "초기화"],
-  "apps/mobile/src/components/mobile/profile-menu.tsx": ["저장"],
-  "apps/mobile/src/components/mobile/sync-problem-banner.tsx": ["저장 위치에서 확인해 주세요"],
+  "apps/mobile/src/components/mobile/money-field.tsx": [
+    "금액",
+    "원",
+    "초기화"
+  ],
+  "apps/mobile/src/components/mobile/profile-menu.tsx": [
+    "저장"
+  ],
+  "apps/mobile/src/components/mobile/sync-problem-banner.tsx": [
+    "저장 위치에서 확인해 주세요"
+  ],
   "apps/mobile/src/components/profile-editor.tsx": [
     "닉네임",
     "닉네임",
@@ -574,7 +377,9 @@
     "씨드북에서는 이름과 사진 대신 동전 프로필과 닉네임을 써요. 언제든 프로필에서 바꿀 수 있어요.",
     "프로필과 닉네임을 정해 주세요"
   ],
-  "apps/mobile/src/components/storage-choice-gate.tsx": ["저장 방식을 확인하는 중..."],
+  "apps/mobile/src/components/storage-choice-gate.tsx": [
+    "저장 방식을 확인하는 중..."
+  ],
   "apps/mobile/src/components/storage-choice-screen.tsx": [
     "기기를 바꾸거나 앱을 지워도 남아요",
     "기기를 이동하면 직접 자산 파일을 옮겨야 해요",
@@ -597,7 +402,9 @@
     "클라우드 데이터를 이 기기로 받아 합쳐요. 지워지는 항목은 없고, 같은 항목은 이 기기의 내용을 유지해요. 다른 기기도 각자 저장해요.",
     "클라우드에 저장"
   ],
-  "apps/mobile/src/components/theme-provider.tsx": ["useTheme 은 ThemeProvider 안에서만 쓴다"],
+  "apps/mobile/src/components/theme-provider.tsx": [
+    "useTheme 은 ThemeProvider 안에서만 쓴다"
+  ],
   "apps/mobile/src/features/garden/components/basket-sheet.tsx": [
     "✓ 했어요 · ${}",
     "${} 했어요",
@@ -616,7 +423,9 @@
     "비중을 맞추면 자라요",
     "열매가 열렸어요"
   ],
-  "apps/mobile/src/features/garden/components/rebalance-mark.tsx": ["기준 벗어남"],
+  "apps/mobile/src/features/garden/components/rebalance-mark.tsx": [
+    "기준 벗어남"
+  ],
   "apps/mobile/src/features/garden/plant-3d/plant-options.ts": [
     "고사리",
     "고사리",
@@ -653,13 +462,18 @@
     "종목명 / 종목코드",
     "종목명 또는 종목코드를 입력하세요"
   ],
-  "apps/mobile/src/features/investments/stores/investment-store.ts": ["예수금", "예수금"],
+  "apps/mobile/src/features/investments/stores/investment-store.ts": [
+    "예수금",
+    "예수금"
+  ],
   "apps/mobile/src/features/investments/utils/account-value-history-storage.ts": [
     "계좌 총액 기록 다운로드 실패: ${}",
     "계좌 총액 기록 업로드 실패: ${}",
     "종가 이력을 받지 못했어요 (${})"
   ],
-  "apps/mobile/src/features/investments/utils/aggregate-holdings.ts": ["(미지정)"],
+  "apps/mobile/src/features/investments/utils/aggregate-holdings.ts": [
+    "(미지정)"
+  ],
   "apps/mobile/src/features/investments/utils/price-as-of.ts": [
     "${} ${} 기준",
     "${} 종가 기준",
@@ -744,25 +558,12 @@
     "종목이 선택되지 않은 행이 있습니다.",
     "합계가 ${}% 입니다. ${}% 이하로 맞춰주세요."
   ],
-  "apps/mobile/src/features/rebalancing/components/outside-holdings-notice.tsx": [
-    "${} ${}주",
-    "${}. 이 종목의 금액은 목표 비중 계산에 넣지 않아요.",
-    "${}. 포트폴리오에 종목을 추가하거나 계좌에서 정리한 뒤 시작해 주세요.",
-    "포트폴리오에 없는 종목은 리밸런싱에서 제외하고 계산해요",
-    "포트폴리오에 없는 종목이 있어 리밸런싱을 시작할 수 없어요"
+  "apps/mobile/src/features/rebalancing/utils/apply-rebalancing-to-account.ts": [
+    "예수금"
   ],
-  "apps/mobile/src/features/rebalancing/components/unpriced-stocks-notice.tsx": [
-    ": 시세를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 확인해 주세요.",
-    ": 시세를 찾을 수 없어요. 상장폐지됐거나 거래되지 않는 종목일 수 있어요.",
-    "다시 확인해도 같으면 포트폴리오의 종목 비중에서 빼거나 다른 종목으로 바꿔 주세요. 그 종목을 보유 중이면 계좌에서도 정리해야 시작할 수 있어요.",
-    "시세를 모르는 종목이 있어 리밸런싱을 시작할 수 없어요",
-    "시세를 모르는 종목이 있어요"
-  ],
-  "apps/mobile/src/features/rebalancing/utils/apply-rebalancing-to-account.ts": ["예수금"],
-  "apps/mobile/src/features/rebalancing/utils/build-rebalancing-tasks.ts": ["매도", "유지"],
-  "apps/mobile/src/features/rebalancing/utils/format-rebalancing-date.ts": [
-    "${}년 ${}",
-    "${}월 ${}일"
+  "apps/mobile/src/features/rebalancing/utils/build-rebalancing-tasks.ts": [
+    "매도",
+    "유지"
   ],
   "apps/mobile/src/features/rebalancing/utils/in-progress-banner.ts": [
     "${} · ${}건은 완료만 남았어요",
@@ -775,13 +576,6 @@
     "진행 중인 리밸런싱 ${}건 이어가기",
     "진행 중인 리밸런싱 이어가기"
   ],
-  "apps/mobile/src/features/rebalancing/utils/price-age.ts": [
-    "${}분",
-    "${}시간",
-    "${}일",
-    "지금보다 ${} 전 가격이에요. 시세가 달라졌을 수 있어요."
-  ],
-  "apps/mobile/src/features/rebalancing/utils/start-block.ts": ["(미선택)"],
   "apps/mobile/src/features/settings/hooks/use-storage-mode-switch.ts": [
     "계좌 금액 기록을 맞추고 있어요",
     "받을 데이터를 준비하고 있어요",
@@ -814,8 +608,14 @@
     "탈퇴하지 못했어요. 잠시 후 다시 시도해주세요.",
     "회원 탈퇴"
   ],
-  "apps/mobile/src/lib/last-login-method.ts": ["카카오"],
-  "apps/mobile/src/lib/legal-documents.ts": ["${}년 ${}월 ${}일", "개인정보처리방침", "이용약관"],
+  "apps/mobile/src/lib/last-login-method.ts": [
+    "카카오"
+  ],
+  "apps/mobile/src/lib/legal-documents.ts": [
+    "${}년 ${}월 ${}일",
+    "개인정보처리방침",
+    "이용약관"
+  ],
   "apps/mobile/src/lib/native/biometric.ts": [
     ", 지문:",
     "Face ID로",
@@ -914,14 +714,33 @@
     "해바라기",
     "향긋한"
   ],
-  "apps/mobile/src/lib/sync/v2/record-layer.ts": ["[sync] 저장·전송하지 못한 값을 격리했다"],
-  "apps/mobile/src/main.tsx": ["#root 가 없다 (index.html)"],
-  "apps/mobile/src/seed-design/ui/app-bar.tsx": ["닫기", "뒤로"],
-  "apps/mobile/src/seed-design/ui/bottom-sheet.tsx": ["닫기"],
-  "apps/mobile/src/seed-design/ui/callout.tsx": ["닫기"],
-  "apps/mobile/src/seed-design/ui/search-input.tsx": ["검색", "지우기"],
-  "apps/mobile/src/seed-design/ui/swipeable-menu-sheet.tsx": ["닫기", "닫기"],
-  "apps/mobile/src/utils/monthly-summary-utils.ts": ["${}년 ${}월"],
+  "apps/mobile/src/lib/sync/v2/record-layer.ts": [
+    "[sync] 저장·전송하지 못한 값을 격리했다"
+  ],
+  "apps/mobile/src/main.tsx": [
+    "#root 가 없다 (index.html)"
+  ],
+  "apps/mobile/src/seed-design/ui/app-bar.tsx": [
+    "닫기",
+    "뒤로"
+  ],
+  "apps/mobile/src/seed-design/ui/bottom-sheet.tsx": [
+    "닫기"
+  ],
+  "apps/mobile/src/seed-design/ui/callout.tsx": [
+    "닫기"
+  ],
+  "apps/mobile/src/seed-design/ui/search-input.tsx": [
+    "검색",
+    "지우기"
+  ],
+  "apps/mobile/src/seed-design/ui/swipeable-menu-sheet.tsx": [
+    "닫기",
+    "닫기"
+  ],
+  "apps/mobile/src/utils/monthly-summary-utils.ts": [
+    "${}년 ${}월"
+  ],
   "apps/mobile/src/utils/number-format.ts": [
     "${}${}원",
     "${}${}원",
@@ -937,7 +756,9 @@
     "억",
     "조"
   ],
-  "apps/mobile/src/utils/profit-color.ts": ["${}${}원"],
+  "apps/mobile/src/utils/profit-color.ts": [
+    "${}${}원"
+  ],
   "packages/domain/src/compat.ts": [
     "${} 강화 (${} → ${}) — 옛 앱이 만든 값이 거부된다",
     "${} 강화 (${} → ${}), clamp 로 고쳐 받음",
@@ -986,7 +807,13 @@
     "지원하지 않는 문법이에요: ${}",
     "허용하지 않는 링크예요: ${}"
   ],
-  "packages/domain/src/notifications.ts": ["${}${}원", "${}만", "${}억", "${}조", "0원"],
+  "packages/domain/src/notifications.ts": [
+    "${}${}원",
+    "${}만",
+    "${}억",
+    "${}조",
+    "0원"
+  ],
   "packages/domain/src/validate-definitions.ts": [
     "${}: clamp 에는 min 이나 max 가 필요하다",
     "${}: derived 키는 부모가 있어야 한다",

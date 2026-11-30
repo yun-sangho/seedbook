@@ -1,5 +1,7 @@
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { formatWithCommas } from "@mobile/utils/number-format";
+import { m } from "@seedbook/domain/copy";
 import type { OutsideHolding } from "../utils/holdings-outside-portfolio";
 
 /**
@@ -14,20 +16,29 @@ export function OutsideHoldingsNotice({
   holdings: OutsideHolding[];
   blocking: boolean;
 }) {
+  useCopyVersion();
   if (holdings.length === 0) return null;
-  const list = holdings.map((h) => `${h.name} ${formatWithCommas(h.quantity)}주`).join(", ");
+
+  const list = holdings
+    .map((h) =>
+      m.rebalancing_outside_holdings_item({
+        name: h.name,
+        quantity: formatWithCommas(h.quantity),
+      })
+    )
+    .join(", ");
   return (
     <Callout
       tone={blocking ? "critical" : "warning"}
       title={
         blocking
-          ? "포트폴리오에 없는 종목이 있어 리밸런싱을 시작할 수 없어요"
-          : "포트폴리오에 없는 종목은 리밸런싱에서 제외하고 계산해요"
+          ? m.rebalancing_outside_holdings_blocking_title()
+          : m.rebalancing_outside_holdings_title()
       }
       description={
         blocking
-          ? `${list}. 포트폴리오에 종목을 추가하거나 계좌에서 정리한 뒤 시작해 주세요.`
-          : `${list}. 이 종목의 금액은 목표 비중 계산에 넣지 않아요.`
+          ? m.rebalancing_outside_holdings_blocking_description({ list })
+          : m.rebalancing_outside_holdings_description({ list })
       }
     />
   );

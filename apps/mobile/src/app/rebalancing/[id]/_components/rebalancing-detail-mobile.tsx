@@ -32,10 +32,10 @@ export function RebalancingDetailMobile({
         className="flex min-h-[60dvh] flex-col"
       >
         <ResultSection
-          title="계좌를 찾을 수 없어요"
-          description="삭제되었거나 잘못된 링크일 수 있습니다."
+          title={m.rebalancing_detail_not_found_title()}
+          description={m.common_not_found_description()}
           primaryActionProps={{
-            children: "리밸런싱 목록으로",
+            children: m.rebalancing_detail_not_found_action(),
             onClick: () => pop(),
           }}
         />
@@ -50,10 +50,10 @@ export function RebalancingDetailMobile({
         className="flex min-h-[60dvh] flex-col"
       >
         <ResultSection
-          title="연결된 포트폴리오가 없어요"
+          title={m.rebalancing_detail_no_portfolio_title()}
           description={m.rebalancing_no_portfolio_description()}
           primaryActionProps={{
-            children: "포트폴리오로 이동",
+            children: m.rebalancing_detail_no_portfolio_action(),
             onClick: () => push("Tabs", tabParams("portfolios")),
           }}
         />
@@ -69,10 +69,11 @@ export function RebalancingDetailMobile({
           className="flex min-h-[50dvh] flex-col"
         >
           <ResultSection
-            title="목표 비중이 없어요"
-            description={`"${portfolio.name}" 포트폴리오에서 목표 종목과 비중을 먼저 설정해주세요.`}
+            title={m.rebalancing_detail_no_targets_title()}
+            description={m.rebalancing_detail_no_targets_description({ name: portfolio.name })}
             primaryActionProps={{
-              children: "포트폴리오 설정으로",
+              children: m.rebalancing_detail_no_targets_action(),
+
               onClick: () => push("PortfolioDetail", { id: portfolio.id }),
             }}
           />

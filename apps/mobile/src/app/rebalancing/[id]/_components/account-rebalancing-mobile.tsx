@@ -188,23 +188,25 @@ export function AccountRebalancingMobile({
           </div>
         ) : (
           <p className="t4-regular text-fg-neutral-subtle px-x4 py-x6 text-center">
-            종목 시세를 모두 알아야 비중을 계산할 수 있어요.
+            {m.rebalancing_account_prices_needed_for_weights()}
           </p>
         ))}
 
       {step === "plan" && (
         <>
           <section className="flex flex-col gap-x2 px-x4 py-x4">
-            <h2 className="t5-bold">거래 가능 금액</h2>
+            <h2 className="t5-bold">{m.rebalancing_account_tradable_title()}</h2>
             <MoneyField
-              ariaLabel="거래 가능 금액"
+              ariaLabel={m.rebalancing_account_tradable_title()}
               value={tradableInput}
               onValueChange={setTradableDraft}
               hints={
                 tradable === cashBalance
-                  ? ["현금성 자산 전부"]
+                  ? [m.rebalancing_account_tradable_all_cash()]
                   : [
-                      `현금성 자산 ${numberToKorean(cashBalance) || formatSignedWon(cashBalance)}`,
+                      m.rebalancing_account_tradable_cash({
+                        amount: numberToKorean(cashBalance) || formatSignedWon(cashBalance),
+                      }),
                       <ActionButton
                         key="reset"
                         variant="ghost"
@@ -213,16 +215,14 @@ export function AccountRebalancingMobile({
                         fontWeight="medium"
                         onClick={() => setTradableDraft(null)}
                       >
-                        되돌리기
+                        {m.rebalancing_account_tradable_reset()}
                       </ActionButton>,
                     ]
               }
             />
             {tradable < 0 && (
               // 주문가능금액이 모자란 채로 매수해 현금이 마이너스(미수)다 — 기준 금액에서 빠져 매도로 메운다.
-              <p className="t3-regular text-fg-critical">
-                현금이 마이너스(미수)예요. 그만큼 매수는 줄이고 매도는 늘려 계산해요.
-              </p>
+              <p className="t3-regular text-fg-critical">{m.rebalancing_account_negative_cash()}</p>
             )}
           </section>
 
@@ -230,12 +230,11 @@ export function AccountRebalancingMobile({
 
           {!pricesKnown ? (
             <p className="t4-regular text-fg-neutral-subtle px-x4 py-x6 text-center">
-              종목 시세를 모두 알아야 계산할 수 있어요.
+              {m.rebalancing_account_prices_needed_for_plan()}
             </p>
           ) : isEmpty ? (
             <p className="t4-regular text-fg-neutral-subtle px-x4 py-x6 text-center">
-              이 계좌에 보유 종목과 거래 가능 금액이 없습니다. 종목을 추가하거나 거래 가능 금액을
-              입력하세요.
+              {m.rebalancing_account_empty()}
             </p>
           ) : (
             <TradeSections tasks={orderedTasks} values={tradeValues} />
@@ -301,14 +300,14 @@ function StartRebalancingSection({
     return (
       <BottomAction>
         <p className="t3-regular text-fg-neutral-subtle">
-          이 계좌에 진행 중인 리밸런싱이 있어요. 먼저 마치거나 삭제한 뒤 새로 시작할 수 있어요.
+          {m.rebalancing_account_in_progress_notice()}
         </p>
         <ActionButton
           size="large"
           className="w-full"
           onClick={() => replace("RebalancingSession", { id: inProgress.id })}
         >
-          진행 중인 리밸런싱 보기
+          {m.rebalancing_account_in_progress_action()}
         </ActionButton>
       </BottomAction>
     );
@@ -317,14 +316,14 @@ function StartRebalancingSection({
   if (block === "outside-holdings") {
     return (
       <BottomAction>
-        <p className="t3-regular text-fg-neutral-subtle">{BLOCK_MESSAGE[block]}</p>
+        <p className="t3-regular text-fg-neutral-subtle">{blockMessage(block)}</p>
         <ActionButton
           size="large"
           variant="neutralSolid"
           className="w-full"
           onClick={() => push("AccountDetail", { id: account.id })}
         >
-          계좌에서 종목 정리하기
+          {m.rebalancing_account_clean_up_holdings()}
         </ActionButton>
       </BottomAction>
     );
@@ -343,7 +342,7 @@ function StartRebalancingSection({
   if (step === "status") {
     return (
       <BottomAction>
-        {block && <p className="t3-regular text-fg-neutral-subtle">{BLOCK_MESSAGE[block]}</p>}
+        {block && <p className="t3-regular text-fg-neutral-subtle">{blockMessage(block)}</p>}
         <ActionButton
           size="large"
           className="w-full"
@@ -351,7 +350,7 @@ function StartRebalancingSection({
           loading={block === "prices-loading"}
           onClick={() => push("RebalancingPlan", { id: account.id })}
         >
-          리밸런싱 계산
+          {m.rebalancing_account_calculate()}
         </ActionButton>
       </BottomAction>
     );
@@ -359,7 +358,7 @@ function StartRebalancingSection({
 
   return (
     <BottomAction>
-      {block && <p className="t3-regular text-fg-neutral-subtle">{BLOCK_MESSAGE[block]}</p>}
+      {block && <p className="t3-regular text-fg-neutral-subtle">{blockMessage(block)}</p>}
       <ActionButton
         size="large"
         className="w-full"
@@ -367,7 +366,7 @@ function StartRebalancingSection({
         loading={block === "prices-loading"}
         onClick={() => setConfirming(true)}
       >
-        리밸런싱 시작
+        {m.rebalancing_account_start()}
       </ActionButton>
       {/* 추천이 아니라는 것·씨드북은 매매하지 않는다는 것·수수료와 세금을 확인받고 시작한다. */}
       <StartRebalancingSheet
@@ -397,13 +396,20 @@ function StartRebalancingSection({
   );
 }
 
-const BLOCK_MESSAGE: Record<RebalancingStartBlock, string> = {
-  "outside-holdings": "포트폴리오에 없는 종목을 정리한 뒤 시작할 수 있어요.",
-  "prices-missing": "시세를 찾을 수 없는 종목을 바꾸거나 뺀 뒤 시작할 수 있어요.",
-  "prices-failed": "시세를 다시 확인한 뒤 시작할 수 있어요.",
-  "prices-loading": "시세를 불러오는 중이에요.",
-  "no-trades": "지금은 사고팔 종목이 없어요.",
-};
+function blockMessage(block: RebalancingStartBlock): string {
+  switch (block) {
+    case "outside-holdings":
+      return m.rebalancing_account_block_outside_holdings();
+    case "prices-missing":
+      return m.rebalancing_account_block_prices_missing();
+    case "prices-failed":
+      return m.rebalancing_account_block_prices_failed();
+    case "prices-loading":
+      return m.rebalancing_account_block_prices_loading();
+    case "no-trades":
+      return m.rebalancing_account_block_no_trades();
+  }
+}
 
 /**
  * 시세를 몰라 시작할 수 없을 때의 다음 행동. 일시 실패면 다시 확인이, 서버에도 시세가 없으면
@@ -421,16 +427,16 @@ function UnpricedStartAction({
   const refreshPrices = useStockPriceStore((s) => s.refreshPrices);
   const checking = useStockPriceStore((s) => unpriced.some((stock) => s.inFlight[stock.key]));
   const recheck = {
-    children: "시세 다시 확인",
+    children: m.rebalancing_account_recheck_prices(),
     loading: checking,
     onClick: () => refreshPrices(requestableKeys(unpriced)),
   };
-  const edit = { children: "포트폴리오 수정", onClick: onEditPortfolio };
+  const edit = { children: m.rebalancing_account_edit_portfolio(), onClick: onEditPortfolio };
   const [primary, secondary] = block === "prices-missing" ? [edit, recheck] : [recheck, edit];
 
   return (
     <BottomAction>
-      <p className="t3-regular text-fg-neutral-subtle">{BLOCK_MESSAGE[block]}</p>
+      <p className="t3-regular text-fg-neutral-subtle">{blockMessage(block)}</p>
       <ActionButton size="large" variant="neutralSolid" className="w-full" {...primary} />
       <ActionButton size="large" variant="neutralWeak" className="w-full" {...secondary} />
     </BottomAction>
@@ -448,7 +454,10 @@ function requestableKeys(unpriced: UnpricedStock[]): string[] {
 function PercentLine({ row }: { row: RebalancingGapRow }) {
   return (
     <span className="tabular-nums">
-      목표 {row.targetPercent.toFixed(1)}% · 지금 {row.actualPercent.toFixed(1)}%
+      {m.rebalancing_account_percent_line({
+        target: row.targetPercent.toFixed(1),
+        actual: row.actualPercent.toFixed(1),
+      })}
     </span>
   );
 }
@@ -502,7 +511,9 @@ function DriftRows({
         prefix={
           <span className="size-x2_5 block rounded-full" style={{ backgroundColor: color }} />
         }
-        title={isCash ? "거래 가능 금액" : row.name || "(미선택)"}
+        title={
+          isCash ? m.rebalancing_account_tradable_title() : row.name || m.rebalancing_task_unnamed()
+        }
         detail={<PercentLine row={row} />}
         suffix={<DriftValue row={row} rule={rule} />}
       />
@@ -515,17 +526,17 @@ function DriftRows({
       <div className="flex flex-col gap-x1 px-x4 pt-x5 pb-x3">
         <h2 className="t7-bold">
           {breached.length === 0
-            ? "모든 종목이 기준 안에 있어요"
-            : `기준을 벗어난 종목 ${breached.length}개`}
+            ? m.rebalancing_account_drift_all_within()
+            : m.rebalancing_account_drift_breached({ count: breached.length })}
         </h2>
         <p className="t4-regular text-fg-neutral-subtle">
-          {`기준: ${describeDriftRule(rule)} 벗어나면`}
+          {m.rebalancing_account_drift_rule({ rule: describeDriftRule(rule) })}
         </p>
       </div>
       {breached.length > 0 && <List>{breached.map(renderRow)}</List>}
       {expanded && withinRows.length > 0 && (
         <>
-          <ListHeader>기준 안의 종목</ListHeader>
+          <ListHeader>{m.rebalancing_account_drift_within_header()}</ListHeader>
           <List>{withinRows.map(renderRow)}</List>
         </>
       )}
@@ -538,7 +549,9 @@ function DriftRows({
             aria-expanded={expanded}
             onClick={() => setExpanded((v) => !v)}
           >
-            {expanded ? "접기" : `나머지 ${withinRows.length}개 보기`}
+            {expanded
+              ? m.rebalancing_account_drift_fold()
+              : m.rebalancing_account_drift_show_rest({ count: withinRows.length })}
           </ActionButton>
         </div>
       )}

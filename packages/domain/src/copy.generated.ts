@@ -140,9 +140,128 @@ registerBundledCopy("ko", {
   push_summary_rebalancing: "{label} 할 일 {remaining}개",
   push_summary_title: "확인할 것이 {count}개 있어요",
   push_unnamed_portfolio: "이름 없는 포트폴리오",
+  rebalancing_account_block_no_trades: "지금은 사고팔 종목이 없어요.",
+  rebalancing_account_block_outside_holdings: "포트폴리오에 없는 종목을 정리한 뒤 시작할 수 있어요.",
+  rebalancing_account_block_prices_failed: "시세를 다시 확인한 뒤 시작할 수 있어요.",
+  rebalancing_account_block_prices_loading: "시세를 불러오는 중이에요.",
+  rebalancing_account_block_prices_missing: "시세를 찾을 수 없는 종목을 바꾸거나 뺀 뒤 시작할 수 있어요.",
+  rebalancing_account_calculate: "리밸런싱 계산",
+  rebalancing_account_clean_up_holdings: "계좌에서 종목 정리하기",
+  rebalancing_account_drift_all_within: "모든 종목이 기준 안에 있어요",
+  rebalancing_account_drift_breached: "기준을 벗어난 종목 {count}개",
+  rebalancing_account_drift_fold: "접기",
+  rebalancing_account_drift_rule: "기준: {rule} 벗어나면",
+  rebalancing_account_drift_show_rest: "나머지 {count}개 보기",
+  rebalancing_account_drift_within_header: "기준 안의 종목",
+  rebalancing_account_edit_portfolio: "포트폴리오 수정",
+  rebalancing_account_empty: "이 계좌에 보유 종목과 거래 가능 금액이 없습니다. 종목을 추가하거나 거래 가능 금액을 입력하세요.",
+  rebalancing_account_in_progress_action: "진행 중인 리밸런싱 보기",
+  rebalancing_account_in_progress_notice: "이 계좌에 진행 중인 리밸런싱이 있어요. 먼저 마치거나 삭제한 뒤 새로 시작할 수 있어요.",
+  rebalancing_account_negative_cash: "현금이 마이너스(미수)예요. 그만큼 매수는 줄이고 매도는 늘려 계산해요.",
+  rebalancing_account_percent_line: "목표 {target}% · 지금 {actual}%",
+  rebalancing_account_prices_needed_for_plan: "종목 시세를 모두 알아야 계산할 수 있어요.",
+  rebalancing_account_prices_needed_for_weights: "종목 시세를 모두 알아야 비중을 계산할 수 있어요.",
+  rebalancing_account_recheck_prices: "시세 다시 확인",
+  rebalancing_account_start: "리밸런싱 시작",
+  rebalancing_account_tradable_all_cash: "현금성 자산 전부",
+  rebalancing_account_tradable_cash: "현금성 자산 {amount}",
+  rebalancing_account_tradable_reset: "되돌리기",
+  rebalancing_account_tradable_title: "거래 가능 금액",
+  rebalancing_complete_account_deleted: "계좌가 삭제되어 반영할 수 없어요. 기록만 남겨요.",
+  rebalancing_complete_apply: "계좌에 반영하기",
+  rebalancing_complete_cash_label: "주문가능금액",
+  rebalancing_complete_cash_short: "현금이 {shortfall}원 모자라요. 계좌 현금이 {after}(부족)으로 남아요.",
+  rebalancing_complete_cash_short_badge: "부족",
+  rebalancing_complete_filled_price: "체결가 {price}원",
+  rebalancing_complete_no_changes: "계좌에 반영할 매매가 없어요.",
+  rebalancing_complete_quantity_change: "{change}주",
+  rebalancing_complete_record_only_notice: "계좌는 그대로 두고 기록만 남겨요. 나중에 이 기록을 계좌에 반영할 수는 없어요.",
+  rebalancing_complete_skipped: "{names}은(는) 예상 수량이 없거나 보유하지 않은 종목이라 반영하지 않아요.",
+  rebalancing_complete_stop_notice: "남은 매매 {count}건은 하지 않은 것으로 기록되고, 계좌에도 반영되지 않아요.",
+  rebalancing_complete_stop_ordered: "주문 중인 {count}건은 증권사 앱에서 따로 취소해 주세요.",
+  rebalancing_complete_stop_partial: "부분 체결된 {count}건은 체결된 수량만 반영돼요.",
+  rebalancing_complete_submit: "{apply, select, apply {계좌에 반영하고 } record {기록만 남기고 } other {}}{kind, select, stop {종료하기} other {완료하기}}",
+  rebalancing_complete_title: "리밸런싱을 완료할까요?",
+  rebalancing_complete_title_stop: "리밸런싱을 종료할까요?",
+  rebalancing_date_month_day: "{month}월 {day}일",
+  rebalancing_date_with_year: "{year}년 {month}월 {day}일",
+  rebalancing_detail_no_portfolio_action: "포트폴리오로 이동",
+  rebalancing_detail_no_portfolio_title: "연결된 포트폴리오가 없어요",
+  rebalancing_detail_no_targets_action: "포트폴리오 설정으로",
+  rebalancing_detail_no_targets_description: "\"{name}\" 포트폴리오에서 목표 종목과 비중을 먼저 설정해주세요.",
+  rebalancing_detail_no_targets_title: "목표 비중이 없어요",
+  rebalancing_detail_not_found_action: "리밸런싱 목록으로",
+  rebalancing_detail_not_found_title: "계좌를 찾을 수 없어요",
+  rebalancing_home_badge_completed: "완료",
+  rebalancing_home_badge_ready: "완료하기",
+  rebalancing_home_badge_stopped: "종료",
+  rebalancing_home_completed_empty: "아직 완료한 리밸런싱이 없어요. 매매를 모두 마치고 완료하면 여기에 기록돼요.",
+  rebalancing_home_completed_summary: "{date} {status, select, stopped {종료} other {완료}} · 매도 {sells} · 매수 {buys}",
+  rebalancing_home_empty_description: "계좌를 골라 목표 비중과의 차이를 계산하고, 사고팔 종목을 매매 목록으로 만들어 하나씩 처리하세요.",
+  rebalancing_home_empty_title: "진행 중인 리밸런싱이 없어요",
+  rebalancing_home_in_progress_empty: "진행 중인 리밸런싱이 없어요.",
+  rebalancing_home_new: "새 리밸런싱",
+  rebalancing_home_ready_hint: "모든 매매를 마쳤어요. 눌러서 리밸런싱을 완료하세요.",
+  rebalancing_home_started_on: "{date} 시작",
+  rebalancing_home_tab_completed: "완료 기록 {count}",
+  rebalancing_home_tab_in_progress: "진행 중 {count}",
+  rebalancing_home_unnamed_account: "이름 없는 계좌",
+  rebalancing_list_empty_action: "계좌 탭으로 이동",
+  rebalancing_list_empty_description: "투자 계좌를 추가하고 포트폴리오에 연결하면 계좌별로 리밸런싱할 수 있어요.",
+  rebalancing_list_empty_title: "투자 계좌가 없어요",
+  rebalancing_list_group_outside: "기준 벗어남",
+  rebalancing_list_group_unknown: "판단 불가",
+  rebalancing_list_group_unlinked: "연결된 포트폴리오 없음",
+  rebalancing_list_group_within: "기준 안",
+  rebalancing_list_in_progress: "리밸런싱 진행 중 {done}/{total}",
+  rebalancing_list_status_outside: "{name} · 기준 벗어남",
+  rebalancing_list_status_unknown: "{name} · 판단 불가",
+  rebalancing_list_status_within: "{name} · 기준 안",
+  rebalancing_list_unlinked: "연결된 포트폴리오 없음",
+  rebalancing_list_unnamed_account: "이름 없는 계좌",
   rebalancing_no_portfolio_description: "포트폴리오의 계좌 탭에서 이 계좌를 연결하면 목표 비중대로 리밸런싱할 수 있어요.",
+  rebalancing_outside_holdings_blocking_description: "{list}. 포트폴리오에 종목을 추가하거나 계좌에서 정리한 뒤 시작해 주세요.",
+  rebalancing_outside_holdings_blocking_title: "포트폴리오에 없는 종목이 있어 리밸런싱을 시작할 수 없어요",
+  rebalancing_outside_holdings_description: "{list}. 이 종목의 금액은 목표 비중 계산에 넣지 않아요.",
+  rebalancing_outside_holdings_item: "{name} {quantity}주",
+  rebalancing_outside_holdings_title: "포트폴리오에 없는 종목은 리밸런싱에서 제외하고 계산해요",
   rebalancing_plan_section_count: "{count}건",
   rebalancing_plan_section_total: "총 {total}원",
+  rebalancing_price_age_days: "지금보다 {count}일 전 가격이에요. 시세가 달라졌을 수 있어요.",
+  rebalancing_price_age_hours: "지금보다 {count}시간 전 가격이에요. 시세가 달라졌을 수 있어요.",
+  rebalancing_price_age_minutes: "지금보다 {count}분 전 가격이에요. 시세가 달라졌을 수 있어요.",
+  rebalancing_result_cash_label: "주문가능금액",
+  rebalancing_result_cash_short: "(부족)",
+  rebalancing_result_target: "목표 {percent}",
+  rebalancing_result_title: "리밸런싱 결과",
+  rebalancing_session_cash_added: "새로 넣은 돈 {amount} 포함",
+  rebalancing_session_cash_expected_label: "남은 거래를 다 하면",
+  rebalancing_session_cash_held: "사는 주문에 {amount}원 묶임",
+  rebalancing_session_cash_kept: "남겨 둔 돈 {amount} 제외",
+  rebalancing_session_cash_short: "이대로면 돈이 모자라요. 사는 수량을 줄여서 기록하세요.",
+  rebalancing_session_cash_title: "쓸 수 있는 돈",
+  rebalancing_session_complete: "리밸런싱 완료하기",
+  rebalancing_session_completed_notice: "모든 매매를 마쳤어요. 리밸런싱 기록에 남았습니다.",
+  rebalancing_session_delete: "삭제",
+  rebalancing_session_delete_completed_description: "완료 기록에서 사라집니다. 계좌에 반영한 내용은 그대로예요.",
+  rebalancing_session_delete_in_progress_description: "기록한 주문과 체결이 함께 사라지고, 계좌에는 반영되지 않아요.",
+  rebalancing_session_delete_label: "리밸런싱 삭제",
+  rebalancing_session_delete_title: "이 리밸런싱을 삭제할까요?",
+  rebalancing_session_list_count: "{count}건",
+  rebalancing_session_list_title: "거래할 종목",
+  rebalancing_session_list_title_ended: "거래 내역",
+  rebalancing_session_not_found_action: "리밸런싱 목록으로",
+  rebalancing_session_not_found_title: "리밸런싱을 찾을 수 없어요",
+  rebalancing_session_price_as_of_missing: "가격 기준 시각이 기록되지 않았어요",
+  rebalancing_session_record_one_by_one: "하나씩 기록하기",
+  rebalancing_session_sell_first_hint: "판 금액은 쓸 수 있는 돈에 더해져요.",
+  rebalancing_session_sort_eval_asc: "평가액 낮은 순",
+  rebalancing_session_sort_eval_desc: "평가액 높은 순",
+  rebalancing_session_sort_name_asc: "이름 오름차순",
+  rebalancing_session_sort_name_desc: "이름 내림차순",
+  rebalancing_session_sort_title: "매매 정렬",
+  rebalancing_session_stop_remaining: "남은 {count}건은 하지 않고 끝내기",
+  rebalancing_session_stopped_notice: "매매 {count}건을 하지 않고 종료했어요. 리밸런싱 기록에 남았습니다.",
   rebalancing_start_agree_all: "모두 동의",
   rebalancing_start_agree_fees: "수수료·세금 때문에 실제 거래 가능 금액이 달라질 수 있어요.",
   rebalancing_start_agree_no_real_trades: "실제로 주식을 거래하지 않아요. 매매는 증권사에서 직접 해요.",
@@ -154,6 +273,21 @@ registerBundledCopy("ko", {
   rebalancing_status_outside: "기준 벗어남",
   rebalancing_status_unknown: "판단 불가",
   rebalancing_status_within: "기준 안",
+  rebalancing_steps_all_done_description: "아래에서 리밸런싱을 마무리하세요.",
+  rebalancing_steps_all_done_title: "모든 거래를 마쳤어요",
+  rebalancing_steps_next: "다음 거래",
+  rebalancing_steps_previous: "이전 거래",
+  rebalancing_steps_price_suffix: "에",
+  rebalancing_steps_progress_label: "거래 진행",
+  rebalancing_steps_shortfall: "쓸 수 있는 돈보다 {amount} 많아요",
+  rebalancing_steps_show_all: "전체 {count}건 보기",
+  rebalancing_steps_step_label: "{index}번째 거래 {name}",
+  rebalancing_steps_verb_bought: "샀어요",
+  rebalancing_steps_verb_buy: "사기",
+  rebalancing_steps_verb_buying: "사는 중",
+  rebalancing_steps_verb_sell: "팔기",
+  rebalancing_steps_verb_selling: "파는 중",
+  rebalancing_steps_verb_sold: "팔았어요",
   rebalancing_task_amount: "{amount}원",
   rebalancing_task_buy: "사기",
   rebalancing_task_ended_filled: "끝남",
@@ -170,6 +304,60 @@ registerBundledCopy("ko", {
   rebalancing_task_total: "총 {total}원",
   rebalancing_task_total_and_planned: "총 {total}원 · 계산 {quantity}주",
   rebalancing_task_unnamed: "(미선택)",
+  rebalancing_trade_all_filled: "다 거래됐어요",
+  rebalancing_trade_amend_too_small: "이미 거래된 {filled}주보다 많아야 해요",
+  rebalancing_trade_amount_label: "거래 금액",
+  rebalancing_trade_cancel_edit: "고치기 취소",
+  rebalancing_trade_cancel_order: "주문 취소",
+  rebalancing_trade_cancel_remaining_order: "남은 주문 취소",
+  rebalancing_trade_cash_label: "쓸 수 있는 돈",
+  rebalancing_trade_change_order: "주문 바꾸기",
+  rebalancing_trade_change_record: "기록 바꾸기",
+  rebalancing_trade_edit_order: "주문 고치기",
+  rebalancing_trade_edit_record: "기록 고치기",
+  rebalancing_trade_ended_description: "완료하거나 종료한 리밸런싱의 매매는 고칠 수 없어요.",
+  rebalancing_trade_ended_title: "끝난 리밸런싱이에요",
+  rebalancing_trade_fill_hint: "남은 주문 {remaining}주",
+  rebalancing_trade_fill_hint_partial: "남은 주문 {remaining}주 중 일부 · 나머지 {rest}주는 주문한 채로 남아요",
+  rebalancing_trade_filled_now: "바로 거래됨",
+  rebalancing_trade_headline: "{label} · 계산 {quantity}주",
+  rebalancing_trade_headline_with_price: "{label} · 계산 {quantity}주 · {price}원 기준",
+  rebalancing_trade_not_found_title: "매매를 찾을 수 없어요",
+  rebalancing_trade_order_line: "주문 {quantity}주 · 1주 {price}원",
+  rebalancing_trade_order_partial: "주문 {quantity}주 중 {filled}주 거래됨",
+  rebalancing_trade_oversold: "보유한 {held}주보다 많아요. 보유 수량까지만 계좌에 반영돼요.",
+  rebalancing_trade_partially_filled: "일부만 거래됐어요",
+  rebalancing_trade_price_filled: "거래된 가격 (1주)",
+  rebalancing_trade_price_hint_fill_empty: "거래된 1주 가격을 입력하세요",
+  rebalancing_trade_price_hint_order_empty: "주문한 1주 가격을 입력하세요",
+  rebalancing_trade_price_hint_start: "시작할 때 가격 {price}원",
+  rebalancing_trade_price_hint_tick: "한 칸 {tick}원",
+  rebalancing_trade_price_ordered: "주문한 가격 (1주)",
+  rebalancing_trade_primary_filled: "저장",
+  rebalancing_trade_primary_ordered: "거래가 끝났어요",
+  rebalancing_trade_primary_pending: "증권사에서 주문했어요",
+  rebalancing_trade_quantity_differs: "계산 {quantity}주와 달라요 · 쓸 수 있는 돈이 남거나 모자랄 수 있어요",
+  rebalancing_trade_quantity_more: "이번에 더 {action, select, sell {판} other {산}} 수량",
+  rebalancing_trade_quantity_ordered: "주문한 수량",
+  rebalancing_trade_quantity_traded: "{action, select, sell {판} other {산}} 수량",
+  rebalancing_trade_record: "기록하기",
+  rebalancing_trade_save_amend: "고친 주문 저장",
+  rebalancing_trade_shortfall: "쓸 수 있는 돈이 {amount}원 모자라요. 그대로 기록하면 리밸런싱을 마칠 때 계좌 현금이 −{amount}원으로 남아요.",
+  rebalancing_trade_shortfall_confirm: "모자란 {amount}원은 현금 마이너스로 두고 기록할게요",
+  rebalancing_trade_status_label: "{action, select, sell {팔기} other {사기}}{status, select, ordered { 주문함} filled { 끝남} partial { 일부 거래됨} other {}}",
+  rebalancing_trade_step_down: "{step} 내리기",
+  rebalancing_trade_step_share: "1주",
+  rebalancing_trade_step_tick: "한 칸",
+  rebalancing_trade_step_up: "{step} 올리기",
+  rebalancing_trade_undo_record: "기록 취소",
+  rebalancing_trade_unit_shares: "주",
+  rebalancing_trade_unit_won: "원",
+  rebalancing_trade_use_affordable: "살 수 있는 {quantity}주로 바꾸기",
+  rebalancing_unpriced_blocking_title: "시세를 모르는 종목이 있어 리밸런싱을 시작할 수 없어요",
+  rebalancing_unpriced_failed: "{names}: 시세를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 확인해 주세요.",
+  rebalancing_unpriced_missing: "{names}: 시세를 찾을 수 없어요. 상장폐지됐거나 거래되지 않는 종목일 수 있어요.",
+  rebalancing_unpriced_missing_hint: "다시 확인해도 같으면 포트폴리오의 종목 비중에서 빼거나 다른 종목으로 바꿔 주세요. 그 종목을 보유 중이면 계좌에서도 정리해야 시작할 수 있어요.",
+  rebalancing_unpriced_title: "시세를 모르는 종목이 있어요",
   settings_backup_check_failed: "파일을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
   settings_backup_confirm_description: "파일에 담긴 항목은 지금 데이터를 덮어써요. 필요하면 먼저 내보내기로 백업해 두세요.",
   settings_backup_confirm_title: "데이터를 가져올까요?",
@@ -809,15 +997,372 @@ export const m = {
   /** 이름 없는 포트폴리오 */
   push_unnamed_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("push_unnamed_portfolio", inputs, options),
+  /** 지금은 사고팔 종목이 없어요. */
+  rebalancing_account_block_no_trades: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_block_no_trades", inputs, options),
+  /** 포트폴리오에 없는 종목을 정리한 뒤 시작할 수 있어요. */
+  rebalancing_account_block_outside_holdings: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_block_outside_holdings", inputs, options),
+  /** 시세를 다시 확인한 뒤 시작할 수 있어요. */
+  rebalancing_account_block_prices_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_block_prices_failed", inputs, options),
+  /** 시세를 불러오는 중이에요. */
+  rebalancing_account_block_prices_loading: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_block_prices_loading", inputs, options),
+  /** 시세를 찾을 수 없는 종목을 바꾸거나 뺀 뒤 시작할 수 있어요. */
+  rebalancing_account_block_prices_missing: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_block_prices_missing", inputs, options),
+  /** 리밸런싱 계산 */
+  rebalancing_account_calculate: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_calculate", inputs, options),
+  /** 계좌에서 종목 정리하기 */
+  rebalancing_account_clean_up_holdings: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_clean_up_holdings", inputs, options),
+  /** 모든 종목이 기준 안에 있어요 */
+  rebalancing_account_drift_all_within: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_drift_all_within", inputs, options),
+  /** 기준을 벗어난 종목 {count}개 */
+  rebalancing_account_drift_breached: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_account_drift_breached", inputs, options),
+  /** 접기 */
+  rebalancing_account_drift_fold: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_drift_fold", inputs, options),
+  /** 기준: {rule} 벗어나면 */
+  rebalancing_account_drift_rule: (inputs: { rule: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_account_drift_rule", inputs, options),
+  /** 나머지 {count}개 보기 */
+  rebalancing_account_drift_show_rest: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_account_drift_show_rest", inputs, options),
+  /** 기준 안의 종목 */
+  rebalancing_account_drift_within_header: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_drift_within_header", inputs, options),
+  /** 포트폴리오 수정 */
+  rebalancing_account_edit_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_edit_portfolio", inputs, options),
+  /** 이 계좌에 보유 종목과 거래 가능 금액이 없습니다. 종목을 추가하거나 거래 가능 금액을 입력하세요. */
+  rebalancing_account_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_empty", inputs, options),
+  /** 진행 중인 리밸런싱 보기 */
+  rebalancing_account_in_progress_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_in_progress_action", inputs, options),
+  /** 이 계좌에 진행 중인 리밸런싱이 있어요. 먼저 마치거나 삭제한 뒤 새로 시작할 수 있어요. */
+  rebalancing_account_in_progress_notice: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_in_progress_notice", inputs, options),
+  /** 현금이 마이너스(미수)예요. 그만큼 매수는 줄이고 매도는 늘려 계산해요. */
+  rebalancing_account_negative_cash: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_negative_cash", inputs, options),
+  /** 목표 {target}% · 지금 {actual}% */
+  rebalancing_account_percent_line: (inputs: { target: CopyValue; actual: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_account_percent_line", inputs, options),
+  /** 종목 시세를 모두 알아야 계산할 수 있어요. */
+  rebalancing_account_prices_needed_for_plan: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_prices_needed_for_plan", inputs, options),
+  /** 종목 시세를 모두 알아야 비중을 계산할 수 있어요. */
+  rebalancing_account_prices_needed_for_weights: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_prices_needed_for_weights", inputs, options),
+  /** 시세 다시 확인 */
+  rebalancing_account_recheck_prices: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_recheck_prices", inputs, options),
+  /** 리밸런싱 시작 */
+  rebalancing_account_start: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_start", inputs, options),
+  /** 현금성 자산 전부 */
+  rebalancing_account_tradable_all_cash: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_tradable_all_cash", inputs, options),
+  /** 현금성 자산 {amount} */
+  rebalancing_account_tradable_cash: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_account_tradable_cash", inputs, options),
+  /** 되돌리기 */
+  rebalancing_account_tradable_reset: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_tradable_reset", inputs, options),
+  /** 거래 가능 금액 */
+  rebalancing_account_tradable_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_account_tradable_title", inputs, options),
+  /** 계좌가 삭제되어 반영할 수 없어요. 기록만 남겨요. */
+  rebalancing_complete_account_deleted: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_account_deleted", inputs, options),
+  /** 계좌에 반영하기 */
+  rebalancing_complete_apply: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_apply", inputs, options),
+  /** 주문가능금액 */
+  rebalancing_complete_cash_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_cash_label", inputs, options),
+  /** 현금이 {shortfall}원 모자라요. 계좌 현금이 {after}(부족)으로 남아요. */
+  rebalancing_complete_cash_short: (inputs: { shortfall: CopyValue; after: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_cash_short", inputs, options),
+  /** 부족 */
+  rebalancing_complete_cash_short_badge: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_cash_short_badge", inputs, options),
+  /** 체결가 {price}원 */
+  rebalancing_complete_filled_price: (inputs: { price: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_filled_price", inputs, options),
+  /** 계좌에 반영할 매매가 없어요. */
+  rebalancing_complete_no_changes: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_no_changes", inputs, options),
+  /** {change}주 */
+  rebalancing_complete_quantity_change: (inputs: { change: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_quantity_change", inputs, options),
+  /** 계좌는 그대로 두고 기록만 남겨요. 나중에 이 기록을 계좌에 반영할 수는 없어요. */
+  rebalancing_complete_record_only_notice: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_record_only_notice", inputs, options),
+  /** {names}은(는) 예상 수량이 없거나 보유하지 않은 종목이라 반영하지 않아요. */
+  rebalancing_complete_skipped: (inputs: { names: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_skipped", inputs, options),
+  /** 남은 매매 {count}건은 하지 않은 것으로 기록되고, 계좌에도 반영되지 않아요. */
+  rebalancing_complete_stop_notice: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_stop_notice", inputs, options),
+  /** 주문 중인 {count}건은 증권사 앱에서 따로 취소해 주세요. */
+  rebalancing_complete_stop_ordered: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_stop_ordered", inputs, options),
+  /** 부분 체결된 {count}건은 체결된 수량만 반영돼요. */
+  rebalancing_complete_stop_partial: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_stop_partial", inputs, options),
+  /** {apply, select, apply {계좌에 반영하고 } record {기록만 남기고 } other {}}{kind, select, stop {종료하기} other {완료하기}} */
+  rebalancing_complete_submit: (inputs: { apply: string; kind: string }, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_submit", inputs, options),
+  /** 리밸런싱을 완료할까요? */
+  rebalancing_complete_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_title", inputs, options),
+  /** 리밸런싱을 종료할까요? */
+  rebalancing_complete_title_stop: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_complete_title_stop", inputs, options),
+  /** {month}월 {day}일 */
+  rebalancing_date_month_day: (inputs: { month: CopyValue; day: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_date_month_day", inputs, options),
+  /** {year}년 {month}월 {day}일 */
+  rebalancing_date_with_year: (inputs: { year: CopyValue; month: CopyValue; day: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_date_with_year", inputs, options),
+  /** 포트폴리오로 이동 */
+  rebalancing_detail_no_portfolio_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_detail_no_portfolio_action", inputs, options),
+  /** 연결된 포트폴리오가 없어요 */
+  rebalancing_detail_no_portfolio_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_detail_no_portfolio_title", inputs, options),
+  /** 포트폴리오 설정으로 */
+  rebalancing_detail_no_targets_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_detail_no_targets_action", inputs, options),
+  /** "{name}" 포트폴리오에서 목표 종목과 비중을 먼저 설정해주세요. */
+  rebalancing_detail_no_targets_description: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_detail_no_targets_description", inputs, options),
+  /** 목표 비중이 없어요 */
+  rebalancing_detail_no_targets_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_detail_no_targets_title", inputs, options),
+  /** 리밸런싱 목록으로 */
+  rebalancing_detail_not_found_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_detail_not_found_action", inputs, options),
+  /** 계좌를 찾을 수 없어요 */
+  rebalancing_detail_not_found_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_detail_not_found_title", inputs, options),
+  /** 완료 */
+  rebalancing_home_badge_completed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_home_badge_completed", inputs, options),
+  /** 완료하기 */
+  rebalancing_home_badge_ready: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_home_badge_ready", inputs, options),
+  /** 종료 */
+  rebalancing_home_badge_stopped: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_home_badge_stopped", inputs, options),
+  /** 아직 완료한 리밸런싱이 없어요. 매매를 모두 마치고 완료하면 여기에 기록돼요. */
+  rebalancing_home_completed_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_home_completed_empty", inputs, options),
+  /** {date} {status, select, stopped {종료} other {완료}} · 매도 {sells} · 매수 {buys} */
+  rebalancing_home_completed_summary: (inputs: { date: CopyValue; status: string; sells: CopyValue; buys: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_home_completed_summary", inputs, options),
+  /** 계좌를 골라 목표 비중과의 차이를 계산하고, 사고팔 종목을 매매 목록으로 만들어 하나씩 처리하세요. */
+  rebalancing_home_empty_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_home_empty_description", inputs, options),
+  /** 진행 중인 리밸런싱이 없어요 */
+  rebalancing_home_empty_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_home_empty_title", inputs, options),
+  /** 진행 중인 리밸런싱이 없어요. */
+  rebalancing_home_in_progress_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_home_in_progress_empty", inputs, options),
+  /** 새 리밸런싱 */
+  rebalancing_home_new: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_home_new", inputs, options),
+  /** 모든 매매를 마쳤어요. 눌러서 리밸런싱을 완료하세요. */
+  rebalancing_home_ready_hint: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_home_ready_hint", inputs, options),
+  /** {date} 시작 */
+  rebalancing_home_started_on: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_home_started_on", inputs, options),
+  /** 완료 기록 {count} */
+  rebalancing_home_tab_completed: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_home_tab_completed", inputs, options),
+  /** 진행 중 {count} */
+  rebalancing_home_tab_in_progress: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_home_tab_in_progress", inputs, options),
+  /** 이름 없는 계좌 */
+  rebalancing_home_unnamed_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_home_unnamed_account", inputs, options),
+  /** 계좌 탭으로 이동 */
+  rebalancing_list_empty_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_list_empty_action", inputs, options),
+  /** 투자 계좌를 추가하고 포트폴리오에 연결하면 계좌별로 리밸런싱할 수 있어요. */
+  rebalancing_list_empty_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_list_empty_description", inputs, options),
+  /** 투자 계좌가 없어요 */
+  rebalancing_list_empty_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_list_empty_title", inputs, options),
+  /** 기준 벗어남 */
+  rebalancing_list_group_outside: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_list_group_outside", inputs, options),
+  /** 판단 불가 */
+  rebalancing_list_group_unknown: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_list_group_unknown", inputs, options),
+  /** 연결된 포트폴리오 없음 */
+  rebalancing_list_group_unlinked: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_list_group_unlinked", inputs, options),
+  /** 기준 안 */
+  rebalancing_list_group_within: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_list_group_within", inputs, options),
+  /** 리밸런싱 진행 중 {done}/{total} */
+  rebalancing_list_in_progress: (inputs: { done: CopyValue; total: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_list_in_progress", inputs, options),
+  /** {name} · 기준 벗어남 */
+  rebalancing_list_status_outside: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_list_status_outside", inputs, options),
+  /** {name} · 판단 불가 */
+  rebalancing_list_status_unknown: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_list_status_unknown", inputs, options),
+  /** {name} · 기준 안 */
+  rebalancing_list_status_within: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_list_status_within", inputs, options),
+  /** 연결된 포트폴리오 없음 */
+  rebalancing_list_unlinked: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_list_unlinked", inputs, options),
+  /** 이름 없는 계좌 */
+  rebalancing_list_unnamed_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_list_unnamed_account", inputs, options),
   /** 포트폴리오의 계좌 탭에서 이 계좌를 연결하면 목표 비중대로 리밸런싱할 수 있어요. */
   rebalancing_no_portfolio_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_no_portfolio_description", inputs, options),
+  /** {list}. 포트폴리오에 종목을 추가하거나 계좌에서 정리한 뒤 시작해 주세요. */
+  rebalancing_outside_holdings_blocking_description: (inputs: { list: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_outside_holdings_blocking_description", inputs, options),
+  /** 포트폴리오에 없는 종목이 있어 리밸런싱을 시작할 수 없어요 */
+  rebalancing_outside_holdings_blocking_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_outside_holdings_blocking_title", inputs, options),
+  /** {list}. 이 종목의 금액은 목표 비중 계산에 넣지 않아요. */
+  rebalancing_outside_holdings_description: (inputs: { list: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_outside_holdings_description", inputs, options),
+  /** {name} {quantity}주 */
+  rebalancing_outside_holdings_item: (inputs: { name: CopyValue; quantity: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_outside_holdings_item", inputs, options),
+  /** 포트폴리오에 없는 종목은 리밸런싱에서 제외하고 계산해요 */
+  rebalancing_outside_holdings_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_outside_holdings_title", inputs, options),
   /** {count}건 */
   rebalancing_plan_section_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("rebalancing_plan_section_count", inputs, options),
   /** 총 {total}원 */
   rebalancing_plan_section_total: (inputs: { total: CopyValue }, options?: CopyOptions): string =>
     copyText("rebalancing_plan_section_total", inputs, options),
+  /** 지금보다 {count}일 전 가격이에요. 시세가 달라졌을 수 있어요. */
+  rebalancing_price_age_days: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_price_age_days", inputs, options),
+  /** 지금보다 {count}시간 전 가격이에요. 시세가 달라졌을 수 있어요. */
+  rebalancing_price_age_hours: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_price_age_hours", inputs, options),
+  /** 지금보다 {count}분 전 가격이에요. 시세가 달라졌을 수 있어요. */
+  rebalancing_price_age_minutes: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_price_age_minutes", inputs, options),
+  /** 주문가능금액 */
+  rebalancing_result_cash_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_result_cash_label", inputs, options),
+  /** (부족) */
+  rebalancing_result_cash_short: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_result_cash_short", inputs, options),
+  /** 목표 {percent} */
+  rebalancing_result_target: (inputs: { percent: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_result_target", inputs, options),
+  /** 리밸런싱 결과 */
+  rebalancing_result_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_result_title", inputs, options),
+  /** 새로 넣은 돈 {amount} 포함 */
+  rebalancing_session_cash_added: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_session_cash_added", inputs, options),
+  /** 남은 거래를 다 하면 */
+  rebalancing_session_cash_expected_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_cash_expected_label", inputs, options),
+  /** 사는 주문에 {amount}원 묶임 */
+  rebalancing_session_cash_held: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_session_cash_held", inputs, options),
+  /** 남겨 둔 돈 {amount} 제외 */
+  rebalancing_session_cash_kept: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_session_cash_kept", inputs, options),
+  /** 이대로면 돈이 모자라요. 사는 수량을 줄여서 기록하세요. */
+  rebalancing_session_cash_short: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_cash_short", inputs, options),
+  /** 쓸 수 있는 돈 */
+  rebalancing_session_cash_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_cash_title", inputs, options),
+  /** 리밸런싱 완료하기 */
+  rebalancing_session_complete: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_complete", inputs, options),
+  /** 모든 매매를 마쳤어요. 리밸런싱 기록에 남았습니다. */
+  rebalancing_session_completed_notice: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_completed_notice", inputs, options),
+  /** 삭제 */
+  rebalancing_session_delete: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_delete", inputs, options),
+  /** 완료 기록에서 사라집니다. 계좌에 반영한 내용은 그대로예요. */
+  rebalancing_session_delete_completed_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_delete_completed_description", inputs, options),
+  /** 기록한 주문과 체결이 함께 사라지고, 계좌에는 반영되지 않아요. */
+  rebalancing_session_delete_in_progress_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_delete_in_progress_description", inputs, options),
+  /** 리밸런싱 삭제 */
+  rebalancing_session_delete_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_delete_label", inputs, options),
+  /** 이 리밸런싱을 삭제할까요? */
+  rebalancing_session_delete_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_delete_title", inputs, options),
+  /** {count}건 */
+  rebalancing_session_list_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_session_list_count", inputs, options),
+  /** 거래할 종목 */
+  rebalancing_session_list_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_list_title", inputs, options),
+  /** 거래 내역 */
+  rebalancing_session_list_title_ended: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_list_title_ended", inputs, options),
+  /** 리밸런싱 목록으로 */
+  rebalancing_session_not_found_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_not_found_action", inputs, options),
+  /** 리밸런싱을 찾을 수 없어요 */
+  rebalancing_session_not_found_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_not_found_title", inputs, options),
+  /** 가격 기준 시각이 기록되지 않았어요 */
+  rebalancing_session_price_as_of_missing: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_price_as_of_missing", inputs, options),
+  /** 하나씩 기록하기 */
+  rebalancing_session_record_one_by_one: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_record_one_by_one", inputs, options),
+  /** 판 금액은 쓸 수 있는 돈에 더해져요. */
+  rebalancing_session_sell_first_hint: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_sell_first_hint", inputs, options),
+  /** 평가액 낮은 순 */
+  rebalancing_session_sort_eval_asc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_sort_eval_asc", inputs, options),
+  /** 평가액 높은 순 */
+  rebalancing_session_sort_eval_desc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_sort_eval_desc", inputs, options),
+  /** 이름 오름차순 */
+  rebalancing_session_sort_name_asc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_sort_name_asc", inputs, options),
+  /** 이름 내림차순 */
+  rebalancing_session_sort_name_desc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_sort_name_desc", inputs, options),
+  /** 매매 정렬 */
+  rebalancing_session_sort_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_sort_title", inputs, options),
+  /** 남은 {count}건은 하지 않고 끝내기 */
+  rebalancing_session_stop_remaining: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_session_stop_remaining", inputs, options),
+  /** 매매 {count}건을 하지 않고 종료했어요. 리밸런싱 기록에 남았습니다. */
+  rebalancing_session_stopped_notice: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_session_stopped_notice", inputs, options),
   /** 모두 동의 */
   rebalancing_start_agree_all: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_start_agree_all", inputs, options),
@@ -851,6 +1396,51 @@ export const m = {
   /** 기준 안 */
   rebalancing_status_within: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_status_within", inputs, options),
+  /** 아래에서 리밸런싱을 마무리하세요. */
+  rebalancing_steps_all_done_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_steps_all_done_description", inputs, options),
+  /** 모든 거래를 마쳤어요 */
+  rebalancing_steps_all_done_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_steps_all_done_title", inputs, options),
+  /** 다음 거래 */
+  rebalancing_steps_next: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_steps_next", inputs, options),
+  /** 이전 거래 */
+  rebalancing_steps_previous: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_steps_previous", inputs, options),
+  /** 에 */
+  rebalancing_steps_price_suffix: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_steps_price_suffix", inputs, options),
+  /** 거래 진행 */
+  rebalancing_steps_progress_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_steps_progress_label", inputs, options),
+  /** 쓸 수 있는 돈보다 {amount} 많아요 */
+  rebalancing_steps_shortfall: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_steps_shortfall", inputs, options),
+  /** 전체 {count}건 보기 */
+  rebalancing_steps_show_all: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_steps_show_all", inputs, options),
+  /** {index}번째 거래 {name} */
+  rebalancing_steps_step_label: (inputs: { index: CopyValue; name: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_steps_step_label", inputs, options),
+  /** 샀어요 */
+  rebalancing_steps_verb_bought: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_steps_verb_bought", inputs, options),
+  /** 사기 */
+  rebalancing_steps_verb_buy: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_steps_verb_buy", inputs, options),
+  /** 사는 중 */
+  rebalancing_steps_verb_buying: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_steps_verb_buying", inputs, options),
+  /** 팔기 */
+  rebalancing_steps_verb_sell: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_steps_verb_sell", inputs, options),
+  /** 파는 중 */
+  rebalancing_steps_verb_selling: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_steps_verb_selling", inputs, options),
+  /** 팔았어요 */
+  rebalancing_steps_verb_sold: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_steps_verb_sold", inputs, options),
   /** {amount}원 */
   rebalancing_task_amount: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
     copyText("rebalancing_task_amount", inputs, options),
@@ -899,6 +1489,168 @@ export const m = {
   /** (미선택) */
   rebalancing_task_unnamed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_task_unnamed", inputs, options),
+  /** 다 거래됐어요 */
+  rebalancing_trade_all_filled: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_all_filled", inputs, options),
+  /** 이미 거래된 {filled}주보다 많아야 해요 */
+  rebalancing_trade_amend_too_small: (inputs: { filled: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_amend_too_small", inputs, options),
+  /** 거래 금액 */
+  rebalancing_trade_amount_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_amount_label", inputs, options),
+  /** 고치기 취소 */
+  rebalancing_trade_cancel_edit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_cancel_edit", inputs, options),
+  /** 주문 취소 */
+  rebalancing_trade_cancel_order: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_cancel_order", inputs, options),
+  /** 남은 주문 취소 */
+  rebalancing_trade_cancel_remaining_order: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_cancel_remaining_order", inputs, options),
+  /** 쓸 수 있는 돈 */
+  rebalancing_trade_cash_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_cash_label", inputs, options),
+  /** 주문 바꾸기 */
+  rebalancing_trade_change_order: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_change_order", inputs, options),
+  /** 기록 바꾸기 */
+  rebalancing_trade_change_record: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_change_record", inputs, options),
+  /** 주문 고치기 */
+  rebalancing_trade_edit_order: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_edit_order", inputs, options),
+  /** 기록 고치기 */
+  rebalancing_trade_edit_record: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_edit_record", inputs, options),
+  /** 완료하거나 종료한 리밸런싱의 매매는 고칠 수 없어요. */
+  rebalancing_trade_ended_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_ended_description", inputs, options),
+  /** 끝난 리밸런싱이에요 */
+  rebalancing_trade_ended_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_ended_title", inputs, options),
+  /** 남은 주문 {remaining}주 */
+  rebalancing_trade_fill_hint: (inputs: { remaining: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_fill_hint", inputs, options),
+  /** 남은 주문 {remaining}주 중 일부 · 나머지 {rest}주는 주문한 채로 남아요 */
+  rebalancing_trade_fill_hint_partial: (inputs: { remaining: CopyValue; rest: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_fill_hint_partial", inputs, options),
+  /** 바로 거래됨 */
+  rebalancing_trade_filled_now: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_filled_now", inputs, options),
+  /** {label} · 계산 {quantity}주 */
+  rebalancing_trade_headline: (inputs: { label: CopyValue; quantity: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_headline", inputs, options),
+  /** {label} · 계산 {quantity}주 · {price}원 기준 */
+  rebalancing_trade_headline_with_price: (inputs: { label: CopyValue; quantity: CopyValue; price: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_headline_with_price", inputs, options),
+  /** 매매를 찾을 수 없어요 */
+  rebalancing_trade_not_found_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_not_found_title", inputs, options),
+  /** 주문 {quantity}주 · 1주 {price}원 */
+  rebalancing_trade_order_line: (inputs: { quantity: CopyValue; price: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_order_line", inputs, options),
+  /** 주문 {quantity}주 중 {filled}주 거래됨 */
+  rebalancing_trade_order_partial: (inputs: { quantity: CopyValue; filled: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_order_partial", inputs, options),
+  /** 보유한 {held}주보다 많아요. 보유 수량까지만 계좌에 반영돼요. */
+  rebalancing_trade_oversold: (inputs: { held: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_oversold", inputs, options),
+  /** 일부만 거래됐어요 */
+  rebalancing_trade_partially_filled: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_partially_filled", inputs, options),
+  /** 거래된 가격 (1주) */
+  rebalancing_trade_price_filled: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_price_filled", inputs, options),
+  /** 거래된 1주 가격을 입력하세요 */
+  rebalancing_trade_price_hint_fill_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_price_hint_fill_empty", inputs, options),
+  /** 주문한 1주 가격을 입력하세요 */
+  rebalancing_trade_price_hint_order_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_price_hint_order_empty", inputs, options),
+  /** 시작할 때 가격 {price}원 */
+  rebalancing_trade_price_hint_start: (inputs: { price: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_price_hint_start", inputs, options),
+  /** 한 칸 {tick}원 */
+  rebalancing_trade_price_hint_tick: (inputs: { tick: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_price_hint_tick", inputs, options),
+  /** 주문한 가격 (1주) */
+  rebalancing_trade_price_ordered: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_price_ordered", inputs, options),
+  /** 저장 */
+  rebalancing_trade_primary_filled: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_primary_filled", inputs, options),
+  /** 거래가 끝났어요 */
+  rebalancing_trade_primary_ordered: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_primary_ordered", inputs, options),
+  /** 증권사에서 주문했어요 */
+  rebalancing_trade_primary_pending: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_primary_pending", inputs, options),
+  /** 계산 {quantity}주와 달라요 · 쓸 수 있는 돈이 남거나 모자랄 수 있어요 */
+  rebalancing_trade_quantity_differs: (inputs: { quantity: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_quantity_differs", inputs, options),
+  /** 이번에 더 {action, select, sell {판} other {산}} 수량 */
+  rebalancing_trade_quantity_more: (inputs: { action: string }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_quantity_more", inputs, options),
+  /** 주문한 수량 */
+  rebalancing_trade_quantity_ordered: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_quantity_ordered", inputs, options),
+  /** {action, select, sell {판} other {산}} 수량 */
+  rebalancing_trade_quantity_traded: (inputs: { action: string }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_quantity_traded", inputs, options),
+  /** 기록하기 */
+  rebalancing_trade_record: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_record", inputs, options),
+  /** 고친 주문 저장 */
+  rebalancing_trade_save_amend: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_save_amend", inputs, options),
+  /** 쓸 수 있는 돈이 {amount}원 모자라요. 그대로 기록하면 리밸런싱을 마칠 때 계좌 현금이 −{amount}원으로 남아요. */
+  rebalancing_trade_shortfall: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_shortfall", inputs, options),
+  /** 모자란 {amount}원은 현금 마이너스로 두고 기록할게요 */
+  rebalancing_trade_shortfall_confirm: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_shortfall_confirm", inputs, options),
+  /** {action, select, sell {팔기} other {사기}}{status, select, ordered { 주문함} filled { 끝남} partial { 일부 거래됨} other {}} */
+  rebalancing_trade_status_label: (inputs: { action: string; status: string }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_status_label", inputs, options),
+  /** {step} 내리기 */
+  rebalancing_trade_step_down: (inputs: { step: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_step_down", inputs, options),
+  /** 1주 */
+  rebalancing_trade_step_share: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_step_share", inputs, options),
+  /** 한 칸 */
+  rebalancing_trade_step_tick: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_step_tick", inputs, options),
+  /** {step} 올리기 */
+  rebalancing_trade_step_up: (inputs: { step: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_step_up", inputs, options),
+  /** 기록 취소 */
+  rebalancing_trade_undo_record: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_undo_record", inputs, options),
+  /** 주 */
+  rebalancing_trade_unit_shares: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_unit_shares", inputs, options),
+  /** 원 */
+  rebalancing_trade_unit_won: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_unit_won", inputs, options),
+  /** 살 수 있는 {quantity}주로 바꾸기 */
+  rebalancing_trade_use_affordable: (inputs: { quantity: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_use_affordable", inputs, options),
+  /** 시세를 모르는 종목이 있어 리밸런싱을 시작할 수 없어요 */
+  rebalancing_unpriced_blocking_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_unpriced_blocking_title", inputs, options),
+  /** {names}: 시세를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 확인해 주세요. */
+  rebalancing_unpriced_failed: (inputs: { names: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_unpriced_failed", inputs, options),
+  /** {names}: 시세를 찾을 수 없어요. 상장폐지됐거나 거래되지 않는 종목일 수 있어요. */
+  rebalancing_unpriced_missing: (inputs: { names: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_unpriced_missing", inputs, options),
+  /** 다시 확인해도 같으면 포트폴리오의 종목 비중에서 빼거나 다른 종목으로 바꿔 주세요. 그 종목을 보유 중이면 계좌에서도 정리해야 시작할 수 있어요. */
+  rebalancing_unpriced_missing_hint: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_unpriced_missing_hint", inputs, options),
+  /** 시세를 모르는 종목이 있어요 */
+  rebalancing_unpriced_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_unpriced_title", inputs, options),
   /** 파일을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요. */
   settings_backup_check_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_backup_check_failed", inputs, options),

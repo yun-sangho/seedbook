@@ -19,6 +19,7 @@ import {
   rebalancingProgress,
   sessionAccount,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Badge } from "@mobile/seed-design/ui/badge";
 import {
@@ -30,6 +31,7 @@ import {
 import { List, ListButtonItem, ListDivider } from "@mobile/seed-design/ui/list";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { Divider, Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
 /** 지워진 계좌의 점 색 — 계좌 색 데이터가 없을 때. */
@@ -40,6 +42,7 @@ const FALLBACK_DOT_COLOR = "var(--seed-color-palette-gray-500)";
  * "새 리밸런싱" 으로 들어가면 계좌를 골라 권장 매매를 계산하고 시작할 수 있다.
  */
 export function RebalancingHomeMobile() {
+  useCopyVersion();
   const sessions = useRebalancingStore((s) => s.sessions);
   const { push } = useFlow();
   const tab = useRebalancingHomeTab((s) => s.tab);
@@ -63,9 +66,9 @@ export function RebalancingHomeMobile() {
         className="flex min-h-[60dvh] flex-col"
       >
         <ResultSection
-          title="진행 중인 리밸런싱이 없어요"
-          description="계좌를 골라 목표 비중과의 차이를 계산하고, 사고팔 종목을 매매 목록으로 만들어 하나씩 처리하세요."
-          primaryActionProps={{ children: "새 리밸런싱", onClick: startNew }}
+          title={m.rebalancing_home_empty_title()}
+          description={m.rebalancing_home_empty_description()}
+          primaryActionProps={{ children: m.rebalancing_home_new(), onClick: startNew }}
         />
       </div>
     );
@@ -81,20 +84,24 @@ export function RebalancingHomeMobile() {
         className="pt-x4"
       >
         <ChipTabsList>
-          <ChipTabsTrigger value="in-progress">진행 중 {inProgress.length}</ChipTabsTrigger>
-          <ChipTabsTrigger value="completed">완료 기록 {completed.length}</ChipTabsTrigger>
+          <ChipTabsTrigger value="in-progress">
+            {m.rebalancing_home_tab_in_progress({ count: inProgress.length })}
+          </ChipTabsTrigger>
+          <ChipTabsTrigger value="completed">
+            {m.rebalancing_home_tab_completed({ count: completed.length })}
+          </ChipTabsTrigger>
         </ChipTabsList>
         <ChipTabsContent value="in-progress">
           <SessionList
             sessions={inProgress}
-            emptyText="진행 중인 리밸런싱이 없어요."
+            emptyText={m.rebalancing_home_in_progress_empty()}
             onOpen={(id) => push("RebalancingSession", { id })}
           />
         </ChipTabsContent>
         <ChipTabsContent value="completed">
           <SessionList
             sessions={completed}
-            emptyText="아직 완료한 리밸런싱이 없어요. 매매를 모두 마치고 완료하면 여기에 기록돼요."
+            emptyText={m.rebalancing_home_completed_empty()}
             onOpen={(id) => push("RebalancingSession", { id })}
           />
         </ChipTabsContent>
@@ -102,7 +109,8 @@ export function RebalancingHomeMobile() {
       <Divider />
       <div className="flex justify-center pt-x4">
         <ActionButton variant="neutralWeak" size="medium" onClick={startNew}>
-          <Icon svg={<IconPlusLine />} />새 리밸런싱
+          <Icon svg={<IconPlusLine />} />
+          {m.rebalancing_home_new()}
         </ActionButton>
       </div>
     </div>
@@ -161,16 +169,16 @@ function SessionRow({ session, onClick }: { session: RebalancingSession; onClick
       title={
         <span className="flex items-center gap-x2">
           <span className="t5-bold min-w-0 truncate">
-            {account?.accountName || entry?.accountName || "이름 없는 계좌"}
+            {account?.accountName || entry?.accountName || m.rebalancing_home_unnamed_account()}
           </span>
           {readyToComplete && (
             <Badge tone="brand" variant="solid" className="shrink-0">
-              완료하기
+              {m.rebalancing_home_badge_ready()}
             </Badge>
           )}
           {completed && (
             <Badge tone={stopped ? "warning" : "positive"} variant="weak" className="shrink-0">
-              {stopped ? "종료" : "완료"}
+              {stopped ? m.rebalancing_home_badge_stopped() : m.rebalancing_home_badge_completed()}
             </Badge>
           )}
         </span>
@@ -180,13 +188,18 @@ function SessionRow({ session, onClick }: { session: RebalancingSession; onClick
           <span className="t3-regular text-fg-neutral-subtle block truncate tabular-nums">
             {session.portfolioName} ·{" "}
             {completed
-              ? `${formatRebalancingDate(session.completedAt ?? "")} ${stopped ? "종료" : "완료"} · 매도 ${sellCount} · 매수 ${buyCount}`
+              ? m.rebalancing_home_completed_summary({
+                  date: formatRebalancingDate(session.completedAt ?? ""),
+                  status: stopped ? "stopped" : "completed",
+                  sells: sellCount,
+                  buys: buyCount,
+                })
               : inProgressBasisLabel(session)}
           </span>
           {!completed && <RebalancingProgressBar done={done} total={total} />}
           {readyToComplete && (
             <span className="t3-medium text-fg-brand mt-x1 block">
-              모든 매매를 마쳤어요. 눌러서 리밸런싱을 완료하세요.
+              {m.rebalancing_home_ready_hint()}
             </span>
           )}
         </span>
@@ -202,6 +215,8 @@ function SessionRow({ session, onClick }: { session: RebalancingSession; onClick
  */
 function inProgressBasisLabel(session: RebalancingSession): string {
   const priceAsOf = summarizeRebalancingPriceAsOf(session.tasks);
-  if (!priceAsOf) return `${formatRebalancingDate(session.startedAt)} 시작`;
+  if (!priceAsOf)
+    return m.rebalancing_home_started_on({ date: formatRebalancingDate(session.startedAt) });
+
   return describePriceAsOf(priceAsOf, new Date()).title;
 }
