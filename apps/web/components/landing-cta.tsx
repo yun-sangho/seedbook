@@ -7,6 +7,7 @@ import { useSession } from "@mobile/lib/auth-client";
 import { DEFAULT_RETURN_PATH, loginFailedMessage } from "@mobile/lib/login-flow";
 import { ActionButton, type ActionButtonProps } from "@mobile/seed-design/ui/action-button";
 import { SuffixIcon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 /** 놓이는 자리별 로그인 버튼 모양. 로그인 뒤의 "내 자산 보기" 는 어디서나 neutralSolid 로 강조한다. */
 const PLACEMENT_PROPS = {
@@ -26,7 +27,7 @@ export function LandingCta({ placement }: { placement: keyof typeof PLACEMENT_PR
   if (isPending) {
     return (
       <ActionButton {...buttonProps} disabled>
-        잠시만요…
+        {m.site_home_cta_pending()}
       </ActionButton>
     );
   }
@@ -35,7 +36,7 @@ export function LandingCta({ placement }: { placement: keyof typeof PLACEMENT_PR
     return (
       <ActionButton {...buttonProps} variant="neutralSolid" asChild>
         <a href={DEFAULT_RETURN_PATH}>
-          내 자산 보기
+          {m.site_home_cta_my_assets()}
           <SuffixIcon svg={<IconArrowRightLine />} />
         </a>
       </ActionButton>
@@ -52,7 +53,7 @@ export function LandingCta({ placement }: { placement: keyof typeof PLACEMENT_PR
           disabled={pendingProvider === "apple"}
           onClick={() => signIn("kakao")}
         >
-          {failed && !isHero ? "다시 시도" : "카카오로 시작하기"}
+          {failed && !isHero ? m.common_retry() : m.site_home_cta_kakao()}
           <SuffixIcon svg={<IconArrowRightLine />} />
         </ActionButton>
         {isHero && (

@@ -12,11 +12,14 @@ import { PACKAGE_ROOT, REPO_ROOT } from "./catalog";
  * 덩어리로 센다.
  */
 
-/** 사용자에게 보이는 문구를 찾는 곳 (레포 기준) — 앱 화면, 소개 사이트, 서버가 돌려주는 문구(API 오류 등). */
+/**
+ * 사용자에게 보이는 문구를 찾는 곳 (레포 기준) — 앱 화면, 소개 사이트(`app/(site)`·시작 버튼 `components`·앱 설치
+ * manifest·기본 제목), 서버가 돌려주는 문구(API 오류 등).
+ */
 export const SCAN_ROOTS = [
   "apps/mobile/src",
-  "apps/web/app/(site)",
-  "apps/web/app/api",
+  "apps/web/app",
+  "apps/web/components",
   "apps/web/server",
   "packages/domain/src",
 ] as const;
