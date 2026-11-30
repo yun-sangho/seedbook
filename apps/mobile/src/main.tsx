@@ -42,7 +42,7 @@ function App() {
             </Suspense>
             {/* 로그인 직후 한 번, 생체 인증 로그인을 켤지 묻는다 (네이티브 앱). */}
             <BiometricLoginOffer />
-            {/* 첫 씨앗을 심은 뒤 한 번, 알림을 받을지 묻는다 (네이티브 앱·클라우드 저장). */}
+            {/* 목표·목표 비중을 저장하거나 리밸런싱을 시작한 바로 뒤 한 번, 그 알림을 받을지 묻는다 (네이티브 앱·클라우드 저장). */}
             <NotificationPrompt />
           </AuthGate>
         </HydrationGate>

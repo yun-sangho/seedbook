@@ -7,11 +7,13 @@ import {
 } from "@seedbook/domain/notifications";
 
 /**
- * 알림 안내 — 알림 종류마다 그 알림이 뜻을 갖게 되는 때 한 번 묻는다 (계정별 기기 저장소에 물어본 것을 남긴다).
+ * 알림 안내 — 알림 종류마다 그 알림이 뜻을 갖게 되는 **행동 바로 뒤에** 한 번 묻는다 (계정별 기기 저장소에 물어본
+ * 것을 남긴다). 상태(목표·비중·리밸런싱이 있는지)로 묻지 않는다 — 이미 그 상태인 계정이 앱을 열거나, 새 기기·동기화로
+ * 데이터를 받았을 때 홈에서 갑자기 묻지 않게. 행동은 store 동작이 `requestNotificationAsk` 로 알린다.
  *
- * - `goal`: 목표를 정했을 때 (첫 씨앗을 심으면 목표가 생긴다)
- * - `drift`: 포트폴리오 목표 비중을 정했을 때
- * - `rebalancing`: 처음 리밸런싱을 시작했을 때
+ * - `goal`: 목표를 정했을 때 (씨앗 심기·목표 금액 저장)
+ * - `drift`: 포트폴리오 목표 비중(0 보다 큰)을 저장했을 때
+ * - `rebalancing`: 리밸런싱을 시작했을 때 (처음 한 번만 묻는다)
  */
 
 /** 예전의 한 번짜리 안내(첫 씨앗 뒤 "목표에 닿으면 알려 드릴까요?")를 물어봤다는 표시 — `goal` 안내로 본다. */
@@ -31,28 +33,20 @@ export function askedNotificationKinds(storage: {
   return asked;
 }
 
-interface AskPortfolio {
-  goals: readonly unknown[];
-  allocations: readonly { targetPercent: number }[];
+type AskListener = (kind: NotificationKind) => void;
+const askListeners = new Set<AskListener>();
+
+/** 사용자가 이 종류 알림이 뜻을 갖게 되는 행동을 했다 — 안내(`NotificationPrompt`)가 듣고 있으면 묻는다. */
+export function requestNotificationAsk(kind: NotificationKind): void {
+  for (const listener of askListeners) listener(kind);
 }
 
-/** 목표를 정한 적이 있는 포트폴리오 (진행 중이든 끝났든). */
-const hasGoal = (p: AskPortfolio) => p.goals.length > 0;
-const hasWeights = (p: AskPortfolio) => p.allocations.some((a) => a.targetPercent > 0);
-
-/** 지금 물을 안내 (아직 묻지 않았고 때가 된 것 중 첫째). 없으면 null. */
-export function dueNotificationAsk(input: {
-  portfolios: readonly AskPortfolio[];
-  /** 시작한 리밸런싱 수 (끝난 것 포함). */
-  sessionCount: number;
-  asked: ReadonlySet<NotificationKind>;
-}): NotificationKind | null {
-  const due: Record<NotificationKind, boolean> = {
-    goal: input.portfolios.some(hasGoal),
-    drift: input.portfolios.some(hasWeights),
-    rebalancing: input.sessionCount > 0,
+/** 안내 요청을 듣는다. 그만 들을 때 부를 함수를 돌려준다. */
+export function onNotificationAskRequest(listener: AskListener): () => void {
+  askListeners.add(listener);
+  return () => {
+    askListeners.delete(listener);
   };
-  return NOTIFICATION_KINDS.find((kind) => due[kind] && !input.asked.has(kind)) ?? null;
 }
 
 /**

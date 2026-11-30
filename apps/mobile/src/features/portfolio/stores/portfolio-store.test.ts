@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { onNotificationAskRequest } from "@mobile/features/notifications/utils/notification-asks";
+import type { NotificationKind } from "@seedbook/domain/notifications";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_DRIFT_MODE, DEFAULT_DRIFT_THRESHOLD_PERCENT } from "../types/constants";
 import type { PortfolioItem } from "../types/types";
 import { goalIdOf, openGoalOf, progressOf } from "../utils/goal-progress";
@@ -667,6 +669,62 @@ describe("Portfolio Store", () => {
       usePortfolioStore.getState().resetStore();
       const state = usePortfolioStore.getState();
       expect(state.portfolios).toEqual([]);
+    });
+  });
+
+  describe("notification asks — right after the user's action, never from state", () => {
+    const complete = (value: number) => ({ value, pricesComplete: true });
+    let asks: NotificationKind[];
+    let stop: () => void;
+    beforeEach(() => {
+      asks = [];
+      stop = onNotificationAskRequest((kind) => asks.push(kind));
+    });
+    afterEach(() => stop());
+
+    it("asks about goals after planting a seed", () => {
+      const id = usePortfolioStore.getState().addPortfolio();
+      usePortfolioStore
+        .getState()
+        .plantSeed(id, { plantKind: "fern", wish: "", goalAmount: 1_000_000 }, complete(0));
+      expect(asks).toEqual(["goal"]);
+    });
+
+    it("asks about goals after setting a goal amount, not after clearing it or a refused amount", () => {
+      const id = usePortfolioStore.getState().addPortfolio();
+      usePortfolioStore.getState().setPlantGoal(id, 0, complete(0));
+      expect(asks).toEqual([]);
+      usePortfolioStore.getState().setPlantGoal(id, 1_000_000, complete(0));
+      expect(asks).toEqual(["goal"]);
+      usePortfolioStore.getState().setPlantGoal(id, null, complete(0));
+      expect(asks).toEqual(["goal"]);
+    });
+
+    it("asks about drift after saving a target weight above 0", () => {
+      const id = usePortfolioStore.getState().addPortfolio();
+      usePortfolioStore.getState().addAllocation(id);
+      expect(asks).toEqual([]);
+      usePortfolioStore.getState().addAllocation(id, { ticker: "005930", targetPercent: 60 });
+      expect(asks).toEqual(["drift"]);
+
+      const aId = usePortfolioStore.getState().portfolios[0]!.allocations[0]!.id;
+      usePortfolioStore.getState().updateAllocation(id, aId, "targetPercent", 0);
+      usePortfolioStore.getState().updateAllocation(id, aId, "name", "수정됨");
+      expect(asks).toEqual(["drift"]);
+      usePortfolioStore.getState().updateAllocation(id, aId, "targetPercent", 30);
+      expect(asks).toEqual(["drift", "drift"]);
+    });
+
+    it("does not ask when portfolios are loaded with goals and weights (sync, new device)", () => {
+      usePortfolioStore.setState({
+        portfolios: [
+          {
+            ...usePortfolioStore.getState().portfolios[0],
+            allocations: [{ targetPercent: 60 }],
+          } as never,
+        ],
+      });
+      expect(asks).toEqual([]);
     });
   });
 });
