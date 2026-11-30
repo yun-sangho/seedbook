@@ -11,13 +11,10 @@ export {
   type CopyValue,
   checkCopyEdit,
   checkCopyText,
-  clearCopyPreview,
   copyText,
   getCopyLocale,
   getCopyVersion,
   setCopyLocale,
-  setCopyPreview,
   setLiveCopy,
   subscribeCopy,
-  trackCopyRenders,
 } from "@seedbook/domain/copy-runtime";

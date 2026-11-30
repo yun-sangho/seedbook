@@ -10,8 +10,7 @@
     "declarationMap": false,
     "types": ["vite/client", "node"],
     "paths": {
-      "@studio/*": ["./src/*"],
-      "@mobile/*": ["../mobile/src/*"],
+      "@/*": ["./src/*"],
       "@seedbook/domain": ["../../packages/domain/src"],
       "@seedbook/domain/*": ["../../packages/domain/src/*"]
     }

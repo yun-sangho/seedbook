@@ -64,6 +64,27 @@ describe("filterEntries", () => {
     expect(filterEntries(ENTRIES, { ...ALL, query: "MENU" })).toHaveLength(2);
   });
 
+  it("finds a text by what the app shows (filled values, other spacing)", () => {
+    const withValue = [
+      ...ENTRIES,
+      entry({ key: "accounts_linked_count", text: "{n, plural, other {계좌 #개}}를 연결했어요" }),
+    ];
+    expect(
+      filterEntries(withValue, { ...ALL, query: "계좌 3개를  연결" }).map((e) => e.key)
+    ).toEqual(["accounts_linked_count"]);
+  });
+
+  it("lists texts that contain the words as typed before ones found by filled values", () => {
+    const both = [
+      entry({ key: "a_by_value", text: "클라우드 {what}" }),
+      entry({ key: "b_as_typed", text: "클라우드 저장" }),
+    ];
+    expect(filterEntries(both, { ...ALL, query: "클라우드 저장" }).map((e) => e.key)).toEqual([
+      "b_as_typed",
+      "a_by_value",
+    ]);
+  });
+
   it("filters by section", () => {
     expect(filterEntries(ENTRIES, { ...ALL, section: "common" }).map((e) => e.key)).toEqual([
       "common_cancel",
