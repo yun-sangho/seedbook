@@ -1,14 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { GoalBar } from "@mobile/features/garden/components/goal-bar";
-import { Plant3DView } from "@mobile/features/garden/components/plant-3d-view";
-import {
-  gardenPlantOptions,
-  plantConditionLabel,
-  plantStageLabel,
-} from "@mobile/features/garden/utils/garden-home";
+import { plantConditionLabel, plantStageLabel } from "@mobile/features/garden/utils/garden-home";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
@@ -45,9 +39,9 @@ function plantButton(plant: PortfolioPlantView): { label: string; action: PlantR
 }
 
 /**
- * 포트폴리오 상세 "진행 상황" 탭 (첫 탭) — 지금 목표를 늘 보여준다 (탭 이름이 곧 제목이라 머리글은 두지 않는다): 3D 식물, 식물
+ * 포트폴리오 상세 "진행 상황" 탭 (첫 탭) — 지금 목표를 늘 보여준다 (탭 이름이 곧 제목이라 머리글은 두지 않는다): 식물
  * 이름·단계·상태·진행률과 목표 도달 막대(바로 아래 남은 금액), 목표 상태에 맞는 버튼, 목표 금액(누르면 고치기)·
- * 이루면 하고 싶은 일(누르면 고치기·이력). 열매가 열렸으면 수확만. 목표 목록(진행 중·이룬 목표)은 "목표" 탭,
+ * 이루면 하고 싶은 일(누르면 고치기·이력). 열매가 열렸으면 수확만. 목표 목록(진행 중·이룬 목표)은 "목표" 탭, 3D 식물은 맨 위 2D 식물을 누르면 펼쳐지고(`PortfolioSummaryHeader`),
  * 포트폴리오 기준은 탭 위(`PortfolioRuleSection`)에 있다.
  */
 export function PortfolioProgressTab({
@@ -60,19 +54,8 @@ export function PortfolioProgressTab({
   useCopyVersion();
   return (
     <div className="pb-x4">
-      <Plant3D plant={plant} />
       <PlantSummary plant={plant} onAction={onPlantAction} />
       {!plant.ripe && <PlantGoalList plant={plant} onAction={onPlantAction} />}
-    </div>
-  );
-}
-
-/** 지금 식물을 3D 로 크게 (정원과 같은 그림, 돌려 보기만). */
-function Plant3D({ plant }: { plant: PortfolioPlantView }) {
-  const options = useMemo(() => gardenPlantOptions(plant), [plant]);
-  return (
-    <div className="px-x4 pb-x2">
-      <Plant3DView id={plant.portfolioId} options={options} />
     </div>
   );
 }

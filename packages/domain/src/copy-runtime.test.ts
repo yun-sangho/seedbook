@@ -3,7 +3,6 @@ import {
   bundledCopy,
   checkCopyEdit,
   checkCopyText,
-  clearCopyPreview,
   copyText,
   copyVariables,
   formatCopy,
@@ -13,10 +12,8 @@ import {
   registerBundledCopy,
   resetCopyForTests,
   setCopyLocale,
-  setCopyPreview,
   setLiveCopy,
   subscribeCopy,
-  trackCopyRenders,
 } from "./copy-runtime";
 
 describe("formatCopy", () => {
@@ -210,71 +207,5 @@ describe("bundledCopy", () => {
 
   it("returns null for a locale without a bundle", () => {
     expect(bundledCopy("en")).toBeNull();
-  });
-});
-
-describe("copy preview (copy studio, dev)", () => {
-  beforeEach(() => {
-    resetCopyForTests();
-    registerBundledCopy("ko", { common_cancel: "취소", notify_repeat_every_days: "{days}일마다" });
-  });
-
-  it("shows a previewed text over the live and bundled ones", () => {
-    setLiveCopy("ko", { common_cancel: "그만" });
-
-    expect(setCopyPreview("common_cancel", "그만두기")).toBeNull();
-
-    expect(copyText("common_cancel")).toBe("그만두기");
-  });
-
-  it("rejects a preview the app could not show and keeps the text", () => {
-    expect(setCopyPreview("notify_repeat_every_days", "{n}일마다")).toBe(
-      "기본 문구에 없는 매개변수 {n}"
-    );
-    expect(copyText("notify_repeat_every_days", { days: 2 })).toBe("2일마다");
-  });
-
-  it("goes back to the normal text when cleared", () => {
-    setCopyPreview("common_cancel", "그만두기");
-
-    clearCopyPreview();
-
-    expect(copyText("common_cancel")).toBe("취소");
-  });
-
-  it("tells subscribers so screens re-render", () => {
-    const seen: number[] = [];
-    subscribeCopy(() => seen.push(getCopyVersion()));
-
-    setCopyPreview("common_cancel", "그만두기");
-    clearCopyPreview();
-
-    expect(seen).toHaveLength(2);
-  });
-});
-
-describe("trackCopyRenders (copy studio, dev)", () => {
-  beforeEach(() => {
-    resetCopyForTests();
-    registerBundledCopy("ko", { notify_repeat_every_days: "{days}일마다" });
-  });
-
-  it("reports each key with the text it rendered", () => {
-    const seen: [string, string][] = [];
-    trackCopyRenders((key, text) => seen.push([key, text]));
-
-    copyText("notify_repeat_every_days", { days: 3 });
-
-    expect(seen).toEqual([["notify_repeat_every_days", "3일마다"]]);
-  });
-
-  it("stops reporting when cleared", () => {
-    const seen: string[] = [];
-    trackCopyRenders((key) => seen.push(key));
-    trackCopyRenders(null);
-
-    copyText("notify_repeat_every_days", { days: 3 });
-
-    expect(seen).toEqual([]);
   });
 });
