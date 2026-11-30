@@ -14,7 +14,11 @@ import {
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useNotificationSettingsStore } from "../stores/notification-settings-store";
-import { LEGACY_PROMPTED_KEY, notificationAskKey } from "../utils/notification-asks";
+import {
+  LEGACY_PROMPTED_KEY,
+  notificationAskKey,
+  requestNotificationAsk,
+} from "../utils/notification-asks";
 import { NotificationPrompt } from "./notification-prompt";
 
 const native = vi.hoisted(() => ({
@@ -102,12 +106,40 @@ async function renderPrompt() {
 }
 
 describe("NotificationPrompt", () => {
-  it("asks about goals once a goal is set, and turns goal alerts on after the system popup", async () => {
+  /** 목표·비중·리밸런싱이 모두 있는 계정 (기존 계정·새 기기·시나리오 리셋 뒤 홈). */
+  const everythingSet = () => {
+    usePortfolioStore.setState({
+      portfolios: [portfolio({ goalAmount: 10_000_000, allocations: [{ targetPercent: 60 }] })],
+    });
+    useRebalancingStore.setState({ sessions: [{ id: "r1" }] as never });
+  };
+
+  async function ask(kind: Parameters<typeof requestNotificationAsk>[0]) {
+    act(() => requestNotificationAsk(kind));
+    await settle();
+  }
+
+  it("does not ask on opening the app, even when goals, weights and rebalancing are already set", async () => {
+    everythingSet();
     await renderPrompt();
     expect(screen.queryByRole("alertdialog")).toBeNull();
 
-    usePortfolioStore.setState({ portfolios: [portfolio({ goalAmount: 10_000_000 })] });
+    document.dispatchEvent(new Event("visibilitychange"));
     await settle();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(accountStorage.getItem(notificationAskKey("drift"))).toBeNull();
+  });
+
+  it("does not ask when the data changes without the user's action (sync, mode switch)", async () => {
+    await renderPrompt();
+    everythingSet();
+    await settle();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("asks about goals right after a goal is saved, and turns goal alerts on after the system popup", async () => {
+    await renderPrompt();
+    await ask("goal");
     expect(screen.getByText("목표에 닿으면 알려 드릴까요?")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "알림 받기" }));
@@ -120,10 +152,8 @@ describe("NotificationPrompt", () => {
   });
 
   it("'나중에' turns off only that kind and does not ask again", async () => {
-    usePortfolioStore.setState({
-      portfolios: [portfolio({ allocations: [{ targetPercent: 60 }] })],
-    });
     await renderPrompt();
+    await ask("drift");
     expect(screen.getByText("포트폴리오가 기준을 벗어나면 알려 드릴까요?")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "나중에" }));
@@ -137,17 +167,14 @@ describe("NotificationPrompt", () => {
     expect(native.requested).toBe(0);
     expect(accountStorage.getItem(notificationAskKey("drift"))).not.toBeNull();
 
-    usePortfolioStore.setState({
-      portfolios: [portfolio({ allocations: [{ targetPercent: 70 }] })],
-    });
-    await settle();
+    await ask("drift");
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("does not show the system popup again once allowed — only turns that kind on", async () => {
     native.permission = "granted";
-    useRebalancingStore.setState({ sessions: [{ id: "r1" }] as never });
     await renderPrompt();
+    await ask("rebalancing");
     expect(screen.getByText("할 일이 남으면 알려 드릴까요?")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "알림 받기" }));
@@ -158,10 +185,24 @@ describe("NotificationPrompt", () => {
     expect(accountStorage.getItem(notificationAskKey("rebalancing"))).not.toBeNull();
   });
 
+  it("asks the next requested kind after the first one is answered", async () => {
+    await renderPrompt();
+    act(() => {
+      requestNotificationAsk("goal");
+      requestNotificationAsk("drift");
+    });
+    await settle();
+    expect(screen.getByText("목표에 닿으면 알려 드릴까요?")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "나중에" }));
+    await settle();
+    expect(screen.getByText("포트폴리오가 기준을 벗어나면 알려 드릴까요?")).toBeTruthy();
+  });
+
   it("uses the server's settings when deciding (turned off on another device → no ask)", async () => {
     serverSettings = { ...DEFAULT_NOTIFICATION_SETTINGS, goal: false };
-    usePortfolioStore.setState({ portfolios: [portfolio({ goalAmount: 1 })] });
     await renderPrompt();
+    await ask("goal");
 
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(accountStorage.getItem(notificationAskKey("goal"))).not.toBeNull();
@@ -169,35 +210,33 @@ describe("NotificationPrompt", () => {
 
   it("treats the old one-time prompt as the goal ask", async () => {
     accountStorage.setItem(LEGACY_PROMPTED_KEY, "1");
-    usePortfolioStore.setState({
-      portfolios: [portfolio({ goalAmount: 1, allocations: [{ targetPercent: 50 }] })],
-    });
     await renderPrompt();
+    await ask("goal");
 
-    expect(screen.queryByText("목표에 닿으면 알려 드릴까요?")).toBeNull();
-    expect(screen.getByText("포트폴리오가 기준을 벗어나면 알려 드릴까요?")).toBeTruthy();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("does not ask after the system permission was refused", async () => {
     native.permission = "denied";
-    usePortfolioStore.setState({ portfolios: [portfolio({ goalAmount: 1 })] });
     await renderPrompt();
+    await ask("goal");
 
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(accountStorage.getItem(notificationAskKey("goal"))).not.toBeNull();
   });
 
   it("does not ask in the browser or when saving only on this device", async () => {
-    usePortfolioStore.setState({ portfolios: [portfolio({ goalAmount: 1 })] });
     native.app = false;
     const { unmount } = render(<NotificationPrompt />);
     await settle();
+    await ask("goal");
     expect(screen.queryByRole("alertdialog")).toBeNull();
     unmount();
 
     native.app = true;
     accountStorage.setItem(STORAGE_MODE_KEY, "local");
     await renderPrompt();
+    await ask("goal");
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(accountStorage.getItem(notificationAskKey("goal"))).toBeNull();
   });
