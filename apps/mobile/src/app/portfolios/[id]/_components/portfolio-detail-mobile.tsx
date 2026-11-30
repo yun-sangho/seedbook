@@ -5,13 +5,11 @@ import { switchTab } from "@mobile/app/_stack/stack-control";
 import { usePopThenRemove } from "@mobile/app/_stack/use-pop-then-remove";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { HoldingsPriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
-import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { summarizeAccounts } from "@mobile/features/investments/utils/summarize-accounts";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
 import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
 import { useNotificationSettingsStore } from "@mobile/features/notifications/stores/notification-settings-store";
-import { PortfolioPlantAvatar } from "@mobile/features/portfolio/components/portfolio-plant-avatar";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { exampleTargetPercent } from "@mobile/features/portfolio/utils/drift-percent";
@@ -33,8 +31,6 @@ import {
   ChipTabsTrigger,
 } from "@mobile/seed-design/ui/chip-tabs";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
-import { formatReturnRate, formatWithCommas, numberToKorean } from "@mobile/utils/number-format";
-import { formatProfitWon } from "@mobile/utils/profit-color";
 import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 import { AddAllocationFlow, EditAllocationSheet } from "./allocation-sheets";
@@ -46,6 +42,7 @@ import { EditPlantWishSheet, type PlantRowAction } from "./portfolio-plant-card"
 import { PortfolioProgressTab } from "./portfolio-progress-tab";
 import { PortfolioRuleSection } from "./portfolio-rule-section";
 import { PortfolioStocksTab } from "./portfolio-stocks-tab";
+import { PortfolioSummaryHeader } from "./portfolio-summary-header";
 
 type Tab = "progress" | "stocks" | "accounts" | "goals";
 
@@ -206,47 +203,12 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
     <div className="pb-x4">
       {/* 평가금액은 연결 계좌 보유 종목의 시세 기준 — 그 기준 시각을 알린다. */}
       <HoldingsPriceAsOfBanner investments={linkedAccounts} />
-      <section className="px-x4 pt-x4 pb-x3">
-        <div className="flex items-center gap-x4">
-          <PortfolioPlantAvatar
-            portfolio={portfolio}
-            size={64}
-            needsRebalance={plant.rebalancing === "needs-rebalancing"}
-            rain={plant.rain}
-          />
-          <div className="min-w-0 flex-1">
-            {/* 계좌 상세와 같은 모양 (1원 단위 + 만원 단위 보조) — 이 포트폴리오에 연결된 계좌만 합친다. */}
-            <p className="flex flex-wrap items-baseline gap-x-x2">
-              <span className="t8-bold tabular-nums">
-                {m.portfolios_detail_total_won({
-                  amount: formatWithCommas(Math.round(linkedTotals.current)),
-                })}
-              </span>
-              <span className="t3-regular text-fg-neutral-subtle tabular-nums">
-                {numberToKorean(linkedTotals.current) || m.common_zero_won()}
-              </span>
-            </p>
-            {linkedCount > 0 ? (
-              <>
-                <p className={`t4-medium tabular-nums ${profitToneClass(linkedTotals.profit)}`}>
-                  {formatProfitWon(linkedTotals.profit)} (
-                  {formatReturnRate(linkedTotals.returnRate)})
-                </p>
-                <p className="t3-regular text-fg-neutral-subtle mt-x0_5">
-                  {m.portfolios_detail_principal_line({
-                    amount: formatWithCommas(linkedTotals.initial),
-                    count: linkedCount,
-                  })}
-                </p>
-              </>
-            ) : (
-              <p className="t3-regular text-fg-neutral-subtle mt-x1">
-                {m.portfolios_detail_no_linked_account_hint()}
-              </p>
-            )}
-          </div>
-        </div>
-      </section>
+      <PortfolioSummaryHeader
+        portfolio={portfolio}
+        plant={plant}
+        linkedCount={linkedCount}
+        linkedTotals={linkedTotals}
+      />
 
       {/* 가장 중요한 정보 — 탭 위에 두어 어느 탭에서도 보인다. */}
       <PortfolioRuleSection

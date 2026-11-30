@@ -38,7 +38,6 @@
     "max-w-[480px]"
   ],
   "components/storage-choice-screen.tsx": [
-    "mt-[3px]",
     "pb-[calc(env(safe-area-inset-bottom)+24px)]"
   ],
   "features/garden/components/goal-bar.tsx": [

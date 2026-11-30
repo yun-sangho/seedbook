@@ -172,7 +172,7 @@ describe("OnboardingGate", () => {
       expect(screen.queryByRole("button", { name: /나중에/ })).toBeNull();
     });
 
-    it("lays out the pros and cons of both ways side by side, and that it can be changed later", async () => {
+    it("lays out both ways line by line without pro/con marks, and that it can be changed later", async () => {
       session.user.image = "seed:sprout-2-mint";
       await open();
       const points = (mode: RegExp) =>
@@ -180,17 +180,37 @@ describe("OnboardingGate", () => {
           .getAllByRole("listitem")
           .map((item) => item.textContent);
       expect(points(/이 기기에만 저장/)).toEqual([
-        "장점자산 정보가 이 기기 밖으로 나가지 않아요",
-        "단점내 다른 기기에서는 볼 수 없어요",
-        "단점기기를 이동하면 직접 자산 파일을 옮겨야 해요",
+        "자산 정보가 이 기기 밖으로 나가지 않아요",
+        "내 다른 기기에서는 볼 수 없어요",
+        "기기를 이동하면 직접 자산 파일을 옮겨야 해요",
       ]);
       expect(points(/클라우드에 저장/)).toEqual([
-        "단점자산 정보가 씨드북 서버에 저장돼요",
-        "장점내 다른 기기에서도 볼 수 있어요",
-        "장점기기를 바꾸거나 앱을 지워도 남아요",
+        "자산 정보가 씨드북 서버에 저장돼요",
+        "내 다른 기기에서도 볼 수 있어요",
+        "기기를 바꾸거나 앱을 지워도 남아요",
+        "앱을 열지 않아도 평일마다 계좌 금액을 기록해요",
       ]);
+      expect(screen.queryByText(/장점|단점/)).toBeNull();
       expect(screen.getByText("저장 방식은 언제든 설정에서 바꿀 수 있어요.")).toBeInTheDocument();
       expect(screen.queryByText(/신상 정보/)).toBeNull();
+    });
+
+    it("tells about cloud notifications only where notifications can arrive", async () => {
+      session.user.image = "seed:sprout-2-mint";
+      // biome-ignore lint/suspicious/noDocumentCookie: 알림을 받을 수 있는 곳(dev 알림 흉내)으로 만든다
+      document.cookie = "seedbook.devNotifications=granted; path=/";
+      try {
+        await open();
+        const cloud = within(
+          screen.getByRole("radio", { name: /클라우드에 저장/ }).closest("label") ?? document.body
+        );
+        expect(
+          cloud.getByText("목표를 이루거나 비중이 기준을 벗어나면 알림을 보내요")
+        ).toBeInTheDocument();
+      } finally {
+        // biome-ignore lint/suspicious/noDocumentCookie: 위에서 둔 쿠키를 지운다
+        document.cookie = "seedbook.devNotifications=; path=/; max-age=0";
+      }
     });
 
     it("opens an empty home after choosing cloud", async () => {
