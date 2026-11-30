@@ -7,6 +7,7 @@ import { PriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { useStockPriceStore } from "@mobile/features/investments/stores/stock-price-store";
 import type { InvestmentItem, StockHolding } from "@mobile/features/investments/types/types";
 import { stockPriceKey, useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
+import { DriftValue, PercentLine } from "@mobile/features/portfolio/components/drift-row-parts";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { buildAllocationColors } from "@mobile/features/portfolio/utils/allocation-colors";
 import { computeActualAllocation } from "@mobile/features/portfolio/utils/compute-actual-allocation";
@@ -14,7 +15,6 @@ import {
   computeDriftAlert,
   type DriftAlert,
   type DriftRule,
-  isDriftBreached,
 } from "@mobile/features/portfolio/utils/compute-drift-alert";
 import {
   computeRebalancingGap,
@@ -22,12 +22,7 @@ import {
   type RebalancingGapRow,
   type RebalancingSummary,
 } from "@mobile/features/portfolio/utils/compute-rebalancing-gap";
-import {
-  describeDriftRule,
-  driftPercent,
-  driftUnit,
-  formatDriftPercent,
-} from "@mobile/features/portfolio/utils/drift-percent";
+import { describeDriftRule } from "@mobile/features/portfolio/utils/drift-percent";
 import { sumCash } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { OutsideHoldingsNotice } from "@mobile/features/rebalancing/components/outside-holdings-notice";
 import { RebalancingTaskList } from "@mobile/features/rebalancing/components/rebalancing-task-list";
@@ -448,35 +443,6 @@ function requestableKeys(unpriced: UnpricedStock[]): string[] {
   return unpriced
     .map((stock) => stock.key)
     .filter((key) => !key.startsWith(":") && !key.endsWith(":"));
-}
-
-/** "목표 30.0% · 현재 36.2%". 이격은 행 오른쪽에 따로 둔다 (`DriftValue`). */
-function PercentLine({ row }: { row: RebalancingGapRow }) {
-  return (
-    <span className="tabular-nums">
-      {m.rebalancing_account_percent_line({
-        target: row.targetPercent.toFixed(1),
-        actual: row.actualPercent.toFixed(1),
-      })}
-    </span>
-  );
-}
-
-/**
- * 이격률 "+20.7%". 포트폴리오의 계산 방식(`driftMode`)을 따르고 목표보다 많으면 +.
- * 부호와 상관없이 경고 색으로 보여주고, 이격 기준을 넘으면 굵게.
- */
-function DriftValue({ row, rule }: { row: RebalancingGapRow; rule: DriftRule }) {
-  return (
-    <span
-      className={cn(
-        "t4-regular tabular-nums text-fg-warning",
-        isDriftBreached(row, rule) && "font-bold"
-      )}
-    >
-      {formatDriftPercent(driftPercent(row, rule.driftMode), driftUnit(row, rule.driftMode))}
-    </span>
-  );
 }
 
 /**

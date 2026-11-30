@@ -37,10 +37,6 @@
     "<button>",
     "max-w-[480px]"
   ],
-  "components/mobile/linked-portfolio-chip.tsx": [
-    "<button>",
-    "pr-[6px]"
-  ],
   "components/storage-choice-screen.tsx": [
     "pb-[calc(env(safe-area-inset-bottom)+24px)]"
   ],
