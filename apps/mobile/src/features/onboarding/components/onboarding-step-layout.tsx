@@ -43,8 +43,8 @@ export function OnboardingStepLayout({
         </div>
       </div>
 
-      <div className="shrink-0 px-x6 pt-x3 pb-[calc(env(safe-area-inset-bottom)+16px)]">
-        <div className="mx-auto flex w-full max-w-sm flex-col gap-x2">
+      <div className="shrink-0 px-x6 pt-x3 pb-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto flex w-full max-w-sm flex-col gap-x2 pb-x4">
           {error && (
             <div role="alert" className="pb-x1">
               <Callout tone="critical" description={error} />

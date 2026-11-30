@@ -47,8 +47,8 @@ function ProfileSetupScreen({
   };
 
   return (
-    <main className="bg-bg-layer-default text-fg-neutral flex h-dvh w-full flex-col overflow-y-auto px-x6 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+24px)]">
-      <div className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-x8 pt-x16">
+    <main className="bg-bg-layer-default text-fg-neutral flex h-dvh w-full flex-col overflow-y-auto px-x6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-x8 pt-x16 pb-x6">
         <div className="flex flex-col gap-x2">
           <h1 className="t8-bold break-keep">{m.common_profile_setup_title()}</h1>
           <p className="t5-regular text-fg-neutral-muted break-keep">

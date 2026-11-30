@@ -16,10 +16,6 @@
     "#f0c070",
     "#f7dcb0"
   ],
-  "components/consent-screen.tsx": [
-    "<button>",
-    "pb-[calc(env(safe-area-inset-bottom)+24px)]"
-  ],
   "components/kakao-sign-in-button.tsx": [
     "#000000",
     "#fee500",
@@ -31,16 +27,7 @@
     "<button>"
   ],
   "components/legal-document-viewer.tsx": [
-    "<button>",
-    "grid-cols-[44px_1fr_44px]",
-    "h-[44px]",
-    "rgb(",
-    "role=\"dialog\" on <div>",
-    "z-[900]"
-  ],
-  "components/login-screen.tsx": [
-    "<button>",
-    "pb-[calc(env(safe-area-inset-bottom)+20px)]"
+    "role=\"dialog\" on <div>"
   ],
   "components/mobile/app-lock.tsx": [
     "role=\"dialog\" on <div>",
@@ -54,19 +41,6 @@
     "<button>",
     "pr-[6px]"
   ],
-  "components/mobile/money-field.tsx": [
-    "<button>"
-  ],
-  "components/mobile/price-as-of-banner.tsx": [
-    "z-[1]"
-  ],
-  "components/mobile/sync-problem-banner.tsx": [
-    "<button>",
-    "z-[1]"
-  ],
-  "components/profile-setup-gate.tsx": [
-    "pb-[calc(env(safe-area-inset-bottom)+24px)]"
-  ],
   "components/storage-choice-screen.tsx": [
     "mt-[3px]",
     "pb-[calc(env(safe-area-inset-bottom)+24px)]"
@@ -77,12 +51,5 @@
   "features/investments/components/stock-search-sheet.tsx": [
     "max-h-[90dvh]",
     "min-h-[40dvh]"
-  ],
-  "features/onboarding/components/onboarding-step-layout.tsx": [
-    "pb-[calc(env(safe-area-inset-bottom)+16px)]"
-  ],
-  "utils/profit-color.ts": [
-    "text-blue-600",
-    "text-red-600"
   ]
 }
