@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
 import { APP_HOME } from "@mobile/lib/device";
+import { m } from "@seedbook/domain/copy";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "씨드북 - 자산 관리",
-    short_name: "씨드북",
-    description: "투자 계좌 · 포트폴리오 · 리밸런싱 관리 도구",
+    name: m.site_meta_app_title(),
+    short_name: m.site_brand_name(),
+    description: m.site_meta_app_description(),
     lang: "ko",
     icons: [
       {
@@ -41,12 +42,12 @@ export default function manifest(): MetadataRoute.Manifest {
     // (그 외 경로는 모바일에서 홈으로 redirect 됨 — lib/device.ts).
     shortcuts: [
       {
-        name: "계좌",
+        name: m.site_manifest_shortcut_accounts(),
         url: "/accounts",
         icons: [{ src: "/maskable-192x192.png", sizes: "192x192", type: "image/png" }],
       },
       {
-        name: "포트폴리오",
+        name: m.site_manifest_shortcut_portfolios(),
         url: "/portfolios",
         icons: [{ src: "/maskable-192x192.png", sizes: "192x192", type: "image/png" }],
       },

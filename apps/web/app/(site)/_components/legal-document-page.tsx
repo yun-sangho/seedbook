@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { LegalDocumentContent } from "@mobile/components/legal-document-content";
 import { documentPage } from "@mobile/lib/legal/catalog";
 import { LEGAL_DOCUMENTS, legalDocumentHref } from "@mobile/lib/legal-documents";
+import { m } from "@seedbook/domain/copy";
 import { kstDateString } from "@seedbook/domain/kst";
 import type { LegalDocumentId } from "@seedbook/domain/legal";
 import { getLegalVersions } from "@web/server/legal/legal-versions";
@@ -12,7 +13,7 @@ import { SiteHeader } from "./site-header";
 
 export function legalDocumentMetadata(document: LegalDocumentId): Metadata {
   const title = LEGAL_DOCUMENTS.find((d) => d.id === document)?.title ?? "";
-  return { title: `${title} - 씨드북` };
+  return { title: m.site_legal_meta_title({ title }) };
 }
 
 const linkClass = "text-fg-neutral underline underline-offset-4";

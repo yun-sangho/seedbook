@@ -4,15 +4,15 @@ import { Geist } from "next/font/google";
 import { headers } from "next/headers";
 import { CSP_NONCE_HEADER } from "@mobile/lib/csp";
 import { cn } from "@mobile/lib/utils";
+import { m } from "@seedbook/domain/copy";
 import { SerwistProvider } from "@serwist/next/react";
 import { ThemeProvider } from "next-themes";
 
 const geist = Geist({ subsets: ["latin"] });
 
-export const metadata: Metadata = {
-  title: "씨드북 - 자산 관리",
-  description: "투자 계좌 · 포트폴리오 · 리밸런싱 관리 도구",
-};
+export function generateMetadata(): Metadata {
+  return { title: m.site_meta_app_title(), description: m.site_meta_app_description() };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // proxy.ts 가 요청마다 만든 CSP nonce. next-themes 의 인라인 스크립트에 붙인다.

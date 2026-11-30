@@ -44,9 +44,15 @@ const APP_GATE_PAGE: AppPage = {
   title: "앱 시작 (업데이트·로그인 화면)",
 };
 
-/** 앱 밖 — 경로 앞부분 → 이름. */
+const SITE_PAGE: AppPage = { id: "site", path: "/", title: "소개 사이트" };
+
+/** 앱 밖 — 경로 앞부분 → 이름. 먼저 맞는 것을 쓴다. */
 const OUTSIDE_APP: readonly { prefix: string; page: AppPage }[] = [
-  { prefix: "apps/web/app/(site)", page: { id: "site", path: "/", title: "소개 사이트" } },
+  { prefix: "apps/web/app/(site)", page: SITE_PAGE },
+  // 소개 페이지의 시작 버튼, 앱 설치(manifest)·모든 페이지의 기본 제목
+  { prefix: "apps/web/components/landing-", page: SITE_PAGE },
+  { prefix: "apps/web/app/manifest.ts", page: SITE_PAGE },
+  { prefix: "apps/web/app/layout.tsx", page: SITE_PAGE },
   { prefix: "apps/web/", page: { id: "server", path: null, title: "서버 (API 응답)" } },
   {
     prefix: "packages/domain/",
