@@ -204,6 +204,7 @@
   "portfolios_detail_plant_action_harvest": "수확하기",
   "portfolios_detail_plant_ripe": "열매가 열렸어요",
   "portfolios_detail_plant_goal_bar_label": "식물 목표 도달",
+  "portfolios_detail_plant_3d_toggle": "식물 크게 보기",
   "portfolios_detail_plant_to_next_stage": "다음 단계 {amount}까지",
   "portfolios_detail_plant_to_goal": "목표까지",
   "portfolios_detail_plant_remaining": "{target} {amount} 남았어요",

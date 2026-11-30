@@ -350,6 +350,7 @@ registerBundledCopy("ko", {
   portfolios_detail_edit_label: "포트폴리오 수정",
   portfolios_detail_no_linked_account_hint: "연결된 계좌가 없어요. 계좌 탭에서 연결하세요.",
   portfolios_detail_not_found_title: "포트폴리오를 찾을 수 없어요",
+  portfolios_detail_plant_3d_toggle: "식물 크게 보기",
   portfolios_detail_plant_action_harvest: "수확하기",
   portfolios_detail_plant_action_set_fruit_goal: "열매 목표 정하기",
   portfolios_detail_plant_action_set_goal: "목표 정하기",
@@ -2034,6 +2035,9 @@ export const m = {
   /** 포트폴리오를 찾을 수 없어요 */
   portfolios_detail_not_found_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_not_found_title", inputs, options),
+  /** 식물 크게 보기 */
+  portfolios_detail_plant_3d_toggle: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_plant_3d_toggle", inputs, options),
   /** 수확하기 */
   portfolios_detail_plant_action_harvest: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_plant_action_harvest", inputs, options),
