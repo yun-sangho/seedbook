@@ -152,7 +152,7 @@ describe("PortfolioProgressTab", () => {
     expect(onPlantAction).toHaveBeenCalledWith("harvest");
   });
 
-  it("asks to plant a seed that has no goal yet, without a wish row", () => {
+  it("asks to set a goal for a seed that has no goal yet, in one line without a wish row", () => {
     const onPlantAction = vi.fn();
     renderTab({
       plantView: plant({
@@ -165,8 +165,9 @@ describe("PortfolioProgressTab", () => {
       }),
       onPlantAction,
     });
-    expect(screen.getByText("빈 화분")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "씨앗 심기" }));
+    expect(screen.getByText("아직 설정된 목표가 없어요")).toBeTruthy();
+    expect(screen.queryByText("목표를 더하면 씨앗을 심어요")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "목표 정하기" }));
     expect(onPlantAction).toHaveBeenCalledWith("season");
     expect(screen.queryByText("이루면 하고 싶은 일")).toBeNull();
   });

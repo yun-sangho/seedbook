@@ -131,11 +131,12 @@ describe("GardenOverviewList", () => {
     expect(row.textContent).toContain("안정형씨앗");
   });
 
-  it("shows an empty pot for a portfolio without a goal", () => {
+  it("says in one line that a portfolio without a goal has no goal yet", () => {
     renderRow({ stage: 0, goalState: "needs-goal", goalAmount: null, empty: true });
 
     const row = screen.getByRole("button", { name: "안정형 포트폴리오 보기" });
-    expect(row.textContent).toContain("안정형빈 화분");
+    expect(row.textContent).toContain("안정형아직 설정된 목표가 없어요");
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
   it("fills the goal bar with the progress toward the goal", () => {
@@ -146,11 +147,11 @@ describe("GardenOverviewList", () => {
     expect(screen.queryByText("75%")).toBeNull();
   });
 
-  it("shows no bar, only a hint, under a seed without a goal", () => {
-    renderRow({ stage: 0, goalState: "needs-goal", goalAmount: null });
+  it("shows no bar and no second line under a seed without a goal", () => {
+    renderRow({ stage: 0, goalState: "needs-goal", goalAmount: null, empty: true });
 
     expect(screen.queryByRole("progressbar")).toBeNull();
-    expect(screen.getByText("목표를 더하면 씨앗을 심어요")).toBeTruthy();
+    expect(screen.queryByText("목표를 더하면 씨앗을 심어요")).toBeNull();
   });
 
   it("fills the bar when the goal was just reached", () => {
