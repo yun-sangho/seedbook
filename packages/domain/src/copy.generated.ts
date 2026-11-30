@@ -5,12 +5,12 @@
 import { type CopyOptions, type CopyValue, copyText, registerBundledCopy } from "@seedbook/domain/copy-runtime";
 
 registerBundledCopy("ko", {
-  accounts_kind_foreign: "해외 투자 계좌",
-  accounts_kind_general: "일반 투자 계좌",
-  accounts_kind_irp: "IRP 계좌",
-  accounts_kind_isa: "ISA 계좌",
-  accounts_kind_other: "기타 계좌",
-  accounts_kind_pension: "연금저축 계좌",
+  accounts_kind_kr_foreign: "해외 투자 계좌",
+  accounts_kind_kr_general: "일반 투자 계좌",
+  accounts_kind_kr_irp: "IRP 계좌",
+  accounts_kind_kr_isa: "ISA 계좌",
+  accounts_kind_kr_other: "기타 계좌",
+  accounts_kind_kr_pension: "연금저축 계좌",
   accounts_new_default_name: "{kind} {n}",
   accounts_records_count: "{count}건",
   accounts_records_empty: "아직 기록이 없어요.",
@@ -384,23 +384,23 @@ registerBundledCopy("ko", {
 /** 문구 — `m.<키>(매개변수)`. 지금 언어의 지금 문구(서버) → 사본 순으로 찾는다. */
 export const m = {
   /** 해외 투자 계좌 */
-  accounts_kind_foreign: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_kind_foreign", inputs, options),
+  accounts_kind_kr_foreign: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_kind_kr_foreign", inputs, options),
   /** 일반 투자 계좌 */
-  accounts_kind_general: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_kind_general", inputs, options),
+  accounts_kind_kr_general: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_kind_kr_general", inputs, options),
   /** IRP 계좌 */
-  accounts_kind_irp: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_kind_irp", inputs, options),
+  accounts_kind_kr_irp: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_kind_kr_irp", inputs, options),
   /** ISA 계좌 */
-  accounts_kind_isa: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_kind_isa", inputs, options),
+  accounts_kind_kr_isa: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_kind_kr_isa", inputs, options),
   /** 기타 계좌 */
-  accounts_kind_other: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_kind_other", inputs, options),
+  accounts_kind_kr_other: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_kind_kr_other", inputs, options),
   /** 연금저축 계좌 */
-  accounts_kind_pension: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_kind_pension", inputs, options),
+  accounts_kind_kr_pension: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_kind_kr_pension", inputs, options),
   /** {kind} {n} */
   accounts_new_default_name: (inputs: { kind: CopyValue; n: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_new_default_name", inputs, options),

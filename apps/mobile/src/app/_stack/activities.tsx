@@ -83,7 +83,7 @@ function AccountScreen({ id, children }: { id: string; children: ReactNode }) {
   return (
     <DetailScreen
       title={account?.accountName || "계좌"}
-      subtitle={account ? accountKindLabel(account.accountKind) : undefined}
+      subtitle={account ? accountKindLabel(account.country, account.accountKind) : undefined}
       dotColor={account?.color}
     >
       {children}

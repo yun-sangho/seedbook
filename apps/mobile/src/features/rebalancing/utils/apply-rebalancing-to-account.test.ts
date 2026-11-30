@@ -41,6 +41,7 @@ function account(overrides: Partial<InvestmentItem> = {}): InvestmentItem {
   return {
     id: "acc",
     accountName: "연금",
+    country: "KR",
     accountKind: "isa",
     principal: 0,
     holdings: [holding()],

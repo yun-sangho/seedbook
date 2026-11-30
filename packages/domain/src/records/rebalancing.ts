@@ -55,7 +55,7 @@ export const rebalancingAccount = defineRecord({
   fields: {
     accountId: f.text(),
     accountName: f.text(),
-    /** 거래 가능 금액 − 시작 때 예수금 (원). */
+    /** 거래 가능 금액 − 시작 때 예수금 (계좌 통화 최소 단위, 지금은 원). */
     cashDelta: f.money({ normalize: ["finiteOrZero", "round"] }),
     /** 완료하며 계좌에 반영한 뒤의 구성. 반영하지 않았으면 null. */
     result: f.json(

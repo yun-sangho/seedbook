@@ -1,0 +1,1 @@
+ALTER TABLE "seedbook"."investment_account" ADD COLUMN "country" text DEFAULT 'KR' NOT NULL;

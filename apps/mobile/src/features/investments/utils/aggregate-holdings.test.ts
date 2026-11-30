@@ -18,6 +18,7 @@ function account(id: string, holdings: StockHolding[]): InvestmentItem {
   return {
     id,
     accountName: `계좌 ${id}`,
+    country: "KR",
     accountKind: "isa",
     principal: 0,
     holdings,

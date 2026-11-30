@@ -51,7 +51,7 @@ export const SEED_PLAN: Record<string, SeedPlanEntry> = {
     reason: "공개한 약관 버전 — `db:legal:publish` 가 넣고, 없으면 레포의 문서를 쓴다",
   },
 
-  investment_account: { by: "scenarios", note: "계좌 (dev·화분 시나리오 모두)" },
+  investment_account: { by: "scenarios", note: "계좌 (dev·화분 시나리오 모두, 나라는 모두 KR)" },
   stock_holding: { by: "scenarios", note: "보유 종목 (종가로 금액을 맞춘 수량)" },
   cash_item: { by: "scenarios", note: "예수금" },
   investment_account_snapshot: { by: "scenarios", note: "dev: 30일 평일 계좌 총액 기록" },

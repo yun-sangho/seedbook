@@ -34,6 +34,7 @@ describe("createHybridStorage (local mode)", () => {
   const account = (extra: Record<string, unknown> = {}) => ({
     id: ACCOUNT,
     accountName: "연금",
+    country: "KR",
     accountKind: "pension",
     principal: 1_000,
     color: "#000000",

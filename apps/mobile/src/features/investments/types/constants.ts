@@ -1,15 +1,15 @@
-import type { AccountKind } from "@seedbook/domain";
+import { DEFAULT_ACCOUNT_COUNTRY, pickableAccountKinds } from "@seedbook/domain";
 
 /**
- * 새 계좌를 만들 때 고를 수 있는 계좌 종류 (보여 줄 이름은 `accountKindLabel`). 해외 투자 계좌(`foreign`)는 지금은
- * 고를 수 없다 — 이미 그 종류로 만든 계좌는 그대로 보인다.
+ * 새 계좌의 나라. 나라를 고르는 화면이 아직 없어 모든 새 계좌가 기본 나라(KR)다.
  */
-export const NEW_ACCOUNT_KINDS = [
-  "general",
-  "isa",
-  "irp",
-  "pension",
-] as const satisfies readonly AccountKind[];
+export const NEW_ACCOUNT_COUNTRY = DEFAULT_ACCOUNT_COUNTRY;
+
+/**
+ * 새 계좌를 만들 때 고를 수 있는 계좌 종류 — 나라별 표(`ACCOUNT_KINDS_BY_COUNTRY`)의 `pickable` (보여 줄 이름은
+ * `accountKindLabel`). 해외 투자 계좌(`foreign`, 옛 값)는 고를 수 없다 — 이미 그 종류로 만든 계좌는 그대로 보인다.
+ */
+export const NEW_ACCOUNT_KINDS = pickableAccountKinds(NEW_ACCOUNT_COUNTRY);
 
 /**
  * 투자 계좌별 차트 색상 팔레트 (30가지)
