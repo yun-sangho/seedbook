@@ -14,7 +14,7 @@ import { m } from "@seedbook/domain/copy";
 
 export function TabToolbar({ meta, children }: { meta?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex h-x12 items-center gap-x1 px-x4">
+    <div className="flex h-x10 items-center gap-x1 px-x4">
       {meta && (
         <span className="t3-regular text-fg-neutral-subtle min-w-0 flex-1 truncate whitespace-nowrap">
           {meta}

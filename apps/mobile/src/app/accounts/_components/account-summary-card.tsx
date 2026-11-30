@@ -3,7 +3,6 @@
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import type { ValuedAccount } from "@mobile/features/investments/types/types";
-import { accountKindLabel } from "@mobile/features/investments/utils/account-kind";
 import type { LinkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { findInProgressForAccount } from "@mobile/features/rebalancing/utils/rebalancing-session";
@@ -30,17 +29,17 @@ function linkedStatusSuffix(
   inProgress: boolean
 ): { text: string; className: string } | null {
   if (inProgress) {
-    return { text: m.common_linked_portfolio_in_progress(), className: "text-fg-positive" };
+    return { text: m.accounts_list_row_in_progress(), className: "text-fg-positive" };
   }
   if (linkedPortfolio.state === "needs-rebalancing") {
-    return { text: m.common_linked_portfolio_outside(), className: "text-fg-warning" };
+    return { text: m.accounts_list_row_outside(), className: "text-fg-warning" };
   }
   return null;
 }
 
 /**
- * 투자 홈의 계좌 행. 탭하면 계좌 상세로 이동한다 (연결된 포트폴리오의 리밸런싱은 계좌 상세의 칩에서
- * 이어 간다). 이름 아래 한 줄에 종류와 연결된 포트폴리오, 기준을 벗어났거나 리밸런싱 중이면 그 상태.
+ * 투자 홈의 계좌 행. 탭하면 계좌 상세로 이동한다 (연결된 포트폴리오·리밸런싱은 계좌 상세의 포트폴리오 탭에서
+ * 이어 간다). 평소에는 이름과 금액만, 기준을 벗어났거나 리밸런싱 중일 때만 이름 아래 그 상태 한 줄.
  */
 export function AccountSummaryCard({ item, linkedPortfolio }: AccountSummaryCardProps) {
   useCopyVersion();
@@ -50,7 +49,6 @@ export function AccountSummaryCard({ item, linkedPortfolio }: AccountSummaryCard
   const profit = item.value - item.principal;
   const returnRate = calculateReturnRate(item.value, item.principal);
   const { push } = useFlow();
-  const kind = accountKindLabel(item.country, item.accountKind);
   const suffix = linkedPortfolio ? linkedStatusSuffix(linkedPortfolio, inProgress) : null;
 
   return (
@@ -63,12 +61,9 @@ export function AccountSummaryCard({ item, linkedPortfolio }: AccountSummaryCard
           </span>
         }
         detail={
-          <span className="t3-regular text-fg-neutral-subtle block truncate">
-            {linkedPortfolio
-              ? m.accounts_list_row_kind_portfolio({ kind, portfolio: linkedPortfolio.name })
-              : kind}
-            {suffix && <span className={suffix.className}> {suffix.text}</span>}
-          </span>
+          suffix ? (
+            <span className={`t3-regular block truncate ${suffix.className}`}>{suffix.text}</span>
+          ) : undefined
         }
         suffix={
           <>
