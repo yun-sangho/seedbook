@@ -1,9 +1,11 @@
 # 네이티브 앱 빌드·서명·업로드. CI 는 .github/workflows/mobile-release.yml 이 부르고, 로컬은 apps/mobile 에서
 # `bundle exec fastlane <platform> <lane>` 로 돈다. 웹 번들(vite build)과 `cap sync` 는 부르기 전에 끝나 있어야 한다.
 #
-# 버전: marketing version = apps/mobile/package.json `version` 하나. 빌드 번호 = SEEDBOOK_BUILD_NUMBER
-# (CI: 워크플로 run number, 로컬 기본 1). iOS 는 MARKETING_VERSION·CURRENT_PROJECT_VERSION, Android 는
-# versionName·versionCode 로 넣는다 — 프로젝트 파일의 값은 로컬 개발용 기본값이다.
+# 버전: marketing version = apps/mobile/package.json `version` 하나. 빌드 번호는 SEEDBOOK_BUILD_NUMBER 가 바닥값
+# (CI: run number + Variable BUILD_NUMBER_OFFSET, 로컬 기본 1)이고, TestFlight 에 올리는 lane(beta·beta_local)은
+# App Store Connect 의 마지막 업로드 + 1 과 큰 쪽을 쓴다 (resolve_ios_upload_build_number) — 로컬에서 손으로 올린
+# 빌드와 겹치지 않는다. iOS 는 MARKETING_VERSION·CURRENT_PROJECT_VERSION, Android 는 versionName·versionCode 로
+# 넣는다 — 프로젝트 파일의 값은 로컬 개발용 기본값이다.
 #
 # iOS 서명 (match 를 쓰지 않는다 — 인증서·프로필을 담는 별도 git 레포·스토리지가 없다):
 #   - 인증서: Apple Distribution 인증서 하나를 .p12 로 GitHub Secret 에 둔다 (IOS_DIST_CERT_*). 매 실행 같은
@@ -13,6 +15,7 @@
 #   ad-hoc archive + 클라우드 관리 인증서 export 는 Xcode 27 SDK 가 SPM 타깃의 ad-hoc 서명을 거부한다
 #   ("Ad Hoc code signing is not allowed with SDK 'iOS 27.2'"), 서명 없는 archive 는 entitlements(Sign in with
 #   Apple)가 빠진다.
+require "date"
 require "json"
 
 default_platform(:ios)
@@ -29,8 +32,13 @@ def app_version
   JSON.parse(File.read(File.join(MOBILE_ROOT, "package.json"))).fetch("version")
 end
 
+# App Store Connect 경고 90725: 2027-04 부터 iOS 27 SDK(Xcode 27+)로 빌드한 것만 올릴 수 있다.
+XCODE_REQUIRED_MAJOR = 27
+XCODE_REQUIRED_FROM = Date.new(2027, 4, 1)
+
 def build_number
-  value = ENV.fetch("SEEDBOOK_BUILD_NUMBER", "1")
+  value = ENV["SEEDBOOK_BUILD_NUMBER"].to_s
+  value = "1" if value.empty?
   UI.user_error!("SEEDBOOK_BUILD_NUMBER 는 양의 정수여야 한다: #{value}") unless value.match?(/\A[1-9]\d*\z/)
   value
 end
@@ -47,7 +55,35 @@ def required_env(name)
   value
 end
 
+# 업로드 전에 부른다. 2027-04 전에는 경고, 그 뒤에는 실패 (App Store Connect 가 거부한다).
+def check_xcode_for_upload
+  output = sh("xcodebuild", "-version", log: false)
+  major = output[/Xcode (\d+)/, 1].to_i
+  return if major >= XCODE_REQUIRED_MAJOR
+  message = "#{output.lines.first.to_s.strip} 로 빌드한다 — #{XCODE_REQUIRED_FROM} 부터 App Store Connect 는 " \
+            "Xcode #{XCODE_REQUIRED_MAJOR} 이상(iOS #{XCODE_REQUIRED_MAJOR} SDK)으로 빌드한 것만 받는다 (경고 90725)"
+  UI.user_error!(message) if Date.today >= XCODE_REQUIRED_FROM
+  UI.important(message)
+end
+
+def write_step_summary(line)
+  summary = ENV["GITHUB_STEP_SUMMARY"].to_s
+  File.open(summary, "a") { |file| file.puts(line) } unless summary.empty?
+end
+
 platform :ios do
+  # 바닥값(SEEDBOOK_BUILD_NUMBER)과 App Store Connect 의 마지막 업로드(처리 중·실패 포함, 모든 버전) + 1 중 큰 쪽.
+  # 이후 build_number 가 이 값을 쓰도록 ENV 에 적는다. 조회가 실패하면 짐작하지 않고 멈춘다.
+  def resolve_ios_upload_build_number(api_key)
+    floor = build_number.to_i
+    latest = latest_testflight_build_number(api_key: api_key, app_identifier: APP_ID, platform: "ios", initial_build_number: 0).to_i
+    resolved = [floor, latest + 1].max
+    ENV["SEEDBOOK_BUILD_NUMBER"] = resolved.to_s
+    UI.success("빌드 번호 #{resolved} (바닥값 #{floor}, App Store Connect 마지막 업로드 #{latest})")
+    write_step_summary("iOS 빌드 번호: #{resolved} (바닥값 #{floor}, App Store Connect 마지막 업로드 #{latest})")
+    resolved
+  end
+
   def ios_build_settings
     [
       "MARKETING_VERSION=#{app_version}",
@@ -123,6 +159,8 @@ platform :ios do
       issuer_id: required_env("ASC_ISSUER_ID"),
       key_filepath: required_env("ASC_KEY_PATH"),
     )
+    check_xcode_for_upload
+    resolve_ios_upload_build_number(api_key)
 
     # 배포 인증서: CI 는 Secret 의 .p12 를 임시 키체인에 넣는다. 로컬은 로그인 키체인에 이미 있는 것을 쓴다.
     if is_ci
@@ -179,6 +217,94 @@ platform :ios do
       # 처리 완료를 기다리지 않는다 (macOS 러너 시간). 내부 테스트 그룹은 처리가 끝나면 자동으로 받는다.
       skip_waiting_for_build_processing: true,
     )
+  end
+  # GitHub macOS 러너를 못 받을 때 맥에서 급히 올린다 (`pnpm --filter @seedbook/mobile release:ios-local`).
+  # CI 와 같은 값으로 번들을 빌드한다: 앱 빌드 값은 GitHub Variables(`gh variable get`, 이미 env 에 있으면 그 값),
+  # SEEDBOOK_APP_BUILD 는 HEAD sha (커밋 안 한 변경이 있으면 멈춘다). 서명은 Xcode 자동 서명
+  # (-allowProvisioningUpdates, Xcode 에 로그인한 Apple 계정), 업로드는 exportArchive 의 destination upload.
+  # 빌드 번호: ASC_KEY_ID·ASC_ISSUER_ID·ASC_KEY_PATH 가 있으면 beta 처럼 App Store Connect 로 정하고, 없으면
+  # SEEDBOOK_BUILD_NUMBER 를 꼭 넘긴다 (TestFlight 의 마지막 빌드 번호 + 1 이상). 다음 CI 업로드는 이 번호를 넘긴다.
+  desc "맥에서 바로 archive → TestFlight 업로드 (CI 를 못 돌릴 때)"
+  lane :beta_local do
+    UI.user_error!("CI 에서는 ios beta 를 쓴다") if is_ci
+    repo_root = File.expand_path("../..", MOBILE_ROOT)
+    dirty = sh("git", "-C", repo_root, "status", "--porcelain", log: false).strip
+    UI.user_error!("커밋하지 않은 변경이 있다 — 번들의 커밋 sha(SEEDBOOK_APP_BUILD)가 빌드를 가리키지 못한다") unless dirty.empty?
+
+    github_variable = lambda do |name|
+      sh("gh", "variable", "get", name, log: false).strip
+    rescue StandardError
+      ""
+    end
+    ENV["SEEDBOOK_APP_BUILD"] = sh("git", "-C", repo_root, "rev-parse", "HEAD", log: false).strip
+    {
+      "SEEDBOOK_API_BASE_URL" => "BETTER_AUTH_URL",
+      "KAKAO_NATIVE_APP_KEY" => "KAKAO_NATIVE_APP_KEY",
+      "SEEDBOOK_OTA_PUBLIC_KEY" => "APP_BUNDLE_PUBLIC_KEY",
+      "APPLE_TEAM_ID" => "APPLE_TEAM_ID",
+    }.each do |env_name, variable|
+      ENV[env_name] = github_variable.call(variable) if ENV[env_name].to_s.empty?
+    end
+    ENV["SEEDBOOK_API_BASE_URL"] = "https://seedbook.boogie.ing" if ENV["SEEDBOOK_API_BASE_URL"].to_s.empty?
+    required_env("KAKAO_NATIVE_APP_KEY")
+    required_env("SEEDBOOK_OTA_PUBLIC_KEY")
+    team_id = required_env("APPLE_TEAM_ID")
+    # CI 는 이 값들을 두지 않는다 — dev live-reload 주소·Dev 앱·beta 채널이 출시 빌드에 들어가지 않게.
+    %w[CAP_SERVER_URL SEEDBOOK_DEV_APP SEEDBOOK_OTA_CHANNEL].each { |name| ENV.delete(name) }
+
+    check_xcode_for_upload
+    api_key = nil
+    if %w[ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_PATH].all? { |name| !ENV[name].to_s.empty? }
+      api_key = app_store_connect_api_key(key_id: ENV["ASC_KEY_ID"], issuer_id: ENV["ASC_ISSUER_ID"], key_filepath: ENV["ASC_KEY_PATH"])
+      resolve_ios_upload_build_number(api_key)
+    elsif ENV["SEEDBOOK_BUILD_NUMBER"].to_s.empty?
+      UI.user_error!("빌드 번호를 정할 수 없다 — SEEDBOOK_BUILD_NUMBER=<TestFlight 마지막 빌드 번호 + 1> 을 넘기거나 ASC_KEY_ID·ASC_ISSUER_ID·ASC_KEY_PATH 를 둔다")
+    end
+    UI.message("앱 #{app_version} (빌드 #{build_number}, #{ENV["SEEDBOOK_APP_BUILD"][0, 7]}) → #{ENV["SEEDBOOK_API_BASE_URL"]}")
+
+    # 번들·cap sync (CI 의 "앱 화면 빌드"·"cap sync ios"·"OTA 공개 키 확인" 과 같다).
+    Dir.chdir(MOBILE_ROOT) { sh("pnpm", "sync:ios") }
+    capacitor_config = JSON.parse(File.read(File.join(MOBILE_ROOT, "ios/App/App/capacitor.config.json")))
+    UI.user_error!("ios/App/App/capacitor.config.json 에 LiveUpdate.publicKey 가 없다") if capacitor_config.dig("plugins", "LiveUpdate", "publicKey").to_s.empty?
+
+    archive = File.join(OUTPUT_DIR, "Seedbook-#{app_version}-#{build_number}.xcarchive")
+    FileUtils.rm_rf(archive)
+    sh(
+      "xcodebuild", "archive",
+      "-project", IOS_PROJECT,
+      "-scheme", "App",
+      "-configuration", "Release",
+      "-destination", "generic/platform=iOS",
+      "-archivePath", archive,
+      "-allowProvisioningUpdates",
+      "DEVELOPMENT_TEAM=#{team_id}",
+      *ios_build_settings,
+    )
+
+    export_options = File.join(OUTPUT_DIR, "ExportOptions-upload.plist")
+    File.write(export_options, <<~PLIST)
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+      <plist version="1.0">
+      <dict>
+        <key>method</key><string>app-store-connect</string>
+        <key>destination</key><string>upload</string>
+        <key>teamID</key><string>#{team_id}</string>
+        <key>signingStyle</key><string>automatic</string>
+        <key>manageAppVersionAndBuildNumber</key><false/>
+      </dict>
+      </plist>
+    PLIST
+    upload_auth = api_key ? ["-authenticationKeyPath", ENV["ASC_KEY_PATH"], "-authenticationKeyID", ENV["ASC_KEY_ID"], "-authenticationKeyIssuerID", ENV["ASC_ISSUER_ID"]] : []
+    sh(
+      "xcodebuild", "-exportArchive",
+      "-archivePath", archive,
+      "-exportOptionsPlist", export_options,
+      "-exportPath", File.join(OUTPUT_DIR, "export-upload"),
+      "-allowProvisioningUpdates",
+      *upload_auth,
+    )
+    UI.success("TestFlight 에 올렸다: #{app_version} (#{build_number}). 처리가 끝나면 내부 테스트 그룹이 받는다")
   end
 end
 
