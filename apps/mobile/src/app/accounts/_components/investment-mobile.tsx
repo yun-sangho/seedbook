@@ -10,6 +10,7 @@ import {
 } from "@mobile/features/investments/utils/sort-accounts";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
 import { useLinkedPortfolioStatus } from "@mobile/features/portfolio/utils/use-linked-portfolio-status";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { savePreferences } from "@mobile/lib/preferences";
 import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
@@ -21,9 +22,10 @@ import {
 } from "@mobile/seed-design/ui/chip-tabs";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { Divider, Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { AccountSummaryCard } from "./account-summary-card";
 import { AddAccountSheet } from "./add-account-sheet";
-import { ACCOUNT_SORT_OPTIONS, SortSheet, sortOptionLabel } from "./investment-sheets";
+import { accountSortOptions, SortSheet, sortOptionLabel } from "./investment-sheets";
 import { HoldingsSummaryList, MonthlySummaryList } from "./investment-stats";
 
 type Tab = "accounts" | "holdings" | "monthly";
@@ -34,6 +36,7 @@ type Tab = "accounts" | "holdings" | "monthly";
  * 계좌 순서 변경(drag)과 여러 사용자 합산(aggregate) 보기는 데스크탑에서만 지원한다.
  */
 export function InvestmentMobile() {
+  useCopyVersion();
   const storedInvestments = useInvestmentStore((s) => s.investments);
   // 저장된 평가금액이 아니라 지금 시세로 다시 계산한 금액을 보여준다 (계좌 상세와 같은 값).
   const investments = useLiveAccounts(storedInvestments);
@@ -66,9 +69,12 @@ export function InvestmentMobile() {
         className="flex min-h-[60dvh] flex-col"
       >
         <ResultSection
-          title="투자 계좌가 없어요"
-          description="첫 투자 계좌를 추가하고 자산의 성장을 추적해보세요."
-          primaryActionProps={{ children: "투자 계좌 추가", onClick: () => setAddOpen(true) }}
+          title={m.accounts_list_empty_title()}
+          description={m.accounts_list_empty_description()}
+          primaryActionProps={{
+            children: m.accounts_list_add(),
+            onClick: () => setAddOpen(true),
+          }}
         />
         {addSheet}
       </div>
@@ -86,9 +92,9 @@ export function InvestmentMobile() {
         size="medium"
       >
         <ChipTabsList>
-          <ChipTabsTrigger value="accounts">계좌</ChipTabsTrigger>
-          <ChipTabsTrigger value="holdings">종목</ChipTabsTrigger>
-          <ChipTabsTrigger value="monthly">월별 내역</ChipTabsTrigger>
+          <ChipTabsTrigger value="accounts">{m.accounts_list_tab_accounts()}</ChipTabsTrigger>
+          <ChipTabsTrigger value="holdings">{m.accounts_list_tab_holdings()}</ChipTabsTrigger>
+          <ChipTabsTrigger value="monthly">{m.accounts_list_tab_monthly()}</ChipTabsTrigger>
         </ChipTabsList>
         <ChipTabsContent value="monthly">
           <div className="pt-x2">
@@ -101,7 +107,7 @@ export function InvestmentMobile() {
         <ChipTabsContent value="accounts">
           <div className="flex h-x12 items-center px-x4">
             <span className="t3-regular text-fg-neutral-subtle flex-1">
-              {investments.length}개 계좌
+              {m.accounts_list_count({ count: investments.length })}
             </span>
             <ActionButton
               variant="ghost"
@@ -110,7 +116,7 @@ export function InvestmentMobile() {
               bleedX="asPadding"
               onClick={() => setSortOpen(true)}
             >
-              {sortOptionLabel(ACCOUNT_SORT_OPTIONS, accountSort)}
+              {sortOptionLabel(accountSortOptions(), accountSort)}
               <Icon svg={<IconChevronDownSmallLine />} />
             </ActionButton>
           </div>
@@ -128,7 +134,7 @@ export function InvestmentMobile() {
           <div className="flex justify-center pt-x4">
             <ActionButton variant="ghost" size="medium" onClick={() => setAddOpen(true)}>
               <Icon svg={<IconPlusLine />} />
-              투자 계좌 추가
+              {m.accounts_list_add()}
             </ActionButton>
           </div>
         </ChipTabsContent>
@@ -138,8 +144,8 @@ export function InvestmentMobile() {
       <SortSheet
         open={sortOpen}
         onOpenChange={setSortOpen}
-        title="계좌 정렬"
-        options={ACCOUNT_SORT_OPTIONS}
+        title={m.accounts_list_sort_title()}
+        options={accountSortOptions()}
         value={accountSort}
         onChange={setAccountSort}
       />

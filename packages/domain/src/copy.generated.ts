@@ -5,12 +5,92 @@
 import { type CopyOptions, type CopyValue, copyText, registerBundledCopy } from "@seedbook/domain/copy-runtime";
 
 registerBundledCopy("ko", {
+  accounts_add_empty_detail: "현금성 자산만 있는 계좌",
+  accounts_add_empty_title: "빈 계좌로 시작",
+  accounts_add_from_account: "기존 계좌 종목 복사",
+  accounts_add_from_account_detail: "{count}종목 · {kind}",
+  accounts_add_from_portfolio: "포트폴리오 종목으로 시작",
+  accounts_add_from_portfolio_detail: "{count}종목 · 이 포트폴리오에 자동 연결",
+  accounts_add_holding_quantity_invalid: "수량을 올바르게 입력해주세요.",
+  accounts_add_holding_quantity_label: "보유 수량",
+  accounts_add_holding_quantity_title: "수량 입력",
+  accounts_add_holding_quantity_unit: "주",
+  accounts_add_holding_submit: "추가하기",
+  accounts_add_holding_title: "종목 추가",
+  accounts_add_kind_description: "계좌 유형을 선택하세요",
+  accounts_add_source_description: "{kind} · 수량은 추가 후 입력합니다",
+  accounts_add_source_title: "어떤 종목으로 시작할까요?",
+  accounts_add_title: "투자 계좌 추가",
+  accounts_detail_add_holding: "종목 추가",
+  accounts_detail_cash_description: "예수금·CMA·MMF 등 바로 쓸 수 있는 현금을 합친 금액이에요.",
+  accounts_detail_cash_label: "현금성 자산",
+  accounts_detail_cash_merge_notice: "PC에서 나눠 둔 현금 항목 {count}개가 하나로 합쳐져요.",
+  accounts_detail_edit: "수정",
+  accounts_detail_edit_label: "계좌 수정",
+  accounts_detail_holding_edit_label: "{name} 수량 수정",
+  accounts_detail_holding_fallback_name: "종목",
+  accounts_detail_holding_line: "{quantity}주 · {status}",
+  accounts_detail_holding_no_price: "시세 없음",
+  accounts_detail_holding_price: "주당 {price}원",
+  accounts_detail_holding_unnamed: "(미지정)",
+  accounts_detail_holding_unselected: "종목 미선택",
+  accounts_detail_holdings_empty: "보유 종목이 없습니다.",
+  accounts_detail_holdings_sort_title: "보유 종목 정렬",
+  accounts_detail_holdings_summary: "{count}종목 · {value}",
+  accounts_detail_not_found_title: "계좌를 찾을 수 없어요",
+  accounts_detail_prices_loading: "시세 불러오는 중",
+  accounts_detail_principal_empty: "입력",
+  accounts_detail_principal_label: "투자원금",
+  accounts_detail_principal_value: "{amount}원",
+  accounts_detail_tab_holdings: "보유 종목",
+  accounts_detail_tab_records: "기록",
+  accounts_detail_total_won: "{amount}원",
+  accounts_edit_amount_negative: "모자란 금액이에요 (마이너스, 미수)",
+  accounts_edit_color_label: "색상",
+  accounts_edit_color_option: "색상 {color}",
+  accounts_edit_delete: "삭제",
+  accounts_edit_delete_confirm_description: "보유 종목, 현금, 기록이 모두 삭제됩니다.",
+  accounts_edit_delete_confirm_title: "\"{name}\" 계좌를 삭제할까요?",
+  accounts_edit_holding_fallback_name: "종목",
+  accounts_edit_holding_no_price: "시세 정보 없음",
+  accounts_edit_holding_price: "주당 {price}원",
+  accounts_edit_holding_price_with_value: "주당 {price}원 · 평가 {value}",
+  accounts_edit_holding_quantity_label: "보유 수량",
+  accounts_edit_holding_quantity_unit: "주",
+  accounts_edit_name_label: "계좌 이름",
+  accounts_edit_name_placeholder: "계좌 이름",
+  accounts_edit_save: "저장",
+  accounts_edit_title: "계좌 수정",
+  accounts_holdings_sort_name_asc: "이름 오름차순",
+  accounts_holdings_sort_name_desc: "이름 내림차순",
+  accounts_holdings_sort_price_asc: "주당가 낮은 순",
+  accounts_holdings_sort_price_desc: "주당가 높은 순",
+  accounts_holdings_sort_value_asc: "평가액 낮은 순",
+  accounts_holdings_sort_value_desc: "평가액 높은 순",
   accounts_kind_kr_foreign: "해외 투자 계좌",
   accounts_kind_kr_general: "일반 투자 계좌",
   accounts_kind_kr_irp: "IRP 계좌",
   accounts_kind_kr_isa: "ISA 계좌",
   accounts_kind_kr_other: "기타 계좌",
   accounts_kind_kr_pension: "연금저축 계좌",
+  accounts_list_add: "투자 계좌 추가",
+  accounts_list_count: "{count}개 계좌",
+  accounts_list_empty_description: "첫 투자 계좌를 추가하고 자산의 성장을 추적해보세요.",
+  accounts_list_empty_title: "투자 계좌가 없어요",
+  accounts_list_holdings_count: "{count}종목",
+  accounts_list_holdings_empty: "보유 종목이 없습니다.",
+  accounts_list_holdings_line: "{quantity}주 · {price}",
+  accounts_list_holdings_no_price: "시세 없음",
+  accounts_list_holdings_price: "주당 {price}원",
+  accounts_list_holdings_sort_title: "보유 종목 정렬",
+  accounts_list_monthly_empty: "기록이 없습니다.",
+  accounts_list_sort_title: "계좌 정렬",
+  accounts_list_sort_value_asc: "평가액 낮은 순",
+  accounts_list_sort_value_desc: "평가액 높은 순",
+  accounts_list_tab_accounts: "계좌",
+  accounts_list_tab_holdings: "종목",
+  accounts_list_tab_monthly: "월별 내역",
+  accounts_list_unnamed: "이름 없는 계좌",
   accounts_new_default_name: "{kind} {n}",
   accounts_records_count: "{count}건",
   accounts_records_empty: "아직 기록이 없어요.",
@@ -470,6 +550,192 @@ registerBundledCopy("ko", {
 
 /** 문구 — `m.<키>(매개변수)`. 지금 언어의 지금 문구(서버) → 사본 순으로 찾는다. */
 export const m = {
+  /** 현금성 자산만 있는 계좌 */
+  accounts_add_empty_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_empty_detail", inputs, options),
+  /** 빈 계좌로 시작 */
+  accounts_add_empty_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_empty_title", inputs, options),
+  /** 기존 계좌 종목 복사 */
+  accounts_add_from_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_from_account", inputs, options),
+  /** {count}종목 · {kind} */
+  accounts_add_from_account_detail: (inputs: { count: CopyValue; kind: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_add_from_account_detail", inputs, options),
+  /** 포트폴리오 종목으로 시작 */
+  accounts_add_from_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_from_portfolio", inputs, options),
+  /** {count}종목 · 이 포트폴리오에 자동 연결 */
+  accounts_add_from_portfolio_detail: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_add_from_portfolio_detail", inputs, options),
+  /** 수량을 올바르게 입력해주세요. */
+  accounts_add_holding_quantity_invalid: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_holding_quantity_invalid", inputs, options),
+  /** 보유 수량 */
+  accounts_add_holding_quantity_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_holding_quantity_label", inputs, options),
+  /** 수량 입력 */
+  accounts_add_holding_quantity_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_holding_quantity_title", inputs, options),
+  /** 주 */
+  accounts_add_holding_quantity_unit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_holding_quantity_unit", inputs, options),
+  /** 추가하기 */
+  accounts_add_holding_submit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_holding_submit", inputs, options),
+  /** 종목 추가 */
+  accounts_add_holding_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_holding_title", inputs, options),
+  /** 계좌 유형을 선택하세요 */
+  accounts_add_kind_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_kind_description", inputs, options),
+  /** {kind} · 수량은 추가 후 입력합니다 */
+  accounts_add_source_description: (inputs: { kind: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_add_source_description", inputs, options),
+  /** 어떤 종목으로 시작할까요? */
+  accounts_add_source_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_source_title", inputs, options),
+  /** 투자 계좌 추가 */
+  accounts_add_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_title", inputs, options),
+  /** 종목 추가 */
+  accounts_detail_add_holding: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_add_holding", inputs, options),
+  /** 예수금·CMA·MMF 등 바로 쓸 수 있는 현금을 합친 금액이에요. */
+  accounts_detail_cash_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_cash_description", inputs, options),
+  /** 현금성 자산 */
+  accounts_detail_cash_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_cash_label", inputs, options),
+  /** PC에서 나눠 둔 현금 항목 {count}개가 하나로 합쳐져요. */
+  accounts_detail_cash_merge_notice: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_cash_merge_notice", inputs, options),
+  /** 수정 */
+  accounts_detail_edit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_edit", inputs, options),
+  /** 계좌 수정 */
+  accounts_detail_edit_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_edit_label", inputs, options),
+  /** {name} 수량 수정 */
+  accounts_detail_holding_edit_label: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_holding_edit_label", inputs, options),
+  /** 종목 */
+  accounts_detail_holding_fallback_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_holding_fallback_name", inputs, options),
+  /** {quantity}주 · {status} */
+  accounts_detail_holding_line: (inputs: { quantity: CopyValue; status: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_holding_line", inputs, options),
+  /** 시세 없음 */
+  accounts_detail_holding_no_price: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_holding_no_price", inputs, options),
+  /** 주당 {price}원 */
+  accounts_detail_holding_price: (inputs: { price: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_holding_price", inputs, options),
+  /** (미지정) */
+  accounts_detail_holding_unnamed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_holding_unnamed", inputs, options),
+  /** 종목 미선택 */
+  accounts_detail_holding_unselected: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_holding_unselected", inputs, options),
+  /** 보유 종목이 없습니다. */
+  accounts_detail_holdings_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_holdings_empty", inputs, options),
+  /** 보유 종목 정렬 */
+  accounts_detail_holdings_sort_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_holdings_sort_title", inputs, options),
+  /** {count}종목 · {value} */
+  accounts_detail_holdings_summary: (inputs: { count: CopyValue; value: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_holdings_summary", inputs, options),
+  /** 계좌를 찾을 수 없어요 */
+  accounts_detail_not_found_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_not_found_title", inputs, options),
+  /** 시세 불러오는 중 */
+  accounts_detail_prices_loading: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_prices_loading", inputs, options),
+  /** 입력 */
+  accounts_detail_principal_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_principal_empty", inputs, options),
+  /** 투자원금 */
+  accounts_detail_principal_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_principal_label", inputs, options),
+  /** {amount}원 */
+  accounts_detail_principal_value: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_principal_value", inputs, options),
+  /** 보유 종목 */
+  accounts_detail_tab_holdings: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_tab_holdings", inputs, options),
+  /** 기록 */
+  accounts_detail_tab_records: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_tab_records", inputs, options),
+  /** {amount}원 */
+  accounts_detail_total_won: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_total_won", inputs, options),
+  /** 모자란 금액이에요 (마이너스, 미수) */
+  accounts_edit_amount_negative: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_amount_negative", inputs, options),
+  /** 색상 */
+  accounts_edit_color_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_color_label", inputs, options),
+  /** 색상 {color} */
+  accounts_edit_color_option: (inputs: { color: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_edit_color_option", inputs, options),
+  /** 삭제 */
+  accounts_edit_delete: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_delete", inputs, options),
+  /** 보유 종목, 현금, 기록이 모두 삭제됩니다. */
+  accounts_edit_delete_confirm_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_delete_confirm_description", inputs, options),
+  /** "{name}" 계좌를 삭제할까요? */
+  accounts_edit_delete_confirm_title: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_edit_delete_confirm_title", inputs, options),
+  /** 종목 */
+  accounts_edit_holding_fallback_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_holding_fallback_name", inputs, options),
+  /** 시세 정보 없음 */
+  accounts_edit_holding_no_price: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_holding_no_price", inputs, options),
+  /** 주당 {price}원 */
+  accounts_edit_holding_price: (inputs: { price: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_edit_holding_price", inputs, options),
+  /** 주당 {price}원 · 평가 {value} */
+  accounts_edit_holding_price_with_value: (inputs: { price: CopyValue; value: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_edit_holding_price_with_value", inputs, options),
+  /** 보유 수량 */
+  accounts_edit_holding_quantity_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_holding_quantity_label", inputs, options),
+  /** 주 */
+  accounts_edit_holding_quantity_unit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_holding_quantity_unit", inputs, options),
+  /** 계좌 이름 */
+  accounts_edit_name_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_name_label", inputs, options),
+  /** 계좌 이름 */
+  accounts_edit_name_placeholder: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_name_placeholder", inputs, options),
+  /** 저장 */
+  accounts_edit_save: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_save", inputs, options),
+  /** 계좌 수정 */
+  accounts_edit_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_title", inputs, options),
+  /** 이름 오름차순 */
+  accounts_holdings_sort_name_asc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_holdings_sort_name_asc", inputs, options),
+  /** 이름 내림차순 */
+  accounts_holdings_sort_name_desc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_holdings_sort_name_desc", inputs, options),
+  /** 주당가 낮은 순 */
+  accounts_holdings_sort_price_asc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_holdings_sort_price_asc", inputs, options),
+  /** 주당가 높은 순 */
+  accounts_holdings_sort_price_desc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_holdings_sort_price_desc", inputs, options),
+  /** 평가액 낮은 순 */
+  accounts_holdings_sort_value_asc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_holdings_sort_value_asc", inputs, options),
+  /** 평가액 높은 순 */
+  accounts_holdings_sort_value_desc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_holdings_sort_value_desc", inputs, options),
   /** 해외 투자 계좌 */
   accounts_kind_kr_foreign: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_kind_kr_foreign", inputs, options),
@@ -488,6 +754,60 @@ export const m = {
   /** 연금저축 계좌 */
   accounts_kind_kr_pension: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_kind_kr_pension", inputs, options),
+  /** 투자 계좌 추가 */
+  accounts_list_add: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_add", inputs, options),
+  /** {count}개 계좌 */
+  accounts_list_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_list_count", inputs, options),
+  /** 첫 투자 계좌를 추가하고 자산의 성장을 추적해보세요. */
+  accounts_list_empty_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_empty_description", inputs, options),
+  /** 투자 계좌가 없어요 */
+  accounts_list_empty_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_empty_title", inputs, options),
+  /** {count}종목 */
+  accounts_list_holdings_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_list_holdings_count", inputs, options),
+  /** 보유 종목이 없습니다. */
+  accounts_list_holdings_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_holdings_empty", inputs, options),
+  /** {quantity}주 · {price} */
+  accounts_list_holdings_line: (inputs: { quantity: CopyValue; price: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_list_holdings_line", inputs, options),
+  /** 시세 없음 */
+  accounts_list_holdings_no_price: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_holdings_no_price", inputs, options),
+  /** 주당 {price}원 */
+  accounts_list_holdings_price: (inputs: { price: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_list_holdings_price", inputs, options),
+  /** 보유 종목 정렬 */
+  accounts_list_holdings_sort_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_holdings_sort_title", inputs, options),
+  /** 기록이 없습니다. */
+  accounts_list_monthly_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_monthly_empty", inputs, options),
+  /** 계좌 정렬 */
+  accounts_list_sort_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_sort_title", inputs, options),
+  /** 평가액 낮은 순 */
+  accounts_list_sort_value_asc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_sort_value_asc", inputs, options),
+  /** 평가액 높은 순 */
+  accounts_list_sort_value_desc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_sort_value_desc", inputs, options),
+  /** 계좌 */
+  accounts_list_tab_accounts: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_tab_accounts", inputs, options),
+  /** 종목 */
+  accounts_list_tab_holdings: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_tab_holdings", inputs, options),
+  /** 월별 내역 */
+  accounts_list_tab_monthly: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_tab_monthly", inputs, options),
+  /** 이름 없는 계좌 */
+  accounts_list_unnamed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_unnamed", inputs, options),
   /** {kind} {n} */
   accounts_new_default_name: (inputs: { kind: CopyValue; n: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_new_default_name", inputs, options),
