@@ -352,7 +352,6 @@ registerBundledCopy("ko", {
   portfolios_detail_no_linked_account_hint: "연결된 계좌가 없어요. 계좌 탭에서 연결하세요.",
   portfolios_detail_not_found_title: "포트폴리오를 찾을 수 없어요",
   portfolios_detail_plant_action_harvest: "수확하기",
-  portfolios_detail_plant_action_plant_seed: "씨앗 심기",
   portfolios_detail_plant_action_set_fruit_goal: "열매 목표 정하기",
   portfolios_detail_plant_action_set_goal: "목표 정하기",
   portfolios_detail_plant_goal_bar_label: "식물 목표 도달",
@@ -470,10 +469,8 @@ registerBundledCopy("ko", {
   portfolios_plant_bar_blocked_by_drift: "비중을 맞추면 자라요",
   portfolios_plant_bar_bloom: "꽃이 피었어요",
   portfolios_plant_bar_goal_reached: "목표 달성!",
-  portfolios_plant_bar_needs_seed: "목표를 더하면 씨앗을 심어요",
   portfolios_plant_bar_ripe: "열매가 열렸어요",
   portfolios_plant_condition_both: "{wilt} · {rain}",
-  portfolios_plant_empty_pot: "빈 화분",
   portfolios_plant_fern_stage_bloom: "꽃·열매",
   portfolios_plant_fern_stage_sapling: "어린 잎",
   portfolios_plant_fern_stage_seed: "씨앗",
@@ -481,6 +478,7 @@ registerBundledCopy("ko", {
   portfolios_plant_fern_stage_tree: "고사리",
   portfolios_plant_kind_fern: "고사리",
   portfolios_plant_kind_tree: "나무",
+  portfolios_plant_no_goal: "아직 설정된 목표가 없어요",
   portfolios_plant_rain: "비가 와요",
   portfolios_plant_rain_heavy: "비가 많이 와요",
   portfolios_plant_rebalance_mark: "기준 벗어남",
@@ -2043,9 +2041,6 @@ export const m = {
   /** 수확하기 */
   portfolios_detail_plant_action_harvest: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_plant_action_harvest", inputs, options),
-  /** 씨앗 심기 */
-  portfolios_detail_plant_action_plant_seed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_detail_plant_action_plant_seed", inputs, options),
   /** 열매 목표 정하기 */
   portfolios_detail_plant_action_set_fruit_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_plant_action_set_fruit_goal", inputs, options),
@@ -2397,18 +2392,12 @@ export const m = {
   /** 목표 달성! */
   portfolios_plant_bar_goal_reached: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_bar_goal_reached", inputs, options),
-  /** 목표를 더하면 씨앗을 심어요 */
-  portfolios_plant_bar_needs_seed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_plant_bar_needs_seed", inputs, options),
   /** 열매가 열렸어요 */
   portfolios_plant_bar_ripe: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_bar_ripe", inputs, options),
   /** {wilt} · {rain} */
   portfolios_plant_condition_both: (inputs: { wilt: CopyValue; rain: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_plant_condition_both", inputs, options),
-  /** 빈 화분 */
-  portfolios_plant_empty_pot: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_plant_empty_pot", inputs, options),
   /** 꽃·열매 */
   portfolios_plant_fern_stage_bloom: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_fern_stage_bloom", inputs, options),
@@ -2430,6 +2419,9 @@ export const m = {
   /** 나무 */
   portfolios_plant_kind_tree: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_kind_tree", inputs, options),
+  /** 아직 설정된 목표가 없어요 */
+  portfolios_plant_no_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_plant_no_goal", inputs, options),
   /** 비가 와요 */
   portfolios_plant_rain: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_rain", inputs, options),

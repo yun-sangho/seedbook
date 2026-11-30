@@ -13,10 +13,10 @@ describe("goalBarState", () => {
     });
   });
 
-  it("shows only a hint for a seed without a goal", () => {
+  it("shows nothing for a seed without a goal", () => {
     expect(
       goalBarState({ stage: 0, goalState: "needs-goal", goalPercent: null, ...calm })
-    ).toMatchObject({ percent: null, label: "목표를 더하면 씨앗을 심어요" });
+    ).toMatchObject({ percent: null, label: null });
   });
 
   it("is full with a cheer right after a goal is reached", () => {

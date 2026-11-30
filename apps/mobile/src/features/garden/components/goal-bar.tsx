@@ -25,8 +25,8 @@ const TONE_CLASS: Record<GoalBarTone, string> = {
 
 /**
  * 목표 도달 막대: 채울 비율(%, 막대 없으면 null), 옆 문구, 색. 목표를 향해 자라는 중이면 막대만, 목표가
- * 없는 씨앗은 막대 없이 문구만, 방금 달성했거나 꽃이 피었거나 열매가 열렸으면
- * 꽉 찬 막대 + 문구. (정원 목록과 같은 규칙)
+ * 없는 씨앗(빈 화분)은 아무것도 없다 (단계 자리가 "아직 설정된 목표가 없어요" 라고 한 줄로 말한다), 방금
+ * 달성했거나 꽃이 피었거나 열매가 열렸으면 꽉 찬 막대 + 문구. (정원 목록과 같은 규칙)
  */
 export function goalBarState({ stage, goalState, goalPercent, wilt, rain }: GoalBarInput): {
   percent: number | null;
@@ -42,7 +42,7 @@ export function goalBarState({ stage, goalState, goalPercent, wilt, rain }: Goal
       return { percent: 100, label: m.portfolios_plant_bar_bloom(), tone };
     case "needs-goal":
       return stage === 0
-        ? { percent: null, label: m.portfolios_plant_bar_needs_seed(), tone }
+        ? { percent: null, label: null, tone }
         : { percent: 100, label: m.portfolios_plant_bar_goal_reached(), tone };
     case "blocked-by-drift":
       return {
@@ -63,11 +63,7 @@ export function GoalBar({
 }: GoalBarInput & { ariaLabel: string; className?: string }) {
   useCopyVersion();
   const { percent, label, tone } = goalBarState(input);
-  if (percent === null) {
-    return (
-      <span className={`t2-medium text-fg-neutral-subtle block ${className ?? ""}`}>{label}</span>
-    );
-  }
+  if (percent === null) return null;
   return (
     <span className={`flex items-center gap-x2 ${className ?? ""}`}>
       {/* seed-ignore: SEED 에 선형 진행 막대가 없다 (ProgressCircle 은 원형 로딩 표시) — 토큰만 쓴 막대에 progressbar 역할을 단다 */}
