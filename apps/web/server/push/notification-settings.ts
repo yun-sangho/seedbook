@@ -25,9 +25,7 @@ export async function readNotificationSettingsOf(
     .select({
       goal: n.goal,
       drift: n.drift,
-      driftDays: n.driftDays,
       driftRepeat: n.driftRepeat,
-      driftBig: n.driftBig,
       rebalancing: n.rebalancing,
       mutedPortfolioIds: n.mutedPortfolioIds,
     })

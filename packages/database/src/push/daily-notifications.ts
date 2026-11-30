@@ -265,9 +265,7 @@ async function loadSettings(
       userId: n.userId,
       goal: n.goal,
       drift: n.drift,
-      driftDays: n.driftDays,
       driftRepeat: n.driftRepeat,
-      driftBig: n.driftBig,
       rebalancing: n.rebalancing,
       mutedPortfolioIds: n.mutedPortfolioIds,
     })

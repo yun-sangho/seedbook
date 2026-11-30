@@ -28,10 +28,10 @@ import {
 export const seedbook = pgSchema("seedbook");
 
 /**
- * 엔티티 단위 동기화 (`/api/sync/*`) 대상 최상위 테이블이 갖는 컬럼.
+ * 동기화 레코드 테이블이 갖는 컬럼.
  *
- * - `version`: 행이 바뀔 때마다 +1. 클라이언트는 마지막으로 본 version 을 `baseVersion`
- *   으로 보내고, 다르면 서버가 충돌로 돌려준다 (낙관적 동시성 제어).
+ * - `version`: 쓰지 않는 옛 열 (동기화 v1 의 낙관적 동시성 제어). 서버 코드는 읽고 쓰지 않는다 — 이 코드가 배포된
+ *   다음 PR 에서 지운다.
  * - `deletedAt`: 삭제 톰스톤. 다른 기기가 pull 로 삭제를 알 수 있도록 행을 바로 지우지 않는다.
  */
 function syncColumns() {
@@ -47,19 +47,18 @@ function syncColumns() {
  * - `changeSeq`: 사용자별 변경 번호 (`user_sync_state.seq` 로 매긴다, 설계 §4.4). pull 커서다.
  *   기본값이 없다 — 레코드 표에 쓸 때 `reserveChangeSeqs` 로 번호를 받지 않으면 insert 가 실패한다
  *   (번호가 없으면 pull 이 놓친다).
- * - `sortKey`: 목록 순서 (분수 인덱스). 서버가 쓰는 길은 모두 키를 넣는다. null 인 옛 행(목표 backfill 이 키 없이
- *   넣은 줄)은 `db:backfill:v5` 가 채우고, 다음 PR 에서 NOT NULL 로 조인다.
+ * - `sortKey`: 목록 순서 (분수 인덱스). 정렬하는 레코드 표에만 있고, 서버가 쓰는 길은 모두 키를 넣는다.
  */
 function changeSeqColumn() {
   return bigint("changeSeq", { mode: "number" }).notNull();
 }
 
 function sortKeyColumn() {
-  return text("sortKey");
+  return text("sortKey").notNull();
 }
 
-/** v1 에서 쓰던 표의 열 (지금은 쓰지 않는다 — 기본값·null 을 그대로 둔다, 다음 PR 에서 표째 지운다). */
-function legacyChangeSeqColumn() {
+/** 번호 없이 행이 생길 수 있는 표의 `changeSeq` (기본값 0 — pull 이 건너뛴다). */
+function defaultedChangeSeqColumn() {
   return bigint("changeSeq", { mode: "number" }).notNull().default(0);
 }
 
@@ -301,7 +300,8 @@ export const notificationSetting = seedbook.table("notification_setting", {
   drift: boolean("drift").notNull().default(true),
   // 계속 벗어나 있으면 다시 보낼지 (`DRIFT_REPEATS`: "once" | "daily" | "every3days" | "weekly").
   driftRepeat: text("driftRepeat").notNull().default("once"),
-  // 쓰지 않는 옛 설정 ("며칠째에", "크게 벗어나면 바로" — 지금은 벗어난 날 바로 알린다). 다음 PR 에서 지운다.
+  // 쓰지 않는 옛 설정 ("며칠째에", "크게 벗어나면 바로" — 지금은 벗어난 날 바로 알린다). 읽고 쓰는 코드는 없다 —
+  // 그 코드가 배포된 뒤 다음 PR 에서 지운다.
   driftDays: integer("driftDays").notNull().default(0),
   driftBig: boolean("driftBig").notNull().default(false),
   rebalancing: boolean("rebalancing").notNull().default(true),
@@ -329,8 +329,6 @@ export const driftNotificationState = seedbook.table(
     lastOkOn: date("lastOkOn", { mode: "string" }),
     // 이번 이탈에서 마지막으로 알린 차례 — 벗어난 지 며칠째 (`dueDriftDays`). 아직 안 알렸으면 null.
     notifiedDays: integer("notifiedDays"),
-    // 쓰지 않는 옛 열 ("크게 벗어남" 알림). 다음 PR 에서 지운다.
-    bigNotified: boolean("bigNotified").notNull().default(false),
     updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.portfolioId], name: "drift_notification_state_pkey" })]
@@ -394,13 +392,6 @@ export const investmentAccount = seedbook.table(
     accountKind: text("accountKind").notNull().default("general"),
     // 투자 원금 (원).
     principal: bigint("principal", { mode: "number" }).notNull().default(0),
-    // v5 에서 쓰지 않는 열 (accountType → accountKind, initialInvestment → principal 로 옮김 —
-    // db:backfill:v5). 다음 PR 에서 지운다.
-    accountType: text("accountType"),
-    currency: text("currency"),
-    initialInvestment: bigint("initialInvestment", { mode: "bigint" }),
-    currentValue: bigint("currentValue", { mode: "bigint" }),
-    note: text("note").default(""),
     color: text("color").notNull(),
     // 이 계좌가 연결된 포트폴리오 (연결의 원본). 한 계좌는 최대 하나의 포트폴리오에만 연결된다.
     portfolioId: uuid("portfolioId").references((): AnyPgColumn => portfolio.id, {
@@ -423,37 +414,6 @@ export const investmentAccount = seedbook.table(
   ]
 );
 
-/**
- * 계좌 금액 기록 — v5 에서 동기화 레코드(`accountRecord`)를 지웠다. 더 이상 읽고 쓰지 않으며 다음 PR 에서 표째
- * 지운다 (계좌 일별 평가는 `investment_account_snapshot`).
- */
-export const investmentRecord = seedbook.table(
-  "investment_record",
-  {
-    id: uuid("id"),
-    accountId: uuid("accountId")
-      .notNull()
-      .references(() => investmentAccount.id, { onDelete: "cascade", onUpdate: "cascade" }),
-    date: date("date", { mode: "date" }).notNull(),
-    initialInvestment: bigint("initialInvestment", { mode: "bigint" }).notNull(),
-    currentValue: bigint("currentValue", { mode: "bigint" }).notNull(),
-    userId: text("userId").references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
-    ...syncColumns(),
-    changeSeq: legacyChangeSeqColumn(),
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
-      .notNull()
-      .defaultNow()
-      .$onUpdate(() => sql`now()`),
-  },
-  (t) => [
-    primaryKey({ columns: [t.accountId, t.date], name: "investment_record_pkey" }),
-    index("investment_record_accountId_date_idx").on(t.accountId, t.date),
-    uniqueIndex("investment_record_id_key").on(t.id),
-    index("investment_record_userId_changeSeq_idx").on(t.userId, t.changeSeq),
-  ]
-);
-
 export const stockHolding = seedbook.table(
   "stock_holding",
   {
@@ -465,9 +425,6 @@ export const stockHolding = seedbook.table(
     ticker: text("ticker").notNull(),
     name: text("name").notNull(),
     quantity: doublePrecision("quantity").notNull(),
-    // v5 에서 쓰지 않는 열 (금액은 원 하나, 메모는 화면에 없다). 다음 PR 에서 지운다.
-    currency: text("currency"),
-    memo: text("memo").default(""),
     ...childSyncColumns(),
     sortKey: sortKeyColumn(),
   },
@@ -498,8 +455,7 @@ export const cashItem = seedbook.table(
 /**
  * 계좌별 하루 평가 기록. stock-crawler 가 평일 오후 시세 수집 뒤 cloud 모드 사용자의 서버 계좌로
  * 계산해 넣는다 (`src/account-snapshots.ts`, 같은 날 다시 돌면 덮어씀). 사용자 합계는 계좌를 더해
- * 구한다. `investment_record` 는 클라이언트 동기화가 저장마다 통째로 바꾸는 표라 쓰지 않는다.
- * 금액은 원.
+ * 구한다. 금액은 원.
  */
 export const investmentAccountSnapshot = seedbook.table(
   "investment_account_snapshot",
@@ -542,44 +498,11 @@ export const portfolio = seedbook.table(
       .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
     name: text("name").notNull(),
     color: text("color").notNull(),
-    // v5 에서 쓰지 않는 열 (메모는 화면에 없다). 다음 PR 에서 지운다.
-    note: text("note").default(""),
     // 이격률 계산 방식: "relative" (목표 대비 비율, 기본) | "absolute" (%p 차이).
     driftMode: text("driftMode", { enum: ["relative", "absolute"] })
       .notNull()
       .default("relative"),
     driftThresholdPercent: doublePrecision("driftThresholdPercent").notNull().default(5),
-    // 포트폴리오 식물. 지금 목표 금액(원)을 달성하면 한 단계 자라고 목표는 비워진다 — 사용자가
-    // 다음 목표를 새로 정한다. 목표가 없으면 식물은 그 단계에 머문다.
-    goalAmount: bigint("goalAmount", { mode: "number" }),
-    // 도달한 성장 단계 0(씨앗)~4(꽃·열매). 올라가기만 한다.
-    growthStage: integer("growthStage").notNull().default(0),
-    // 달성한 목표들 [{ amount, reachedAt }] (오래된 순). 마지막 항목이 처짐 판정 기준.
-    goalHistory: jsonb("goalHistory")
-      .$type<Array<{ amount: number; reachedAt: string }>>()
-      .notNull()
-      .default([]),
-    // 수확 주기 번호 (1부터, 화면에 보이지 않음). 열매를 수확하면 +1 되고 빈 화분부터 다시 시작한다.
-    season: integer("season").notNull().default(1),
-    // 고른 식물 종류 ("tree" | "fern", 값이 늘 수 있다). null 이면 포트폴리오 id 해시로 정한다.
-    plantKind: text("plantKind"),
-    // 목표를 이루면 하고 싶은 일.
-    wish: text("wish").notNull().default(""),
-    // 씨앗을 심을 때 정한 식물 이름. 비어 있으면 포트폴리오 이름만 보인다.
-    plantName: text("plantName").notNull().default(""),
-    // 정한 소원들 [{ wish, at }] (오래된 순, 최근 20개). 마지막 항목이 지금 소원.
-    wishHistory: jsonb("wishHistory")
-      .$type<Array<{ wish: string; at: string | null }>>()
-      .notNull()
-      .default([]),
-    // 이룬 열매 목표 { amount, reachedAt } (수확 주기의 다섯 번째 목표). 있으면 열매가 열려 바로 수확할 수 있다.
-    fruitGoal: jsonb("fruitGoal").$type<{ amount: number; reachedAt: string }>(),
-    // 최종 목표까지의 단계 목표 다섯 개 (원, 새싹·묘목·나무·꽃·열매). 비어 있으면 단계마다 목표를 정하던 식물.
-    stageGoals: jsonb("stageGoals").$type<number[]>().notNull().default([]),
-    // 단계 목표를 나눈 출발 금액 (원, 심을 때의 평가금액). 단계와 막대는 이 금액 뒤로 늘어난 만큼.
-    stageBase: bigint("stageBase", { mode: "number" }),
-    // v5 에서 쓰지 않는 열 (식물 시듦은 기기 상태, 알림용 이탈은 drift_notification_state). 다음 PR 에서 지운다.
-    driftSince: timestamp("driftSince", { precision: 3, mode: "date" }),
     ...syncColumns(),
     changeSeq: changeSeqColumn(),
     sortKey: sortKeyColumn(),
@@ -606,8 +529,6 @@ export const portfolioAllocation = seedbook.table(
     ticker: text("ticker").notNull(),
     name: text("name").notNull(),
     targetPercent: doublePrecision("targetPercent").notNull(),
-    // v5 에서 쓰지 않는 열 (금액은 원 하나). 다음 PR 에서 지운다.
-    currency: text("currency"),
     ...childSyncColumns(),
     sortKey: sortKeyColumn(),
   },
@@ -677,53 +598,6 @@ export const goalWish = seedbook.table(
   ]
 );
 
-// ─── Plant harvests ─────────────────────────────────────────────────────────
-
-/**
- * 수확 기록 — v4 에서 `portfolio_goal` 로 옮겼다 (`db:backfill:goals`). 더 이상 읽고 쓰지 않으며 다음 PR 에서
- * 지운다. 예전: 동기화 v2 `harvest` 레코드. 식물(지금은 포트폴리오, `sourceType`)이 열매 목표까지 이룬
- * 수확 주기 하나. 주인이 지워져도 남도록 FK 대신 id 와 이름을 함께 보관한다.
- * id = uuidv5(sourceId, `season:<season>`) (클라이언트가 만든다).
- */
-export const plantHarvest = seedbook.table(
-  "plant_harvest",
-  {
-    id: uuid("id").primaryKey(),
-    userId: text("userId")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
-    // 식물의 주인 종류 ("portfolio", 값이 늘 수 있다).
-    sourceType: text("sourceType").notNull().default("portfolio"),
-    sourceId: text("sourceId").notNull(),
-    sourceName: text("sourceName").notNull(),
-    season: integer("season").notNull(),
-    plantKind: text("plantKind").notNull(),
-    wish: text("wish").notNull().default(""),
-    // 수확한 식물의 이름과 소원 이력 [{ wish, at }] (오래된 순, 최근 20개).
-    plantName: text("plantName").notNull().default(""),
-    wishHistory: jsonb("wishHistory")
-      .$type<Array<{ wish: string; at: string | null }>>()
-      .notNull()
-      .default([]),
-    // 이룬 목표들 [{ amount, reachedAt }] (오래된 순, 최대 5개).
-    goals: jsonb("goals").$type<Array<{ amount: number; reachedAt: string }>>().notNull(),
-    harvestedAt: timestamp("harvestedAt", { precision: 3, mode: "date" }).notNull(),
-    // 소원을 "했어요" 로 표시한 시각.
-    doneAt: timestamp("doneAt", { precision: 3, mode: "date" }),
-    ...syncColumns(),
-    changeSeq: legacyChangeSeqColumn(),
-    sortKey: sortKeyColumn(),
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
-      .notNull()
-      .$onUpdate(() => new Date()),
-  },
-  (t) => [
-    index("plant_harvest_userId_idx").on(t.userId),
-    index("plant_harvest_userId_changeSeq_idx").on(t.userId, t.changeSeq),
-  ]
-);
-
 // ─── Rebalancing ────────────────────────────────────────────────────────────
 
 /**
@@ -744,11 +618,6 @@ export const rebalancing = seedbook.table(
     scope: text("scope").notNull().default("account"),
     startedAt: timestamp("startedAt", { precision: 3, mode: "date" }).notNull(),
     completedAt: timestamp("completedAt", { precision: 3, mode: "date" }),
-    // v5 에서 rebalancing_account 로 옮긴 열 (db:backfill:v5). 다음 PR 에서 지운다.
-    accountId: text("accountId"),
-    accountName: text("accountName"),
-    cashDelta: bigint("cashDelta", { mode: "bigint" }),
-    result: jsonb("result"),
     ...syncColumns(),
     changeSeq: changeSeqColumn(),
     sortKey: sortKeyColumn(),
@@ -804,13 +673,13 @@ export const rebalancingTask = seedbook.table(
     rebalancingId: uuid("rebalancingId")
       .notNull()
       .references(() => rebalancing.id, { onDelete: "cascade", onUpdate: "cascade" }),
-    // 사고팔 계좌. v5 에서 더했다 — 옛 행은 db:backfill:v5 가 채우고, 다음 PR 에서 NOT NULL 로 조인다.
-    accountId: text("accountId"),
+    // 사고팔 계좌.
+    accountId: text("accountId").notNull(),
     allocationId: text("allocationId").notNull(),
     market: text("market").notNull(),
     ticker: text("ticker").notNull(),
     name: text("name").notNull(),
-    // "buy" | "sell" (v4 까지 "매수" | "매도" — db:backfill:v5 가 바꾼다).
+    // "buy" | "sell".
     action: text("action", { enum: ["buy", "sell"] }).notNull(),
     amount: doublePrecision("amount").notNull(),
     price: doublePrecision("price"),
@@ -823,10 +692,6 @@ export const rebalancingTask = seedbook.table(
     orderedPrice: doublePrecision("orderedPrice"),
     filledQuantity: doublePrecision("filledQuantity"),
     filledAmount: doublePrecision("filledAmount"),
-    // v5 에서 status·filled* 로 옮긴 열 (db:backfill:v5). 다음 PR 에서 지운다.
-    executedQuantity: doublePrecision("executedQuantity"),
-    executedPrice: doublePrecision("executedPrice"),
-    done: boolean("done"),
     ...syncColumns(),
     changeSeq: changeSeqColumn(),
     sortKey: sortKeyColumn(),
@@ -880,7 +745,7 @@ export const userPreference = seedbook.table("user_preference", {
   ...syncColumns(),
   // 저장 모드를 고를 때(`chooseStorageMode`) 번호 없이 행이 생길 수 있어 기본값 0 을 둔다 — 그 행은 설정 기본값
   // 그대로라 pull 이 건너뛰어도 된다. 저장 모드를 이 표에서 떼어 내면(P9) 다른 표처럼 기본값을 없앤다.
-  changeSeq: legacyChangeSeqColumn(),
+  changeSeq: defaultedChangeSeqColumn(),
   createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
   updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
     .notNull()
@@ -961,7 +826,6 @@ export const userRelations = relations(user, ({ many, one }) => ({
   investmentAccounts: many(investmentAccount),
   portfolios: many(portfolio),
   rebalancings: many(rebalancing),
-  plantHarvests: many(plantHarvest),
   preference: one(userPreference, { fields: [user.id], references: [userPreference.userId] }),
 }));
 
@@ -979,16 +843,8 @@ export const investmentAccountRelations = relations(investmentAccount, ({ one, m
     fields: [investmentAccount.portfolioId],
     references: [portfolio.id],
   }),
-  records: many(investmentRecord),
   holdings: many(stockHolding),
   cashItems: many(cashItem),
-}));
-
-export const investmentRecordRelations = relations(investmentRecord, ({ one }) => ({
-  account: one(investmentAccount, {
-    fields: [investmentRecord.accountId],
-    references: [investmentAccount.id],
-  }),
 }));
 
 export const stockHoldingRelations = relations(stockHolding, ({ one }) => ({
@@ -1010,10 +866,6 @@ export const portfolioRelations = relations(portfolio, ({ one, many }) => ({
   allocations: many(portfolioAllocation),
   goals: many(portfolioGoal),
   accounts: many(investmentAccount),
-}));
-
-export const plantHarvestRelations = relations(plantHarvest, ({ one }) => ({
-  user: one(user, { fields: [plantHarvest.userId], references: [user.id] }),
 }));
 
 export const rebalancingRelations = relations(rebalancing, ({ one, many }) => ({

@@ -325,7 +325,7 @@ describe("push: replay", () => {
     ]);
     const { records } = await pullAll(userId);
 
-    expect(result).toMatchObject({ status: "ok", version: 3 });
+    expect(result).toEqual({ status: "ok", changeSeq: expect.any(String) });
     // 재전송한 create 는 기본값(principal: 0)을 채우지 않는다.
     expect(records[0]?.fields).toMatchObject({ color: "#fff", principal: 3_000_000 });
   });
@@ -342,7 +342,7 @@ describe("delete wins", () => {
     const [result] = await push(userId, [{ type: "account", id: accountId, op: "delete" }]);
     const { records } = await pull(userId, cursor);
 
-    expect(result).toMatchObject({ status: "ok", version: 2 });
+    expect(result).toEqual({ status: "ok", changeSeq: expect.any(String) });
     expect(records.map((r) => [r.type, r.deletedAt !== null])).toEqual([
       ["account", true],
       ["holding", true],
@@ -667,6 +667,7 @@ describe("pull cursor", () => {
       userId,
       ...accountFields(),
       changeSeq: 0,
+      sortKey: "a0",
       updatedAt: new Date(),
     });
 

@@ -55,9 +55,14 @@ describe("reading the storage mode (real Postgres)", () => {
 
   it("treats a user with data on the server as already using a mode", async () => {
     const userId = await createUserAt(STORAGE_CHOICE_SINCE);
-    await db
-      .insert(schema.portfolio)
-      .values({ id: randomUUID(), userId, name: "p", color: "#000000", changeSeq: 1 });
+    await db.insert(schema.portfolio).values({
+      id: randomUUID(),
+      userId,
+      name: "p",
+      color: "#000000",
+      changeSeq: 1,
+      sortKey: "a0",
+    });
 
     expect(await readStorageMode(db, userId)).toMatchObject({ inUse: true });
   });

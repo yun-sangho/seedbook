@@ -68,7 +68,6 @@ export async function mergeLocalIntoCloud(
     for (const record of server) {
       state.shadow[recordKey(record.type, record.id)] = {
         parentId: record.parentId,
-        version: record.version,
         changeSeq: record.changeSeq,
         sortKey: record.sortKey,
         fields: record.fields,

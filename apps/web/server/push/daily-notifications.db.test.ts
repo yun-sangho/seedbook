@@ -42,8 +42,6 @@ interface Setup {
   storageMode?: "cloud" | "local";
   kinds?: ServerNotificationKind[];
   settings?: Partial<NotificationSettings>;
-  /** 앱이 기록한 식물의 이탈 시작 시각. */
-  driftSince?: Date | null;
   /** 단계 목표가 하나뿐인 목표의 금액 (null 이면 목표 없음). */
   goalAmount?: number | null;
   /** 단계 목표들 (있으면 `goalAmount` 대신). */
@@ -61,7 +59,6 @@ async function setup({
   storageMode = "cloud",
   kinds = ["goal", "drift", "rebalancing"],
   settings,
-  driftSince = null,
   goalAmount = 1_000_000,
   stageGoals = [],
   growthStage = 0,
@@ -95,8 +92,8 @@ async function setup({
     color: "#111",
     driftMode: "absolute",
     driftThresholdPercent: 5,
-    driftSince,
     changeSeq: 1,
+    sortKey: "a0",
   });
   // 진행 중 목표 — 단계 목표(없으면 지금 목표 하나), 앞에서부터 `growthStage` 개를 이뤘다.
   const amounts = stageGoals.length > 0 ? stageGoals : goalAmount !== null ? [goalAmount] : [];
@@ -113,6 +110,7 @@ async function setup({
       })),
       startedAt: new Date("2026-01-01T00:00:00.000Z"),
       changeSeq: 1,
+      sortKey: "a0",
     });
   }
   await db.insert(schema.portfolioAllocation).values({
@@ -124,6 +122,7 @@ async function setup({
     name: TICKER,
     targetPercent,
     changeSeq: 1,
+    sortKey: "a0",
   });
   const accountId = randomUUID();
   await db.insert(schema.investmentAccount).values({
@@ -134,6 +133,7 @@ async function setup({
     color: "#000",
     portfolioId,
     changeSeq: 1,
+    sortKey: "a0",
   });
   await db.insert(schema.stockHolding).values({
     id: randomUUID(),
@@ -144,6 +144,7 @@ async function setup({
     name: TICKER,
     quantity,
     changeSeq: 1,
+    sortKey: "a0",
   });
   const cashId = randomUUID();
   await db.insert(schema.cashItem).values({
@@ -153,6 +154,7 @@ async function setup({
     label: "예수금",
     amount: BigInt(cash),
     changeSeq: 1,
+    sortKey: "a0",
   });
   return { userId, token, portfolioId, goalId, cashId, accountId };
 }
@@ -320,19 +322,6 @@ describe("sendDailyNotifications: allocation drift", () => {
     ]);
   });
 
-  it("counts from the day the server first saw the drift, not the app's old drift date", async () => {
-    const { userId, portfolioId, token } = await setup({
-      ...DRIFTING,
-      driftSince: new Date("2026-11-19T15:00:00.000Z"), // 2026-11-20 00:00 KST (옛 앱 기록)
-    });
-    const { sender, sent } = fakeSender();
-    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
-    expect(sentTo(sent, token).map((m) => m.body)).toEqual([
-      "포트폴리오가 기준을 벗어났어요. 가장 많이 벗어난 것: 예수금 비중 16.7% (목표 0%)",
-    ]);
-    expect(await driftState(userId, portfolioId)).toMatchObject({ driftSince: DAY });
-  });
-
   it("starts over after the allocation is back in range", async () => {
     const { userId, portfolioId, cashId } = await setup(DRIFTING);
     await sendDailyNotifications(db, DAY, fakeSender().sender, AFTER_CLOSE);
@@ -380,6 +369,7 @@ async function addRebalancing(
     completedAt,
     updatedAt: startedAt,
     changeSeq: 1,
+    sortKey: "a0",
   });
   await db.insert(schema.rebalancingAccount).values({
     id: randomUUID(),
@@ -389,6 +379,7 @@ async function addRebalancing(
     accountName: "ISA",
     cashDelta: 0n,
     changeSeq: 1,
+    sortKey: "a0",
   });
   if (done.length > 0) {
     await db.insert(schema.rebalancingTask).values(
@@ -405,6 +396,7 @@ async function addRebalancing(
         amount: 1,
         status: isDone ? "filled" : "pending",
         changeSeq: 1,
+        sortKey: "a0",
       }))
     );
   }

@@ -28,7 +28,7 @@ function server(records: PulledRecord[]) {
         const found = records.find((r) => r.id === op.id);
         if (found) Object.assign(found.fields, op.fields);
       }
-      return json({ results: ops.map(() => ({ status: "ok", version: 2, changeSeq: "9" })) });
+      return json({ results: ops.map(() => ({ status: "ok", changeSeq: "9" })) });
     }
     return json({ protocol: 2, records, cursor: "c", hasMore: false, reset: false });
   }) as unknown as typeof fetch;
@@ -41,7 +41,6 @@ function asServer(record: LocalRecord, fields: Record<string, unknown> = {}): Pu
     type: record.type,
     id: record.id,
     parentId: record.parentId,
-    version: 1,
     changeSeq: "1",
     deletedAt: null,
     sortKey: record.sortKey,

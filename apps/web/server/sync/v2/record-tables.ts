@@ -23,7 +23,6 @@ export interface RecordTable {
   userId: PgColumn;
   /** 부모 id 컬럼 (하위 레코드만). */
   parent: PgColumn | null;
-  version: PgColumn;
   changeSeq: PgColumn;
   deletedAt: PgColumn;
   createdAt: PgColumn;
@@ -68,7 +67,6 @@ function buildTable(definition: RecordDefinition): RecordTable {
     key: column(table, definition.key.kind === "singleton" ? "userId" : "id"),
     userId: column(table, "userId"),
     parent: definition.parent ? column(table, definition.parent.column) : null,
-    version: column(table, "version"),
     changeSeq: column(table, "changeSeq"),
     deletedAt: column(table, "deletedAt"),
     createdAt: column(table, "createdAt"),
@@ -81,7 +79,7 @@ function buildTable(definition: RecordDefinition): RecordTable {
     })),
     children: [],
   };
-  const common = [rt.key, rt.userId, rt.parent, rt.version, rt.changeSeq, rt.deletedAt]
+  const common = [rt.key, rt.userId, rt.parent, rt.changeSeq, rt.deletedAt]
     .concat([rt.createdAt, rt.updatedAt, rt.sortKey])
     .filter((c): c is PgColumn => c !== null);
   const selection = Object.fromEntries(

@@ -20,6 +20,7 @@ async function createAccount(userId: string, deleted = false) {
     accountKind: "general",
     color: "#000000",
     changeSeq: 1,
+    sortKey: "a0",
     deletedAt: deleted ? new Date() : null,
   });
   return id;

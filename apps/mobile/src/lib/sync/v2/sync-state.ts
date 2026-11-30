@@ -43,7 +43,6 @@ export interface OutboxEntry {
 
 export interface ShadowEntry {
   parentId: string | null;
-  version: number;
   changeSeq: string;
   sortKey: string | null;
   fields: Record<string, unknown>;
@@ -367,7 +366,6 @@ export function applyPushResults(
     const sortKeyRejected = rejectedNames.has("sortKey");
     shadow[k] = {
       parentId: op.parentId ?? previous?.parentId ?? local.get(k)?.parentId ?? null,
-      version: result.version ?? previous?.version ?? 0,
       changeSeq: result.changeSeq ?? previous?.changeSeq ?? "0",
       sortKey:
         op.sortKey !== undefined && !sortKeyRejected ? op.sortKey : (previous?.sortKey ?? null),
@@ -438,7 +436,6 @@ export function applyPulled(
     deleted.delete(k);
     shadow[k] = {
       parentId: record.parentId,
-      version: record.version,
       changeSeq: record.changeSeq,
       sortKey: record.sortKey,
       fields: record.fields,

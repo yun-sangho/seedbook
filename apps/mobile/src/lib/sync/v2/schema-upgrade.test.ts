@@ -123,7 +123,6 @@ describe("upgradeSyncState", () => {
       shadow: {
         [recordKey("account", A)]: {
           parentId: null,
-          version: 3,
           changeSeq: "10",
           sortKey: "a0",
           fields: v4Account.fields,

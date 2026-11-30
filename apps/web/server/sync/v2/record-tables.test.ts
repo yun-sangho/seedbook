@@ -31,7 +31,6 @@ describe("RECORD_TABLES", () => {
       const written = new Set([
         t.key.name,
         "userId",
-        "version",
         "changeSeq",
         "updatedAt",
         ...(t.parent ? [t.parent.name] : []),
@@ -54,7 +53,9 @@ describe("RECORD_TABLES selection", () => {
 
     expect(Object.keys(settings?.selection ?? {})).not.toContain("storageMode");
     expect(Object.keys(account?.selection ?? {})).toEqual(
-      expect.arrayContaining(["id", "userId", "version", "changeSeq", "deletedAt", "sortKey"])
+      expect.arrayContaining(["id", "userId", "changeSeq", "deletedAt", "sortKey"])
     );
+    // 옛 `version` 열은 읽지 않는다 (다음 PR 에서 지운다).
+    expect(Object.keys(account?.selection ?? {})).not.toContain("version");
   });
 });

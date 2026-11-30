@@ -105,6 +105,7 @@ describe("sample alerts for development", () => {
       name: "연금",
       color: "#111",
       changeSeq: 1,
+      sortKey: "a0",
     });
 
     await addSampleNotifications(db, userId, new Date("2026-11-27T07:50:00Z"));
