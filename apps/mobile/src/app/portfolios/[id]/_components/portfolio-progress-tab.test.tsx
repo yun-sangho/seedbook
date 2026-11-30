@@ -185,9 +185,9 @@ describe("PortfolioProgressTab", () => {
     expect(screen.getByText("아직 적지 않았어요")).toBeTruthy();
   });
 
-  it("shows the plant in 3D", () => {
+  it("leaves the 3D plant to the header — no second plant in the tab", () => {
     renderTab();
-    expect(screen.getByTestId("plant-3d")).toBeTruthy();
+    expect(screen.queryByTestId("plant-3d")).toBeNull();
   });
 
   it("needs no 지금 목표 heading — the tab itself is the goal in progress", () => {
