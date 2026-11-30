@@ -61,6 +61,7 @@ if (bundled) {
 }
 
 const container = document.getElementById("root");
+// copy-ignore: 개발자용 오류 — index.html 이 깨졌을 때만 난다
 if (!container) throw new Error("#root 가 없다 (index.html)");
 createRoot(container).render(
   <StrictMode>

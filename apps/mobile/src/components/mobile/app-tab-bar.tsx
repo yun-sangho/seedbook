@@ -9,9 +9,11 @@ import {
   IconLinechartUpXaxisFill,
   IconPersonFill,
 } from "@karrotmarket/react-monochrome-icon";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { nativeTabBar, type TabBarItem, type TabIcon } from "@mobile/lib/native/tab-bar";
 import { cn } from "@mobile/lib/utils";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 const WEB_TAB_BAR_HEIGHT = "56px";
 
@@ -42,6 +44,7 @@ interface AppTabBarProps {
  * Navigation 을 그린다 (SEED React 구현이 없어 가이드대로 조합). 탭 화면 맨 아래에 둔다.
  */
 export function AppTabBar({ items, current, active, onSelect }: AppTabBarProps) {
+  useCopyVersion();
   const mode = useSyncExternalStore(
     nativeTabBar.subscribe,
     nativeTabBar.getMode,
@@ -68,7 +71,7 @@ export function AppTabBar({ items, current, active, onSelect }: AppTabBarProps) 
 
   return (
     <nav
-      aria-label="주 메뉴"
+      aria-label={m.common_tab_bar_label()}
       className="bg-bg-layer-default border-stroke-neutral-subtle absolute inset-x-0 bottom-0 border-t"
       // 앱 스크린의 콘텐츠 레이어보다 위 (AppBar 와 같은 층).
       style={{ paddingBottom: "var(--seed-safe-area-bottom)", zIndex: "var(--z-index-app-bar)" }}

@@ -7,7 +7,9 @@ import {
   subscribeActiveAccount,
 } from "@mobile/lib/account-storage";
 import { useSession } from "@mobile/lib/auth-client";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { useAllStoresHydrated } from "@mobile/lib/zustand-hydration";
+import { m } from "@seedbook/domain/copy";
 import { Loader2 } from "lucide-react";
 
 /**
@@ -25,6 +27,7 @@ import { Loader2 } from "lucide-react";
  * 루트 레이아웃에서 한 번 감싸면 두 문제 모두 해결된다.
  */
 export function HydrationGate({ children }: { children: ReactNode }) {
+  useCopyVersion();
   const hydrated = useAllStoresHydrated();
   const { data: session, isPending } = useSession();
   const userId: string | null = session?.user?.id ?? null;
@@ -45,7 +48,7 @@ export function HydrationGate({ children }: { children: ReactNode }) {
         className="w-screen h-screen flex items-center justify-center"
       >
         <Loader2 className="w-6 h-6 animate-spin text-fg-neutral-subtle" />
-        <span className="sr-only">데이터를 불러오는 중...</span>
+        <span className="sr-only">{m.common_data_loading()}</span>
       </div>
     );
   }

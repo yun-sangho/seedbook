@@ -14,22 +14,9 @@ export const NICKNAME_MAX_LENGTH = 12;
  * 운영자를 사칭하거나 욕설인 닉네임. 닉네임은 본인에게만 보여 짧게 둔다. 공백을 빼고
  * 소문자로 바꾼 닉네임에 들어 있으면 막는다.
  */
-const BANNED_NICKNAME_WORDS = [
-  "관리자",
-  "운영자",
-  "운영진",
-  "seedbook",
-  "시드북",
-  "씨드북",
-  "admin",
-  "씨발",
-  "시발",
-  "병신",
-  "개새끼",
-  "좆",
-  "fuck",
-  "shit",
-];
+const BANNED_NICKNAME_WORDS =
+  // copy-ignore: 닉네임에서 막는 낱말 — 화면에 보이지 않는 검사 데이터
+  "관리자 운영자 운영진 seedbook 시드북 씨드북 admin 씨발 시발 병신 개새끼 좆 fuck shit".split(" ");
 
 export type NicknameError = "empty" | "too-short" | "too-long" | "banned";
 

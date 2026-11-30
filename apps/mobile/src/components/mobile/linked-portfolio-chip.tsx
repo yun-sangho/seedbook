@@ -6,8 +6,10 @@ import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-s
 import type { LinkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { findInProgressForAccount } from "@mobile/features/rebalancing/utils/rebalancing-session";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
 const CHIP_TONE_CLASS = {
@@ -42,6 +44,7 @@ export function LinkedPortfolioChip({
   /** 연결된 포트폴리오가 없을 때도 "없음" 안내를 보여줄지. */
   showEmpty?: boolean;
 }) {
+  useCopyVersion();
   const { push } = useFlow();
   const inProgress = useRebalancingStore((s) => findInProgressForAccount(s.sessions, accountId));
   const portfolio = usePortfolioStore((s) =>
@@ -50,7 +53,9 @@ export function LinkedPortfolioChip({
 
   if (!status) {
     return showEmpty ? (
-      <p className="t3-regular text-fg-neutral-subtle px-x4 pb-x4">연결된 포트폴리오 없음</p>
+      <p className="t3-regular text-fg-neutral-subtle px-x4 pb-x4">
+        {m.common_linked_portfolio_none()}
+      </p>
     ) : null;
   }
 
@@ -74,10 +79,16 @@ export function LinkedPortfolioChip({
           size={20}
         />
         <span className="truncate">{status.name}</span>
-        {tone === "progress" && <span className="shrink-0">· 리밸런싱 진행 중</span>}
-        {tone === "alert" && <span className="shrink-0">· 기준 벗어남</span>}
+        {tone === "progress" && (
+          <span className="shrink-0">{m.common_linked_portfolio_in_progress()}</span>
+        )}
+        {tone === "alert" && (
+          <span className="shrink-0">{m.common_linked_portfolio_outside()}</span>
+        )}
         {tone === "neutral" && status.state === "ok" && (
-          <span className="text-fg-neutral-subtle shrink-0">· 기준 안</span>
+          <span className="text-fg-neutral-subtle shrink-0">
+            {m.common_linked_portfolio_within()}
+          </span>
         )}
         <Icon svg={<IconChevronRightSmallLine />} size="x3_5" />
       </button>

@@ -1,7 +1,9 @@
 "use client";
 
 import type React from "react";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
+import { m } from "@seedbook/domain/copy";
 import { formatMoneyDraft, moneyDraftReading } from "./input-format";
 
 interface MoneyFieldProps {
@@ -39,6 +41,7 @@ export function MoneyField({
   clearable = false,
   hints = [],
 }: MoneyFieldProps) {
+  useCopyVersion();
   const reading = moneyDraftReading(value);
   const showClear = clearable && !readOnly && value !== "";
   return (
@@ -46,7 +49,7 @@ export function MoneyField({
       label={label}
       value={value}
       onValueChange={({ value: next }) => onValueChange(formatMoneyDraft(next))}
-      suffix="원"
+      suffix={m.common_money_unit()}
       description={
         <DescriptionLine
           items={[
@@ -59,7 +62,7 @@ export function MoneyField({
                 className="text-fg-neutral-muted underline underline-offset-2"
                 onClick={() => onValueChange("")}
               >
-                초기화
+                {m.common_money_clear()}
               </button>
             ),
           ]}
@@ -73,7 +76,7 @@ export function MoneyField({
         inputMode="numeric"
         placeholder={placeholder}
         autoFocus={autoFocus}
-        aria-label={label ? undefined : (ariaLabel ?? "금액")}
+        aria-label={label ? undefined : (ariaLabel ?? m.common_money_label())}
       />
     </TextField>
   );

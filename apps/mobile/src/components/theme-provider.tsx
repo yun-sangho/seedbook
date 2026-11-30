@@ -145,6 +145,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
 export function useTheme(): ThemeContextValue {
   const value = useContext(ThemeContext);
+  // copy-ignore: 개발자용 오류 — 코드를 잘못 쓸 때만 난다
   if (!value) throw new Error("useTheme 은 ThemeProvider 안에서만 쓴다");
   return value;
 }

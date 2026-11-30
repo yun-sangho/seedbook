@@ -2,7 +2,9 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import { StorageChoiceScreen } from "@mobile/components/storage-choice-screen";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { fetchPendingStorageChoice, type PendingStorageChoice } from "@mobile/lib/storage-choice";
+import { m } from "@seedbook/domain/copy";
 import { Loader2 } from "lucide-react";
 
 /**
@@ -17,6 +19,7 @@ export function StorageChoiceGate({
   /** 이미 확인한 결과 (`OnboardingGate`). 주면 다시 묻지 않는다. null 이면 앱을 연다. */
   pending?: PendingStorageChoice | null;
 }) {
+  useCopyVersion();
   const [state, setState] = useState<"loading" | "open" | PendingStorageChoice>(
     pending === undefined ? "loading" : (pending ?? "open")
   );
@@ -43,7 +46,7 @@ export function StorageChoiceGate({
       className="w-screen h-screen flex items-center justify-center"
     >
       <Loader2 className="w-6 h-6 animate-spin text-fg-neutral-subtle" />
-      <span className="sr-only">저장 방식을 확인하는 중...</span>
+      <span className="sr-only">{m.common_storage_choice_checking()}</span>
     </div>
   );
 }

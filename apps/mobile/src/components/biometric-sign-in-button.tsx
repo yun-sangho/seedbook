@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBiometricLoginDeps } from "@mobile/hooks/use-biometric-login-deps";
 import { useBiometryLabel } from "@mobile/hooks/use-biometry-label";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { noteSignedInForAppLock } from "@mobile/lib/native/app-lock";
-import { BIOMETRY_WITH_RO, type BiometryName } from "@mobile/lib/native/biometric";
+import { type BiometryName, biometryKind } from "@mobile/lib/native/biometric";
 import {
   hasBiometricLoginOnDevice,
   isSignedOutMarked,
@@ -12,15 +13,16 @@ import {
   signInWithBiometricLogin,
 } from "@mobile/lib/native/biometric-login";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
+import { m } from "@seedbook/domain/copy";
 
 function failureMessage(result: SignInResult, label: BiometryName): string | null {
   switch (result) {
     case "invalidated":
-      return "생체 인증 로그인이 해제됐어요. 로그인한 뒤 다시 등록해주세요.";
+      return m.error_login_biometric_invalidated();
     case "unavailable":
-      return `지금은 ${label}을 쓸 수 없어요. 다른 방법으로 로그인해 주세요.`;
+      return m.error_login_biometric_unavailable({ kind: biometryKind(label) });
     case "failed":
-      return "로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+      return m.error_login_failed();
     default:
       return null;
   }
@@ -39,6 +41,7 @@ export function sessionStorageOrNull(): Storage | null {
  * 토큰이 있을 때만 보인다. 앱을 열면 프롬프트를 한 번 자동으로 띄운다 — 방금 직접 로그아웃했으면 제외.
  */
 export function BiometricSignInButton({ callbackURL }: { callbackURL: string }) {
+  useCopyVersion();
   const deps = useBiometricLoginDeps();
   const biometryLabel = useBiometryLabel();
   const [enrolled, setEnrolled] = useState(false);
@@ -86,7 +89,7 @@ export function BiometricSignInButton({ callbackURL }: { callbackURL: string }) 
     <>
       {enrolled && (
         <ActionButton variant="neutralSolid" size="large" onClick={signIn} loading={pending}>
-          {BIOMETRY_WITH_RO[biometryLabel]} 로그인
+          {m.common_login_biometric({ kind: biometryKind(biometryLabel) })}
         </ActionButton>
       )}
       {message && (

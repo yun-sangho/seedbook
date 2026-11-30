@@ -1,4 +1,5 @@
 import type { NotificationPermission } from "@mobile/lib/native/notifications";
+import { m } from "@seedbook/domain/copy";
 import {
   NOTIFICATION_KINDS,
   type NotificationKind,
@@ -70,22 +71,23 @@ export function askDecision(
   return "ask";
 }
 
-/** 안내 문구 — 언제 알리는지만 말한다 (사고팔라고 권하지 않는다). */
-export const NOTIFICATION_ASK_COPY: Record<
-  NotificationKind,
-  { title: string; description: string }
-> = {
-  goal: {
-    title: "목표에 닿으면 알려 드릴까요?",
-    description:
-      "평가금액이 정한 목표에 닿으면 장 마감 뒤 종가로 계산해서 알려 드려요. 설정에서 언제든 바꿀 수 있어요.",
-  },
-  drift: {
-    title: "포트폴리오가 기준을 벗어나면 알려 드릴까요?",
-    description: "기준을 벗어난 날 장이 끝나면 알려 드려요.",
-  },
-  rebalancing: {
-    title: "할 일이 남으면 알려 드릴까요?",
-    description: `리밸런싱을 시작하고 ${REBALANCING_REMINDER_DAYS}일이 지나도 할 일이 남아 있으면 알려 드려요. 설정에서 언제든 바꿀 수 있어요.`,
-  },
-};
+/**
+ * 안내 문구 — 언제 알리는지만 말한다 (사고팔라고 권하지 않는다). 부를 때마다 읽는다 — 받은 문구로 바뀐다
+ * (`lib/live-copy.ts`).
+ */
+export function notificationAskCopy(kind: NotificationKind): {
+  title: string;
+  description: string;
+} {
+  switch (kind) {
+    case "goal":
+      return { title: m.notify_ask_goal_title(), description: m.notify_ask_goal_description() };
+    case "drift":
+      return { title: m.notify_ask_drift_title(), description: m.notify_ask_drift_description() };
+    case "rebalancing":
+      return {
+        title: m.notify_ask_rebalancing_title(),
+        description: m.notify_ask_rebalancing_description({ days: REBALANCING_REMINDER_DAYS }),
+      };
+  }
+}

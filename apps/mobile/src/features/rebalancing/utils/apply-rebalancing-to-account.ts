@@ -1,3 +1,4 @@
+import { defaultCashLabel } from "@mobile/features/investments/stores/investment-store";
 import type {
   CashItem,
   InvestmentItem,
@@ -13,8 +14,6 @@ import {
   rebalancingTaskStatus,
   sessionAccount,
 } from "./rebalancing-session";
-
-const DEFAULT_CASH_LABEL = "예수금";
 
 export interface AppliedRebalancing {
   account: InvestmentItem;
@@ -158,10 +157,10 @@ function applyCashChange(
   const shortfall = Math.max(0, -cash.after);
 
   if (change === 0) return { cashItems, cash, shortfall };
-  const primary = cashItems.find((c) => c.label === DEFAULT_CASH_LABEL) ?? cashItems[0];
+  const primary = cashItems.find((c) => c.label === defaultCashLabel()) ?? cashItems[0];
   if (!primary) {
     return {
-      cashItems: [{ id: crypto.randomUUID(), label: DEFAULT_CASH_LABEL, amount: change }],
+      cashItems: [{ id: crypto.randomUUID(), label: defaultCashLabel(), amount: change }],
       cash,
       shortfall,
     };

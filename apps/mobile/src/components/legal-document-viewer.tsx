@@ -3,8 +3,10 @@
 import { type TouchEvent, useCallback, useEffect, useRef, useState } from "react";
 import { IconChevronLeftLine } from "@karrotmarket/react-monochrome-icon";
 import { LegalDocumentView } from "@mobile/components/legal-document-view";
-import { LEGAL_DOCUMENTS, type LegalDocumentTarget } from "@mobile/lib/legal-documents";
+import { type LegalDocumentTarget, legalDocumentTitle } from "@mobile/lib/legal-documents";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import type { LegalDocumentId } from "@seedbook/domain/legal";
 
 /** 화면 전환 시간 (SEED 스택과 비슷하게). */
@@ -28,9 +30,10 @@ export function LegalDocumentViewer({
   document: LegalDocumentId;
   onClose: () => void;
 }) {
+  useCopyVersion();
   // 다른 버전·본문 안 약관 링크는 이 화면 안에서 바꿔 연다 (동의 화면을 떠나지 않는다).
   const [target, setTarget] = useState<LegalDocumentTarget>({ document });
-  const title = LEGAL_DOCUMENTS.find((d) => d.id === target.document)?.title ?? "";
+  const title = legalDocumentTitle(target.document);
   const [shown, setShown] = useState(false);
   const [dragX, setDragX] = useState<number | null>(null);
   const dragStart = useRef<number | null>(null);
@@ -108,7 +111,7 @@ export function LegalDocumentViewer({
         <button
           ref={backButton}
           type="button"
-          aria-label="뒤로"
+          aria-label={m.common_back()}
           onClick={close}
           className="flex h-[44px] items-center justify-center"
         >

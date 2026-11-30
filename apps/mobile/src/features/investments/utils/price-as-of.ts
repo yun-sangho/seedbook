@@ -1,3 +1,4 @@
+import { m } from "@seedbook/domain/copy";
 import type { StockPriceKind, StockPricePoint } from "./use-stock-prices";
 
 /**
@@ -50,20 +51,24 @@ export function summarizePriceAsOf(
 
 /** "오늘" 또는 "11월 6일 (금)" (KST). */
 function dayLabel(at: Date, now: Date): string {
-  if (kstDateKey.format(at) === kstDateKey.format(now)) return "오늘";
-  return `${dayFormat.format(at)} (${weekdayFormat.format(at)})`;
+  if (kstDateKey.format(at) === kstDateKey.format(now)) return m.common_price_today();
+  return m.common_price_day({ date: dayFormat.format(at), weekday: weekdayFormat.format(at) });
 }
 
 export function describePriceAsOf(summary: PriceAsOfSummary, now: Date): PriceAsOfLabel {
   const at = new Date(summary.asOf);
-  const description = summary.hasLagging ? "일부 종목은 이전 시세로 계산했어요" : undefined;
+  const description = summary.hasLagging ? m.common_price_lagging() : undefined;
 
   if (summary.kind === "realtime") {
     return {
-      title: `${dayLabel(at, now)} ${timeFormat.format(at)} 기준`,
+      title: m.common_price_as_of_realtime({ day: dayLabel(at, now), time: timeFormat.format(at) }),
       description,
       tone: "informative",
     };
   }
-  return { title: `${dayLabel(at, now)} 종가 기준`, description, tone: "neutral" };
+  return {
+    title: m.common_price_as_of_close({ day: dayLabel(at, now) }),
+    description,
+    tone: "neutral",
+  };
 }

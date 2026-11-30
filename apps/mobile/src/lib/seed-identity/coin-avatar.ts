@@ -1,3 +1,4 @@
+import { m } from "@seedbook/domain/copy";
 import {
   ALL_SEED_AVATAR_VARIANTS,
   pickRandom,
@@ -32,12 +33,9 @@ export const COIN_VARIANTS: readonly CoinVariant[] = [
   { metal: "bronze", rim: "smooth" },
 ];
 
-const METAL_LABELS: Record<CoinMetal, string> = { bronze: "동", silver: "은", gold: "금" };
-const RIM_LABELS: Record<CoinRim, string> = { reeded: "톱니", smooth: "매끈" };
-
 /** 스크린리더용 이름 — "동 동전 (톱니)". */
 export function coinLabel({ metal, rim }: CoinVariant): string {
-  return `${METAL_LABELS[metal]} 동전 (${RIM_LABELS[rim]})`;
+  return m.common_coin_label({ metal, rim });
 }
 
 /** 문자열의 간단한 해시 — 같은 값은 늘 같은 칸. */

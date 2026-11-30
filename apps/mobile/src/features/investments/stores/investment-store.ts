@@ -4,6 +4,7 @@ import { createHybridStorage } from "@mobile/lib/hybrid-storage";
 import { getNextColor as getNextColorUtil } from "@mobile/utils/color-selection";
 import { parseNumericString } from "@mobile/utils/number-format";
 import type { AccountKind } from "@seedbook/domain";
+import { m } from "@seedbook/domain/copy";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import {
@@ -18,12 +19,15 @@ import type { HoldingSeed } from "../utils/holding-seeds";
 
 export type { HoldingsSortOption } from "../types/holdings-sort";
 
-export const DEFAULT_CASH_LABEL = "예수금";
+/** 새 예수금 항목의 이름. 부를 때마다 읽는다 — 받은 문구로 바뀐다 (`lib/live-copy.ts`). */
+export function defaultCashLabel(): string {
+  return m.common_cash_label_default();
+}
 
 // 계좌마다 기본으로 두는 예수금 항목
 const createDefaultCashItem = (): CashItem => ({
   id: crypto.randomUUID(),
-  label: DEFAULT_CASH_LABEL,
+  label: defaultCashLabel(),
   amount: 0,
 });
 
@@ -179,7 +183,7 @@ export const useInvestmentStore = create<InvestmentState>()(
             const existing = item.cashItems ?? [];
             const newCashItem: CashItem = {
               id: crypto.randomUUID(),
-              label: initial?.label ?? "예수금",
+              label: initial?.label ?? defaultCashLabel(),
               amount: initial?.amount ?? 0,
             };
             return { ...item, cashItems: [...existing, newCashItem] };

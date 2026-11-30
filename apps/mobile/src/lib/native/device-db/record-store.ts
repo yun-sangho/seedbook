@@ -445,6 +445,7 @@ export async function writeRecords(
   if (outcome.quarantined.length > 0) {
     // 값은 남기지 않는다 (진단 로그는 건수·코드만, 설계 §5.7.2).
     console.warn(
+      // copy-ignore: 로그 (console.warn)
       "[device-db] 검증·직렬화에 실패한 값을 쓰지 않고 격리했다",
       outcome.quarantined.map((q) => `${q.type}.${q.field}:${q.code}`)
     );
@@ -556,6 +557,7 @@ export async function readRecords(driver: SqlDriver, options: ReadOptions): Prom
 
   if (statements.length > 0) {
     console.warn(
+      // copy-ignore: 로그 (console.warn)
       "[device-db] 확인에 실패한 레코드를 격리했다",
       quarantined.map((q) => `${q.type}:${q.code}`)
     );

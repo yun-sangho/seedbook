@@ -9,6 +9,7 @@ import type * as React from "react";
 import { forwardRef } from "react";
 import IconXmarkLine from "@karrotmarket/react-monochrome-icon/IconXmarkLine";
 import { Icon, Portal, BottomSheet as SeedBottomSheet, VisuallyHidden } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useOverlayContainer } from "./overlay-container";
 
 export interface BottomSheetRootProps extends SeedBottomSheet.RootProps {}
@@ -98,7 +99,7 @@ export const BottomSheetContent = forwardRef<HTMLDivElement, BottomSheetContentP
             {children}
             {showCloseButton && (
               // You may implement your own i18n for dismiss label
-              <SeedBottomSheet.CloseButton aria-label="닫기">
+              <SeedBottomSheet.CloseButton aria-label={m.common_close()}>
                 <Icon svg={<IconXmarkLine />} />
               </SeedBottomSheet.CloseButton>
             )}

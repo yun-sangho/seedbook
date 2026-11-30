@@ -41,8 +41,8 @@ const formatPercentNumber = (value: number) => String(Number(value.toFixed(1)));
 export function describeDriftRule(rule: DriftRuleInput): string {
   const threshold = formatPercentNumber(rule.driftThresholdPercent);
   return rule.driftMode === "relative"
-    ? `목표 비중의 ${threshold}% 넘게`
-    : `목표 비중에서 ${threshold}%p 넘게`;
+    ? m.portfolios_drift_rule_relative({ threshold })
+    : m.portfolios_drift_rule_absolute({ threshold });
 }
 
 /**

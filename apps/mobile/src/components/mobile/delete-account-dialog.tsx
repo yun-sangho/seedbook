@@ -1,7 +1,8 @@
 "use client";
 
-import { DELETE_ACCOUNT_COPY, useDeleteAccount } from "@mobile/hooks/use-delete-account";
+import { deleteAccountCopy, useDeleteAccount } from "@mobile/hooks/use-delete-account";
 import type { DeleteAccountResult } from "@mobile/lib/delete-account";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   AlertDialogAction,
@@ -12,11 +13,12 @@ import {
   AlertDialogRoot,
   AlertDialogTitle,
 } from "@mobile/seed-design/ui/alert-dialog";
+import { m } from "@seedbook/domain/copy";
 
 function describeOutcome(outcome: DeleteAccountResult | null): string {
-  if (outcome === "reauth-required") return DELETE_ACCOUNT_COPY.reauthDescription;
-  if (outcome === "failed") return DELETE_ACCOUNT_COPY.failed;
-  return DELETE_ACCOUNT_COPY.description;
+  if (outcome === "reauth-required") return deleteAccountCopy().reauthDescription;
+  if (outcome === "failed") return deleteAccountCopy().failed;
+  return deleteAccountCopy().description;
 }
 
 interface DeleteAccountDialogProps {
@@ -26,6 +28,7 @@ interface DeleteAccountDialogProps {
 
 /** 모바일 회원 탈퇴 확인. 세션이 오래됐으면 같은 다이얼로그가 재로그인 안내로 바뀐다. */
 export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogProps) {
+  useCopyVersion();
   const { pending, outcome, confirmDelete, signOutToReauthenticate, reset } = useDeleteAccount();
   const needsReauth = outcome === "reauth-required";
 
@@ -40,14 +43,14 @@ export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogP
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {needsReauth ? DELETE_ACCOUNT_COPY.reauthTitle : DELETE_ACCOUNT_COPY.title}
+            {needsReauth ? deleteAccountCopy().reauthTitle : deleteAccountCopy().title}
           </AlertDialogTitle>
           <AlertDialogDescription>{describeOutcome(outcome)}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <div className="flex w-full gap-x2">
             <AlertDialogAction variant="neutralWeak" size="large" flexGrow disabled={pending}>
-              취소
+              {m.common_cancel()}
             </AlertDialogAction>
             {needsReauth ? (
               <ActionButton
@@ -56,7 +59,7 @@ export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogP
                 flexGrow
                 onClick={signOutToReauthenticate}
               >
-                {DELETE_ACCOUNT_COPY.reauthLabel}
+                {deleteAccountCopy().reauthLabel}
               </ActionButton>
             ) : (
               <ActionButton
@@ -66,7 +69,7 @@ export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogP
                 loading={pending}
                 onClick={confirmDelete}
               >
-                {DELETE_ACCOUNT_COPY.confirmLabel}
+                {deleteAccountCopy().confirmLabel}
               </ActionButton>
             )}
           </div>

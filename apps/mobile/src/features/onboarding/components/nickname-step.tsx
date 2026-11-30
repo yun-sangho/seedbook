@@ -4,6 +4,7 @@ import { useState } from "react";
 import { IconArrowClockwiseCircularLine } from "@karrotmarket/react-monochrome-icon";
 import { CoinAvatar } from "@mobile/components/coin-avatar";
 import { authClient } from "@mobile/lib/auth-client";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { coinOf, signUpAvatarFor } from "@mobile/lib/seed-identity/coin-avatar";
 import {
   NICKNAME_MAX_LENGTH,
@@ -17,6 +18,7 @@ import { randomNickname } from "@mobile/lib/seed-identity/seed-nickname";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { PrefixIcon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { OnboardingStepLayout } from "./onboarding-step-layout";
 
 /**
@@ -36,8 +38,6 @@ async function saveProfile(nickname: string, avatar: SeedAvatarVariant): Promise
   }
 }
 
-const SAVE_FAILED = "저장하지 못했어요. 잠시 후 다시 시도해 주세요.";
-
 export function NicknameStep({
   defaultNickname,
   onDone,
@@ -46,6 +46,7 @@ export function NicknameStep({
   defaultNickname: string;
   onDone: () => void;
 }) {
+  useCopyVersion();
   const [nickname, setNickname] = useState(defaultNickname);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +58,7 @@ export function NicknameStep({
     const ok = await saveProfile(value, signUpAvatarFor(value));
     setSaving(false);
     if (ok) onDone();
-    else setError(SAVE_FAILED);
+    else setError(m.error_save_failed());
   };
 
   const next = () => {
@@ -74,19 +75,19 @@ export function NicknameStep({
       hero={
         <ProfilePreview
           avatar={signUpAvatarFor(nickname.trim() || defaultNickname)}
-          name={nickname.trim() || "닉네임"}
+          name={nickname.trim() || m.common_profile_nickname_placeholder()}
         />
       }
-      title="어떻게 불러 드릴까요?"
-      primary={{ label: "다음", onClick: next, loading: saving }}
+      title={m.common_onboarding_nickname_title()}
+      primary={{ label: m.common_next(), onClick: next, loading: saving }}
       busy={saving}
       error={error}
     >
       <div className="flex flex-col items-center gap-x4">
         <div className="w-full">
           <TextField
-            label="닉네임"
-            description={`${NICKNAME_MAX_LENGTH}자까지`}
+            label={m.common_profile_nickname_label()}
+            description={m.common_onboarding_nickname_max({ max: NICKNAME_MAX_LENGTH })}
             value={nickname}
             onValueChange={({ value }) => {
               setNickname(value);
@@ -95,7 +96,10 @@ export function NicknameStep({
             invalid={!!fieldError}
             errorMessage={fieldError ?? undefined}
           >
-            <TextFieldInput placeholder="닉네임" maxLength={NICKNAME_MAX_LENGTH} />
+            <TextFieldInput
+              placeholder={m.common_profile_nickname_placeholder()}
+              maxLength={NICKNAME_MAX_LENGTH}
+            />
           </TextField>
         </div>
         <ActionButton
@@ -107,7 +111,7 @@ export function NicknameStep({
           }}
         >
           <PrefixIcon svg={<IconArrowClockwiseCircularLine />} />
-          다른 닉네임 추천
+          {m.common_onboarding_nickname_reroll()}
         </ActionButton>
       </div>
     </OnboardingStepLayout>
@@ -119,9 +123,10 @@ export function NicknameStep({
  * 단계에서 보이면 헷갈린다, 사용자 결정 2026-11-29).
  */
 function ProfilePreview({ avatar, name }: { avatar: SeedAvatarVariant; name: string }) {
+  useCopyVersion();
   return (
     <figure
-      aria-label="프로필 미리보기"
+      aria-label={m.common_onboarding_profile_preview()}
       className="bg-bg-neutral-weak flex flex-col items-center gap-x3 rounded-r6 px-x4 py-x8"
     >
       <CoinAvatar coin={coinOf(avatar)} size={72} />

@@ -8,6 +8,7 @@
 import * as React from "react";
 import { IconChevronRightLine, IconXmarkLine } from "@karrotmarket/react-monochrome-icon"; // "@daangn/react-monochrome-icon"과 동일합니다.
 import { PrefixIcon, Callout as SeedCallout, SuffixIcon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 export interface CalloutProps
   extends Omit<
@@ -103,7 +104,7 @@ export const DismissibleCallout = React.forwardRef<
         {linkProps && <SeedCallout.Link {...linkProps} />}
       </SeedCallout.Content>
       {/* You may implement your own i18n for dismiss label */}
-      <SeedCallout.CloseButton aria-label="닫기">
+      <SeedCallout.CloseButton aria-label={m.common_close()}>
         <SuffixIcon svg={<IconXmarkLine />} />
       </SeedCallout.CloseButton>
     </SeedCallout.Root>

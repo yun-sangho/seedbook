@@ -1,6 +1,8 @@
 import type { SVGProps } from "react";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton, type ActionButtonProps } from "@mobile/seed-design/ui/action-button";
 import { PrefixIcon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 /**
  * 카카오 말풍선 심볼. 카카오 디벨로퍼스 [도구] > [리소스 다운로드] > [카카오 로그인] 의 표준 버튼 SVG
@@ -26,6 +28,7 @@ function KakaoSymbol(props: SVGProps<SVGSVGElement>) {
 export function KakaoSignInButton(
   props: Pick<ActionButtonProps, "size" | "loading" | "disabled" | "onClick">
 ) {
+  useCopyVersion();
   return (
     <ActionButton
       variant="neutralSolid"
@@ -33,7 +36,7 @@ export function KakaoSignInButton(
       {...props}
     >
       <PrefixIcon svg={<KakaoSymbol />} />
-      카카오 로그인
+      {m.common_login_kakao()}
     </ActionButton>
   );
 }

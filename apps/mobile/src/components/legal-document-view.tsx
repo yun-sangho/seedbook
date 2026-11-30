@@ -5,9 +5,11 @@ import { LegalDocumentContent } from "@mobile/components/legal-document-content"
 import { apiFetch } from "@mobile/lib/api-client";
 import type { DocumentPage } from "@mobile/lib/legal/catalog";
 import type { LegalDocumentTarget } from "@mobile/lib/legal-documents";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { ProgressCircle } from "@mobile/seed-design/ui/progress-circle";
+import { m } from "@seedbook/domain/copy";
 import type { LegalDocumentId } from "@seedbook/domain/legal";
 
 interface LoadedDocument {
@@ -48,6 +50,7 @@ export function LegalDocumentView({
   version?: string;
   onOpen: (target: LegalDocumentTarget) => void;
 }) {
+  useCopyVersion();
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
   const load = useCallback(async () => {
@@ -63,7 +66,7 @@ export function LegalDocumentView({
   if (state.status === "loading") {
     return (
       <div className="flex justify-center py-x10">
-        <ProgressCircle size="24" aria-label="문서를 불러오는 중" />
+        <ProgressCircle size="24" aria-label={m.common_legal_loading()} />
       </div>
     );
   }
@@ -71,9 +74,9 @@ export function LegalDocumentView({
   if (state.status === "failed") {
     return (
       <div role="alert" className="flex flex-col gap-x2 px-x4 py-x6">
-        <Callout tone="neutral" description="문서를 불러오지 못했어요." />
+        <Callout tone="neutral" description={m.common_legal_load_failed()} />
         <ActionButton variant="neutralWeak" size="medium" onClick={() => void load()}>
-          다시 시도
+          {m.common_retry()}
         </ActionButton>
       </div>
     );

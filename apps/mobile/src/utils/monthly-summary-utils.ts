@@ -1,5 +1,6 @@
 import type { AccountValueSnapshot } from "@mobile/features/investments/utils/account-value-history";
 import { calculateReturnRate } from "@mobile/utils/number-format";
+import { m } from "@seedbook/domain/copy";
 
 /** 월별 요약 한 줄 (각 계좌의 그달 마지막 기록을 더한 값). */
 export interface MonthlySummaryRow {
@@ -40,7 +41,10 @@ export function prepareMonthlyInvestmentSummary(
     const [year, month] = yearMonth.split("-");
     rows.push({
       yearMonth,
-      displayMonth: `${year}년 ${parseInt(month ?? "1", 10)}월`,
+      displayMonth: m.accounts_monthly_month({
+        year: String(year),
+        month: parseInt(month ?? "1", 10),
+      }),
       value,
       change: previous === null ? null : value - previous,
       changeRate: previous === null ? null : calculateReturnRate(value, previous),

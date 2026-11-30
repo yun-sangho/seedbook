@@ -2,9 +2,11 @@
 
 import type { ReactNode } from "react";
 import { AppleLogo, useAppleSignInEnabled } from "@mobile/components/apple-sign-in-button";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { canSignInWith } from "@mobile/lib/native/social-login";
 import { ActionButton, type ActionButtonProps } from "@mobile/seed-design/ui/action-button";
 import { PrefixIcon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 /**
  * Sign in with Apple 버튼 (App Store 지침 4.8). 로고 + "Apple로 로그인", 색은 검정(다크에서는 흰색)
@@ -18,6 +20,7 @@ export function AppleSignInActionButton({
   /** 버튼 바로 아래에 붙는 안내 (로그인 화면의 "최근에 Apple로 로그인했어요"). */
   hint?: ReactNode;
 }) {
+  useCopyVersion();
   const enabled = useAppleSignInEnabled();
   if (!enabled || !canSignInWith("apple")) return null;
 
@@ -25,7 +28,7 @@ export function AppleSignInActionButton({
     <>
       <ActionButton variant="neutralSolid" {...props}>
         <PrefixIcon svg={<AppleLogo />} />
-        Apple로 로그인
+        {m.common_login_apple()}
       </ActionButton>
       {hint}
     </>

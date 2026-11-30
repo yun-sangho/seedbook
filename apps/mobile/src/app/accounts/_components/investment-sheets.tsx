@@ -48,7 +48,7 @@ export const accountSortOptions = (): SortOptionList<AccountSortOption> => [
 ];
 
 export function sortOptionLabel<T extends string>(options: SortOptionList<T>, value: T): string {
-  return options.find((o) => o.value === value)?.label ?? "기본 순서";
+  return options.find((o) => o.value === value)?.label ?? m.accounts_sort_default();
 }
 
 export function SortSheet<T extends string>({

@@ -9,6 +9,7 @@
 import * as React from "react";
 import { IconXmarkCircleFill } from "@karrotmarket/react-monochrome-icon"; // "@daangn/react-monochrome-icon"과 동일합니다.
 import { Icon, SearchInput as SeedSearchInput } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 export interface SearchInputProps
   extends Omit<SeedSearchInput.RootProps, "children" | "asChild" | "aria-label"> {
@@ -40,8 +41,8 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
   (
     {
       placeholder,
-      "aria-label": ariaLabel = "검색",
-      clearButtonLabel = "지우기",
+      "aria-label": ariaLabel = m.common_search(),
+      clearButtonLabel = m.common_clear(),
       inputProps,
       ...otherProps
     },

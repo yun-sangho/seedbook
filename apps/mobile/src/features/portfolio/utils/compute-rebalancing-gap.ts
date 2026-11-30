@@ -1,8 +1,10 @@
 import { stockPriceKey } from "@mobile/features/investments/utils/use-stock-prices";
+import { m } from "@seedbook/domain/copy";
 import { DEFAULT_REBALANCE_THRESHOLD_PERCENT, MAX_TOTAL_PERCENT } from "../types/constants";
 import type { PortfolioAllocation } from "../types/types";
 import type { ActualHoldingValue } from "./compute-actual-allocation";
 
+// copy-ignore: 계산 결과의 판정 값(식별자) — 화면 문구가 아니다
 export type RebalancingAction = "매수" | "매도" | "유지";
 
 export interface RebalancingGapRow {
@@ -111,12 +113,12 @@ export function computeRebalancingGap(
     let action: RebalancingAction;
     if (gapValue === 0 || Math.abs(gapPercent) < threshold) {
       // newBaseValue 가 0 이면 모든 gapValue 가 0 — 액션할 것이 없음
-      action = "유지";
+      action = "유지"; // copy-ignore: 판정 값
     } else if (gapValue > 0) {
-      action = "매수";
+      action = "매수"; // copy-ignore: 판정 값
       totalBuyValue += gapValue;
     } else {
-      action = "매도";
+      action = "매도"; // copy-ignore: 판정 값
       totalSellValue += -gapValue;
     }
 
@@ -162,7 +164,7 @@ function buildCashRow(cashValue: number, baseValue: number): RebalancingGapRow {
     allocationId: CASH_ROW_ID,
     market: "",
     ticker: "",
-    name: "주문가능금액",
+    name: m.portfolios_gap_cash_row(),
     targetPercent: 0,
     actualPercent,
     gapPercent: -actualPercent,
@@ -170,6 +172,6 @@ function buildCashRow(cashValue: number, baseValue: number): RebalancingGapRow {
     actualValue: cashValue,
     gapValue: -cashValue,
     // 예수금은 사고파는 대상이 아니라 매수 재원이다.
-    action: "유지",
+    action: "유지", // copy-ignore: 판정 값
   };
 }

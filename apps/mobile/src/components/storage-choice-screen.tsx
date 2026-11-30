@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { IconCheckmarkLine, IconXmarkLine } from "@karrotmarket/react-monochrome-icon";
 import { reloadApp } from "@mobile/lib/device-storage";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { applyStorageChoice } from "@mobile/lib/storage-choice";
 import type { StorageMode } from "@mobile/lib/storage-mode";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
@@ -14,6 +15,7 @@ import {
   RadioSelectBoxRoot,
 } from "@mobile/seed-design/ui/select-box";
 import { Icon, VisuallyHidden } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 /** 장점(✓)·단점(✕) 한 줄. */
 interface StoragePoint {
@@ -25,28 +27,35 @@ interface StoragePoint {
  * 두 방식의 장단점 — 같은 순서(서버 · 다른 기기 · 기기 이동)로 두어 줄마다 비교해 고르게 한다 (사용자 결정
  * 2026-11-29, 화면 글을 줄이려고 세 줄만).
  */
-const OPTIONS: ReadonlyArray<{ mode: StorageMode; title: string; points: StoragePoint[] }> = [
-  {
-    mode: "local",
-    title: "이 기기에만 저장",
-    points: [
-      { good: true, text: "자산 정보가 이 기기 밖으로 나가지 않아요" },
-      { good: false, text: "내 다른 기기에서는 볼 수 없어요" },
-      { good: false, text: "기기를 이동하면 직접 자산 파일을 옮겨야 해요" },
-    ],
-  },
-  {
-    mode: "cloud",
-    title: "클라우드에 저장",
-    points: [
-      { good: false, text: "자산 정보가 씨드북 서버에 저장돼요" },
-      { good: true, text: "내 다른 기기에서도 볼 수 있어요" },
-      { good: true, text: "기기를 바꾸거나 앱을 지워도 남아요" },
-    ],
-  },
-];
+function storageOptions(): ReadonlyArray<{
+  mode: StorageMode;
+  title: string;
+  points: StoragePoint[];
+}> {
+  return [
+    {
+      mode: "local",
+      title: m.common_storage_choice_local_title(),
+      points: [
+        { good: true, text: m.common_storage_choice_local_private() },
+        { good: false, text: m.common_storage_choice_local_other_devices() },
+        { good: false, text: m.common_storage_choice_local_moving() },
+      ],
+    },
+    {
+      mode: "cloud",
+      title: m.common_storage_choice_cloud_title(),
+      points: [
+        { good: false, text: m.common_storage_choice_cloud_server() },
+        { good: true, text: m.common_storage_choice_cloud_other_devices() },
+        { good: true, text: m.common_storage_choice_cloud_moving() },
+      ],
+    },
+  ];
+}
 
 function StoragePoints({ points }: { points: StoragePoint[] }) {
+  useCopyVersion();
   return (
     <ul className="flex flex-col gap-x1 pt-x1">
       {points.map(({ good, text }) => (
@@ -58,7 +67,9 @@ function StoragePoints({ points }: { points: StoragePoint[] }) {
               color={good ? "fg.positive" : "fg.neutralSubtle"}
             />
           </span>
-          <VisuallyHidden>{good ? "장점" : "단점"}</VisuallyHidden>
+          <VisuallyHidden>
+            {good ? m.common_storage_choice_pro() : m.common_storage_choice_con()}
+          </VisuallyHidden>
           <span>{text}</span>
         </li>
       ))}
@@ -66,12 +77,9 @@ function StoragePoints({ points }: { points: StoragePoint[] }) {
   );
 }
 
-const SWITCH_NOTICE: Record<StorageMode, string> = {
-  cloud:
-    "이 기기의 데이터를 클라우드에 올려 합쳐요. 지워지는 항목은 없고, 같은 항목은 이 기기의 내용으로 맞춰요.",
-  local:
-    "클라우드 데이터를 이 기기로 받아 합쳐요. 지워지는 항목은 없고, 같은 항목은 이 기기의 내용을 유지해요. 다른 기기도 각자 저장해요.",
-};
+function switchNotice(mode: StorageMode): string {
+  return mode === "cloud" ? m.common_storage_choice_to_cloud() : m.common_storage_choice_to_local();
+}
 
 interface StorageChoiceScreenProps {
   /** 지금 쓰는 방식. 새 사용자는 null — 아무것도 미리 고르지 않는다. */
@@ -82,6 +90,7 @@ interface StorageChoiceScreenProps {
 
 /** 저장 방식 선택 화면. 계정마다 한 번, 약관 동의 다음에 보여 준다. */
 export function StorageChoiceScreen({ current, onDone }: StorageChoiceScreenProps) {
+  useCopyVersion();
   const [selected, setSelected] = useState<StorageMode | null>(current);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -109,26 +118,28 @@ export function StorageChoiceScreen({ current, onDone }: StorageChoiceScreenProp
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-x8 pt-x16">
         <div className="flex flex-col gap-x2">
           <h1 className="t8-bold break-keep">
-            {current === null ? "어디에 저장할까요?" : "저장 방식을 확인해 주세요"}
+            {current === null
+              ? m.common_storage_choice_title_new()
+              : m.common_storage_choice_title_existing()}
           </h1>
           {current === null ? (
             <p className="t5-regular text-fg-neutral-muted break-keep">
-              저장 방식은 언제든 설정에서 바꿀 수 있어요.
+              {m.common_storage_choice_description_new()}
             </p>
           ) : (
             <p className="t5-regular text-fg-neutral-muted break-keep">
-              지금 방식을 그대로 쓰거나 바꿀 수 있어요. 나중에 설정에서도 바꿀 수 있어요.
+              {m.common_storage_choice_description_existing()}
             </p>
           )}
         </div>
 
         <RadioSelectBoxRoot
-          aria-label="저장 방식"
+          aria-label={m.common_storage_choice_label()}
           value={selected ?? ""}
           disabled={pending}
           onValueChange={(value) => setSelected(value as StorageMode)}
         >
-          {OPTIONS.map(({ mode, title, points }) => (
+          {storageOptions().map(({ mode, title, points }) => (
             <RadioSelectBoxItem
               key={mode}
               value={mode}
@@ -137,7 +148,7 @@ export function StorageChoiceScreen({ current, onDone }: StorageChoiceScreenProp
                   {title}
                   {mode === current && (
                     <Badge tone="neutral" variant="weak">
-                      지금 방식
+                      {m.common_storage_choice_current()}
                     </Badge>
                   )}
                 </span>
@@ -148,15 +159,12 @@ export function StorageChoiceScreen({ current, onDone }: StorageChoiceScreenProp
           ))}
         </RadioSelectBoxRoot>
 
-        {switching && <Callout tone="neutral" description={SWITCH_NOTICE[selected]} />}
+        {switching && <Callout tone="neutral" description={switchNotice(selected)} />}
 
         <div className="mt-auto flex flex-col gap-x2">
           {failed && (
             <div role="alert" className="pb-x2">
-              <Callout
-                tone="neutral"
-                description="처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."
-              />
+              <Callout tone="neutral" description={m.error_action_failed()} />
             </div>
           )}
           <ActionButton
@@ -166,7 +174,7 @@ export function StorageChoiceScreen({ current, onDone }: StorageChoiceScreenProp
             loading={pending}
             onClick={submit}
           >
-            시작하기
+            {m.common_start()}
           </ActionButton>
         </div>
       </div>

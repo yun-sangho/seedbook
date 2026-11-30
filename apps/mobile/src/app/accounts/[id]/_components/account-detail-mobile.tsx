@@ -14,7 +14,7 @@ import { LinkedPortfolioChip } from "@mobile/components/mobile/linked-portfolio-
 import { PriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import {
-  DEFAULT_CASH_LABEL,
+  defaultCashLabel,
   useInvestmentStore,
 } from "@mobile/features/investments/stores/investment-store";
 import type { HoldingsSortOption } from "@mobile/features/investments/types/holdings-sort";
@@ -174,7 +174,7 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
     } else {
       const amount = parseNumericString(draft);
       addCashItem(item.id, {
-        label: DEFAULT_CASH_LABEL,
+        label: defaultCashLabel(),
         amount: Number.isFinite(amount) ? amount : 0,
       });
     }

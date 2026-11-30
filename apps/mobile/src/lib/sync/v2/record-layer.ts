@@ -130,6 +130,7 @@ export function createRecordLayer(deps: RecordLayerDeps) {
     }
     // 값은 남기지 않는다 (진단 로그는 건수·코드만).
     console.warn(
+      // copy-ignore: 로그 (console.warn)
       "[sync] 저장·전송하지 못한 값을 격리했다",
       notes.map((n) => `${n.type}.${n.field}:${n.code}`)
     );

@@ -19,7 +19,9 @@ import {
   signedInWithFrom,
   writeLastLoginMethod,
 } from "@mobile/lib/last-login-method";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { clearSignedOutMark } from "@mobile/lib/native/biometric-login";
+import { m } from "@seedbook/domain/copy";
 import { Loader2 } from "lucide-react";
 
 /**
@@ -33,6 +35,7 @@ import { Loader2 } from "lucide-react";
  * 않는다. 앱 잠금은 가입 단계 화면까지 가린다.
  */
 export function AuthGate({ children }: { children: ReactNode }) {
+  useCopyVersion();
   const { data: session, isPending } = useSession();
   const signedIn = Boolean(session?.user);
 
@@ -73,7 +76,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
         className="w-screen h-screen flex items-center justify-center"
       >
         <Loader2 className="w-6 h-6 animate-spin text-fg-neutral-subtle" />
-        <span className="sr-only">로그인 상태를 확인하는 중...</span>
+        <span className="sr-only">{m.common_login_checking()}</span>
       </div>
     );
   }

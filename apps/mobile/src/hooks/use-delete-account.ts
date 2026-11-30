@@ -9,6 +9,7 @@ import { isBiometricLoginEnrolledFor } from "@mobile/lib/native/biometric-login"
 import { getBiometricLoginDeps } from "@mobile/lib/native/biometric-login-client";
 import { stopNotificationsOnSignOut } from "@mobile/lib/native/notifications";
 import { signOutAndReload } from "@mobile/lib/sign-out";
+import { m } from "@seedbook/domain/copy";
 
 /**
  * 회원 탈퇴 흐름 (모바일·데스크탑 공통). 성공하면 랜딩으로 이동하고, 세션이 오래돼
@@ -58,13 +59,15 @@ export function useDeleteAccount() {
   return { pending, outcome, confirmDelete, signOutToReauthenticate, reset };
 }
 
-export const DELETE_ACCOUNT_COPY = {
-  title: "회원 탈퇴",
-  description:
-    "탈퇴하면 계좌·포트폴리오·리밸런싱 기록과 설정이 서버와 이 기기에서 모두 삭제되고 되돌릴 수 없어요.",
-  confirmLabel: "탈퇴하기",
-  reauthTitle: "다시 로그인이 필요해요",
-  reauthDescription: "보안을 위해 로그인한 지 하루가 지나면 탈퇴 전에 다시 로그인해야 해요.",
-  reauthLabel: "다시 로그인",
-  failed: "탈퇴하지 못했어요. 잠시 후 다시 시도해주세요.",
-} as const;
+/** 탈퇴 화면·다이얼로그 문구. 부를 때마다 읽는다 — 받은 문구로 바뀐다 (`lib/live-copy.ts`). */
+export function deleteAccountCopy() {
+  return {
+    title: m.settings_delete_account_title(),
+    description: m.settings_delete_account_description(),
+    confirmLabel: m.settings_delete_account_confirm(),
+    reauthTitle: m.settings_delete_account_reauth_title(),
+    reauthDescription: m.settings_delete_account_reauth_description(),
+    reauthLabel: m.settings_delete_account_reauth_action(),
+    failed: m.settings_delete_account_failed(),
+  };
+}

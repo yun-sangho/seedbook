@@ -1,3 +1,4 @@
+import { m } from "@seedbook/domain/copy";
 import type { InvestmentItem } from "../types/types";
 import { stockPriceKey } from "./use-stock-prices";
 
@@ -30,7 +31,7 @@ export function aggregateHoldings(
       const key = priceKey ?? h.id;
       const row = byKey.get(key) ?? {
         key,
-        name: h.name || h.ticker || "(미지정)",
+        name: h.name || h.ticker || m.common_holding_unnamed(),
         quantity: 0,
         price: priceKey ? (prices.get(priceKey)?.close ?? null) : null,
         value: null,

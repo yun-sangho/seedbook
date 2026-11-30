@@ -10,7 +10,7 @@ import { NotificationInbox } from "@mobile/features/notifications/components/not
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { sessionAccount } from "@mobile/features/rebalancing/utils/rebalancing-session";
-import { LEGAL_DOCUMENTS, type LegalDocumentId } from "@mobile/lib/legal-documents";
+import { type LegalDocumentId, legalDocumentTitle } from "@mobile/lib/legal-documents";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { m } from "@seedbook/domain/copy";
 import { type StaticActivityComponentType, useFlow, useStepFlow } from "@stackflow/react";
@@ -76,19 +76,23 @@ export function TabsActivity({ params }: { params: TabsParams }) {
 }
 
 /** 새 리밸런싱: 계좌를 골라 계좌 리밸런싱 계산(`RebalancingDetail`)으로 들어간다. */
-export const RebalancingNewActivity: StaticActivityComponentType<"RebalancingNew"> = () => (
-  <DetailScreen title="새 리밸런싱">
-    <RebalancingListMobile />
-  </DetailScreen>
-);
+export const RebalancingNewActivity: StaticActivityComponentType<"RebalancingNew"> = () => {
+  useCopyVersion();
+  return (
+    <DetailScreen title={m.rebalancing_new_screen_title()}>
+      <RebalancingListMobile />
+    </DetailScreen>
+  );
+};
 
 /** 계좌 상세와 리밸런싱 상세는 계좌 단위라 같은 제목(계좌명·색·유형)을 쓴다. */
 function AccountScreen({ id, children }: { id: string; children: ReactNode }) {
+  useCopyVersion();
   // 계좌 객체 자체를 고른다 (새 객체를 만들지 않아 리렌더가 안정적).
   const account = useInvestmentStore((s) => s.investments.find((inv) => inv.id === id));
   return (
     <DetailScreen
-      title={account?.accountName || "계좌"}
+      title={account?.accountName || m.accounts_detail_title_fallback()}
       subtitle={account ? accountKindLabel(account.country, account.accountKind) : undefined}
       dotColor={account?.color}
     >
@@ -127,6 +131,7 @@ export function RebalancingPlanActivity({ params }: DetailActivityProps) {
 }
 
 export function RebalancingSessionActivity({ params }: DetailActivityProps) {
+  useCopyVersion();
   const session = useRebalancingStore((s) => s.sessions.find((x) => x.id === params.id));
   const sessionAccountEntry = session ? sessionAccount(session) : null;
   const account = useInvestmentStore((s) =>
@@ -137,7 +142,11 @@ export function RebalancingSessionActivity({ params }: DetailActivityProps) {
   return (
     // 작업 화면에서는 포트폴리오 이름 없이 계좌만 — 할 일에 집중한다.
     <DetailScreen
-      title={account?.accountName || sessionAccountEntry?.accountName || "리밸런싱"}
+      title={
+        account?.accountName ||
+        sessionAccountEntry?.accountName ||
+        m.rebalancing_session_title_fallback()
+      }
       dotColor={account?.color}
     >
       <RebalancingSessionMobile id={params.id} />
@@ -147,6 +156,7 @@ export function RebalancingSessionActivity({ params }: DetailActivityProps) {
 
 /** 리밸런싱 매매 하나의 체결 수량·가격 입력. 제목은 종목명, 부제는 계좌. */
 export function RebalancingTradeActivity({ params }: { params: { id: string; taskId: string } }) {
+  useCopyVersion();
   const session = useRebalancingStore((s) => s.sessions.find((x) => x.id === params.id));
   const task = session?.tasks.find((t) => t.id === params.taskId);
   const sessionAccountEntry = session ? sessionAccount(session) : null;
@@ -157,7 +167,7 @@ export function RebalancingTradeActivity({ params }: { params: { id: string; tas
   );
   return (
     <DetailScreen
-      title={task ? task.name || task.ticker : "매매"}
+      title={task ? task.name || task.ticker : m.rebalancing_trade_title_fallback()}
       subtitle={account?.accountName || sessionAccountEntry?.accountName}
       dotColor={account?.color}
     >
@@ -239,8 +249,9 @@ function LegalDocumentScreen({
   document: LegalDocumentId;
   version?: string;
 }) {
+  useCopyVersion();
   const { push } = useFlow();
-  const title = LEGAL_DOCUMENTS.find((d) => d.id === document)?.title ?? "";
+  const title = legalDocumentTitle(document);
   return (
     <DetailScreen title={title}>
       <LegalDocumentView

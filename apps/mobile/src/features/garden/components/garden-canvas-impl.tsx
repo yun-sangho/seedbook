@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useCopyVersion } from "@mobile/lib/live-copy";
+import { m } from "@seedbook/domain/copy";
 import { createPlantScene, type PlantSceneHandle } from "../plant-3d/plant-renderer";
 import type { GardenCanvasProps } from "./garden-canvas";
 
@@ -21,6 +23,7 @@ export default function GardenCanvasImpl({
   onMetrics,
   className,
 }: GardenCanvasProps) {
+  useCopyVersion();
   const containerRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<PlantSceneHandle | null>(null);
   const callbacks = useRef({ onPick, onMetrics });
@@ -50,7 +53,7 @@ export default function GardenCanvasImpl({
     } catch {
       // WebGL 을 못 쓰는 기기: 정지 이미지로 대체할 자리 (시안에서는 문구만).
       canvas.remove();
-      container.textContent = "이 기기에서는 3D 를 그릴 수 없어요";
+      container.textContent = m.home_garden_webgl_unavailable();
       return;
     }
     handleRef.current = handle;

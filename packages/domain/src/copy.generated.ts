@@ -44,6 +44,7 @@ registerBundledCopy("ko", {
   accounts_detail_principal_value: "{amount}원",
   accounts_detail_tab_holdings: "보유 종목",
   accounts_detail_tab_records: "기록",
+  accounts_detail_title_fallback: "계좌",
   accounts_detail_total_won: "{amount}원",
   accounts_edit_amount_negative: "모자란 금액이에요 (마이너스, 미수)",
   accounts_edit_color_label: "색상",
@@ -91,6 +92,7 @@ registerBundledCopy("ko", {
   accounts_list_tab_holdings: "종목",
   accounts_list_tab_monthly: "월별 내역",
   accounts_list_unnamed: "이름 없는 계좌",
+  accounts_monthly_month: "{year}년 {month}월",
   accounts_new_default_name: "{kind} {n}",
   accounts_records_count: "{count}건",
   accounts_records_empty: "아직 기록이 없어요.",
@@ -98,25 +100,150 @@ registerBundledCopy("ko", {
   accounts_records_load_failed: "기록을 불러오지 못했어요.",
   accounts_records_more: "기록 {count}건 더 보기",
   accounts_records_note: "평일 장 마감 뒤 그날 종가로 하루에 한 번 기록돼요.",
+  accounts_sort_default: "기본 순서",
+  accounts_tab_label: "계좌",
+  common_app_lock_label: "앱 잠금",
+  common_app_lock_reason: "자산 정보를 보려면 잠금을 해제하세요",
+  common_app_lock_title: "씨드북이 잠겨 있어요",
+  common_app_lock_unlock: "{kind, select, faceId {Face ID로 잠금 해제} touchId {Touch ID로 잠금 해제} fingerprint {지문으로 잠금 해제} biometric {생체 인증으로 잠금 해제} other {잠금 해제}}",
+  common_app_name: "씨드북",
+  common_back: "뒤로",
   common_biometric_enroll_reason: "생체 인증 로그인을 켭니다",
   common_biometric_enroll_title: "생체 인증 로그인 켜기",
+  common_biometric_offer_enable: "사용하기",
+  common_biometric_offer_title: "다음부터 {kind, select, faceId {Face ID로} touchId {Touch ID로} fingerprint {지문으로} other {생체 인증으로}} 열까요?",
   common_biometric_protection_reason: "앱 잠금과 로그인을 켭니다",
   common_biometric_sign_in_reason: "씨드북에 로그인합니다",
   common_biometric_sign_in_title: "씨드북 로그인",
   common_biometric_unlock_title: "씨드북 잠금 해제",
   common_cancel: "취소",
+  common_cash_label_default: "예수금",
+  common_clear: "지우기",
   common_close: "닫기",
+  common_coin_label: "{metal, select, gold {금} silver {은} other {동}} 동전 ({rim, select, smooth {매끈} other {톱니}})",
   common_confirm: "확인",
+  common_consent_agree: "동의하고 계속하기",
+  common_consent_agree_all: "전체 동의",
+  common_consent_agree_document: "{title} 동의 (필수)",
+  common_consent_change_date: "{date}부터",
+  common_consent_checking: "약관 동의를 확인하는 중...",
+  common_consent_decline: "동의하지 않기",
+  common_consent_decline_cancel_sign_up: "가입 취소",
+  common_consent_decline_existing: "동의하기 전에는 서비스를 쓸 수 없어 로그아웃해요. 계정과 자산은 지우지 않아요.",
+  common_consent_decline_leave: "나가기",
+  common_consent_decline_new_sign_up: "가입을 멈추고 방금 만든 계정을 지워요. 이 기기에 있던 자산은 지우지 않아요.",
+  common_consent_decline_title: "동의하지 않을까요?",
+  common_consent_delete_account: "회원 탈퇴",
+  common_consent_description: "씨드북을 이용하려면 아래 내용에 동의해야 해요.",
+  common_consent_description_revised: "바뀐 내용을 확인하고 동의해야 씨드북을 계속 이용할 수 있어요.",
+  common_consent_title: "약관에 동의해 주세요",
+  common_consent_title_revised: "약관이 바뀌었어요",
+  common_consent_view_document: "보기",
+  common_consent_view_document_label: "{title} 보기",
+  common_data_loading: "데이터를 불러오는 중...",
+  common_date_full: "{year}년 {month}월 {day}일",
+  common_delete: "삭제",
+  common_edit: "수정",
+  common_edit_label: "{label} 수정",
   common_go_back: "돌아가기",
+  common_holding_unnamed: "(미지정)",
+  common_later: "나중에",
+  common_legal_changes_from: "{date}부터 바뀌어요.",
+  common_legal_effective_date: "시행일 {date}",
+  common_legal_history: "버전 기록",
+  common_legal_history_current_mark: "(현재)",
+  common_legal_history_effective: "{date} 시행",
+  common_legal_history_upcoming_mark: "(예정)",
+  common_legal_load_failed: "문서를 불러오지 못했어요.",
+  common_legal_loading: "문서를 불러오는 중",
+  common_legal_past_mark: "(지난 버전)",
+  common_legal_privacy_title: "개인정보처리방침",
+  common_legal_terms_title: "이용약관",
+  common_legal_upcoming_mark: "(시행 예정)",
+  common_legal_upcoming_summary: "바뀌는 내용: {summary}",
+  common_legal_view_current: "지금 시행 중인 {title} 보기",
+  common_legal_view_next: "바뀌는 {title} 보기",
+  common_linked_portfolio_in_progress: "· 리밸런싱 진행 중",
+  common_linked_portfolio_none: "연결된 포트폴리오 없음",
+  common_linked_portfolio_outside: "· 기준 벗어남",
+  common_linked_portfolio_within: "· 기준 안",
+  common_login_apple: "Apple로 로그인",
+  common_login_biometric: "{kind, select, faceId {Face ID로} touchId {Touch ID로} fingerprint {지문으로} other {생체 인증으로}} 로그인",
+  common_login_checking: "로그인 상태를 확인하는 중...",
+  common_login_kakao: "카카오 로그인",
   common_login_last_method: "최근에 {provider, select, kakao {카카오로} other {Apple로}} 로그인했어요",
+  common_login_privacy: "이름·이메일·아이디 등 타 서비스의 정보는 활용하지 않아요.",
+  common_login_screen_label: "씨드북 로그인",
+  common_login_tagline_first: "목표를 세우고 달성하며",
+  common_login_tagline_second: "자산을 키워봐요",
+  common_money_clear: "초기화",
+  common_money_label: "금액",
+  common_money_unit: "원",
+  common_next: "다음",
   common_not_found_description: "삭제되었거나 잘못된 링크일 수 있습니다.",
+  common_onboarding_checking: "가입 단계를 확인하는 중...",
+  common_onboarding_nickname_max: "{max}자까지",
+  common_onboarding_nickname_reroll: "다른 닉네임 추천",
+  common_onboarding_nickname_title: "어떻게 불러 드릴까요?",
+  common_onboarding_profile_preview: "프로필 미리보기",
+  common_price_as_of_close: "{day} 종가 기준",
+  common_price_as_of_realtime: "{day} {time} 기준",
+  common_price_day: "{date} ({weekday})",
+  common_price_lagging: "일부 종목은 이전 시세로 계산했어요",
+  common_price_today: "오늘",
+  common_profile_nickname_hint: "실명이 아니어도 괜찮아요 · {max}자까지",
+  common_profile_nickname_label: "닉네임",
+  common_profile_nickname_placeholder: "닉네임",
+  common_profile_reroll_coin: "다른 모양",
+  common_profile_reroll_nickname: "다시 뽑기",
+  common_profile_setup_description: "씨드북에서는 이름과 사진 대신 동전 프로필과 닉네임을 써요. 언제든 프로필에서 바꿀 수 있어요.",
+  common_profile_setup_title: "프로필과 닉네임을 정해 주세요",
   common_retry: "다시 시도",
+  common_save: "저장",
+  common_search: "검색",
+  common_start: "시작하기",
+  common_stock_search_added: "{market} · {ticker} · 이미 추가됨",
+  common_stock_search_empty: "검색 결과 없음",
+  common_stock_search_failed: "검색에 실패했습니다",
+  common_stock_search_hint: "종목명 또는 종목코드를 입력하세요",
+  common_stock_search_loading: "검색 중...",
+  common_stock_search_placeholder: "종목명 / 종목코드",
+  common_stock_search_title: "종목 검색",
+  common_storage_choice_checking: "저장 방식을 확인하는 중...",
+  common_storage_choice_cloud_moving: "기기를 바꾸거나 앱을 지워도 남아요",
+  common_storage_choice_cloud_other_devices: "내 다른 기기에서도 볼 수 있어요",
+  common_storage_choice_cloud_server: "자산 정보가 씨드북 서버에 저장돼요",
+  common_storage_choice_cloud_title: "클라우드에 저장",
+  common_storage_choice_con: "단점",
+  common_storage_choice_current: "지금 방식",
+  common_storage_choice_description_existing: "지금 방식을 그대로 쓰거나 바꿀 수 있어요. 나중에 설정에서도 바꿀 수 있어요.",
+  common_storage_choice_description_new: "저장 방식은 언제든 설정에서 바꿀 수 있어요.",
+  common_storage_choice_label: "저장 방식",
+  common_storage_choice_local_moving: "기기를 이동하면 직접 자산 파일을 옮겨야 해요",
+  common_storage_choice_local_other_devices: "내 다른 기기에서는 볼 수 없어요",
+  common_storage_choice_local_private: "자산 정보가 이 기기 밖으로 나가지 않아요",
+  common_storage_choice_local_title: "이 기기에만 저장",
+  common_storage_choice_pro: "장점",
+  common_storage_choice_title_existing: "저장 방식을 확인해 주세요",
+  common_storage_choice_title_new: "어디에 저장할까요?",
+  common_storage_choice_to_cloud: "이 기기의 데이터를 클라우드에 올려 합쳐요. 지워지는 항목은 없고, 같은 항목은 이 기기의 내용으로 맞춰요.",
+  common_storage_choice_to_local: "클라우드 데이터를 이 기기로 받아 합쳐요. 지워지는 항목은 없고, 같은 항목은 이 기기의 내용을 유지해요. 다른 기기도 각자 저장해요.",
+  common_tab_bar_label: "주 메뉴",
   common_zero_won: "0원",
+  error_action_failed: "처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
   error_login_account_not_linked: "연결을 해제한 로그인 수단이에요. 계정에 연결해 둔 다른 수단으로 로그인해 주세요.",
+  error_login_biometric_invalidated: "생체 인증 로그인이 해제됐어요. 로그인한 뒤 다시 등록해주세요.",
+  error_login_biometric_unavailable: "지금은 {kind, select, faceId {Face ID} touchId {Touch ID} fingerprint {지문} other {생체 인증}}을 쓸 수 없어요. 다른 방법으로 로그인해 주세요.",
   error_login_cancelled: "로그인을 취소했어요.",
   error_login_email_not_found: "이메일을 받지 못해 로그인할 수 없어요. 다시 로그인할 때 이메일 제공에 동의해 주세요.",
   error_login_failed: "로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
   error_login_start_over: "로그인 시간이 지났거나 요청이 끊겼어요. 처음부터 다시 시도해 주세요.",
+  error_price_history_failed: "종가 이력을 받지 못했어요 ({status})",
+  error_save_failed: "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  error_server_unreachable: "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+  error_snapshot_download_failed: "계좌 총액 기록 다운로드 실패: {status}",
+  error_snapshot_upload_failed: "계좌 총액 기록 업로드 실패: {status}",
+  error_unknown: "알 수 없는 오류",
   error_update_required_action: "업데이트하기",
   error_update_required_description: "이 버전은 더 이상 쓸 수 없어요. 스토어에서 최신 버전으로 업데이트해 주세요. 기기에 저장한 데이터는 그대로 남아 있어요.",
   error_update_required_title: "업데이트가 필요해요",
@@ -147,6 +274,7 @@ registerBundledCopy("ko", {
   home_garden_sheet_label: "정원 목록",
   home_garden_total_label: "총 평가금액",
   home_garden_unnamed_portfolio: "이름 없는 포트폴리오",
+  home_garden_webgl_unavailable: "이 기기에서는 3D 를 그릴 수 없어요",
   home_garden_zero_won: "0원",
   home_legal_notice_from: "{date}부터",
   home_legal_notice_from_summary: "{date}부터 · {summary}",
@@ -186,6 +314,13 @@ registerBundledCopy("ko", {
   home_sync_problem_stale: "며칠째 동기화되지 않았어요",
   home_sync_problem_update_required: "업데이트하면 동기화가 다시 켜져요",
   home_tab_label: "홈",
+  notify_ask_allow: "알림 받기",
+  notify_ask_drift_description: "기준을 벗어난 날 장이 끝나면 알려 드려요.",
+  notify_ask_drift_title: "포트폴리오가 기준을 벗어나면 알려 드릴까요?",
+  notify_ask_goal_description: "평가금액이 정한 목표에 닿으면 장 마감 뒤 종가로 계산해서 알려 드려요. 설정에서 언제든 바꿀 수 있어요.",
+  notify_ask_goal_title: "목표에 닿으면 알려 드릴까요?",
+  notify_ask_rebalancing_description: "리밸런싱을 시작하고 {days}일이 지나도 할 일이 남아 있으면 알려 드려요. 설정에서 언제든 바꿀 수 있어요.",
+  notify_ask_rebalancing_title: "할 일이 남으면 알려 드릴까요?",
   notify_repeat_daily: "매일",
   notify_repeat_every_days: "{days}일마다",
   notify_repeat_once: "반복 안 함",
@@ -261,11 +396,14 @@ registerBundledCopy("ko", {
   portfolios_detail_total_won: "{amount}원",
   portfolios_drift_mode_absolute: "똑같은 폭으로",
   portfolios_drift_mode_relative: "목표에 비례해서",
+  portfolios_drift_rule_absolute: "목표 비중에서 {threshold}%p 넘게",
+  portfolios_drift_rule_relative: "목표 비중의 {threshold}% 넘게",
   portfolios_drift_sheet_mode_label: "벗어남을 재는 방식",
   portfolios_drift_sheet_notify: "이 포트폴리오 비중 알림 받기",
   portfolios_drift_sheet_save: "저장",
   portfolios_drift_sheet_threshold_label: "벗어남 기준",
   portfolios_drift_sheet_title: "기준 정하기",
+  portfolios_gap_cash_row: "주문가능금액",
   portfolios_goal_amount: "목표 금액",
   portfolios_goal_edit_delete: "목표 지우기",
   portfolios_goal_edit_description: "목표에 가까워질수록 자라요. 처음엔 빨리, 목표에 가까울수록 천천히 자라고, 포트폴리오가 기준 안이어야 자라요. 목표에 닿으면 열매가 열려요.",
@@ -462,6 +600,7 @@ registerBundledCopy("ko", {
   rebalancing_list_status_within: "{name} · 기준 안",
   rebalancing_list_unlinked: "연결된 포트폴리오 없음",
   rebalancing_list_unnamed_account: "이름 없는 계좌",
+  rebalancing_new_screen_title: "새 리밸런싱",
   rebalancing_no_portfolio_description: "포트폴리오의 계좌 탭에서 이 계좌를 연결하면 목표 비중대로 리밸런싱할 수 있어요.",
   rebalancing_outside_holdings_blocking_description: "{list}. 포트폴리오에 종목을 추가하거나 계좌에서 정리한 뒤 시작해 주세요.",
   rebalancing_outside_holdings_blocking_title: "포트폴리오에 없는 종목이 있어 리밸런싱을 시작할 수 없어요",
@@ -505,6 +644,7 @@ registerBundledCopy("ko", {
   rebalancing_session_sort_title: "매매 정렬",
   rebalancing_session_stop_remaining: "남은 {count}건은 하지 않고 끝내기",
   rebalancing_session_stopped_notice: "매매 {count}건을 하지 않고 종료했어요. 리밸런싱 기록에 남았습니다.",
+  rebalancing_session_title_fallback: "리밸런싱",
   rebalancing_start_agree_all: "모두 동의",
   rebalancing_start_agree_fees: "수수료·세금 때문에 실제 거래 가능 금액이 달라질 수 있어요.",
   rebalancing_start_agree_no_real_trades: "실제로 주식을 거래하지 않아요. 매매는 증권사에서 직접 해요.",
@@ -531,6 +671,7 @@ registerBundledCopy("ko", {
   rebalancing_steps_verb_sell: "팔기",
   rebalancing_steps_verb_selling: "파는 중",
   rebalancing_steps_verb_sold: "팔았어요",
+  rebalancing_tab_label: "리밸런싱",
   rebalancing_task_amount: "{amount}원",
   rebalancing_task_buy: "사기",
   rebalancing_task_ended_filled: "끝남",
@@ -592,6 +733,7 @@ registerBundledCopy("ko", {
   rebalancing_trade_step_share: "1주",
   rebalancing_trade_step_tick: "한 칸",
   rebalancing_trade_step_up: "{step} 올리기",
+  rebalancing_trade_title_fallback: "매매",
   rebalancing_trade_undo_record: "기록 취소",
   rebalancing_trade_unit_shares: "주",
   rebalancing_trade_unit_won: "원",
@@ -617,6 +759,18 @@ registerBundledCopy("ko", {
   settings_backup_restored_title: "데이터를 불러왔어요",
   settings_backup_save_failed: "데이터를 저장하지 못했어요. 다시 시도해 주세요.",
   settings_backup_too_new: "더 새 버전의 앱에서 내보낸 파일이에요. 앱을 업데이트한 뒤 불러오세요.",
+  settings_biometric_login_failed: "앱 잠금은 켰어요. 로그인에는 아직 쓸 수 없어요. 잠시 뒤 다시 시도해 주세요",
+  settings_biometric_login_reauth: "앱 잠금은 켰어요. 로그인에도 쓰려면 로그아웃한 뒤 다시 로그인해서 켜 주세요",
+  settings_biometric_off: "꺼짐 · 앱 잠금과 로그인에 써요",
+  settings_biometric_on: "켜짐 · 앱을 열거나 {minutes}분 넘게 떠나 있으면 잠기고, 로그인에도 써요",
+  settings_biometric_title: "{kind, select, faceId {Face ID} touchId {Touch ID} fingerprint {지문} other {생체 인증}} 사용",
+  settings_delete_account_confirm: "탈퇴하기",
+  settings_delete_account_description: "탈퇴하면 계좌·포트폴리오·리밸런싱 기록과 설정이 서버와 이 기기에서 모두 삭제되고 되돌릴 수 없어요.",
+  settings_delete_account_failed: "탈퇴하지 못했어요. 잠시 후 다시 시도해주세요.",
+  settings_delete_account_reauth_action: "다시 로그인",
+  settings_delete_account_reauth_description: "보안을 위해 로그인한 지 하루가 지나면 탈퇴 전에 다시 로그인해야 해요.",
+  settings_delete_account_reauth_title: "다시 로그인이 필요해요",
+  settings_delete_account_title: "회원 탈퇴",
   settings_delete_agree: "안내 내용을 확인했어요",
   settings_delete_notice_plants: "키운 식물과 프로필(아바타·닉네임)도 함께 지워져요",
   settings_delete_notice_records: "계좌·포트폴리오·리밸런싱 기록과 설정이 서버와 이 기기에서 모두 지워지고 되돌릴 수 없어요",
@@ -698,6 +852,7 @@ registerBundledCopy("ko", {
   settings_storage_cloud_detail: "같은 계정이면 어느 기기에서든 같은 데이터를 봐요",
   settings_storage_cloud_title: "클라우드에 저장",
   settings_storage_error_check_failed: "서버 데이터를 확인하지 못했어요",
+  settings_storage_error_device_save: "이 기기에 저장하지 못했어요",
   settings_storage_error_pending_changes: "아직 서버에 보내지 못한 변경이 있어요. 연결을 확인하고 다시 시도해 주세요",
   settings_storage_error_pull_failed: "서버 데이터를 받지 못했어요",
   settings_storage_error_push_failed: "서버에 올리지 못했어요",
@@ -707,8 +862,20 @@ registerBundledCopy("ko", {
   settings_storage_local_title: "이 기기에만 저장",
   settings_storage_moving_to_cloud: "클라우드로 옮기는 중",
   settings_storage_moving_to_local: "이 기기로 옮기는 중",
+  settings_storage_progress_download: "자산 데이터를 받는 중 (1/2)",
+  settings_storage_progress_history: "계좌 금액 기록을 맞추고 있어요",
+  settings_storage_progress_prepare_download: "받을 데이터를 준비하고 있어요",
+  settings_storage_progress_prepare_upload: "올릴 데이터를 준비하고 있어요",
+  settings_storage_progress_upload: "자산 데이터를 올리는 중 (1/2)",
+  settings_storage_separate_native: "앱과 브라우저는 데이터가 따로 저장돼요",
   settings_storage_separate_notice: "{notice}. 클라우드에 저장하면 어디서든 같은 데이터를 볼 수 있어요.",
+  settings_storage_separate_web: "Safari와 홈 화면 앱은 데이터가 따로 저장돼요",
+  settings_storage_stop_quarantine: "일부 변경을 저장하지 못했어요",
+  settings_storage_stop_server_behind: "서버 업데이트를 기다리는 중이에요",
+  settings_storage_stop_unauthenticated: "다시 로그인하면 동기화가 이어져요",
+  settings_storage_stop_update_required: "앱을 업데이트해야 동기화가 다시 켜져요",
   settings_storage_switch_failed_title: "저장 위치를 바꾸지 못했어요",
+  settings_storage_sync_time: "{month}월 {day}일 {hour}시 {minute}분",
   settings_storage_to_cloud_confirm: "클라우드로 바꾸기",
   settings_storage_to_cloud_description: "이 기기의 데이터를 클라우드에 올려요. 클라우드에 있던 데이터와 합쳐지고 지워지는 항목은 없어요. 같은 항목은 이 기기의 내용으로 맞춰요.",
   settings_storage_to_cloud_title: "클라우드 저장으로 바꿀까요?",
@@ -952,6 +1119,9 @@ export const m = {
   /** 기록 */
   accounts_detail_tab_records: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_tab_records", inputs, options),
+  /** 계좌 */
+  accounts_detail_title_fallback: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_title_fallback", inputs, options),
   /** {amount}원 */
   accounts_detail_total_won: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_detail_total_won", inputs, options),
@@ -1093,6 +1263,9 @@ export const m = {
   /** 이름 없는 계좌 */
   accounts_list_unnamed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_list_unnamed", inputs, options),
+  /** {year}년 {month}월 */
+  accounts_monthly_month: (inputs: { year: CopyValue; month: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_monthly_month", inputs, options),
   /** {kind} {n} */
   accounts_new_default_name: (inputs: { kind: CopyValue; n: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_new_default_name", inputs, options),
@@ -1114,12 +1287,42 @@ export const m = {
   /** 평일 장 마감 뒤 그날 종가로 하루에 한 번 기록돼요. */
   accounts_records_note: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_note", inputs, options),
+  /** 기본 순서 */
+  accounts_sort_default: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_sort_default", inputs, options),
+  /** 계좌 */
+  accounts_tab_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_tab_label", inputs, options),
+  /** 앱 잠금 */
+  common_app_lock_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_app_lock_label", inputs, options),
+  /** 자산 정보를 보려면 잠금을 해제하세요 */
+  common_app_lock_reason: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_app_lock_reason", inputs, options),
+  /** 씨드북이 잠겨 있어요 */
+  common_app_lock_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_app_lock_title", inputs, options),
+  /** {kind, select, faceId {Face ID로 잠금 해제} touchId {Touch ID로 잠금 해제} fingerprint {지문으로 잠금 해제} biometric {생체 인증으로 잠금 해제} other {잠금 해제}} */
+  common_app_lock_unlock: (inputs: { kind: string }, options?: CopyOptions): string =>
+    copyText("common_app_lock_unlock", inputs, options),
+  /** 씨드북 */
+  common_app_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_app_name", inputs, options),
+  /** 뒤로 */
+  common_back: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_back", inputs, options),
   /** 생체 인증 로그인을 켭니다 */
   common_biometric_enroll_reason: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_biometric_enroll_reason", inputs, options),
   /** 생체 인증 로그인 켜기 */
   common_biometric_enroll_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_biometric_enroll_title", inputs, options),
+  /** 사용하기 */
+  common_biometric_offer_enable: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_biometric_offer_enable", inputs, options),
+  /** 다음부터 {kind, select, faceId {Face ID로} touchId {Touch ID로} fingerprint {지문으로} other {생체 인증으로}} 열까요? */
+  common_biometric_offer_title: (inputs: { kind: string }, options?: CopyOptions): string =>
+    copyText("common_biometric_offer_title", inputs, options),
   /** 앱 잠금과 로그인을 켭니다 */
   common_biometric_protection_reason: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_biometric_protection_reason", inputs, options),
@@ -1135,30 +1338,357 @@ export const m = {
   /** 취소 */
   common_cancel: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_cancel", inputs, options),
+  /** 예수금 */
+  common_cash_label_default: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_cash_label_default", inputs, options),
+  /** 지우기 */
+  common_clear: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_clear", inputs, options),
   /** 닫기 */
   common_close: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_close", inputs, options),
+  /** {metal, select, gold {금} silver {은} other {동}} 동전 ({rim, select, smooth {매끈} other {톱니}}) */
+  common_coin_label: (inputs: { metal: string; rim: string }, options?: CopyOptions): string =>
+    copyText("common_coin_label", inputs, options),
   /** 확인 */
   common_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_confirm", inputs, options),
+  /** 동의하고 계속하기 */
+  common_consent_agree: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_consent_agree", inputs, options),
+  /** 전체 동의 */
+  common_consent_agree_all: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_consent_agree_all", inputs, options),
+  /** {title} 동의 (필수) */
+  common_consent_agree_document: (inputs: { title: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_consent_agree_document", inputs, options),
+  /** {date}부터 */
+  common_consent_change_date: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_consent_change_date", inputs, options),
+  /** 약관 동의를 확인하는 중... */
+  common_consent_checking: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_consent_checking", inputs, options),
+  /** 동의하지 않기 */
+  common_consent_decline: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_consent_decline", inputs, options),
+  /** 가입 취소 */
+  common_consent_decline_cancel_sign_up: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_consent_decline_cancel_sign_up", inputs, options),
+  /** 동의하기 전에는 서비스를 쓸 수 없어 로그아웃해요. 계정과 자산은 지우지 않아요. */
+  common_consent_decline_existing: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_consent_decline_existing", inputs, options),
+  /** 나가기 */
+  common_consent_decline_leave: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_consent_decline_leave", inputs, options),
+  /** 가입을 멈추고 방금 만든 계정을 지워요. 이 기기에 있던 자산은 지우지 않아요. */
+  common_consent_decline_new_sign_up: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_consent_decline_new_sign_up", inputs, options),
+  /** 동의하지 않을까요? */
+  common_consent_decline_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_consent_decline_title", inputs, options),
+  /** 회원 탈퇴 */
+  common_consent_delete_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_consent_delete_account", inputs, options),
+  /** 씨드북을 이용하려면 아래 내용에 동의해야 해요. */
+  common_consent_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_consent_description", inputs, options),
+  /** 바뀐 내용을 확인하고 동의해야 씨드북을 계속 이용할 수 있어요. */
+  common_consent_description_revised: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_consent_description_revised", inputs, options),
+  /** 약관에 동의해 주세요 */
+  common_consent_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_consent_title", inputs, options),
+  /** 약관이 바뀌었어요 */
+  common_consent_title_revised: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_consent_title_revised", inputs, options),
+  /** 보기 */
+  common_consent_view_document: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_consent_view_document", inputs, options),
+  /** {title} 보기 */
+  common_consent_view_document_label: (inputs: { title: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_consent_view_document_label", inputs, options),
+  /** 데이터를 불러오는 중... */
+  common_data_loading: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_data_loading", inputs, options),
+  /** {year}년 {month}월 {day}일 */
+  common_date_full: (inputs: { year: CopyValue; month: CopyValue; day: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_date_full", inputs, options),
+  /** 삭제 */
+  common_delete: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_delete", inputs, options),
+  /** 수정 */
+  common_edit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_edit", inputs, options),
+  /** {label} 수정 */
+  common_edit_label: (inputs: { label: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_edit_label", inputs, options),
   /** 돌아가기 */
   common_go_back: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_go_back", inputs, options),
+  /** (미지정) */
+  common_holding_unnamed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_holding_unnamed", inputs, options),
+  /** 나중에 */
+  common_later: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_later", inputs, options),
+  /** {date}부터 바뀌어요. */
+  common_legal_changes_from: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_legal_changes_from", inputs, options),
+  /** 시행일 {date} */
+  common_legal_effective_date: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_legal_effective_date", inputs, options),
+  /** 버전 기록 */
+  common_legal_history: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_legal_history", inputs, options),
+  /** (현재) */
+  common_legal_history_current_mark: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_legal_history_current_mark", inputs, options),
+  /** {date} 시행 */
+  common_legal_history_effective: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_legal_history_effective", inputs, options),
+  /** (예정) */
+  common_legal_history_upcoming_mark: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_legal_history_upcoming_mark", inputs, options),
+  /** 문서를 불러오지 못했어요. */
+  common_legal_load_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_legal_load_failed", inputs, options),
+  /** 문서를 불러오는 중 */
+  common_legal_loading: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_legal_loading", inputs, options),
+  /** (지난 버전) */
+  common_legal_past_mark: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_legal_past_mark", inputs, options),
+  /** 개인정보처리방침 */
+  common_legal_privacy_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_legal_privacy_title", inputs, options),
+  /** 이용약관 */
+  common_legal_terms_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_legal_terms_title", inputs, options),
+  /** (시행 예정) */
+  common_legal_upcoming_mark: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_legal_upcoming_mark", inputs, options),
+  /** 바뀌는 내용: {summary} */
+  common_legal_upcoming_summary: (inputs: { summary: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_legal_upcoming_summary", inputs, options),
+  /** 지금 시행 중인 {title} 보기 */
+  common_legal_view_current: (inputs: { title: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_legal_view_current", inputs, options),
+  /** 바뀌는 {title} 보기 */
+  common_legal_view_next: (inputs: { title: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_legal_view_next", inputs, options),
+  /** · 리밸런싱 진행 중 */
+  common_linked_portfolio_in_progress: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_linked_portfolio_in_progress", inputs, options),
+  /** 연결된 포트폴리오 없음 */
+  common_linked_portfolio_none: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_linked_portfolio_none", inputs, options),
+  /** · 기준 벗어남 */
+  common_linked_portfolio_outside: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_linked_portfolio_outside", inputs, options),
+  /** · 기준 안 */
+  common_linked_portfolio_within: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_linked_portfolio_within", inputs, options),
+  /** Apple로 로그인 */
+  common_login_apple: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_login_apple", inputs, options),
+  /** {kind, select, faceId {Face ID로} touchId {Touch ID로} fingerprint {지문으로} other {생체 인증으로}} 로그인 */
+  common_login_biometric: (inputs: { kind: string }, options?: CopyOptions): string =>
+    copyText("common_login_biometric", inputs, options),
+  /** 로그인 상태를 확인하는 중... */
+  common_login_checking: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_login_checking", inputs, options),
+  /** 카카오 로그인 */
+  common_login_kakao: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_login_kakao", inputs, options),
   /** 최근에 {provider, select, kakao {카카오로} other {Apple로}} 로그인했어요 */
   common_login_last_method: (inputs: { provider: string }, options?: CopyOptions): string =>
     copyText("common_login_last_method", inputs, options),
+  /** 이름·이메일·아이디 등 타 서비스의 정보는 활용하지 않아요. */
+  common_login_privacy: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_login_privacy", inputs, options),
+  /** 씨드북 로그인 */
+  common_login_screen_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_login_screen_label", inputs, options),
+  /** 목표를 세우고 달성하며 */
+  common_login_tagline_first: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_login_tagline_first", inputs, options),
+  /** 자산을 키워봐요 */
+  common_login_tagline_second: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_login_tagline_second", inputs, options),
+  /** 초기화 */
+  common_money_clear: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_money_clear", inputs, options),
+  /** 금액 */
+  common_money_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_money_label", inputs, options),
+  /** 원 */
+  common_money_unit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_money_unit", inputs, options),
+  /** 다음 */
+  common_next: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_next", inputs, options),
   /** 삭제되었거나 잘못된 링크일 수 있습니다. */
   common_not_found_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_not_found_description", inputs, options),
+  /** 가입 단계를 확인하는 중... */
+  common_onboarding_checking: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_onboarding_checking", inputs, options),
+  /** {max}자까지 */
+  common_onboarding_nickname_max: (inputs: { max: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_onboarding_nickname_max", inputs, options),
+  /** 다른 닉네임 추천 */
+  common_onboarding_nickname_reroll: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_onboarding_nickname_reroll", inputs, options),
+  /** 어떻게 불러 드릴까요? */
+  common_onboarding_nickname_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_onboarding_nickname_title", inputs, options),
+  /** 프로필 미리보기 */
+  common_onboarding_profile_preview: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_onboarding_profile_preview", inputs, options),
+  /** {day} 종가 기준 */
+  common_price_as_of_close: (inputs: { day: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_price_as_of_close", inputs, options),
+  /** {day} {time} 기준 */
+  common_price_as_of_realtime: (inputs: { day: CopyValue; time: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_price_as_of_realtime", inputs, options),
+  /** {date} ({weekday}) */
+  common_price_day: (inputs: { date: CopyValue; weekday: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_price_day", inputs, options),
+  /** 일부 종목은 이전 시세로 계산했어요 */
+  common_price_lagging: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_price_lagging", inputs, options),
+  /** 오늘 */
+  common_price_today: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_price_today", inputs, options),
+  /** 실명이 아니어도 괜찮아요 · {max}자까지 */
+  common_profile_nickname_hint: (inputs: { max: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_profile_nickname_hint", inputs, options),
+  /** 닉네임 */
+  common_profile_nickname_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_profile_nickname_label", inputs, options),
+  /** 닉네임 */
+  common_profile_nickname_placeholder: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_profile_nickname_placeholder", inputs, options),
+  /** 다른 모양 */
+  common_profile_reroll_coin: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_profile_reroll_coin", inputs, options),
+  /** 다시 뽑기 */
+  common_profile_reroll_nickname: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_profile_reroll_nickname", inputs, options),
+  /** 씨드북에서는 이름과 사진 대신 동전 프로필과 닉네임을 써요. 언제든 프로필에서 바꿀 수 있어요. */
+  common_profile_setup_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_profile_setup_description", inputs, options),
+  /** 프로필과 닉네임을 정해 주세요 */
+  common_profile_setup_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_profile_setup_title", inputs, options),
   /** 다시 시도 */
   common_retry: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_retry", inputs, options),
+  /** 저장 */
+  common_save: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_save", inputs, options),
+  /** 검색 */
+  common_search: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_search", inputs, options),
+  /** 시작하기 */
+  common_start: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_start", inputs, options),
+  /** {market} · {ticker} · 이미 추가됨 */
+  common_stock_search_added: (inputs: { market: CopyValue; ticker: CopyValue }, options?: CopyOptions): string =>
+    copyText("common_stock_search_added", inputs, options),
+  /** 검색 결과 없음 */
+  common_stock_search_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_stock_search_empty", inputs, options),
+  /** 검색에 실패했습니다 */
+  common_stock_search_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_stock_search_failed", inputs, options),
+  /** 종목명 또는 종목코드를 입력하세요 */
+  common_stock_search_hint: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_stock_search_hint", inputs, options),
+  /** 검색 중... */
+  common_stock_search_loading: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_stock_search_loading", inputs, options),
+  /** 종목명 / 종목코드 */
+  common_stock_search_placeholder: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_stock_search_placeholder", inputs, options),
+  /** 종목 검색 */
+  common_stock_search_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_stock_search_title", inputs, options),
+  /** 저장 방식을 확인하는 중... */
+  common_storage_choice_checking: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_checking", inputs, options),
+  /** 기기를 바꾸거나 앱을 지워도 남아요 */
+  common_storage_choice_cloud_moving: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_cloud_moving", inputs, options),
+  /** 내 다른 기기에서도 볼 수 있어요 */
+  common_storage_choice_cloud_other_devices: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_cloud_other_devices", inputs, options),
+  /** 자산 정보가 씨드북 서버에 저장돼요 */
+  common_storage_choice_cloud_server: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_cloud_server", inputs, options),
+  /** 클라우드에 저장 */
+  common_storage_choice_cloud_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_cloud_title", inputs, options),
+  /** 단점 */
+  common_storage_choice_con: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_con", inputs, options),
+  /** 지금 방식 */
+  common_storage_choice_current: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_current", inputs, options),
+  /** 지금 방식을 그대로 쓰거나 바꿀 수 있어요. 나중에 설정에서도 바꿀 수 있어요. */
+  common_storage_choice_description_existing: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_description_existing", inputs, options),
+  /** 저장 방식은 언제든 설정에서 바꿀 수 있어요. */
+  common_storage_choice_description_new: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_description_new", inputs, options),
+  /** 저장 방식 */
+  common_storage_choice_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_label", inputs, options),
+  /** 기기를 이동하면 직접 자산 파일을 옮겨야 해요 */
+  common_storage_choice_local_moving: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_local_moving", inputs, options),
+  /** 내 다른 기기에서는 볼 수 없어요 */
+  common_storage_choice_local_other_devices: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_local_other_devices", inputs, options),
+  /** 자산 정보가 이 기기 밖으로 나가지 않아요 */
+  common_storage_choice_local_private: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_local_private", inputs, options),
+  /** 이 기기에만 저장 */
+  common_storage_choice_local_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_local_title", inputs, options),
+  /** 장점 */
+  common_storage_choice_pro: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_pro", inputs, options),
+  /** 저장 방식을 확인해 주세요 */
+  common_storage_choice_title_existing: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_title_existing", inputs, options),
+  /** 어디에 저장할까요? */
+  common_storage_choice_title_new: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_title_new", inputs, options),
+  /** 이 기기의 데이터를 클라우드에 올려 합쳐요. 지워지는 항목은 없고, 같은 항목은 이 기기의 내용으로 맞춰요. */
+  common_storage_choice_to_cloud: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_to_cloud", inputs, options),
+  /** 클라우드 데이터를 이 기기로 받아 합쳐요. 지워지는 항목은 없고, 같은 항목은 이 기기의 내용을 유지해요. 다른 기기도 각자 저장해요. */
+  common_storage_choice_to_local: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_storage_choice_to_local", inputs, options),
+  /** 주 메뉴 */
+  common_tab_bar_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_tab_bar_label", inputs, options),
   /** 0원 */
   common_zero_won: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_zero_won", inputs, options),
+  /** 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요. */
+  error_action_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_action_failed", inputs, options),
   /** 연결을 해제한 로그인 수단이에요. 계정에 연결해 둔 다른 수단으로 로그인해 주세요. */
   error_login_account_not_linked: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_login_account_not_linked", inputs, options),
+  /** 생체 인증 로그인이 해제됐어요. 로그인한 뒤 다시 등록해주세요. */
+  error_login_biometric_invalidated: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_login_biometric_invalidated", inputs, options),
+  /** 지금은 {kind, select, faceId {Face ID} touchId {Touch ID} fingerprint {지문} other {생체 인증}}을 쓸 수 없어요. 다른 방법으로 로그인해 주세요. */
+  error_login_biometric_unavailable: (inputs: { kind: string }, options?: CopyOptions): string =>
+    copyText("error_login_biometric_unavailable", inputs, options),
   /** 로그인을 취소했어요. */
   error_login_cancelled: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_login_cancelled", inputs, options),
@@ -1171,6 +1701,24 @@ export const m = {
   /** 로그인 시간이 지났거나 요청이 끊겼어요. 처음부터 다시 시도해 주세요. */
   error_login_start_over: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_login_start_over", inputs, options),
+  /** 종가 이력을 받지 못했어요 ({status}) */
+  error_price_history_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
+    copyText("error_price_history_failed", inputs, options),
+  /** 저장하지 못했어요. 잠시 후 다시 시도해 주세요. */
+  error_save_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_save_failed", inputs, options),
+  /** 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요. */
+  error_server_unreachable: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_server_unreachable", inputs, options),
+  /** 계좌 총액 기록 다운로드 실패: {status} */
+  error_snapshot_download_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
+    copyText("error_snapshot_download_failed", inputs, options),
+  /** 계좌 총액 기록 업로드 실패: {status} */
+  error_snapshot_upload_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
+    copyText("error_snapshot_upload_failed", inputs, options),
+  /** 알 수 없는 오류 */
+  error_unknown: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_unknown", inputs, options),
   /** 업데이트하기 */
   error_update_required_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_update_required_action", inputs, options),
@@ -1261,6 +1809,9 @@ export const m = {
   /** 이름 없는 포트폴리오 */
   home_garden_unnamed_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_garden_unnamed_portfolio", inputs, options),
+  /** 이 기기에서는 3D 를 그릴 수 없어요 */
+  home_garden_webgl_unavailable: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_webgl_unavailable", inputs, options),
   /** 0원 */
   home_garden_zero_won: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_garden_zero_won", inputs, options),
@@ -1378,6 +1929,27 @@ export const m = {
   /** 홈 */
   home_tab_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_tab_label", inputs, options),
+  /** 알림 받기 */
+  notify_ask_allow: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("notify_ask_allow", inputs, options),
+  /** 기준을 벗어난 날 장이 끝나면 알려 드려요. */
+  notify_ask_drift_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("notify_ask_drift_description", inputs, options),
+  /** 포트폴리오가 기준을 벗어나면 알려 드릴까요? */
+  notify_ask_drift_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("notify_ask_drift_title", inputs, options),
+  /** 평가금액이 정한 목표에 닿으면 장 마감 뒤 종가로 계산해서 알려 드려요. 설정에서 언제든 바꿀 수 있어요. */
+  notify_ask_goal_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("notify_ask_goal_description", inputs, options),
+  /** 목표에 닿으면 알려 드릴까요? */
+  notify_ask_goal_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("notify_ask_goal_title", inputs, options),
+  /** 리밸런싱을 시작하고 {days}일이 지나도 할 일이 남아 있으면 알려 드려요. 설정에서 언제든 바꿀 수 있어요. */
+  notify_ask_rebalancing_description: (inputs: { days: CopyValue }, options?: CopyOptions): string =>
+    copyText("notify_ask_rebalancing_description", inputs, options),
+  /** 할 일이 남으면 알려 드릴까요? */
+  notify_ask_rebalancing_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("notify_ask_rebalancing_title", inputs, options),
   /** 매일 */
   notify_repeat_daily: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("notify_repeat_daily", inputs, options),
@@ -1603,6 +2175,12 @@ export const m = {
   /** 목표에 비례해서 */
   portfolios_drift_mode_relative: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_drift_mode_relative", inputs, options),
+  /** 목표 비중에서 {threshold}%p 넘게 */
+  portfolios_drift_rule_absolute: (inputs: { threshold: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_drift_rule_absolute", inputs, options),
+  /** 목표 비중의 {threshold}% 넘게 */
+  portfolios_drift_rule_relative: (inputs: { threshold: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_drift_rule_relative", inputs, options),
   /** 벗어남을 재는 방식 */
   portfolios_drift_sheet_mode_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_drift_sheet_mode_label", inputs, options),
@@ -1618,6 +2196,9 @@ export const m = {
   /** 기준 정하기 */
   portfolios_drift_sheet_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_drift_sheet_title", inputs, options),
+  /** 주문가능금액 */
+  portfolios_gap_cash_row: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_gap_cash_row", inputs, options),
   /** 목표 금액 */
   portfolios_goal_amount: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_amount", inputs, options),
@@ -2206,6 +2787,9 @@ export const m = {
   /** 이름 없는 계좌 */
   rebalancing_list_unnamed_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_list_unnamed_account", inputs, options),
+  /** 새 리밸런싱 */
+  rebalancing_new_screen_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_new_screen_title", inputs, options),
   /** 포트폴리오의 계좌 탭에서 이 계좌를 연결하면 목표 비중대로 리밸런싱할 수 있어요. */
   rebalancing_no_portfolio_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_no_portfolio_description", inputs, options),
@@ -2335,6 +2919,9 @@ export const m = {
   /** 매매 {count}건을 하지 않고 종료했어요. 리밸런싱 기록에 남았습니다. */
   rebalancing_session_stopped_notice: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("rebalancing_session_stopped_notice", inputs, options),
+  /** 리밸런싱 */
+  rebalancing_session_title_fallback: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_session_title_fallback", inputs, options),
   /** 모두 동의 */
   rebalancing_start_agree_all: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_start_agree_all", inputs, options),
@@ -2413,6 +3000,9 @@ export const m = {
   /** 팔았어요 */
   rebalancing_steps_verb_sold: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_steps_verb_sold", inputs, options),
+  /** 리밸런싱 */
+  rebalancing_tab_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_tab_label", inputs, options),
   /** {amount}원 */
   rebalancing_task_amount: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
     copyText("rebalancing_task_amount", inputs, options),
@@ -2596,6 +3186,9 @@ export const m = {
   /** {step} 올리기 */
   rebalancing_trade_step_up: (inputs: { step: CopyValue }, options?: CopyOptions): string =>
     copyText("rebalancing_trade_step_up", inputs, options),
+  /** 매매 */
+  rebalancing_trade_title_fallback: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_trade_title_fallback", inputs, options),
   /** 기록 취소 */
   rebalancing_trade_undo_record: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_trade_undo_record", inputs, options),
@@ -2671,6 +3264,42 @@ export const m = {
   /** 더 새 버전의 앱에서 내보낸 파일이에요. 앱을 업데이트한 뒤 불러오세요. */
   settings_backup_too_new: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_backup_too_new", inputs, options),
+  /** 앱 잠금은 켰어요. 로그인에는 아직 쓸 수 없어요. 잠시 뒤 다시 시도해 주세요 */
+  settings_biometric_login_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_biometric_login_failed", inputs, options),
+  /** 앱 잠금은 켰어요. 로그인에도 쓰려면 로그아웃한 뒤 다시 로그인해서 켜 주세요 */
+  settings_biometric_login_reauth: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_biometric_login_reauth", inputs, options),
+  /** 꺼짐 · 앱 잠금과 로그인에 써요 */
+  settings_biometric_off: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_biometric_off", inputs, options),
+  /** 켜짐 · 앱을 열거나 {minutes}분 넘게 떠나 있으면 잠기고, 로그인에도 써요 */
+  settings_biometric_on: (inputs: { minutes: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_biometric_on", inputs, options),
+  /** {kind, select, faceId {Face ID} touchId {Touch ID} fingerprint {지문} other {생체 인증}} 사용 */
+  settings_biometric_title: (inputs: { kind: string }, options?: CopyOptions): string =>
+    copyText("settings_biometric_title", inputs, options),
+  /** 탈퇴하기 */
+  settings_delete_account_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_delete_account_confirm", inputs, options),
+  /** 탈퇴하면 계좌·포트폴리오·리밸런싱 기록과 설정이 서버와 이 기기에서 모두 삭제되고 되돌릴 수 없어요. */
+  settings_delete_account_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_delete_account_description", inputs, options),
+  /** 탈퇴하지 못했어요. 잠시 후 다시 시도해주세요. */
+  settings_delete_account_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_delete_account_failed", inputs, options),
+  /** 다시 로그인 */
+  settings_delete_account_reauth_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_delete_account_reauth_action", inputs, options),
+  /** 보안을 위해 로그인한 지 하루가 지나면 탈퇴 전에 다시 로그인해야 해요. */
+  settings_delete_account_reauth_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_delete_account_reauth_description", inputs, options),
+  /** 다시 로그인이 필요해요 */
+  settings_delete_account_reauth_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_delete_account_reauth_title", inputs, options),
+  /** 회원 탈퇴 */
+  settings_delete_account_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_delete_account_title", inputs, options),
   /** 안내 내용을 확인했어요 */
   settings_delete_agree: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_delete_agree", inputs, options),
@@ -2914,6 +3543,9 @@ export const m = {
   /** 서버 데이터를 확인하지 못했어요 */
   settings_storage_error_check_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_storage_error_check_failed", inputs, options),
+  /** 이 기기에 저장하지 못했어요 */
+  settings_storage_error_device_save: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_error_device_save", inputs, options),
   /** 아직 서버에 보내지 못한 변경이 있어요. 연결을 확인하고 다시 시도해 주세요 */
   settings_storage_error_pending_changes: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_storage_error_pending_changes", inputs, options),
@@ -2941,12 +3573,48 @@ export const m = {
   /** 이 기기로 옮기는 중 */
   settings_storage_moving_to_local: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_storage_moving_to_local", inputs, options),
+  /** 자산 데이터를 받는 중 (1/2) */
+  settings_storage_progress_download: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_progress_download", inputs, options),
+  /** 계좌 금액 기록을 맞추고 있어요 */
+  settings_storage_progress_history: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_progress_history", inputs, options),
+  /** 받을 데이터를 준비하고 있어요 */
+  settings_storage_progress_prepare_download: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_progress_prepare_download", inputs, options),
+  /** 올릴 데이터를 준비하고 있어요 */
+  settings_storage_progress_prepare_upload: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_progress_prepare_upload", inputs, options),
+  /** 자산 데이터를 올리는 중 (1/2) */
+  settings_storage_progress_upload: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_progress_upload", inputs, options),
+  /** 앱과 브라우저는 데이터가 따로 저장돼요 */
+  settings_storage_separate_native: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_separate_native", inputs, options),
   /** {notice}. 클라우드에 저장하면 어디서든 같은 데이터를 볼 수 있어요. */
   settings_storage_separate_notice: (inputs: { notice: CopyValue }, options?: CopyOptions): string =>
     copyText("settings_storage_separate_notice", inputs, options),
+  /** Safari와 홈 화면 앱은 데이터가 따로 저장돼요 */
+  settings_storage_separate_web: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_separate_web", inputs, options),
+  /** 일부 변경을 저장하지 못했어요 */
+  settings_storage_stop_quarantine: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_stop_quarantine", inputs, options),
+  /** 서버 업데이트를 기다리는 중이에요 */
+  settings_storage_stop_server_behind: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_stop_server_behind", inputs, options),
+  /** 다시 로그인하면 동기화가 이어져요 */
+  settings_storage_stop_unauthenticated: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_stop_unauthenticated", inputs, options),
+  /** 앱을 업데이트해야 동기화가 다시 켜져요 */
+  settings_storage_stop_update_required: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_storage_stop_update_required", inputs, options),
   /** 저장 위치를 바꾸지 못했어요 */
   settings_storage_switch_failed_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_storage_switch_failed_title", inputs, options),
+  /** {month}월 {day}일 {hour}시 {minute}분 */
+  settings_storage_sync_time: (inputs: { month: CopyValue; day: CopyValue; hour: CopyValue; minute: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_storage_sync_time", inputs, options),
   /** 클라우드로 바꾸기 */
   settings_storage_to_cloud_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_storage_to_cloud_confirm", inputs, options),
