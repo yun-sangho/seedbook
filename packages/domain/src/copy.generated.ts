@@ -272,6 +272,113 @@ registerBundledCopy("ko", {
   settings_version_beta: "베타 업데이트 받는 중",
   settings_version_build: "빌드 {build}",
   settings_version_title: "버전 {version}",
+  site_brand_name: "씨드북",
+  site_home_asset_installment: "적금",
+  site_home_asset_investment: "투자 포트폴리오",
+  site_home_asset_loan: "대출",
+  site_home_asset_savings: "저축",
+  site_home_assets_goal_label: "목표",
+  site_home_assets_installment_goal: "만기까지 모을 금액",
+  site_home_assets_installment_keep: "넣은 만큼 쌓이고, 만기에 이룬 목표로 남아요",
+  site_home_assets_installment_standard: "매달 넣을 금액",
+  site_home_assets_investment_goal: "모을 금액",
+  site_home_assets_investment_keep: "벗어나면 알려 주고, 맞출 매수·매도 수량을 계산해요",
+  site_home_assets_investment_standard: "자산을 나눌 비중",
+  site_home_assets_loan_goal: "다 갚는 날",
+  site_home_assets_loan_keep: "갚은 만큼 줄어드는 걸 보며 끝까지 가요",
+  site_home_assets_loan_standard: "매달 갚을 금액",
+  site_home_assets_not_ready: "준비 중",
+  site_home_assets_ready: "지금 쓸 수 있어요",
+  site_home_assets_savings_goal: "모으고 싶은 금액",
+  site_home_assets_savings_keep: "모인 만큼 목표에 가까워지는 걸 보며 이어 가요",
+  site_home_assets_savings_standard: "꾸준히 모을 금액",
+  site_home_assets_standard_label: "기준",
+  site_home_assets_title: "자산마다 목표와 기준을 정해요",
+  site_home_check_example_investment_action: "다시 맞추기",
+  site_home_check_example_investment_now: "주식 비중 68%",
+  site_home_check_example_investment_standard: "기준 60%",
+  site_home_check_example_loan_action: "기준 안",
+  site_home_check_example_loan_now: "이번 달 80만원 상환",
+  site_home_check_example_loan_standard: "기준 80만원",
+  site_home_check_example_savings_action: "10만원 더",
+  site_home_check_example_savings_now: "이번 달 40만원",
+  site_home_check_example_savings_standard: "기준 50만원",
+  site_home_check_example_title: "이번 달 기준 확인",
+  site_home_closing_title_line1: "어떤 목표부터",
+  site_home_closing_title_line2: "정해 볼까요?",
+  site_home_company_address_label: "주소",
+  site_home_company_ceo_label: "대표",
+  site_home_company_email_label: "이메일",
+  site_home_company_name_label: "회사명",
+  site_home_company_registration_label: "사업자등록번호",
+  site_home_cta_kakao: "카카오로 시작하기",
+  site_home_cta_my_assets: "내 자산 보기",
+  site_home_cta_pending: "잠시만요…",
+  site_home_fact_device_only_description: "내 스마트폰에만 저장하면 자산 정보가 스마트폰 밖으로 나가지 않아요. 다른 기기에서도 보려면 클라우드 저장을 고르면 돼요.",
+  site_home_fact_device_only_title: "자산 정보를 내 스마트폰에만 둘 수 있어요",
+  site_home_fact_no_management_description: "증권사 계좌에 연결하거나 종목을 추천하지 않아요. 사고파는 건 내가 판단해서 내 증권사 앱에서 해요.",
+  site_home_fact_no_management_title: "자산 관리를 대신하지 않아요",
+  site_home_fact_no_other_use_description: "내 자산 정보를 광고에 쓰지 않고, 다른 회사에 팔거나 넘기지 않아요.",
+  site_home_fact_no_other_use_title: "자산 정보를 다른 곳에 쓰지 않아요",
+  site_home_fact_no_personal_info_description: "카카오·Apple 로그인에서 이름·이메일·프로필 사진을 받지 않고, 접속 IP와 기기 정보도 저장하지 않아요.",
+  site_home_fact_no_personal_info_title: "개인을 특정할 수 있는 정보를 활용하지 않아요",
+  site_home_facts_title: "자산 관리를 대신하지 않고, 자산 정보를 다른 곳에 쓰지 않아요",
+  site_home_footer_privacy: "개인정보처리방침",
+  site_home_footer_terms: "이용약관",
+  site_home_goal_example_investment_goal: "노후 자금 3억원",
+  site_home_goal_example_investment_standard: "주식 60% · 채권 40%",
+  site_home_goal_example_loan_goal: "전세 대출 다 갚기",
+  site_home_goal_example_loan_standard: "매달 80만원 갚기",
+  site_home_goal_example_savings_goal: "여행 자금 500만원",
+  site_home_goal_example_savings_standard: "매달 50만원 모으기",
+  site_home_goal_example_standard: "기준 {standard}",
+  site_home_hero_app_store_note: "App Store 앱은 출시를 준비하고 있어요. 지금은 휴대폰 브라우저에서 바로 쓸 수 있어요.",
+  site_home_hero_description: "자산마다 목표와 기준을 정하면, 지금 어디쯤인지 보여 주고 이룬 목표는 쌓여 가요.",
+  site_home_hero_garden_alt: "화분 세 개가 놓인 정원. 어린 묘목, 꽃이 피고 열매 맺은 나무, 막 돋은 고사리 새순이 있다",
+  site_home_hero_garden_caption: "목표에 가까워질수록 식물이 자라요",
+  site_home_hero_title_line1: "내 자산의 목표를,",
+  site_home_hero_title_line2: "내 기준대로 이뤄 가요",
+  site_home_meta_description: "투자 포트폴리오, 저축, 적금, 대출처럼 자산마다 목표와 지킬 기준을 정하고 이뤄 가요. 지금 어디쯤인지 보여 주고, 기준에서 벗어나면 알려 주고, 이룬 목표는 눈에 보이게 쌓여요. 저축·적금·대출은 준비 중이에요.",
+  site_home_meta_title: "씨드북 - 내 자산의 목표를, 내 기준대로",
+  site_home_mobile_only_open_here: "이 브라우저에서 모바일 화면으로 열기",
+  site_home_mobile_only_visit: "휴대폰 브라우저에서 {host} 에 접속해 시작하세요",
+  site_home_record_example_done_label: "목표 달성",
+  site_home_record_example_fern_goal: "1,000만원 모으기",
+  site_home_record_example_fern_source: "투자 포트폴리오 · 1년 9개월",
+  site_home_record_example_fern_wish: "부모님 새 냉장고 사 드리기",
+  site_home_record_example_tree_goal: "3,000만원 모으기",
+  site_home_record_example_tree_source: "투자 포트폴리오 · 2년 2개월",
+  site_home_record_example_tree_wish: "가족과 제주도 여행 가기",
+  site_home_record_example_wish_done: "✓ 했어요",
+  site_home_record_example_wish_not_yet: "아직",
+  site_home_step_check_before: "정해 둔 기준을 지키기 어려웠다면",
+  site_home_step_check_caption: "기준에서 벗어나면 기울고 ! 표시가 떠요 · 저축·대출은 준비 중이에요",
+  site_home_step_check_description: "비중이 한쪽으로 쏠리거나 매달 넣기로 한 금액이 모자라면 바로 알 수 있어요. 기준으로 돌아가려면 무엇을 얼마나 하면 되는지도 계산해 보여 줘요.",
+  site_home_step_check_garden_alt: "같은 크기의 나무 두 그루. 왼쪽은 똑바로 서 있고, 오른쪽은 기울어진 채 ! 표시가 떠 있다",
+  site_home_step_check_title: "기준에서 벗어나면 알려 줘요",
+  site_home_step_goal_before: "어떻게 모아야 할지 막막했다면",
+  site_home_step_goal_caption: "저축·대출은 준비 중이에요",
+  site_home_step_goal_description: "이루고 싶은 목표를 정하고, 거기까지 가는 동안 지킬 기준을 함께 정해요. 여러 계좌에 나뉜 자산도 한 화면에 모아 봐요.",
+  site_home_step_goal_title: "목표와 기준부터 정해요",
+  site_home_step_grow_before: "꾸준히 모아도 티가 나지 않았다면",
+  site_home_step_grow_description: "목표에 다가간 만큼 씨앗이 새싹이 되고, 나무가 돼요.",
+  site_home_step_grow_end: "목표를 이뤘을 때",
+  site_home_step_grow_garden_alt: "같은 식물의 다섯 모습이 한 줄로 서 있다. 왼쪽 씨앗부터 새싹, 묘목, 나무, 열매 맺은 나무까지",
+  site_home_step_grow_start: "목표를 정했을 때",
+  site_home_step_grow_title: "목표에 가까워질수록 식물이 자라요",
+  site_home_step_record_before: "목표를 이루고도 그냥 지나쳤다면",
+  site_home_step_record_description: "목표를 이루면 그 순간을 기념하고, 하고 싶었던 일을 해 보세요.",
+  site_home_step_record_title: "이룬 목표는 기록으로 남아요",
+  site_home_steps_title: "목표를 이뤄 가는 네 걸음",
+  site_legal_meta_title: "{title} - 씨드북",
+  site_manifest_shortcut_accounts: "계좌",
+  site_manifest_shortcut_portfolios: "포트폴리오",
+  site_meta_app_description: "투자 계좌 · 포트폴리오 · 리밸런싱 관리 도구",
+  site_meta_app_title: "씨드북 - 자산 관리",
+  site_offline_check_network: "네트워크 연결을 확인한 뒤 다시 시도해 주세요.",
+  site_offline_meta_title: "오프라인 - 씨드북",
+  site_offline_online_only: "씨드북은 온라인 환경에서만 동작해요.",
+  site_offline_title: "인터넷에 연결되어 있지 않아요",
 });
 
 /** 문구 — `m.<키>(매개변수)`. 지금 언어의 지금 문구(서버) → 사본 순으로 찾는다. */
@@ -1077,6 +1184,327 @@ export const m = {
   /** 버전 {version} */
   settings_version_title: (inputs: { version: CopyValue }, options?: CopyOptions): string =>
     copyText("settings_version_title", inputs, options),
+  /** 씨드북 */
+  site_brand_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_brand_name", inputs, options),
+  /** 적금 */
+  site_home_asset_installment: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_asset_installment", inputs, options),
+  /** 투자 포트폴리오 */
+  site_home_asset_investment: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_asset_investment", inputs, options),
+  /** 대출 */
+  site_home_asset_loan: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_asset_loan", inputs, options),
+  /** 저축 */
+  site_home_asset_savings: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_asset_savings", inputs, options),
+  /** 목표 */
+  site_home_assets_goal_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_goal_label", inputs, options),
+  /** 만기까지 모을 금액 */
+  site_home_assets_installment_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_installment_goal", inputs, options),
+  /** 넣은 만큼 쌓이고, 만기에 이룬 목표로 남아요 */
+  site_home_assets_installment_keep: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_installment_keep", inputs, options),
+  /** 매달 넣을 금액 */
+  site_home_assets_installment_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_installment_standard", inputs, options),
+  /** 모을 금액 */
+  site_home_assets_investment_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_investment_goal", inputs, options),
+  /** 벗어나면 알려 주고, 맞출 매수·매도 수량을 계산해요 */
+  site_home_assets_investment_keep: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_investment_keep", inputs, options),
+  /** 자산을 나눌 비중 */
+  site_home_assets_investment_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_investment_standard", inputs, options),
+  /** 다 갚는 날 */
+  site_home_assets_loan_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_loan_goal", inputs, options),
+  /** 갚은 만큼 줄어드는 걸 보며 끝까지 가요 */
+  site_home_assets_loan_keep: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_loan_keep", inputs, options),
+  /** 매달 갚을 금액 */
+  site_home_assets_loan_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_loan_standard", inputs, options),
+  /** 준비 중 */
+  site_home_assets_not_ready: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_not_ready", inputs, options),
+  /** 지금 쓸 수 있어요 */
+  site_home_assets_ready: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_ready", inputs, options),
+  /** 모으고 싶은 금액 */
+  site_home_assets_savings_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_savings_goal", inputs, options),
+  /** 모인 만큼 목표에 가까워지는 걸 보며 이어 가요 */
+  site_home_assets_savings_keep: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_savings_keep", inputs, options),
+  /** 꾸준히 모을 금액 */
+  site_home_assets_savings_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_savings_standard", inputs, options),
+  /** 기준 */
+  site_home_assets_standard_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_standard_label", inputs, options),
+  /** 자산마다 목표와 기준을 정해요 */
+  site_home_assets_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_assets_title", inputs, options),
+  /** 다시 맞추기 */
+  site_home_check_example_investment_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_investment_action", inputs, options),
+  /** 주식 비중 68% */
+  site_home_check_example_investment_now: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_investment_now", inputs, options),
+  /** 기준 60% */
+  site_home_check_example_investment_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_investment_standard", inputs, options),
+  /** 기준 안 */
+  site_home_check_example_loan_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_loan_action", inputs, options),
+  /** 이번 달 80만원 상환 */
+  site_home_check_example_loan_now: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_loan_now", inputs, options),
+  /** 기준 80만원 */
+  site_home_check_example_loan_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_loan_standard", inputs, options),
+  /** 10만원 더 */
+  site_home_check_example_savings_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_savings_action", inputs, options),
+  /** 이번 달 40만원 */
+  site_home_check_example_savings_now: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_savings_now", inputs, options),
+  /** 기준 50만원 */
+  site_home_check_example_savings_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_savings_standard", inputs, options),
+  /** 이번 달 기준 확인 */
+  site_home_check_example_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_title", inputs, options),
+  /** 어떤 목표부터 */
+  site_home_closing_title_line1: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_closing_title_line1", inputs, options),
+  /** 정해 볼까요? */
+  site_home_closing_title_line2: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_closing_title_line2", inputs, options),
+  /** 주소 */
+  site_home_company_address_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_company_address_label", inputs, options),
+  /** 대표 */
+  site_home_company_ceo_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_company_ceo_label", inputs, options),
+  /** 이메일 */
+  site_home_company_email_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_company_email_label", inputs, options),
+  /** 회사명 */
+  site_home_company_name_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_company_name_label", inputs, options),
+  /** 사업자등록번호 */
+  site_home_company_registration_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_company_registration_label", inputs, options),
+  /** 카카오로 시작하기 */
+  site_home_cta_kakao: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_cta_kakao", inputs, options),
+  /** 내 자산 보기 */
+  site_home_cta_my_assets: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_cta_my_assets", inputs, options),
+  /** 잠시만요… */
+  site_home_cta_pending: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_cta_pending", inputs, options),
+  /** 내 스마트폰에만 저장하면 자산 정보가 스마트폰 밖으로 나가지 않아요. 다른 기기에서도 보려면 클라우드 저장을 고르면 돼요. */
+  site_home_fact_device_only_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_fact_device_only_description", inputs, options),
+  /** 자산 정보를 내 스마트폰에만 둘 수 있어요 */
+  site_home_fact_device_only_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_fact_device_only_title", inputs, options),
+  /** 증권사 계좌에 연결하거나 종목을 추천하지 않아요. 사고파는 건 내가 판단해서 내 증권사 앱에서 해요. */
+  site_home_fact_no_management_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_fact_no_management_description", inputs, options),
+  /** 자산 관리를 대신하지 않아요 */
+  site_home_fact_no_management_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_fact_no_management_title", inputs, options),
+  /** 내 자산 정보를 광고에 쓰지 않고, 다른 회사에 팔거나 넘기지 않아요. */
+  site_home_fact_no_other_use_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_fact_no_other_use_description", inputs, options),
+  /** 자산 정보를 다른 곳에 쓰지 않아요 */
+  site_home_fact_no_other_use_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_fact_no_other_use_title", inputs, options),
+  /** 카카오·Apple 로그인에서 이름·이메일·프로필 사진을 받지 않고, 접속 IP와 기기 정보도 저장하지 않아요. */
+  site_home_fact_no_personal_info_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_fact_no_personal_info_description", inputs, options),
+  /** 개인을 특정할 수 있는 정보를 활용하지 않아요 */
+  site_home_fact_no_personal_info_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_fact_no_personal_info_title", inputs, options),
+  /** 자산 관리를 대신하지 않고, 자산 정보를 다른 곳에 쓰지 않아요 */
+  site_home_facts_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_facts_title", inputs, options),
+  /** 개인정보처리방침 */
+  site_home_footer_privacy: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_footer_privacy", inputs, options),
+  /** 이용약관 */
+  site_home_footer_terms: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_footer_terms", inputs, options),
+  /** 노후 자금 3억원 */
+  site_home_goal_example_investment_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_investment_goal", inputs, options),
+  /** 주식 60% · 채권 40% */
+  site_home_goal_example_investment_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_investment_standard", inputs, options),
+  /** 전세 대출 다 갚기 */
+  site_home_goal_example_loan_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_loan_goal", inputs, options),
+  /** 매달 80만원 갚기 */
+  site_home_goal_example_loan_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_loan_standard", inputs, options),
+  /** 여행 자금 500만원 */
+  site_home_goal_example_savings_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_savings_goal", inputs, options),
+  /** 매달 50만원 모으기 */
+  site_home_goal_example_savings_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_savings_standard", inputs, options),
+  /** 기준 {standard} */
+  site_home_goal_example_standard: (inputs: { standard: CopyValue }, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_standard", inputs, options),
+  /** App Store 앱은 출시를 준비하고 있어요. 지금은 휴대폰 브라우저에서 바로 쓸 수 있어요. */
+  site_home_hero_app_store_note: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_hero_app_store_note", inputs, options),
+  /** 자산마다 목표와 기준을 정하면, 지금 어디쯤인지 보여 주고 이룬 목표는 쌓여 가요. */
+  site_home_hero_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_hero_description", inputs, options),
+  /** 화분 세 개가 놓인 정원. 어린 묘목, 꽃이 피고 열매 맺은 나무, 막 돋은 고사리 새순이 있다 */
+  site_home_hero_garden_alt: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_hero_garden_alt", inputs, options),
+  /** 목표에 가까워질수록 식물이 자라요 */
+  site_home_hero_garden_caption: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_hero_garden_caption", inputs, options),
+  /** 내 자산의 목표를, */
+  site_home_hero_title_line1: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_hero_title_line1", inputs, options),
+  /** 내 기준대로 이뤄 가요 */
+  site_home_hero_title_line2: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_hero_title_line2", inputs, options),
+  /** 투자 포트폴리오, 저축, 적금, 대출처럼 자산마다 목표와 지킬 기준을 정하고 이뤄 가요. 지금 어디쯤인지 보여 주고, 기준에서 벗어나면 알려 주고, 이룬 목표는 눈에 보이게 쌓여요. 저축·적금·대출은 준비 중이에요. */
+  site_home_meta_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_meta_description", inputs, options),
+  /** 씨드북 - 내 자산의 목표를, 내 기준대로 */
+  site_home_meta_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_meta_title", inputs, options),
+  /** 이 브라우저에서 모바일 화면으로 열기 */
+  site_home_mobile_only_open_here: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_mobile_only_open_here", inputs, options),
+  /** 휴대폰 브라우저에서 {host} 에 접속해 시작하세요 */
+  site_home_mobile_only_visit: (inputs: { host: CopyValue }, options?: CopyOptions): string =>
+    copyText("site_home_mobile_only_visit", inputs, options),
+  /** 목표 달성 */
+  site_home_record_example_done_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_record_example_done_label", inputs, options),
+  /** 1,000만원 모으기 */
+  site_home_record_example_fern_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_record_example_fern_goal", inputs, options),
+  /** 투자 포트폴리오 · 1년 9개월 */
+  site_home_record_example_fern_source: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_record_example_fern_source", inputs, options),
+  /** 부모님 새 냉장고 사 드리기 */
+  site_home_record_example_fern_wish: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_record_example_fern_wish", inputs, options),
+  /** 3,000만원 모으기 */
+  site_home_record_example_tree_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_record_example_tree_goal", inputs, options),
+  /** 투자 포트폴리오 · 2년 2개월 */
+  site_home_record_example_tree_source: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_record_example_tree_source", inputs, options),
+  /** 가족과 제주도 여행 가기 */
+  site_home_record_example_tree_wish: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_record_example_tree_wish", inputs, options),
+  /** ✓ 했어요 */
+  site_home_record_example_wish_done: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_record_example_wish_done", inputs, options),
+  /** 아직 */
+  site_home_record_example_wish_not_yet: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_record_example_wish_not_yet", inputs, options),
+  /** 정해 둔 기준을 지키기 어려웠다면 */
+  site_home_step_check_before: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_check_before", inputs, options),
+  /** 기준에서 벗어나면 기울고 ! 표시가 떠요 · 저축·대출은 준비 중이에요 */
+  site_home_step_check_caption: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_check_caption", inputs, options),
+  /** 비중이 한쪽으로 쏠리거나 매달 넣기로 한 금액이 모자라면 바로 알 수 있어요. 기준으로 돌아가려면 무엇을 얼마나 하면 되는지도 계산해 보여 줘요. */
+  site_home_step_check_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_check_description", inputs, options),
+  /** 같은 크기의 나무 두 그루. 왼쪽은 똑바로 서 있고, 오른쪽은 기울어진 채 ! 표시가 떠 있다 */
+  site_home_step_check_garden_alt: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_check_garden_alt", inputs, options),
+  /** 기준에서 벗어나면 알려 줘요 */
+  site_home_step_check_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_check_title", inputs, options),
+  /** 어떻게 모아야 할지 막막했다면 */
+  site_home_step_goal_before: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_goal_before", inputs, options),
+  /** 저축·대출은 준비 중이에요 */
+  site_home_step_goal_caption: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_goal_caption", inputs, options),
+  /** 이루고 싶은 목표를 정하고, 거기까지 가는 동안 지킬 기준을 함께 정해요. 여러 계좌에 나뉜 자산도 한 화면에 모아 봐요. */
+  site_home_step_goal_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_goal_description", inputs, options),
+  /** 목표와 기준부터 정해요 */
+  site_home_step_goal_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_goal_title", inputs, options),
+  /** 꾸준히 모아도 티가 나지 않았다면 */
+  site_home_step_grow_before: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_grow_before", inputs, options),
+  /** 목표에 다가간 만큼 씨앗이 새싹이 되고, 나무가 돼요. */
+  site_home_step_grow_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_grow_description", inputs, options),
+  /** 목표를 이뤘을 때 */
+  site_home_step_grow_end: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_grow_end", inputs, options),
+  /** 같은 식물의 다섯 모습이 한 줄로 서 있다. 왼쪽 씨앗부터 새싹, 묘목, 나무, 열매 맺은 나무까지 */
+  site_home_step_grow_garden_alt: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_grow_garden_alt", inputs, options),
+  /** 목표를 정했을 때 */
+  site_home_step_grow_start: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_grow_start", inputs, options),
+  /** 목표에 가까워질수록 식물이 자라요 */
+  site_home_step_grow_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_grow_title", inputs, options),
+  /** 목표를 이루고도 그냥 지나쳤다면 */
+  site_home_step_record_before: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_record_before", inputs, options),
+  /** 목표를 이루면 그 순간을 기념하고, 하고 싶었던 일을 해 보세요. */
+  site_home_step_record_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_record_description", inputs, options),
+  /** 이룬 목표는 기록으로 남아요 */
+  site_home_step_record_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_step_record_title", inputs, options),
+  /** 목표를 이뤄 가는 네 걸음 */
+  site_home_steps_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_steps_title", inputs, options),
+  /** {title} - 씨드북 */
+  site_legal_meta_title: (inputs: { title: CopyValue }, options?: CopyOptions): string =>
+    copyText("site_legal_meta_title", inputs, options),
+  /** 계좌 */
+  site_manifest_shortcut_accounts: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_manifest_shortcut_accounts", inputs, options),
+  /** 포트폴리오 */
+  site_manifest_shortcut_portfolios: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_manifest_shortcut_portfolios", inputs, options),
+  /** 투자 계좌 · 포트폴리오 · 리밸런싱 관리 도구 */
+  site_meta_app_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_meta_app_description", inputs, options),
+  /** 씨드북 - 자산 관리 */
+  site_meta_app_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_meta_app_title", inputs, options),
+  /** 네트워크 연결을 확인한 뒤 다시 시도해 주세요. */
+  site_offline_check_network: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_offline_check_network", inputs, options),
+  /** 오프라인 - 씨드북 */
+  site_offline_meta_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_offline_meta_title", inputs, options),
+  /** 씨드북은 온라인 환경에서만 동작해요. */
+  site_offline_online_only: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_offline_online_only", inputs, options),
+  /** 인터넷에 연결되어 있지 않아요 */
+  site_offline_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_offline_title", inputs, options),
 };
 
 export type CopyKey = keyof typeof m;

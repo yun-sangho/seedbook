@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Icon, Text, VStack } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { WifiOff } from "lucide-react";
 import { RetryWhenOnline } from "./retry-when-online";
 
-export const metadata: Metadata = {
-  title: "오프라인 - 씨드북",
-  robots: { index: false },
-};
+export function generateMetadata(): Metadata {
+  return { title: m.site_offline_meta_title(), robots: { index: false } };
+}
 
 /**
  * 서비스 워커(app/sw.ts) 가 precache 해 두었다가 네비게이션이 네트워크 실패로
@@ -20,12 +20,12 @@ export default function OfflinePage() {
           <Icon svg={<WifiOff aria-hidden />} size="x10" color="fg.neutralSubtle" />
           <VStack gap="x2">
             <Text as="h1" textStyle="t8Bold">
-              인터넷에 연결되어 있지 않아요
+              {m.site_offline_title()}
             </Text>
             <Text as="p" textStyle="t5Regular" color="fg.neutralMuted">
-              씨드북은 온라인 환경에서만 동작해요.
+              {m.site_offline_online_only()}
               <br />
-              네트워크 연결을 확인한 뒤 다시 시도해 주세요.
+              {m.site_offline_check_network()}
             </Text>
           </VStack>
         </VStack>
