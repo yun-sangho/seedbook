@@ -39,7 +39,7 @@ describe("AccountValueRecords", () => {
   it("opens on the monthly view, newest month first", () => {
     render(<AccountValueRecords accountId="a1" />);
 
-    expect(screen.getByRole("radio", { name: "월별" })).toHaveProperty("checked", true);
+    expect(screen.getByRole("button", { name: "월별" })).toBeTruthy();
     const months = screen.getAllByText(/2026년 1\d월/).map((el) => el.textContent);
     expect(months).toEqual(["2026년 11월", "2026년 10월"]);
   });
@@ -60,7 +60,8 @@ describe("AccountValueRecords", () => {
   it("switches to the daily list", () => {
     render(<AccountValueRecords accountId="a1" />);
 
-    fireEvent.click(screen.getByRole("radio", { name: "일별" }));
+    fireEvent.click(screen.getByRole("button", { name: "월별" }));
+    fireEvent.click(screen.getByRole("button", { name: "일별" }));
     expect(screen.queryByText("2026년 11월")).toBeNull();
     expect(screen.getByText("120만원")).toBeTruthy();
     expect(screen.getByText("115만원")).toBeTruthy();

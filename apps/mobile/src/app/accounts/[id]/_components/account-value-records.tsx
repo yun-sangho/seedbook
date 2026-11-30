@@ -1,7 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { EmptyLine } from "@mobile/components/mobile/detail-layout";
+import { IconChevronDownSmallLine } from "@karrotmarket/react-monochrome-icon";
+import {
+  type SortOptionList,
+  SortSheet,
+  sortOptionLabel,
+} from "@mobile/app/accounts/_components/investment-sheets";
+import { EmptyLine, TabToolbar } from "@mobile/components/mobile/detail-layout";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import type { AccountValueSnapshot } from "@mobile/features/investments/utils/account-value-history";
 import { useAccountValueRecords } from "@mobile/features/investments/utils/account-value-records";
@@ -9,10 +15,10 @@ import { useCopyVersion } from "@mobile/lib/live-copy";
 import { getStorageMode } from "@mobile/lib/storage-mode";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { List, ListItem } from "@mobile/seed-design/ui/list";
-import { SegmentedControl, SegmentedControlItem } from "@mobile/seed-design/ui/segmented-control";
 import { prepareMonthlyInvestmentSummary } from "@mobile/utils/monthly-summary-utils";
 import { formatReturnRate, numberToKorean } from "@mobile/utils/number-format";
 import { formatProfitKorean } from "@mobile/utils/profit-color";
+import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 
 const RECORDS_PREVIEW = 10;
@@ -42,28 +48,29 @@ export function AccountValueRecords({ accountId }: { accountId: string }) {
   useCopyVersion();
   const state = useAccountValueRecords(accountId);
   const [view, setView] = useState<RecordsView>("monthly");
+  const [viewSheetOpen, setViewSheetOpen] = useState(false);
+  const viewOptions: SortOptionList<RecordsView> = [
+    { value: "monthly", label: m.accounts_records_view_monthly() },
+    { value: "daily", label: m.accounts_records_view_daily() },
+  ];
   const records = state.status === "ready" ? state.records : [];
   const note =
     getStorageMode() === "local" ? m.accounts_records_note_local() : m.accounts_records_note();
 
   return (
     <>
-      <div className="px-x4 pt-x2 pb-x3">
-        <SegmentedControl
-          aria-label={m.accounts_records_view_label()}
-          value={view}
-          onValueChange={(next) => setView(next as RecordsView)}
-          className="w-full"
+      {/* 보기 전환은 보유 종목 정렬과 같은 작은 버튼 + 시트 — 목록보다 눈에 띄지 않게. 기록이 언제 남는지는 그 왼쪽 한 줄로. */}
+      <TabToolbar meta={note}>
+        <ActionButton
+          variant="ghost"
+          size="small"
+          bleedX="asPadding"
+          onClick={() => setViewSheetOpen(true)}
         >
-          <SegmentedControlItem value="monthly">
-            {m.accounts_records_view_monthly()}
-          </SegmentedControlItem>
-          <SegmentedControlItem value="daily">
-            {m.accounts_records_view_daily()}
-          </SegmentedControlItem>
-        </SegmentedControl>
-      </div>
-      <p className="t3-regular text-fg-neutral-subtle px-x4 pb-x2">{note}</p>
+          {sortOptionLabel(viewOptions, view)}
+          <Icon svg={<IconChevronDownSmallLine />} />
+        </ActionButton>
+      </TabToolbar>
       {state.status === "error" ? (
         <EmptyLine>{m.accounts_records_load_failed()}</EmptyLine>
       ) : state.status === "ready" && records.length === 0 ? (
@@ -73,6 +80,14 @@ export function AccountValueRecords({ accountId }: { accountId: string }) {
       ) : (
         <DailyRecords records={records} />
       )}
+      <SortSheet
+        open={viewSheetOpen}
+        onOpenChange={setViewSheetOpen}
+        title={m.accounts_records_view_label()}
+        options={viewOptions}
+        value={view}
+        onChange={setView}
+      />
     </>
   );
 }
