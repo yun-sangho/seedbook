@@ -52,7 +52,7 @@ importers:
         version: 3.7.0
     devDependencies:
       '@repo/tailwind-config':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../../packages/tailwind-config
       '@repo/typescript-config':
         specifier: workspace:*
