@@ -11,6 +11,7 @@ import { accountKindLabel } from "@mobile/features/investments/utils/account-kin
 import { type HoldingSeed, toHoldingSeeds } from "@mobile/features/investments/utils/holding-seeds";
 import { PortfolioPlantAvatar } from "@mobile/features/portfolio/components/portfolio-plant-avatar";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import {
   BottomSheetBody,
   BottomSheetContent,
@@ -19,6 +20,7 @@ import {
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
 import type { AccountKind } from "@seedbook/domain";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
 interface AddAccountSheetProps {
@@ -36,6 +38,7 @@ function SourceHeader({ children }: { children: string }) {
  * 포트폴리오에서 시작하면 새 계좌를 그 포트폴리오에 자동 연결한다.
  */
 export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
+  useCopyVersion();
   const { push } = useFlow();
   const investments = useInvestmentStore((s) => s.investments);
   const addInvestmentWithType = useInvestmentStore((s) => s.addInvestmentWithType);
@@ -67,7 +70,11 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
   return (
     <BottomSheetRoot open={open} onOpenChange={handleOpenChange}>
       {accountKind === null ? (
-        <BottomSheetContent title="투자 계좌 추가" description="계좌 유형을 선택하세요" showHandle>
+        <BottomSheetContent
+          title={m.accounts_add_title()}
+          description={m.accounts_add_kind_description()}
+          showHandle
+        >
           <BottomSheetBody>
             <List>
               {NEW_ACCOUNT_KINDS.map((kind) => (
@@ -82,30 +89,32 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
         </BottomSheetContent>
       ) : (
         <BottomSheetContent
-          title="어떤 종목으로 시작할까요?"
-          description={`${accountKindLabel(NEW_ACCOUNT_COUNTRY, accountKind)} · 수량은 추가 후 입력합니다`}
+          title={m.accounts_add_source_title()}
+          description={m.accounts_add_source_description({
+            kind: accountKindLabel(NEW_ACCOUNT_COUNTRY, accountKind),
+          })}
           showHandle
         >
           <BottomSheetBody>
             <List>
               <ListButtonItem
                 prefix={<Icon svg={<IconPlusCircleLine />} />}
-                title="빈 계좌로 시작"
-                detail="현금성 자산만 있는 계좌"
+                title={m.accounts_add_empty_title()}
+                detail={m.accounts_add_empty_detail()}
                 onClick={() => create(accountKind)}
               />
             </List>
 
             {portfolioSources.length > 0 && (
               <>
-                <SourceHeader>포트폴리오 종목으로 시작</SourceHeader>
+                <SourceHeader>{m.accounts_add_from_portfolio()}</SourceHeader>
                 <List>
                   {portfolioSources.map(({ portfolio, seeds }) => (
                     <ListButtonItem
                       key={portfolio.id}
                       prefix={<PortfolioPlantAvatar portfolio={portfolio} size={28} />}
                       title={portfolio.name}
-                      detail={`${seeds.length}종목 · 이 포트폴리오에 자동 연결`}
+                      detail={m.accounts_add_from_portfolio_detail({ count: seeds.length })}
                       onClick={() => create(accountKind, seeds, portfolio.id)}
                     />
                   ))}
@@ -115,7 +124,7 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
 
             {accountSources.length > 0 && (
               <>
-                <SourceHeader>기존 계좌 종목 복사</SourceHeader>
+                <SourceHeader>{m.accounts_add_from_account()}</SourceHeader>
                 <List>
                   {accountSources.map(({ inv, seeds }) => (
                     <ListButtonItem
@@ -128,7 +137,10 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
                         />
                       }
                       title={inv.accountName}
-                      detail={`${seeds.length}종목 · ${accountKindLabel(inv.country, inv.accountKind)}`}
+                      detail={m.accounts_add_from_account_detail({
+                        count: seeds.length,
+                        kind: accountKindLabel(inv.country, inv.accountKind),
+                      })}
                       onClick={() => create(accountKind, seeds)}
                     />
                   ))}

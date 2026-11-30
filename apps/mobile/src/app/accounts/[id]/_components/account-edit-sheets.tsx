@@ -6,6 +6,7 @@ import { formatMoneyDraft, signMoneyDraft } from "@mobile/components/mobile/inpu
 import { MoneyField } from "@mobile/components/mobile/money-field";
 import { ACCOUNT_COLORS } from "@mobile/features/investments/types/constants";
 import type { InvestmentItem, StockHolding } from "@mobile/features/investments/types/types";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   BottomSheetBody,
@@ -17,6 +18,7 @@ import { Checkbox } from "@mobile/seed-design/ui/checkbox";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { numberToKorean, parseNumericString } from "@mobile/utils/number-format";
 import { RadioGroup, RadioGroupField } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 /*
  * 편집 시트들은 열릴 때마다 대상의 현재 값으로 폼을 초기화해야 한다.
@@ -37,11 +39,11 @@ function SheetActions({ onSave, onDelete }: { onSave: () => void; onDelete?: () 
     <div className="flex w-full gap-x2">
       {onDelete && (
         <ActionButton variant="neutralWeak" size="large" onClick={onDelete}>
-          삭제
+          {m.accounts_edit_delete()}
         </ActionButton>
       )}
       <ActionButton size="large" flexGrow onClick={onSave}>
-        저장
+        {m.accounts_edit_save()}
       </ActionButton>
     </div>
   );
@@ -66,6 +68,7 @@ export function EditAmountSheet({
   onSave: (value: string) => void;
   allowNegative?: boolean;
 }) {
+  useCopyVersion();
   const [draft, setDraft] = useState(() => toDraft(allowNegative ? Math.abs(value) : value));
   const [negative, setNegative] = useState(() => allowNegative && value < 0);
   return (
@@ -76,7 +79,7 @@ export function EditAmountSheet({
           {allowNegative && (
             <div className="mt-x3">
               <Checkbox
-                label="모자란 금액이에요 (마이너스, 미수)"
+                label={m.accounts_edit_amount_negative()}
                 checked={negative}
                 onCheckedChange={setNegative}
                 tone="neutral"
@@ -110,6 +113,7 @@ export function EditHoldingSheet({
   onSave: (quantity: string) => void;
   onDelete: () => void;
 }) {
+  useCopyVersion();
   const [quantity, setQuantity] = useState(() => toDraft(holding.quantity));
   const parsed = parseNumericString(quantity);
   const subtotal = price !== null && parsed > 0 ? price * parsed : null;
@@ -117,7 +121,7 @@ export function EditHoldingSheet({
   return (
     <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
       <BottomSheetContent
-        title={holding.name || holding.ticker || "종목"}
+        title={holding.name || holding.ticker || m.accounts_edit_holding_fallback_name()}
         description={
           holding.market && holding.ticker ? `${holding.market} · ${holding.ticker}` : undefined
         }
@@ -125,14 +129,19 @@ export function EditHoldingSheet({
       >
         <BottomSheetBody>
           <TextField
-            label="보유 수량"
+            label={m.accounts_edit_holding_quantity_label()}
             value={quantity}
             onValueChange={({ value }) => setQuantity(formatMoneyDraft(value))}
-            suffix="주"
+            suffix={m.accounts_edit_holding_quantity_unit()}
             description={
               price === null
-                ? "시세 정보 없음"
-                : `주당 ${price.toLocaleString()}원${subtotal !== null ? ` · 평가 ${numberToKorean(subtotal)}` : ""}`
+                ? m.accounts_edit_holding_no_price()
+                : subtotal === null
+                  ? m.accounts_edit_holding_price({ price: price.toLocaleString() })
+                  : m.accounts_edit_holding_price_with_value({
+                      price: price.toLocaleString(),
+                      value: numberToKorean(subtotal),
+                    })
             }
           >
             <TextFieldInput inputMode="numeric" placeholder="0" autoFocus />
@@ -169,6 +178,7 @@ export function AccountSettingsSheet({
   onColorChange: (color: string) => void;
   onDelete: () => void;
 }) {
+  useCopyVersion();
   const [name, setName] = useState(item.accountName);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const colorLabelId = useId();
@@ -176,19 +186,19 @@ export function AccountSettingsSheet({
   return (
     <>
       <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
-        <BottomSheetContent title="계좌 수정" showHandle>
+        <BottomSheetContent title={m.accounts_edit_title()} showHandle>
           <BottomSheetBody>
             <div className="flex flex-col gap-x5">
               <TextField
-                label="계좌 이름"
+                label={m.accounts_edit_name_label()}
                 value={name}
                 onValueChange={({ value }) => setName(value)}
               >
-                <TextFieldInput placeholder="계좌 이름" />
+                <TextFieldInput placeholder={m.accounts_edit_name_placeholder()} />
               </TextField>
               <div>
                 <p id={colorLabelId} className="t4-medium text-fg-neutral mb-x2">
-                  색상
+                  {m.accounts_edit_color_label()}
                 </p>
                 {/* SEED 에 색 견본 고르기가 없어 RadioGroup 프리미티브에 견본 모양만 입힌다. */}
                 <RadioGroupField.Root.Primitive
@@ -204,7 +214,9 @@ export function AccountSettingsSheet({
                       className="data-checked:border-stroke-neutral-contrast data-focus-visible:outline-stroke-focus-ring size-x8 rounded-full border-2 border-transparent data-focus-visible:outline-2"
                       style={{ backgroundColor: color }}
                     >
-                      <RadioGroup.ItemHiddenInput aria-label={`색상 ${color}`} />
+                      <RadioGroup.ItemHiddenInput
+                        aria-label={m.accounts_edit_color_option({ color })}
+                      />
                     </RadioGroup.Item.Primitive>
                   ))}
                 </RadioGroupField.Root.Primitive>
@@ -225,8 +237,8 @@ export function AccountSettingsSheet({
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={`"${item.accountName}" 계좌를 삭제할까요?`}
-        description="보유 종목, 현금, 기록이 모두 삭제됩니다."
+        title={m.accounts_edit_delete_confirm_title({ name: item.accountName })}
+        description={m.accounts_edit_delete_confirm_description()}
         onConfirm={() => {
           onDelete();
           onOpenChange(false);

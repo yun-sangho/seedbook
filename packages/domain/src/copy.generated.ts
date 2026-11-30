@@ -5,12 +5,92 @@
 import { type CopyOptions, type CopyValue, copyText, registerBundledCopy } from "@seedbook/domain/copy-runtime";
 
 registerBundledCopy("ko", {
+  accounts_add_empty_detail: "현금성 자산만 있는 계좌",
+  accounts_add_empty_title: "빈 계좌로 시작",
+  accounts_add_from_account: "기존 계좌 종목 복사",
+  accounts_add_from_account_detail: "{count}종목 · {kind}",
+  accounts_add_from_portfolio: "포트폴리오 종목으로 시작",
+  accounts_add_from_portfolio_detail: "{count}종목 · 이 포트폴리오에 자동 연결",
+  accounts_add_holding_quantity_invalid: "수량을 올바르게 입력해주세요.",
+  accounts_add_holding_quantity_label: "보유 수량",
+  accounts_add_holding_quantity_title: "수량 입력",
+  accounts_add_holding_quantity_unit: "주",
+  accounts_add_holding_submit: "추가하기",
+  accounts_add_holding_title: "종목 추가",
+  accounts_add_kind_description: "계좌 유형을 선택하세요",
+  accounts_add_source_description: "{kind} · 수량은 추가 후 입력합니다",
+  accounts_add_source_title: "어떤 종목으로 시작할까요?",
+  accounts_add_title: "투자 계좌 추가",
+  accounts_detail_add_holding: "종목 추가",
+  accounts_detail_cash_description: "예수금·CMA·MMF 등 바로 쓸 수 있는 현금을 합친 금액이에요.",
+  accounts_detail_cash_label: "현금성 자산",
+  accounts_detail_cash_merge_notice: "PC에서 나눠 둔 현금 항목 {count}개가 하나로 합쳐져요.",
+  accounts_detail_edit: "수정",
+  accounts_detail_edit_label: "계좌 수정",
+  accounts_detail_holding_edit_label: "{name} 수량 수정",
+  accounts_detail_holding_fallback_name: "종목",
+  accounts_detail_holding_line: "{quantity}주 · {status}",
+  accounts_detail_holding_no_price: "시세 없음",
+  accounts_detail_holding_price: "주당 {price}원",
+  accounts_detail_holding_unnamed: "(미지정)",
+  accounts_detail_holding_unselected: "종목 미선택",
+  accounts_detail_holdings_empty: "보유 종목이 없습니다.",
+  accounts_detail_holdings_sort_title: "보유 종목 정렬",
+  accounts_detail_holdings_summary: "{count}종목 · {value}",
+  accounts_detail_not_found_title: "계좌를 찾을 수 없어요",
+  accounts_detail_prices_loading: "시세 불러오는 중",
+  accounts_detail_principal_empty: "입력",
+  accounts_detail_principal_label: "투자원금",
+  accounts_detail_principal_value: "{amount}원",
+  accounts_detail_tab_holdings: "보유 종목",
+  accounts_detail_tab_records: "기록",
+  accounts_detail_total_won: "{amount}원",
+  accounts_edit_amount_negative: "모자란 금액이에요 (마이너스, 미수)",
+  accounts_edit_color_label: "색상",
+  accounts_edit_color_option: "색상 {color}",
+  accounts_edit_delete: "삭제",
+  accounts_edit_delete_confirm_description: "보유 종목, 현금, 기록이 모두 삭제됩니다.",
+  accounts_edit_delete_confirm_title: "\"{name}\" 계좌를 삭제할까요?",
+  accounts_edit_holding_fallback_name: "종목",
+  accounts_edit_holding_no_price: "시세 정보 없음",
+  accounts_edit_holding_price: "주당 {price}원",
+  accounts_edit_holding_price_with_value: "주당 {price}원 · 평가 {value}",
+  accounts_edit_holding_quantity_label: "보유 수량",
+  accounts_edit_holding_quantity_unit: "주",
+  accounts_edit_name_label: "계좌 이름",
+  accounts_edit_name_placeholder: "계좌 이름",
+  accounts_edit_save: "저장",
+  accounts_edit_title: "계좌 수정",
+  accounts_holdings_sort_name_asc: "이름 오름차순",
+  accounts_holdings_sort_name_desc: "이름 내림차순",
+  accounts_holdings_sort_price_asc: "주당가 낮은 순",
+  accounts_holdings_sort_price_desc: "주당가 높은 순",
+  accounts_holdings_sort_value_asc: "평가액 낮은 순",
+  accounts_holdings_sort_value_desc: "평가액 높은 순",
   accounts_kind_kr_foreign: "해외 투자 계좌",
   accounts_kind_kr_general: "일반 투자 계좌",
   accounts_kind_kr_irp: "IRP 계좌",
   accounts_kind_kr_isa: "ISA 계좌",
   accounts_kind_kr_other: "기타 계좌",
   accounts_kind_kr_pension: "연금저축 계좌",
+  accounts_list_add: "투자 계좌 추가",
+  accounts_list_count: "{count}개 계좌",
+  accounts_list_empty_description: "첫 투자 계좌를 추가하고 자산의 성장을 추적해보세요.",
+  accounts_list_empty_title: "투자 계좌가 없어요",
+  accounts_list_holdings_count: "{count}종목",
+  accounts_list_holdings_empty: "보유 종목이 없습니다.",
+  accounts_list_holdings_line: "{quantity}주 · {price}",
+  accounts_list_holdings_no_price: "시세 없음",
+  accounts_list_holdings_price: "주당 {price}원",
+  accounts_list_holdings_sort_title: "보유 종목 정렬",
+  accounts_list_monthly_empty: "기록이 없습니다.",
+  accounts_list_sort_title: "계좌 정렬",
+  accounts_list_sort_value_asc: "평가액 낮은 순",
+  accounts_list_sort_value_desc: "평가액 높은 순",
+  accounts_list_tab_accounts: "계좌",
+  accounts_list_tab_holdings: "종목",
+  accounts_list_tab_monthly: "월별 내역",
+  accounts_list_unnamed: "이름 없는 계좌",
   accounts_new_default_name: "{kind} {n}",
   accounts_records_count: "{count}건",
   accounts_records_empty: "아직 기록이 없어요.",
@@ -40,6 +120,72 @@ registerBundledCopy("ko", {
   error_update_required_action: "업데이트하기",
   error_update_required_description: "이 버전은 더 이상 쓸 수 없어요. 스토어에서 최신 버전으로 업데이트해 주세요. 기기에 저장한 데이터는 그대로 남아 있어요.",
   error_update_required_title: "업데이트가 필요해요",
+  home_basket_done: "했어요",
+  home_basket_done_label: "{wish} 했어요",
+  home_basket_done_on: "✓ 했어요 · {date}",
+  home_basket_empty: "목표를 이루고 수확하면 여기에 담겨요",
+  home_basket_goal: "목표 {amount}",
+  home_basket_no_wish: "하고 싶은 일 없이 수확했어요",
+  home_basket_title: "바구니",
+  home_garden_add_portfolio: "포트폴리오 추가",
+  home_garden_basket_button: "🧺 바구니 {count}",
+  home_garden_detail: "자세히 보기",
+  home_garden_detail_label: "{name} 자세히 보기",
+  home_garden_detail_label_unnamed: "포트폴리오 자세히 보기",
+  home_garden_empty: "아직 화분이 없어요",
+  home_garden_first_action: "포트폴리오 만들기",
+  home_garden_first_description: "포트폴리오를 만들면 정원에 빈 화분이 놓여요. 목표를 더하면 씨앗이 심기고 자라기 시작해요.",
+  home_garden_first_title: "첫 포트폴리오를 만들어 보세요",
+  home_garden_grown: "🎉 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요",
+  home_garden_grown_named: "🎉 {name} 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요",
+  home_garden_portfolio_count: "{count}개 포트폴리오",
+  home_garden_row_goal_label: "{name} 목표 도달",
+  home_garden_row_label: "{name} 포트폴리오 보기",
+  home_garden_row_no_account: "연결 계좌 없음",
+  home_garden_sheet_collapse: "목록 줄이기",
+  home_garden_sheet_expand: "목록 펼치기",
+  home_garden_sheet_label: "정원 목록",
+  home_garden_total_label: "총 평가금액",
+  home_garden_unnamed_portfolio: "이름 없는 포트폴리오",
+  home_garden_zero_won: "0원",
+  home_legal_notice_from: "{date}부터",
+  home_legal_notice_from_summary: "{date}부터 · {summary}",
+  home_legal_notice_more: "자세히 보기",
+  home_legal_notice_title: "{title}{particle, select, i {이} other {가}} 바뀌어요",
+  home_notifications_bell: "알림",
+  home_notifications_bell_unread: "알림, 읽지 않은 알림 {count}개",
+  home_notifications_empty_description: "목표에 닿거나 포트폴리오가 기준을 벗어나면 여기에 모여요.",
+  home_notifications_empty_title: "아직 받은 알림이 없어요",
+  home_notifications_kind_drift: "기준 벗어남",
+  home_notifications_kind_goal: "목표 도달",
+  home_notifications_kind_rebalancing: "리밸런싱",
+  home_notifications_list_label: "받은 알림",
+  home_notifications_load_failed: "알림을 불러오지 못했어요.",
+  home_notifications_local_notice: "알림은 클라우드에 저장할 때 받을 수 있어요. 저장 위치는 설정에서 바꿀 수 있어요.",
+  home_notifications_mark_all_read: "모두 읽음",
+  home_notifications_reload: "다시 불러오기",
+  home_notifications_settings: "알림 설정",
+  home_notifications_time_date: "{month}월 {day}일",
+  home_notifications_time_days: "{days}일 전",
+  home_notifications_time_hours: "{hours}시간 전",
+  home_notifications_time_minutes: "{minutes}분 전",
+  home_notifications_time_now: "방금",
+  home_notifications_title: "알림",
+  home_notifications_unread: "읽지 않음",
+  home_rebalancing_all_filled: "{account} · 매매 {total}건을 모두 체결했어요",
+  home_rebalancing_many_ready_title: "리밸런싱 {count}건, 완료만 남았어요",
+  home_rebalancing_many_resume_title: "진행 중인 리밸런싱 {count}건 이어가기",
+  home_rebalancing_many_some_ready: "{names} · {count}건은 완료만 남았어요",
+  home_rebalancing_progress: "{account} · 매매 {total}건 중 {done}건 체결",
+  home_rebalancing_progress_ordered: "{account} · 매매 {total}건 중 {done}건 체결, {ordered}건 주문 중",
+  home_rebalancing_ready_title: "리밸런싱 완료만 남았어요",
+  home_rebalancing_resume_title: "진행 중인 리밸런싱 이어가기",
+  home_rebalancing_unnamed_account: "이름 없는 계좌",
+  home_sync_problem_description: "저장 위치에서 확인해 주세요",
+  home_sync_problem_quarantine: "일부 변경을 저장하지 못했어요",
+  home_sync_problem_stale: "며칠째 동기화되지 않았어요",
+  home_sync_problem_update_required: "업데이트하면 동기화가 다시 켜져요",
+  home_tab_label: "홈",
   notify_repeat_daily: "매일",
   notify_repeat_every_days: "{days}일마다",
   notify_repeat_once: "반복 안 함",
@@ -592,6 +738,192 @@ registerBundledCopy("ko", {
 
 /** 문구 — `m.<키>(매개변수)`. 지금 언어의 지금 문구(서버) → 사본 순으로 찾는다. */
 export const m = {
+  /** 현금성 자산만 있는 계좌 */
+  accounts_add_empty_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_empty_detail", inputs, options),
+  /** 빈 계좌로 시작 */
+  accounts_add_empty_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_empty_title", inputs, options),
+  /** 기존 계좌 종목 복사 */
+  accounts_add_from_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_from_account", inputs, options),
+  /** {count}종목 · {kind} */
+  accounts_add_from_account_detail: (inputs: { count: CopyValue; kind: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_add_from_account_detail", inputs, options),
+  /** 포트폴리오 종목으로 시작 */
+  accounts_add_from_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_from_portfolio", inputs, options),
+  /** {count}종목 · 이 포트폴리오에 자동 연결 */
+  accounts_add_from_portfolio_detail: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_add_from_portfolio_detail", inputs, options),
+  /** 수량을 올바르게 입력해주세요. */
+  accounts_add_holding_quantity_invalid: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_holding_quantity_invalid", inputs, options),
+  /** 보유 수량 */
+  accounts_add_holding_quantity_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_holding_quantity_label", inputs, options),
+  /** 수량 입력 */
+  accounts_add_holding_quantity_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_holding_quantity_title", inputs, options),
+  /** 주 */
+  accounts_add_holding_quantity_unit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_holding_quantity_unit", inputs, options),
+  /** 추가하기 */
+  accounts_add_holding_submit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_holding_submit", inputs, options),
+  /** 종목 추가 */
+  accounts_add_holding_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_holding_title", inputs, options),
+  /** 계좌 유형을 선택하세요 */
+  accounts_add_kind_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_kind_description", inputs, options),
+  /** {kind} · 수량은 추가 후 입력합니다 */
+  accounts_add_source_description: (inputs: { kind: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_add_source_description", inputs, options),
+  /** 어떤 종목으로 시작할까요? */
+  accounts_add_source_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_source_title", inputs, options),
+  /** 투자 계좌 추가 */
+  accounts_add_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_add_title", inputs, options),
+  /** 종목 추가 */
+  accounts_detail_add_holding: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_add_holding", inputs, options),
+  /** 예수금·CMA·MMF 등 바로 쓸 수 있는 현금을 합친 금액이에요. */
+  accounts_detail_cash_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_cash_description", inputs, options),
+  /** 현금성 자산 */
+  accounts_detail_cash_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_cash_label", inputs, options),
+  /** PC에서 나눠 둔 현금 항목 {count}개가 하나로 합쳐져요. */
+  accounts_detail_cash_merge_notice: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_cash_merge_notice", inputs, options),
+  /** 수정 */
+  accounts_detail_edit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_edit", inputs, options),
+  /** 계좌 수정 */
+  accounts_detail_edit_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_edit_label", inputs, options),
+  /** {name} 수량 수정 */
+  accounts_detail_holding_edit_label: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_holding_edit_label", inputs, options),
+  /** 종목 */
+  accounts_detail_holding_fallback_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_holding_fallback_name", inputs, options),
+  /** {quantity}주 · {status} */
+  accounts_detail_holding_line: (inputs: { quantity: CopyValue; status: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_holding_line", inputs, options),
+  /** 시세 없음 */
+  accounts_detail_holding_no_price: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_holding_no_price", inputs, options),
+  /** 주당 {price}원 */
+  accounts_detail_holding_price: (inputs: { price: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_holding_price", inputs, options),
+  /** (미지정) */
+  accounts_detail_holding_unnamed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_holding_unnamed", inputs, options),
+  /** 종목 미선택 */
+  accounts_detail_holding_unselected: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_holding_unselected", inputs, options),
+  /** 보유 종목이 없습니다. */
+  accounts_detail_holdings_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_holdings_empty", inputs, options),
+  /** 보유 종목 정렬 */
+  accounts_detail_holdings_sort_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_holdings_sort_title", inputs, options),
+  /** {count}종목 · {value} */
+  accounts_detail_holdings_summary: (inputs: { count: CopyValue; value: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_holdings_summary", inputs, options),
+  /** 계좌를 찾을 수 없어요 */
+  accounts_detail_not_found_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_not_found_title", inputs, options),
+  /** 시세 불러오는 중 */
+  accounts_detail_prices_loading: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_prices_loading", inputs, options),
+  /** 입력 */
+  accounts_detail_principal_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_principal_empty", inputs, options),
+  /** 투자원금 */
+  accounts_detail_principal_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_principal_label", inputs, options),
+  /** {amount}원 */
+  accounts_detail_principal_value: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_principal_value", inputs, options),
+  /** 보유 종목 */
+  accounts_detail_tab_holdings: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_tab_holdings", inputs, options),
+  /** 기록 */
+  accounts_detail_tab_records: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_tab_records", inputs, options),
+  /** {amount}원 */
+  accounts_detail_total_won: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_detail_total_won", inputs, options),
+  /** 모자란 금액이에요 (마이너스, 미수) */
+  accounts_edit_amount_negative: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_amount_negative", inputs, options),
+  /** 색상 */
+  accounts_edit_color_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_color_label", inputs, options),
+  /** 색상 {color} */
+  accounts_edit_color_option: (inputs: { color: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_edit_color_option", inputs, options),
+  /** 삭제 */
+  accounts_edit_delete: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_delete", inputs, options),
+  /** 보유 종목, 현금, 기록이 모두 삭제됩니다. */
+  accounts_edit_delete_confirm_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_delete_confirm_description", inputs, options),
+  /** "{name}" 계좌를 삭제할까요? */
+  accounts_edit_delete_confirm_title: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_edit_delete_confirm_title", inputs, options),
+  /** 종목 */
+  accounts_edit_holding_fallback_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_holding_fallback_name", inputs, options),
+  /** 시세 정보 없음 */
+  accounts_edit_holding_no_price: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_holding_no_price", inputs, options),
+  /** 주당 {price}원 */
+  accounts_edit_holding_price: (inputs: { price: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_edit_holding_price", inputs, options),
+  /** 주당 {price}원 · 평가 {value} */
+  accounts_edit_holding_price_with_value: (inputs: { price: CopyValue; value: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_edit_holding_price_with_value", inputs, options),
+  /** 보유 수량 */
+  accounts_edit_holding_quantity_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_holding_quantity_label", inputs, options),
+  /** 주 */
+  accounts_edit_holding_quantity_unit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_holding_quantity_unit", inputs, options),
+  /** 계좌 이름 */
+  accounts_edit_name_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_name_label", inputs, options),
+  /** 계좌 이름 */
+  accounts_edit_name_placeholder: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_name_placeholder", inputs, options),
+  /** 저장 */
+  accounts_edit_save: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_save", inputs, options),
+  /** 계좌 수정 */
+  accounts_edit_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_edit_title", inputs, options),
+  /** 이름 오름차순 */
+  accounts_holdings_sort_name_asc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_holdings_sort_name_asc", inputs, options),
+  /** 이름 내림차순 */
+  accounts_holdings_sort_name_desc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_holdings_sort_name_desc", inputs, options),
+  /** 주당가 낮은 순 */
+  accounts_holdings_sort_price_asc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_holdings_sort_price_asc", inputs, options),
+  /** 주당가 높은 순 */
+  accounts_holdings_sort_price_desc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_holdings_sort_price_desc", inputs, options),
+  /** 평가액 낮은 순 */
+  accounts_holdings_sort_value_asc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_holdings_sort_value_asc", inputs, options),
+  /** 평가액 높은 순 */
+  accounts_holdings_sort_value_desc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_holdings_sort_value_desc", inputs, options),
   /** 해외 투자 계좌 */
   accounts_kind_kr_foreign: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_kind_kr_foreign", inputs, options),
@@ -610,6 +942,60 @@ export const m = {
   /** 연금저축 계좌 */
   accounts_kind_kr_pension: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_kind_kr_pension", inputs, options),
+  /** 투자 계좌 추가 */
+  accounts_list_add: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_add", inputs, options),
+  /** {count}개 계좌 */
+  accounts_list_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_list_count", inputs, options),
+  /** 첫 투자 계좌를 추가하고 자산의 성장을 추적해보세요. */
+  accounts_list_empty_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_empty_description", inputs, options),
+  /** 투자 계좌가 없어요 */
+  accounts_list_empty_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_empty_title", inputs, options),
+  /** {count}종목 */
+  accounts_list_holdings_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_list_holdings_count", inputs, options),
+  /** 보유 종목이 없습니다. */
+  accounts_list_holdings_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_holdings_empty", inputs, options),
+  /** {quantity}주 · {price} */
+  accounts_list_holdings_line: (inputs: { quantity: CopyValue; price: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_list_holdings_line", inputs, options),
+  /** 시세 없음 */
+  accounts_list_holdings_no_price: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_holdings_no_price", inputs, options),
+  /** 주당 {price}원 */
+  accounts_list_holdings_price: (inputs: { price: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_list_holdings_price", inputs, options),
+  /** 보유 종목 정렬 */
+  accounts_list_holdings_sort_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_holdings_sort_title", inputs, options),
+  /** 기록이 없습니다. */
+  accounts_list_monthly_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_monthly_empty", inputs, options),
+  /** 계좌 정렬 */
+  accounts_list_sort_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_sort_title", inputs, options),
+  /** 평가액 낮은 순 */
+  accounts_list_sort_value_asc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_sort_value_asc", inputs, options),
+  /** 평가액 높은 순 */
+  accounts_list_sort_value_desc: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_sort_value_desc", inputs, options),
+  /** 계좌 */
+  accounts_list_tab_accounts: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_tab_accounts", inputs, options),
+  /** 종목 */
+  accounts_list_tab_holdings: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_tab_holdings", inputs, options),
+  /** 월별 내역 */
+  accounts_list_tab_monthly: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_tab_monthly", inputs, options),
+  /** 이름 없는 계좌 */
+  accounts_list_unnamed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_list_unnamed", inputs, options),
   /** {kind} {n} */
   accounts_new_default_name: (inputs: { kind: CopyValue; n: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_new_default_name", inputs, options),
@@ -697,6 +1083,204 @@ export const m = {
   /** 업데이트가 필요해요 */
   error_update_required_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_update_required_title", inputs, options),
+  /** 했어요 */
+  home_basket_done: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_basket_done", inputs, options),
+  /** {wish} 했어요 */
+  home_basket_done_label: (inputs: { wish: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_basket_done_label", inputs, options),
+  /** ✓ 했어요 · {date} */
+  home_basket_done_on: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_basket_done_on", inputs, options),
+  /** 목표를 이루고 수확하면 여기에 담겨요 */
+  home_basket_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_basket_empty", inputs, options),
+  /** 목표 {amount} */
+  home_basket_goal: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_basket_goal", inputs, options),
+  /** 하고 싶은 일 없이 수확했어요 */
+  home_basket_no_wish: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_basket_no_wish", inputs, options),
+  /** 바구니 */
+  home_basket_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_basket_title", inputs, options),
+  /** 포트폴리오 추가 */
+  home_garden_add_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_add_portfolio", inputs, options),
+  /** 🧺 바구니 {count} */
+  home_garden_basket_button: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_garden_basket_button", inputs, options),
+  /** 자세히 보기 */
+  home_garden_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_detail", inputs, options),
+  /** {name} 자세히 보기 */
+  home_garden_detail_label: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_garden_detail_label", inputs, options),
+  /** 포트폴리오 자세히 보기 */
+  home_garden_detail_label_unnamed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_detail_label_unnamed", inputs, options),
+  /** 아직 화분이 없어요 */
+  home_garden_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_empty", inputs, options),
+  /** 포트폴리오 만들기 */
+  home_garden_first_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_first_action", inputs, options),
+  /** 포트폴리오를 만들면 정원에 빈 화분이 놓여요. 목표를 더하면 씨앗이 심기고 자라기 시작해요. */
+  home_garden_first_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_first_description", inputs, options),
+  /** 첫 포트폴리오를 만들어 보세요 */
+  home_garden_first_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_first_title", inputs, options),
+  /** 🎉 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요 */
+  home_garden_grown: (inputs: { stage: CopyValue; particle: string }, options?: CopyOptions): string =>
+    copyText("home_garden_grown", inputs, options),
+  /** 🎉 {name} 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요 */
+  home_garden_grown_named: (inputs: { name: CopyValue; stage: CopyValue; particle: string }, options?: CopyOptions): string =>
+    copyText("home_garden_grown_named", inputs, options),
+  /** {count}개 포트폴리오 */
+  home_garden_portfolio_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_garden_portfolio_count", inputs, options),
+  /** {name} 목표 도달 */
+  home_garden_row_goal_label: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_garden_row_goal_label", inputs, options),
+  /** {name} 포트폴리오 보기 */
+  home_garden_row_label: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_garden_row_label", inputs, options),
+  /** 연결 계좌 없음 */
+  home_garden_row_no_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_row_no_account", inputs, options),
+  /** 목록 줄이기 */
+  home_garden_sheet_collapse: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_sheet_collapse", inputs, options),
+  /** 목록 펼치기 */
+  home_garden_sheet_expand: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_sheet_expand", inputs, options),
+  /** 정원 목록 */
+  home_garden_sheet_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_sheet_label", inputs, options),
+  /** 총 평가금액 */
+  home_garden_total_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_total_label", inputs, options),
+  /** 이름 없는 포트폴리오 */
+  home_garden_unnamed_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_unnamed_portfolio", inputs, options),
+  /** 0원 */
+  home_garden_zero_won: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_zero_won", inputs, options),
+  /** {date}부터 */
+  home_legal_notice_from: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_legal_notice_from", inputs, options),
+  /** {date}부터 · {summary} */
+  home_legal_notice_from_summary: (inputs: { date: CopyValue; summary: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_legal_notice_from_summary", inputs, options),
+  /** 자세히 보기 */
+  home_legal_notice_more: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_legal_notice_more", inputs, options),
+  /** {title}{particle, select, i {이} other {가}} 바뀌어요 */
+  home_legal_notice_title: (inputs: { title: CopyValue; particle: string }, options?: CopyOptions): string =>
+    copyText("home_legal_notice_title", inputs, options),
+  /** 알림 */
+  home_notifications_bell: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_bell", inputs, options),
+  /** 알림, 읽지 않은 알림 {count}개 */
+  home_notifications_bell_unread: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_notifications_bell_unread", inputs, options),
+  /** 목표에 닿거나 포트폴리오가 기준을 벗어나면 여기에 모여요. */
+  home_notifications_empty_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_empty_description", inputs, options),
+  /** 아직 받은 알림이 없어요 */
+  home_notifications_empty_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_empty_title", inputs, options),
+  /** 기준 벗어남 */
+  home_notifications_kind_drift: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_kind_drift", inputs, options),
+  /** 목표 도달 */
+  home_notifications_kind_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_kind_goal", inputs, options),
+  /** 리밸런싱 */
+  home_notifications_kind_rebalancing: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_kind_rebalancing", inputs, options),
+  /** 받은 알림 */
+  home_notifications_list_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_list_label", inputs, options),
+  /** 알림을 불러오지 못했어요. */
+  home_notifications_load_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_load_failed", inputs, options),
+  /** 알림은 클라우드에 저장할 때 받을 수 있어요. 저장 위치는 설정에서 바꿀 수 있어요. */
+  home_notifications_local_notice: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_local_notice", inputs, options),
+  /** 모두 읽음 */
+  home_notifications_mark_all_read: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_mark_all_read", inputs, options),
+  /** 다시 불러오기 */
+  home_notifications_reload: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_reload", inputs, options),
+  /** 알림 설정 */
+  home_notifications_settings: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_settings", inputs, options),
+  /** {month}월 {day}일 */
+  home_notifications_time_date: (inputs: { month: CopyValue; day: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_notifications_time_date", inputs, options),
+  /** {days}일 전 */
+  home_notifications_time_days: (inputs: { days: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_notifications_time_days", inputs, options),
+  /** {hours}시간 전 */
+  home_notifications_time_hours: (inputs: { hours: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_notifications_time_hours", inputs, options),
+  /** {minutes}분 전 */
+  home_notifications_time_minutes: (inputs: { minutes: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_notifications_time_minutes", inputs, options),
+  /** 방금 */
+  home_notifications_time_now: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_time_now", inputs, options),
+  /** 알림 */
+  home_notifications_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_title", inputs, options),
+  /** 읽지 않음 */
+  home_notifications_unread: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_unread", inputs, options),
+  /** {account} · 매매 {total}건을 모두 체결했어요 */
+  home_rebalancing_all_filled: (inputs: { account: CopyValue; total: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_rebalancing_all_filled", inputs, options),
+  /** 리밸런싱 {count}건, 완료만 남았어요 */
+  home_rebalancing_many_ready_title: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_rebalancing_many_ready_title", inputs, options),
+  /** 진행 중인 리밸런싱 {count}건 이어가기 */
+  home_rebalancing_many_resume_title: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_rebalancing_many_resume_title", inputs, options),
+  /** {names} · {count}건은 완료만 남았어요 */
+  home_rebalancing_many_some_ready: (inputs: { names: CopyValue; count: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_rebalancing_many_some_ready", inputs, options),
+  /** {account} · 매매 {total}건 중 {done}건 체결 */
+  home_rebalancing_progress: (inputs: { account: CopyValue; total: CopyValue; done: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_rebalancing_progress", inputs, options),
+  /** {account} · 매매 {total}건 중 {done}건 체결, {ordered}건 주문 중 */
+  home_rebalancing_progress_ordered: (inputs: { account: CopyValue; total: CopyValue; done: CopyValue; ordered: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_rebalancing_progress_ordered", inputs, options),
+  /** 리밸런싱 완료만 남았어요 */
+  home_rebalancing_ready_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_rebalancing_ready_title", inputs, options),
+  /** 진행 중인 리밸런싱 이어가기 */
+  home_rebalancing_resume_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_rebalancing_resume_title", inputs, options),
+  /** 이름 없는 계좌 */
+  home_rebalancing_unnamed_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_rebalancing_unnamed_account", inputs, options),
+  /** 저장 위치에서 확인해 주세요 */
+  home_sync_problem_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_sync_problem_description", inputs, options),
+  /** 일부 변경을 저장하지 못했어요 */
+  home_sync_problem_quarantine: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_sync_problem_quarantine", inputs, options),
+  /** 며칠째 동기화되지 않았어요 */
+  home_sync_problem_stale: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_sync_problem_stale", inputs, options),
+  /** 업데이트하면 동기화가 다시 켜져요 */
+  home_sync_problem_update_required: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_sync_problem_update_required", inputs, options),
+  /** 홈 */
+  home_tab_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_tab_label", inputs, options),
   /** 매일 */
   notify_repeat_daily: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("notify_repeat_daily", inputs, options),

@@ -21,8 +21,10 @@ import { useInvestmentStore } from "@mobile/features/investments/stores/investme
 import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { usePortfolioPlants } from "@mobile/features/portfolio/utils/use-portfolio-plants";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ContextualFloatingButton } from "@mobile/seed-design/ui/contextual-floating-button";
 import { Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 import { GardenOverviewList, GardenTotalHeader } from "./garden-overview-list";
 import { GardenSheet } from "./garden-sheet";
@@ -37,12 +39,24 @@ const DETAIL_CHIP_DELAY_MS = 650;
 /** 성장 축하 문구를 보여주는 시간 (ms, `animate-garden-celebrate` 와 같게). */
 const CELEBRATE_MS = 3200;
 
-/** 받침 없는 마지막 글자면 "로", 있으면 "으로" (ㄹ 받침도 "로"). */
-function toParticle(word: string): string {
+/**
+ * 받침 없는 마지막 글자면 "로"(`ro`), 있으면 "으로"(`euro`), 한글이 아니면 "(으)로" (ㄹ 받침도 "로").
+ * 문구 `home_garden_grown*` 의 `particle` 값.
+ */
+function toParticle(word: string): "ro" | "euro" | "unknown" {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
-  if (code < 0 || code > 11171) return "(으)로";
+  if (code < 0 || code > 11171) return "unknown";
   const final = code % 28;
-  return final === 0 || final === 8 ? "로" : "으로";
+  return final === 0 || final === 8 ? "ro" : "euro";
+}
+
+/** 성장 축하 한 줄 ("🎉 안정형 식물이 새싹으로 자랐어요"). */
+function celebrationText(plant: GrownPlant): string {
+  const stage = plantStageLabel(plant.kind, plant.stage);
+  const particle = toParticle(stage);
+  return plant.name
+    ? m.home_garden_grown_named({ name: plant.name, stage, particle })
+    : m.home_garden_grown({ stage, particle });
 }
 
 /**
@@ -57,6 +71,7 @@ function toParticle(word: string): string {
  *   상태라 스택 화면이나 브라우저 히스토리로 두지 않는다.
  */
 export function HomeMobile() {
+  useCopyVersion();
   const plants = usePortfolioPlants();
   const portfolios = usePortfolioStore((s) => s.portfolios);
   const addPortfolio = usePortfolioStore((s) => s.addPortfolio);
@@ -180,7 +195,7 @@ export function HomeMobile() {
         />
         {plants.length === 0 && (
           <p className="t4-medium text-fg-neutral-muted pointer-events-none absolute inset-x-0 top-[var(--seed-dimension-x6)] text-center">
-            아직 화분이 없어요
+            {m.home_garden_empty()}
           </p>
         )}
         {celebration && (
@@ -189,9 +204,7 @@ export function HomeMobile() {
             role="status"
             className="animate-garden-celebrate bg-bg-layer-floating t4-bold pointer-events-none absolute inset-x-[var(--seed-dimension-x4)] top-[var(--seed-dimension-x4)] z-10 rounded-full px-x4 py-x2 text-center shadow-md"
           >
-            🎉 {celebration.name ? `${celebration.name} 식물이` : "식물이"}{" "}
-            {plantStageLabel(celebration.kind, celebration.stage)}
-            {toParticle(plantStageLabel(celebration.kind, celebration.stage))} 자랐어요
+            {celebrationText(celebration)}
           </div>
         )}
         <GardenSheet
@@ -205,10 +218,14 @@ export function HomeMobile() {
               <ContextualFloatingButton
                 variant="layer"
                 onClick={() => push("PortfolioDetail", { id: chipFor })}
-                aria-label={`${focusedPortfolio?.name || "포트폴리오"} 자세히 보기`}
+                aria-label={
+                  focusedPortfolio?.name
+                    ? m.home_garden_detail_label({ name: focusedPortfolio.name })
+                    : m.home_garden_detail_label_unnamed()
+                }
                 className="animate-garden-chip-in"
               >
-                자세히 보기
+                {m.home_garden_detail()}
                 <Icon svg={<IconChevronRightLine />} size="x4" />
               </ContextualFloatingButton>
             )

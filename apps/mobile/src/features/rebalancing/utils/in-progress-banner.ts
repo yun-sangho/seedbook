@@ -1,3 +1,4 @@
+import { m } from "@seedbook/domain/copy";
 import type { RebalancingSession } from "../types/types";
 import {
   isRebalancingCompleted,
@@ -30,7 +31,8 @@ export function inProgressBanner(
   const nameOf = (s: RebalancingSession) => {
     const account = sessionAccount(s);
     return (
-      (account && (accountNames.get(account.accountId) || account.accountName)) || "이름 없는 계좌"
+      (account && (accountNames.get(account.accountId) || account.accountName)) ||
+      m.home_rebalancing_unnamed_account()
     );
   };
   const readyCount = active.filter(isReadyToComplete).length;
@@ -40,8 +42,8 @@ export function inProgressBanner(
     return {
       sessionId: first.id,
       readyToComplete,
-      title: readyToComplete ? "리밸런싱 완료만 남았어요" : "진행 중인 리밸런싱 이어가기",
-      description: `${nameOf(first)} · ${progressText(first, readyToComplete)}`,
+      title: readyToComplete ? m.home_rebalancing_ready_title() : m.home_rebalancing_resume_title(),
+      description: progressText(nameOf(first), first, readyToComplete),
     };
   }
 
@@ -51,9 +53,11 @@ export function inProgressBanner(
     sessionId: null,
     readyToComplete,
     title: readyToComplete
-      ? `리밸런싱 ${active.length}건, 완료만 남았어요`
-      : `진행 중인 리밸런싱 ${active.length}건 이어가기`,
-    description: someReady ? `${names} · ${readyCount}건은 완료만 남았어요` : names,
+      ? m.home_rebalancing_many_ready_title({ count: active.length })
+      : m.home_rebalancing_many_resume_title({ count: active.length }),
+    description: someReady
+      ? m.home_rebalancing_many_some_ready({ names, count: readyCount })
+      : names,
   };
 }
 
@@ -62,10 +66,12 @@ function isReadyToComplete(session: RebalancingSession): boolean {
   return total > 0 && done === total;
 }
 
-function progressText(session: RebalancingSession, ready: boolean): string {
+/** 계좌 이름 + 매매 진행 ("계좌 · 매매 3건 중 1건 체결, 1건 주문 중"). */
+function progressText(account: string, session: RebalancingSession, ready: boolean): string {
   const { done, total } = rebalancingProgress(session);
-  if (ready) return `매매 ${total}건을 모두 체결했어요`;
+  if (ready) return m.home_rebalancing_all_filled({ account, total });
   const ordered = session.tasks.filter((t) => rebalancingTaskStatus(t) === "ordered").length;
-  const progress = `매매 ${total}건 중 ${done}건 체결`;
-  return ordered > 0 ? `${progress}, ${ordered}건 주문 중` : progress;
+  return ordered > 0
+    ? m.home_rebalancing_progress_ordered({ account, total, done, ordered })
+    : m.home_rebalancing_progress({ account, total, done });
 }

@@ -28,6 +28,7 @@ import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfo
 import { useRebalancingHomeTab } from "@mobile/features/rebalancing/stores/rebalancing-home-tab-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { inProgressBanner } from "@mobile/features/rebalancing/utils/in-progress-banner";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { ActionableCallout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem, ListDivider } from "@mobile/seed-design/ui/list";
@@ -35,6 +36,7 @@ import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { formatReturnRate, numberToKorean } from "@mobile/utils/number-format";
 import { formatProfitKorean } from "@mobile/utils/profit-color";
 import { Divider, Icon } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
 /** 이름 아래 단계 + 상태 (시듦·비). 막대는 같은 상태를 다시 말하지 않는다. */
@@ -49,20 +51,23 @@ function stageLabel(row: GardenRow): string {
  * 문구만.
  */
 export function GardenTotalHeader({ investments }: { investments: InvestmentItem[] }) {
+  useCopyVersion();
   const liveInvestments = useLiveAccounts(investments);
   const totals = useMemo(() => summarizeAccounts(liveInvestments), [liveInvestments]);
   return (
     <section className="px-x5 pt-x1 pb-x3">
-      <p className="t4-medium text-fg-neutral-muted">총 평가금액</p>
+      <p className="t4-medium text-fg-neutral-muted">{m.home_garden_total_label()}</p>
       {investments.length > 0 ? (
         <div className="mt-x1 flex flex-wrap items-baseline gap-x-x2">
-          <p className="t8-bold tabular-nums">{numberToKorean(totals.current) || "0원"}</p>
+          <p className="t8-bold tabular-nums">
+            {numberToKorean(totals.current) || m.home_garden_zero_won()}
+          </p>
           <p className={`t4-medium tabular-nums ${profitToneClass(totals.profit)}`}>
             {formatProfitKorean(totals.profit)} ({formatReturnRate(totals.returnRate)})
           </p>
         </div>
       ) : (
-        <p className="t8-bold mt-x1">0원</p>
+        <p className="t8-bold mt-x1">{m.home_garden_zero_won()}</p>
       )}
     </section>
   );
@@ -85,6 +90,7 @@ export function GardenOverviewList({
   onOpenPortfolio: (portfolioId: string) => void;
   onPlantFirstSeed: () => void;
 }) {
+  const copyVersion = useCopyVersion();
   const { push } = useFlow();
   // 바구니 = 끝난(수확한) 목표.
   const harvestCount = usePortfolioStore((s) =>
@@ -93,15 +99,18 @@ export function GardenOverviewList({
   const [basketOpen, setBasketOpen] = useState(false);
   // 저장된 평가금액이 아니라 지금 시세로 다시 계산한 금액 (계좌 상세와 같은 값).
   const liveInvestments = useLiveAccounts(investments);
+  // 행·배너에 카탈로그 문구(이름 없는 포트폴리오·계좌, 진행 문구)가 들어가 문구가 바뀌면 다시 만든다.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: copyVersion 은 받은 문구로 다시 만들기 위한 의존성
   const rows = useMemo(
     () => gardenRows(plants, portfolios, liveInvestments),
-    [plants, portfolios, liveInvestments]
+    [copyVersion, plants, portfolios, liveInvestments]
   );
 
   const sessions = useRebalancingStore((s) => s.sessions);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: copyVersion 은 받은 문구로 다시 만들기 위한 의존성
   const resumeBanner = useMemo(
     () => inProgressBanner(sessions, new Map(investments.map((inv) => [inv.id, inv.accountName]))),
-    [sessions, investments]
+    [copyVersion, sessions, investments]
   );
   const showInProgressList = useRebalancingHomeTab((s) => s.setTab);
   const resume = () => {
@@ -135,14 +144,14 @@ export function GardenOverviewList({
 
       {rows.length === 0 ? (
         <ResultSection
-          title="첫 포트폴리오를 만들어 보세요"
-          description="포트폴리오를 만들면 정원에 빈 화분이 놓여요. 목표를 더하면 씨앗이 심기고 자라기 시작해요."
-          primaryActionProps={{ children: "포트폴리오 만들기", onClick: onPlantFirstSeed }}
+          title={m.home_garden_first_title()}
+          description={m.home_garden_first_description()}
+          primaryActionProps={{ children: m.home_garden_first_action(), onClick: onPlantFirstSeed }}
         />
       ) : (
         <>
           <p className="t3-regular text-fg-neutral-subtle flex h-x10 items-center px-x4">
-            {rows.length}개 포트폴리오
+            {m.home_garden_portfolio_count({ count: rows.length })}
           </p>
           <List>
             {rows.map((row) => (
@@ -150,7 +159,7 @@ export function GardenOverviewList({
                 <ListDivider inset />
                 <ListButtonItem
                   onClick={() => onOpenPortfolio(row.portfolioId)}
-                  aria-label={`${row.name} 포트폴리오 보기`}
+                  aria-label={m.home_garden_row_label({ name: row.name })}
                   className="min-w-0"
                   // 제목·단계·막대가 행 너비를 다 쓰게 (SEED 레시피는 왼쪽 정렬로 글자 너비만큼). 레시피 CSS 가
                   // Tailwind 유틸리티보다 앞서 inline style 로 둔다.
@@ -189,18 +198,20 @@ export function GardenOverviewList({
                         goalPercent={row.goalPercent}
                         wilt={row.wilt}
                         rain={row.rain}
-                        ariaLabel={`${row.name} 목표 도달`}
+                        ariaLabel={m.home_garden_row_goal_label({ name: row.name })}
                       />
                     </span>
                   }
                   suffix={
                     <span className="pl-x2 text-right">
                       {row.value === null ? (
-                        <span className="t3-regular text-fg-neutral-subtle">연결 계좌 없음</span>
+                        <span className="t3-regular text-fg-neutral-subtle">
+                          {m.home_garden_row_no_account()}
+                        </span>
                       ) : (
                         <>
                           <span className="t5-bold text-fg-neutral block tabular-nums">
-                            {numberToKorean(row.value) || "0원"}
+                            {numberToKorean(row.value) || m.home_garden_zero_won()}
                           </span>
                           {row.returnRate !== null && (
                             <span
@@ -221,11 +232,11 @@ export function GardenOverviewList({
           <div className="flex flex-wrap justify-center gap-x2 pt-x4">
             <ActionButton variant="ghost" size="medium" onClick={onPlantFirstSeed}>
               <Icon svg={<IconPlusLine />} />
-              포트폴리오 추가
+              {m.home_garden_add_portfolio()}
             </ActionButton>
             {harvestCount > 0 && (
               <ActionButton variant="ghost" size="medium" onClick={() => setBasketOpen(true)}>
-                🧺 바구니 {harvestCount}
+                {m.home_garden_basket_button({ count: harvestCount })}
               </ActionButton>
             )}
           </div>

@@ -2,6 +2,7 @@ import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
 import { RebalanceMark } from "@mobile/features/garden/components/rebalance-mark";
 import { PLANT_STAGES } from "@mobile/features/garden/plant-3d/plant-options";
 import { plantKindOf, potForPortfolio } from "@mobile/features/garden/utils/garden-home";
+import { Box } from "@seed-design/react";
 import type { PortfolioItem } from "../types/types";
 import { progressOf } from "../utils/goal-progress";
 
@@ -42,9 +43,18 @@ export function PortfolioPlantAvatar({
         size={size}
       />
       {needsRebalance && (
-        <span className="absolute -top-[2px] -right-[2px] flex">
+        // 화분 모서리에서 x0_5 만큼 밖으로 (SEED bleed — Tailwind 음수 위치·여백 유틸리티는 SEED 테마에 없다).
+        <Box
+          as="span"
+          position="absolute"
+          top={0}
+          right={0}
+          bleedTop="x0_5"
+          bleedRight="x0_5"
+          display="flex"
+        >
           <RebalanceMark size={Math.round(size * BADGE_RATIO)} />
-        </span>
+        </Box>
       )}
     </span>
   );
