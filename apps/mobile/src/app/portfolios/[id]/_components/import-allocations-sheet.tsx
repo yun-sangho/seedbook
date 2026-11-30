@@ -14,6 +14,7 @@ import {
   candidatesFromAccount,
   candidatesFromPortfolio,
 } from "@mobile/features/portfolio/utils/allocation-import-candidates";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   BottomSheetBody,
@@ -25,6 +26,7 @@ import { Checkmark } from "@mobile/seed-design/ui/checkbox";
 import { List, ListCheckItem } from "@mobile/seed-design/ui/list";
 import { SegmentedControl, SegmentedControlItem } from "@mobile/seed-design/ui/segmented-control";
 import { Box } from "@seed-design/react";
+import { m } from "@seedbook/domain/copy";
 
 type SourceKind = "account" | "portfolio";
 
@@ -60,6 +62,7 @@ export function ImportAllocationsSheet({
   existingKeys: Set<string>;
   onImport: (items: ImportedAllocation[]) => void;
 }) {
+  const copyVersion = useCopyVersion();
   const investments = useInvestmentStore((s) => s.investments);
   const portfolios = usePortfolioStore((s) => s.portfolios);
   const allHoldings = useMemo(
@@ -68,17 +71,19 @@ export function ImportAllocationsSheet({
   );
   const { prices } = useStockPrices(allHoldings);
 
+  // 이름 없는 계좌는 카탈로그 문구라 문구가 바뀌면 다시 만든다.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: copyVersion 은 받은 문구로 다시 만들기 위한 의존성
   const accountGroups = useMemo<SourceGroup[]>(
     () =>
       investments
         .map((inv) => ({
           id: inv.id,
-          name: inv.accountName || "이름 없는 계좌",
+          name: inv.accountName || m.portfolios_import_unnamed_account(),
           marker: { kind: "color" as const, color: inv.color },
           candidates: candidatesFromAccount(inv, prices, existingKeys),
         }))
         .filter((g) => g.candidates.length > 0),
-    [investments, prices, existingKeys]
+    [copyVersion, investments, prices, existingKeys]
   );
   const portfolioGroups = useMemo<SourceGroup[]>(
     () =>
@@ -129,28 +134,28 @@ export function ImportAllocationsSheet({
   return (
     <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
       <BottomSheetContent
-        title="가져오기"
-        description="계좌나 다른 포트폴리오의 종목을 골라 추가해요"
+        title={m.portfolios_import_title()}
+        description={m.portfolios_import_description()}
         showHandle
       >
         <BottomSheetBody>
           {!hasAnySource ? (
             <p className="t4-regular text-fg-neutral-subtle py-x8 text-center">
-              가져올 수 있는 종목이 없어요.
+              {m.portfolios_import_none()}
             </p>
           ) : (
             <>
               <SegmentedControl
-                aria-label="가져올 곳"
+                aria-label={m.portfolios_import_source_label()}
                 value={kind}
                 onValueChange={(value) => setKind(value as SourceKind)}
                 className="w-full"
               >
                 <SegmentedControlItem value="account">
-                  계좌 {accountGroups.length}
+                  {m.portfolios_import_source_accounts({ count: accountGroups.length })}
                 </SegmentedControlItem>
                 <SegmentedControlItem value="portfolio">
-                  포트폴리오 {portfolioGroups.length}
+                  {m.portfolios_import_source_portfolios({ count: portfolioGroups.length })}
                 </SegmentedControlItem>
               </SegmentedControl>
               {/* 출처 목록만 스크롤해 위 계좌·포트폴리오 전환이 늘 보이고, 전환해도 시트 높이가 크게 바뀌지 않게
@@ -159,8 +164,8 @@ export function ImportAllocationsSheet({
                 {groups.length === 0 ? (
                   <p className="t4-regular text-fg-neutral-subtle py-x8 text-center">
                     {kind === "account"
-                      ? "보유 종목이 있는 계좌가 없어요."
-                      : "종목이 있는 다른 포트폴리오가 없어요."}
+                      ? m.portfolios_import_no_accounts()
+                      : m.portfolios_import_no_portfolios()}
                   </p>
                 ) : (
                   groups.map((group) => (
@@ -211,7 +216,9 @@ export function ImportAllocationsSheet({
             disabled={selected.size === 0}
             onClick={submit}
           >
-            {selected.size > 0 ? `${selected.size}개 추가` : "종목을 선택하세요"}
+            {selected.size > 0
+              ? m.portfolios_import_submit({ count: selected.size })
+              : m.portfolios_import_submit_empty()}
           </ActionButton>
         </BottomSheetFooter>
       </BottomSheetContent>
@@ -220,7 +227,8 @@ export function ImportAllocationsSheet({
 }
 
 function candidateDetail(c: AllocationImportCandidate, pickedElsewhere: boolean): string {
-  if (c.alreadyAdded) return `${c.stock.ticker} · 이미 추가됨`;
-  if (pickedElsewhere) return `${c.stock.ticker} · 다른 곳에서 선택됨`;
-  return `${c.stock.ticker} · 비중 ${c.targetPercent}%`;
+  const ticker = c.stock.ticker;
+  if (c.alreadyAdded) return m.portfolios_import_candidate_added({ ticker });
+  if (pickedElsewhere) return m.portfolios_import_candidate_picked({ ticker });
+  return m.portfolios_import_candidate_percent({ ticker, percent: c.targetPercent });
 }

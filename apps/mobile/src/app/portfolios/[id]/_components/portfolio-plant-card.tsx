@@ -8,6 +8,7 @@ import {
   wishError,
   wishHistoryNewestFirst,
 } from "@mobile/features/portfolio/utils/plant-season";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   BottomSheetBody,
@@ -16,6 +17,7 @@ import {
   BottomSheetRoot,
 } from "@mobile/seed-design/ui/bottom-sheet";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
+import { m } from "@seedbook/domain/copy";
 
 /**
  * 진행 상황 탭의 지금 목표에서 누를 수 있는 것 — 목표(열매 목표) 정하기, 리밸런싱 보기, 수확, 씨앗 심기(종류·목표·소원),
@@ -38,6 +40,7 @@ export function EditPlantWishSheet({
   progress: Pick<PlantProgress, "wish" | "wishHistory">;
   onSave: (wish: string) => void;
 }) {
+  useCopyVersion();
   const [wish, setWish] = useState(progress.wish);
   const invalid = wishError(wish) !== null;
   const history = wishHistoryNewestFirst(progress);
@@ -49,25 +52,25 @@ export function EditPlantWishSheet({
 
   return (
     <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
-      <BottomSheetContent title="이루면 하고 싶은 일" showHandle>
+      <BottomSheetContent title={m.portfolios_wish_sheet_title()} showHandle>
         <BottomSheetBody>
           <TextField
             value={wish}
             onValueChange={({ value }) => setWish(value)}
-            description="고치면 이력에 남아요"
+            description={m.portfolios_wish_sheet_description()}
             maxGraphemeCount={WISH_MAX_LENGTH}
             invalid={invalid}
           >
             <TextFieldInput
-              aria-label="이루면 하고 싶은 일"
-              placeholder="예: 부모님과 제주 여행"
+              aria-label={m.portfolios_wish_sheet_input_label()}
+              placeholder={m.portfolios_wish_sheet_placeholder()}
               maxLength={WISH_MAX_LENGTH}
               autoFocus
             />
           </TextField>
           {history.length > 0 && (
             <section className="pt-x5 pb-x2">
-              <h3 className="t4-bold pb-x2">고친 이력</h3>
+              <h3 className="t4-bold pb-x2">{m.portfolios_wish_sheet_history()}</h3>
               <ul className="flex flex-col gap-x2">
                 {history.map((entry, i) => (
                   <li
@@ -77,12 +80,14 @@ export function EditPlantWishSheet({
                     className="t3-regular flex gap-x3"
                   >
                     <span className="text-fg-neutral-subtle shrink-0 tabular-nums">
-                      {entry.at === null ? "처음" : kstDay(entry.at)}
+                      {entry.at === null
+                        ? m.portfolios_wish_sheet_history_first()
+                        : kstDay(entry.at)}
                     </span>
                     <span
                       className={`min-w-0 break-words ${entry.wish ? "" : "text-fg-neutral-subtle"}`}
                     >
-                      {entry.wish || "지웠어요"}
+                      {entry.wish || m.portfolios_wish_sheet_history_cleared()}
                     </span>
                   </li>
                 ))}
@@ -92,7 +97,7 @@ export function EditPlantWishSheet({
         </BottomSheetBody>
         <BottomSheetFooter>
           <ActionButton size="large" className="w-full" disabled={invalid} onClick={save}>
-            저장
+            {m.portfolios_wish_sheet_save()}
           </ActionButton>
         </BottomSheetFooter>
       </BottomSheetContent>

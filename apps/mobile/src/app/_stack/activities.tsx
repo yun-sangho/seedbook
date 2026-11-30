@@ -167,9 +167,10 @@ export function RebalancingTradeActivity({ params }: { params: { id: string; tas
 }
 
 export function PortfolioDetailActivity({ params }: DetailActivityProps) {
+  useCopyVersion();
   const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === params.id));
   return (
-    <DetailScreen title={portfolio?.name || "포트폴리오"}>
+    <DetailScreen title={portfolio?.name || m.portfolios_detail_title_fallback()}>
       <PortfolioDetailMobile id={params.id} />
     </DetailScreen>
   );

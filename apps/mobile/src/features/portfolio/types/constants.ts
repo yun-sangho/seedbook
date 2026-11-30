@@ -1,3 +1,4 @@
+import { m } from "@seedbook/domain/copy";
 import type { DriftMode, PlantProgress } from "./types";
 
 /**
@@ -5,12 +6,6 @@ import type { DriftMode, PlantProgress } from "./types";
  * 합이 이 값을 초과하면 validation 에서 하드 에러로 처리한다.
  */
 export const MAX_TOTAL_PERCENT = 100;
-
-/**
- * 새 포트폴리오 추가 시 기본 이름 접두어. 사용자가 이름을 입력하지 않으면
- * "포트폴리오 1", "포트폴리오 2" 처럼 번호를 붙인다.
- */
-export const DEFAULT_PORTFOLIO_NAME_PREFIX = "포트폴리오";
 
 /**
  * 리밸런싱 권장 액션 판정 기본 임계값 (단위: %).
@@ -24,11 +19,15 @@ export const DEFAULT_REBALANCE_THRESHOLD_PERCENT = 1;
  */
 export const DEFAULT_DRIFT_THRESHOLD_PERCENT = 5;
 
+/** 이격률 계산 방식 (고르는 순서). */
+export const DRIFT_MODES: readonly DriftMode[] = ["relative", "absolute"];
+
 /** 이격률 계산 방식 표시 이름. */
-export const DRIFT_MODE_LABELS: Record<DriftMode, string> = {
-  relative: "목표에 비례해서",
-  absolute: "똑같은 폭으로",
-};
+export function driftModeLabel(mode: DriftMode): string {
+  return mode === "relative"
+    ? m.portfolios_drift_mode_relative()
+    : m.portfolios_drift_mode_absolute();
+}
 
 /** 포트폴리오의 이격률 계산 방식 기본값 — 목표 비중의 % (relative, 레코드 정의·서버 컬럼 기본값과 같다). */
 export const DEFAULT_DRIFT_MODE: DriftMode = "relative";

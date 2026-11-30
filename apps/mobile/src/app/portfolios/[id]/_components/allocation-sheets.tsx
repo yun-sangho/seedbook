@@ -5,6 +5,7 @@ import { sanitizePercentDraft } from "@mobile/components/mobile/input-format";
 import { StockSearchSheet } from "@mobile/features/investments/components/stock-search-sheet";
 import type { Stock } from "@mobile/features/investments/types/stock";
 import type { PortfolioAllocation } from "@mobile/features/portfolio/types/types";
+import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   BottomSheetBody,
@@ -14,6 +15,7 @@ import {
 } from "@mobile/seed-design/ui/bottom-sheet";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { parseNumericString } from "@mobile/utils/number-format";
+import { m } from "@seedbook/domain/copy";
 
 function PercentField({
   value,
@@ -26,11 +28,13 @@ function PercentField({
 }) {
   return (
     <TextField
-      label="목표 비중"
+      label={m.portfolios_allocation_percent_label()}
       value={value}
       onValueChange={({ value: next }) => onValueChange(sanitizePercentDraft(next))}
       suffix="%"
-      description={`남은 비중 ${Math.max(0, remainingPercent).toFixed(1)}%`}
+      description={m.portfolios_allocation_remaining({
+        percent: Math.max(0, remainingPercent).toFixed(1),
+      })}
     >
       <TextFieldInput inputMode="decimal" placeholder="0" autoFocus />
     </TextField>
@@ -53,6 +57,7 @@ export function AddAllocationFlow({
   remainingPercent: number;
   onAdd: (stock: Stock, targetPercent: number) => void;
 }) {
+  useCopyVersion();
   const [stock, setStock] = useState<Stock | null>(null);
   const [percent, setPercent] = useState("");
   // 선택 직후 검색 시트가 이전 클로저(stock=null)로 onOpenChange(false) 를 불러 흐름 전체가
@@ -85,11 +90,11 @@ export function AddAllocationFlow({
           setStock(selected);
         }}
         disabledKeys={disabledKeys}
-        title="종목 추가"
+        title={m.portfolios_allocation_search_title()}
       />
       <BottomSheetRoot open={open && !!stock} onOpenChange={(next) => !next && close()}>
         <BottomSheetContent
-          title={stock?.name ?? "목표 비중"}
+          title={stock?.name ?? m.portfolios_allocation_sheet_title()}
           description={stock ? `${stock.market} · ${stock.ticker}` : undefined}
           showHandle
         >
@@ -102,7 +107,7 @@ export function AddAllocationFlow({
           </BottomSheetBody>
           <BottomSheetFooter>
             <ActionButton size="large" className="w-full" onClick={submit}>
-              추가하기
+              {m.portfolios_allocation_add_submit()}
             </ActionButton>
           </BottomSheetFooter>
         </BottomSheetContent>
@@ -127,6 +132,7 @@ export function EditAllocationSheet({
   onSave: (percent: string) => void;
   onDelete: () => void;
 }) {
+  useCopyVersion();
   const [percent, setPercent] = useState(
     allocation.targetPercent === 0 ? "" : String(allocation.targetPercent)
   );
@@ -134,7 +140,7 @@ export function EditAllocationSheet({
   return (
     <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
       <BottomSheetContent
-        title={allocation.name || "(종목 미선택)"}
+        title={allocation.name || m.portfolios_allocation_unselected()}
         description={
           allocation.market && allocation.ticker
             ? `${allocation.market} · ${allocation.ticker}`
@@ -159,7 +165,7 @@ export function EditAllocationSheet({
                 onOpenChange(false);
               }}
             >
-              삭제
+              {m.portfolios_allocation_delete()}
             </ActionButton>
             <ActionButton
               size="large"
@@ -169,7 +175,7 @@ export function EditAllocationSheet({
                 onOpenChange(false);
               }}
             >
-              저장
+              {m.portfolios_allocation_save()}
             </ActionButton>
           </div>
         </BottomSheetFooter>

@@ -5,7 +5,7 @@ import { BottomAction } from "@mobile/components/mobile/bottom-action";
 import { formatMoneyDraft } from "@mobile/components/mobile/input-format";
 import { MoneyField } from "@mobile/components/mobile/money-field";
 import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
-import { PLANT_KIND_LABELS, PLANT_KINDS } from "@mobile/features/garden/plant-3d/plant-options";
+import { PLANT_KINDS, plantKindLabel } from "@mobile/features/garden/plant-3d/plant-options";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
 import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
@@ -288,7 +288,7 @@ export function GoalNewForm({
         >
           {PLANT_KINDS.map((k) => (
             <SegmentedControlItem key={k} value={k}>
-              {PLANT_KIND_LABELS[k]}
+              {plantKindLabel(k)}
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
