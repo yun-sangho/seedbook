@@ -409,6 +409,9 @@ importers:
       '@seedbook/server':
         specifier: workspace:*
         version: link:../server
+      '@seedbook/site':
+        specifier: workspace:*
+        version: link:../site
       date-fns:
         specifier: ^4.4.0
         version: 4.4.0
