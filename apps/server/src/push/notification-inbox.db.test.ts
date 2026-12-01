@@ -51,6 +51,7 @@ describe("notification inbox (real Postgres)", () => {
           body: "본문 new",
           portfolioId: "p1",
           rebalancingId: null,
+          url: null,
           createdAt: "2026-11-27T07:50:00.000Z",
           read: false,
         },

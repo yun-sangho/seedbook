@@ -3,7 +3,7 @@ import { schema, sendDailyNotifications } from "@seedbook/database";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
   type NotificationSettings,
-  type ServerNotificationKind,
+  type PushDeviceKind,
 } from "@seedbook/domain/notifications";
 import { openTestDb } from "@test/db/test-db";
 import { and, eq } from "drizzle-orm";
@@ -40,7 +40,8 @@ await db.insert(schema.stockPrice).values({
 
 interface Setup {
   storageMode?: "cloud" | "local";
-  kinds?: ServerNotificationKind[];
+  /** 기기가 등록한 종류. null 이면 기기가 없다 (알림 권한 거절·Android). */
+  kinds?: PushDeviceKind[] | null;
   settings?: Partial<NotificationSettings>;
   /** 단계 목표가 하나뿐인 목표의 금액 (null 이면 목표 없음). */
   goalAmount?: number | null;
@@ -77,12 +78,14 @@ async function setup({
     );
   }
   const token = testToken();
-  await registerPushDevice(
-    db,
-    { userId, sessionId: await createTestSession(db, userId) },
-    { token, platform: "ios", appId: "ing.boogie.seedbook", environment: "production", kinds },
-    AFTER_CLOSE
-  );
+  if (kinds !== null) {
+    await registerPushDevice(
+      db,
+      { userId, sessionId: await createTestSession(db, userId) },
+      { token, platform: "ios", appId: "ing.boogie.seedbook", environment: "production", kinds },
+      AFTER_CLOSE
+    );
+  }
 
   const portfolioId = randomUUID();
   await db.insert(schema.portfolio).values({
@@ -510,5 +513,54 @@ describe("sendDailyNotifications: inbox", () => {
         readAt: null,
       },
     ]);
+  });
+});
+
+describe("sendDailyNotifications: inbox without push", () => {
+  async function logKinds(userId: string) {
+    const l = schema.pushNotificationLog;
+    const rows = await db.select({ kind: l.kind }).from(l).where(eq(l.userId, userId));
+    return rows.map((row) => row.kind).sort();
+  }
+
+  it("keeps the alert in the inbox of a cloud user with no device (notifications declined)", async () => {
+    const { userId } = await setup({ goalAmount: 1_000_000, kinds: null });
+    const { sender, sent } = fakeSender();
+    const result = await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    expect(await logKinds(userId)).toEqual(["goal"]);
+    expect(sent).toEqual([]);
+    expect(result.notifiedUsers).toBeGreaterThanOrEqual(1);
+  });
+
+  it("keeps the alert for a device that registered only notices, without pushing it", async () => {
+    const { userId, token } = await setup({ goalAmount: 1_000_000, kinds: ["notice"] });
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    expect(await logKinds(userId)).toEqual(["goal"]);
+    expect(sentTo(sent, token)).toEqual([]);
+  });
+
+  it("keeps kinds an old app device cannot receive in the inbox", async () => {
+    const { userId, token } = await setup({ ...DRIFTING, kinds: ["goal"] });
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    expect(await logKinds(userId)).toEqual(["drift"]);
+    expect(sentTo(sent, token)).toEqual([]);
+  });
+
+  it("keeps nothing for local-mode users or kinds turned off", async () => {
+    const local = await setup({ storageMode: "local", kinds: null });
+    const off = await setup({ kinds: null, settings: { goal: false } });
+    const { sender } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    expect(await logKinds(local.userId)).toEqual([]);
+    expect(await logKinds(off.userId)).toEqual([]);
+  });
+
+  it("keeps the inbox without APNs keys, sending nothing", async () => {
+    const { userId } = await setup({ goalAmount: 1_000_000 });
+    const result = await sendDailyNotifications(db, DAY, null, AFTER_CLOSE);
+    expect(await logKinds(userId)).toEqual(["goal"]);
+    expect(result.sent).toBe(0);
   });
 });

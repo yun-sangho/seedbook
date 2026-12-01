@@ -284,6 +284,9 @@ importers:
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
+      '@seedbook/copy':
+        specifier: workspace:*
+        version: link:../../packages/copy
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2

@@ -7,9 +7,17 @@
  *   한 번만 또는 매일·3일마다·7일마다 (`driftRepeat`). 포트폴리오마다 끌 수 있다.
  * - `rebalancing` (리밸런싱 할 일 남음): 시작한 지 3일이 지나도 끝나지 않고 할 일이 남은 리밸런싱, 세션마다 한 번.
  *
- * 사용자당 하루 최대 1건 (여러 개면 묶는다), 밤(21~08시 KST)에는 보내지 않는다. 문구는 계산 결과만 말한다
- * (사고팔라고 권하지 않는다). 알림은 클라우드에 저장(cloud 모드)할 때만 받는다. 설정은 계정에 하나
- * (`notification_setting`), 기기는 받을 수 있는 종류만 등록한다 (`push_device.kinds`).
+ * **알림과 푸시는 다르다**: 알림은 계정의 알림함에 남는 기록이고, 푸시는 그중 일부를 기기로 보내는 전달 수단이다.
+ *
+ * - 자산 알림(위 세 종류)은 클라우드에 저장(cloud 모드)하는 사용자만 받는다 — 서버가 모든 cloud 사용자를 판단해
+ *   알림함에 남기고(`push_notification_log`), 받을 수 있는 기기가 있으면 푸시로도 보낸다. 종류별 켜기는 알림함·푸시
+ *   모두에 적용한다. 사용자당 하루 최대 1건 (여러 개면 묶는다), 밤(21~08시 KST)에는 판단하지 않는다. 문구는 계산
+ *   결과만 말한다 (사고팔라고 권하지 않는다).
+ * - 공지(`notice`)는 운영자가 내는 알림이다 (`notice` 표, 운영 명령 `notice:publish`). 저장 방식과 상관없이 가입한
+ *   뒤 낸 공지가 모든 사용자의 알림함에 보이고, 푸시로도 내면 공지를 등록한 기기에 간다 — cloud 모드 기기만 등록한다
+ *   (local 모드는 알림함에만 쌓는다). 끌 수 없다 (알림 권한으로만).
+ *
+ * 설정은 계정에 하나 (`notification_setting`), 기기는 받을 수 있는 종류만 등록한다 (`push_device.kinds`).
  *
  * database 패키지가 이 파일을 import 하므로 다른 모듈은 같은 패키지 이름(`@seedbook/domain/…`, 자기 참조)으로만
  * import 한다 (`database-imports.test.ts`).
@@ -33,6 +41,25 @@ export type ServerNotificationKind = (typeof SERVER_NOTIFICATION_KINDS)[number];
 
 export function isServerNotificationKind(value: unknown): value is ServerNotificationKind {
   return (SERVER_NOTIFICATION_KINDS as readonly unknown[]).includes(value);
+}
+
+/** 공지 — 운영자가 내는 알림. 저장 방식과 상관없이 모든 사용자가 받는다. */
+export const NOTICE_KIND = "notice";
+
+/**
+ * 기기가 푸시로 받겠다고 등록할 수 있는 종류 (`push_device.kinds`) — 자산 알림과 공지. 등록하는 기기는 cloud 모드뿐
+ * 이다 (local 모드는 등록하지 않는다). 공지만 등록한 기기(자산 알림을 모두 끈 기기)는 자산 알림 푸시를 받지 않는다.
+ */
+export const PUSH_DEVICE_KINDS = [...SERVER_NOTIFICATION_KINDS, NOTICE_KIND] as const;
+export type PushDeviceKind = (typeof PUSH_DEVICE_KINDS)[number];
+
+export function isPushDeviceKind(value: unknown): value is PushDeviceKind {
+  return (PUSH_DEVICE_KINDS as readonly unknown[]).includes(value);
+}
+
+/** cloud 모드 기기가 등록할 종류 — 공지는 늘, 자산 알림은 켠 것이 하나라도 있을 때. */
+export function pushDeviceKinds(options: { assetAlerts: boolean }): PushDeviceKind[] {
+  return options.assetAlerts ? [...PUSH_DEVICE_KINDS] : [NOTICE_KIND];
 }
 
 /** 조용한 시간 (KST). 이 시각부터 */
@@ -308,11 +335,12 @@ export type NotificationItem =
   | { kind: "drift"; portfolioId: string; drift: DriftNotice }
   | { kind: "rebalancing"; rebalancingId: string; rebalancing: RebalancingNotice };
 
-/** 푸시에 싣는 값 — 눌렀을 때 열 화면을 정한다. 여러 개를 묶었으면 `summary` (홈). */
+/** 푸시에 싣는 값 — 눌렀을 때 열 화면을 정한다. 여러 개를 묶었으면 `summary` (홈), 공지는 `notice` (알림함). */
 export interface NotificationData {
-  kind: NotificationKind | "summary";
+  kind: NotificationKind | "summary" | typeof NOTICE_KIND;
   portfolioId?: string;
   rebalancingId?: string;
+  noticeId?: string;
 }
 
 export type NotificationPush = NotificationMessage & { data: NotificationData };
@@ -418,16 +446,49 @@ export function notificationMessage(items: readonly NotificationItem[]): Notific
 /** 알림함에 보여 주는 최근 알림 수. */
 export const INBOX_LIMIT = 50;
 
-/** 알림함의 알림 하나 (`GET /api/me/notifications`). 보낸 푸시 기록(`push_notification_log`)에서 읽는다. */
+/** 알림함에 보이는 종류 — 자산 알림과 공지. */
+export const INBOX_KINDS = [...NOTIFICATION_KINDS, NOTICE_KIND] as const;
+export type InboxKind = (typeof INBOX_KINDS)[number];
+
+/** 알림함에서 공지의 키 (`notice:<id>`) — 자산 알림 키(`goal:`·`drift:`·`rebalancing:`)와 겹치지 않는다. */
+export function noticeInboxKey(noticeId: string): string {
+  return `${NOTICE_KIND}:${noticeId}`;
+}
+
+/** 공지 키면 공지 id, 아니면 null. */
+export function noticeIdOfInboxKey(key: string): string | null {
+  const prefix = `${NOTICE_KIND}:`;
+  return key.startsWith(prefix) && key.length > prefix.length ? key.slice(prefix.length) : null;
+}
+
+/** 공지에 다는 링크 — https 주소만 (눌렀을 때 브라우저로 연다). 아니면 null. */
+export function noticeUrl(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 2000) return null;
+  try {
+    return new URL(value).protocol === "https:" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 알림함을 받을 때 공지도 달라는 쿼리 (`GET /api/me/notifications?include=notice`). 공지를 모르는 옛 앱은 이
+ * 쿼리 없이 불러 자산 알림만 받는다 — 옛 앱은 모르는 종류를 버리는데 읽지 않은 수에는 세면 벨만 켜진다.
+ */
+export const INBOX_INCLUDE_NOTICES_QUERY = "include=notice";
+
+/** 알림함의 알림 하나 (`GET /api/me/notifications`). 자산 알림 기록(`push_notification_log`)과 공지(`notice`). */
 export interface InboxNotification {
-  /** 중복 방지 키 — 읽음 표시에 쓴다. */
+  /** 알림함 키 — 읽음 표시에 쓴다. 자산 알림은 중복 방지 키, 공지는 `notice:<id>`. */
   key: string;
-  kind: NotificationKind;
+  kind: InboxKind;
   title: string;
   body: string;
   portfolioId: string | null;
   rebalancingId: string | null;
-  /** 보낸 시각 (ISO). */
+  /** 공지에 단 https 링크 (없으면 null). */
+  url: string | null;
+  /** 남긴(공지는 낸) 시각 (ISO). */
   createdAt: string;
   read: boolean;
 }
@@ -438,19 +499,19 @@ export interface NotificationInbox {
   unread: number;
 }
 
-const isNotificationKind = (value: unknown): value is NotificationKind =>
-  (NOTIFICATION_KINDS as readonly unknown[]).includes(value);
+const isInboxKind = (value: unknown): value is InboxKind =>
+  (INBOX_KINDS as readonly unknown[]).includes(value);
 
 const textOrNull = (value: unknown) => (typeof value === "string" ? value : null);
 
-/** 응답 본문을 알림함으로 읽는다. 깨진 항목은 버린다. */
+/** 응답 본문을 알림함으로 읽는다. 깨진 항목·모르는 종류는 버린다. */
 export function readNotificationInbox(value: unknown): NotificationInbox {
   const raw = isRecord(value) ? value : {};
   const items = (Array.isArray(raw.items) ? raw.items : []).flatMap(
     (entry): InboxNotification[] => {
       if (!isRecord(entry)) return [];
       const { key, kind, title, body, createdAt } = entry;
-      if (typeof key !== "string" || !isNotificationKind(kind)) return [];
+      if (typeof key !== "string" || !isInboxKind(kind)) return [];
       if (typeof title !== "string" || typeof body !== "string" || typeof createdAt !== "string") {
         return [];
       }
@@ -462,6 +523,7 @@ export function readNotificationInbox(value: unknown): NotificationInbox {
           body,
           portfolioId: textOrNull(entry.portfolioId),
           rebalancingId: textOrNull(entry.rebalancingId),
+          url: noticeUrl(entry.url),
           createdAt,
           read: entry.read === true,
         },

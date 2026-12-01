@@ -1,5 +1,8 @@
 import {
+  apnsConfigFromEnv,
+  createApnsSender,
   type Database,
+  type PushSender,
   scrubPersonalInfo,
   sendNotifications,
   snapshotAccounts,
@@ -13,6 +16,14 @@ import {
   runMigrations,
 } from "@seedbook/database/migrate";
 import { LEGAL_DOCUMENT_VERSIONS } from "@seedbook/domain/legal";
+import { isQuietHour } from "@seedbook/domain/notifications";
+import {
+  checkNotice,
+  deleteNotice,
+  listNotices,
+  type NoticeInput,
+  publishNotice,
+} from "@server/push/notices";
 import { runOnce } from "@server/scheduler/job-run";
 import type { ScheduledJob } from "@server/scheduler/jobs";
 import { jobsFromEnv } from "@server/scheduler/scheduler";
@@ -38,7 +49,14 @@ export const USAGE = `usage: cli <command> [args]
   notify [YYYY-MM-DD]                      send the daily push notifications (APNs keys required)
   migrate                                  apply drizzle migrations (the server also does this on start)
   backfill:scrub-personal-info             one-off: scrub stored names, emails, tokens, session IPs
-  legal:publish [--allow-short-notice]     publish the legal document versions in the repo`;
+  legal:publish [--allow-short-notice]     publish the legal document versions in the repo
+  notice:publish --title <t> --body <b> [--url https://…] [--push] [--allow-night] [--dry-run]
+                                           publish a notice to every user's inbox (local and cloud),
+                                           \\n in the body is a line break;
+                                           --push also sends it to devices registered for notices
+                                           (APNs keys required, refused 21~08 KST unless --allow-night)
+  notice:list                              list recent notices
+  notice:delete <id>                       remove a notice from every inbox (sent pushes stay)`;
 
 export interface CliDeps {
   db: Database;
@@ -49,6 +67,8 @@ export interface CliDeps {
   out: (line: string) => void;
   jobs?: readonly ScheduledJob[];
   migrate?: (options: MigrateOptions) => Promise<void>;
+  /** 공지 푸시 발송기 (기본: env 의 APNs 키, 없으면 null). */
+  pushSender?: () => PushSender | null;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -108,6 +128,24 @@ export async function runCli(args: string[], deps: CliDeps): Promise<number> {
         deps.out(`unchanged: ${result.unchanged.join(", ") || "(none)"}`);
         return 0;
       }
+      case "notice:publish":
+        return await runNoticePublish(rest, deps);
+      case "notice:list": {
+        for (const notice of await listNotices(deps.db)) {
+          const push = notice.push ? " push" : "";
+          deps.out(
+            `${notice.id}  ${notice.publishedAt.toISOString()}${push}  reads=${notice.reads}  ${notice.title}`
+          );
+        }
+        return 0;
+      }
+      case "notice:delete": {
+        const id = rest[0];
+        if (!id) throw new UsageError("notice:delete needs an id");
+        const deleted = await deleteNotice(deps.db, id);
+        deps.out(deleted ? `deleted: ${id}` : `no notice: ${id}`);
+        return deleted ? 0 : 1;
+      }
       default:
         throw new UsageError(command === undefined ? "no command" : `unknown command: ${command}`);
     }
@@ -140,4 +178,58 @@ async function runJobCommand(args: string[], deps: CliDeps): Promise<number> {
     deps.out("already done for this slot — pass another --slot, or run the steps directly");
   }
   return outcome === "failed" || outcome === "locked" ? 1 : 0;
+}
+
+function defaultPushSender(env: Record<string, string | undefined>): PushSender | null {
+  const config = apnsConfigFromEnv(env);
+  return config ? createApnsSender(config) : null;
+}
+
+async function runNoticePublish(args: string[], deps: CliDeps): Promise<number> {
+  const title = flagValue(args, "--title");
+  // 셸·pnpm 을 거치며 줄바꿈이 글자 `\n` 으로 올 수 있다 — 본문의 `\n` 은 줄바꿈으로 읽는다.
+  const body = flagValue(args, "--body")?.replaceAll("\\n", "\n");
+  if (title === undefined || body === undefined) {
+    throw new UsageError("notice:publish needs --title and --body");
+  }
+  const input: NoticeInput = {
+    title,
+    body,
+    url: flagValue(args, "--url") ?? null,
+    push: args.includes("--push"),
+  };
+  const issues = checkNotice(input);
+  for (const issue of issues) deps.out(`${issue.severity}: ${issue.key} — ${issue.message}`);
+  if (issues.some((issue) => issue.severity === "error")) {
+    deps.out("not published: fix the errors above");
+    return 1;
+  }
+  const now = deps.now();
+  if (input.push && isQuietHour(now) && !args.includes("--allow-night")) {
+    deps.out(
+      "not published: no pushes 21~08 KST — publish later, without --push, or --allow-night"
+    );
+    return 1;
+  }
+  if (args.includes("--dry-run")) {
+    deps.out(`dry run: ok (${input.push ? "inbox + push" : "inbox only"})`);
+    return 0;
+  }
+  const sender = input.push ? (deps.pushSender ?? (() => defaultPushSender(deps.env)))() : null;
+  if (input.push && sender === null) {
+    deps.out("not published: APNs keys are missing — publish without --push");
+    return 1;
+  }
+  try {
+    const result = await publishNotice(deps.db, input, { now, sender });
+    deps.out(`published: ${result.id}`);
+    if (input.push) {
+      deps.out(
+        `push: sent ${result.sent}, failed ${result.failed}, removed devices ${result.removedDevices}`
+      );
+    }
+    return 0;
+  } finally {
+    sender?.close();
+  }
 }

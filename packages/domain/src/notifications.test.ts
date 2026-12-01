@@ -6,12 +6,17 @@ import {
   driftRepeatLabel,
   dueDriftDays,
   goalReachedMessage,
+  isPushDeviceKind,
   isQuietHour,
+  isServerNotificationKind,
   kstDaysBetween,
   type NotificationItem,
+  noticeIdOfInboxKey,
+  noticeInboxKey,
   notificationMessage,
   parseNotificationSettings,
   plantNotificationLabel,
+  pushDeviceKinds,
   readNotificationInbox,
   readNotificationSettings,
   trackDrift,
@@ -308,9 +313,26 @@ describe("readNotificationInbox", () => {
 
   it("reads the items and the unread count", () => {
     expect(readNotificationInbox({ items: [item], unread: 3 })).toEqual({
-      items: [item],
+      items: [{ ...item, url: null }],
       unread: 3,
     });
+  });
+
+  it("reads a notice with its https link and drops other links", () => {
+    const notice = {
+      ...item,
+      key: "notice:n1",
+      kind: "notice",
+      portfolioId: null,
+      url: "https://seedbook.boogie.ing/terms",
+    };
+    expect(readNotificationInbox({ items: [notice], unread: 1 }).items).toEqual([notice]);
+    expect(
+      readNotificationInbox({ items: [{ ...notice, url: "javascript:alert(1)" }] }).items[0]?.url
+    ).toBeNull();
+    expect(
+      readNotificationInbox({ items: [{ ...notice, url: "http://example.com" }] }).items[0]?.url
+    ).toBeNull();
   });
 
   it("drops broken items and falls back to an empty inbox", () => {
@@ -319,6 +341,38 @@ describe("readNotificationInbox", () => {
       unread: 0,
     });
     expect(readNotificationInbox(null)).toEqual({ items: [], unread: 0 });
+  });
+});
+
+describe("notice inbox keys", () => {
+  it("round-trips a notice id through its inbox key", () => {
+    expect(noticeInboxKey("n1")).toBe("notice:n1");
+    expect(noticeIdOfInboxKey("notice:n1")).toBe("n1");
+  });
+
+  it("does not read asset alert keys or an empty id as a notice", () => {
+    expect(noticeIdOfInboxKey("goal:g1:1")).toBeNull();
+    expect(noticeIdOfInboxKey("notice:")).toBeNull();
+  });
+});
+
+describe("pushDeviceKinds", () => {
+  it("registers only notices when every asset alert is off", () => {
+    expect(pushDeviceKinds({ assetAlerts: false })).toEqual(["notice"]);
+  });
+
+  it("registers asset alerts and notices when asset alerts are on", () => {
+    expect(pushDeviceKinds({ assetAlerts: true })).toEqual([
+      "goal",
+      "drift",
+      "rebalancing",
+      "notice",
+    ]);
+  });
+
+  it("accepts notice as a device kind but not as an asset alert kind", () => {
+    expect(isPushDeviceKind("notice")).toBe(true);
+    expect(isServerNotificationKind("notice")).toBe(false);
   });
 });
 

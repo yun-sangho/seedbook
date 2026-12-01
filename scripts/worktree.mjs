@@ -54,6 +54,7 @@ import {
   partitionListeners,
   pickSlot,
   SLOT_FILE,
+  shellCommand,
   sitePort,
   slotDatabases,
   slotEnv,
@@ -829,7 +830,7 @@ async function down() {
 
 const [command, ...rest] = process.argv.slice(2);
 try {
-  if (command === "env") await run(rest[0], rest.slice(1).join(" "));
+  if (command === "env") await run(rest[0], shellCommand(rest[1], rest.slice(2)));
   else if (command === "db-scenarios") await dbScenarios(rest);
   else if (command === "info") await info();
   else if (command === "stop") await stop();
