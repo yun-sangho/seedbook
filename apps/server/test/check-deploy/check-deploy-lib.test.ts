@@ -9,6 +9,7 @@ import {
   matchesPath,
   runVerdict,
   successorRun,
+  versionIncludes,
 } from "../../../../scripts/check-deploy-lib.mjs";
 
 const SHA = "c973535d0719e31656e796792a7ea25044441d16";
@@ -183,6 +184,14 @@ describe("expectedWorkflows", () => {
     expect(expectedWorkflows(["docker-compose.yml"])).toEqual(["deploy-web.yml"]);
   });
 
+  it("expects the web deploy for the server deploy script", () => {
+    expect(expectedWorkflows(["deploy/deploy.sh"])).toEqual(["deploy-web.yml"]);
+  });
+
+  it("expects nothing for the Caddy example and deploy docs (applied to the server by hand)", () => {
+    expect(expectedWorkflows(["deploy/caddy/seedbook.caddy", "deploy/README.md"])).toEqual([]);
+  });
+
   it("expects nothing for dev-only database scripts", () => {
     expect(
       expectedWorkflows([
@@ -214,5 +223,27 @@ function workflowPushPaths(file: string): string[] {
 describe("DEPLOY_WORKFLOWS", () => {
   it.each(DEPLOY_WORKFLOWS)("matches the push paths of $file", ({ file, paths }) => {
     expect([...paths].sort()).toEqual(workflowPushPaths(file).sort());
+  });
+});
+
+describe("versionIncludes", () => {
+  it("is true when production serves the merge commit", () => {
+    expect(versionIncludes(SHA, SHA, null)).toBe(true);
+  });
+
+  it("is true when production serves a later main commit", () => {
+    expect(versionIncludes(SHA, "later", "ahead")).toBe(true);
+  });
+
+  it("is false when production still serves an earlier commit", () => {
+    expect(versionIncludes(SHA, "earlier", "behind")).toBe(false);
+  });
+
+  it("is false when production serves a commit off the merge commit's history", () => {
+    expect(versionIncludes(SHA, "rollback", "diverged")).toBe(false);
+  });
+
+  it("is false when the health response has no version", () => {
+    expect(versionIncludes(SHA, null, null)).toBe(false);
   });
 });
