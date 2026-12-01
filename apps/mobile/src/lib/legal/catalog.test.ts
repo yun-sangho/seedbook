@@ -220,31 +220,48 @@ describe("documentPage", () => {
   });
 });
 
-describe("the 씨드북 rename (terms·privacy 2026-12-02)", () => {
-  const renamed = LEGAL_DOCUMENT_VERSIONS.filter((v) => v.version === "2026-12-02");
-  const agreedFirst = agreedTo(["terms", "2026-11-25"], ["privacy", "2026-11-25"]);
+describe("the versions in the repo (one first version per document since 2026-12-01)", () => {
+  const today = "2026-12-01";
+  const removedFirst = agreedTo(["terms", "2026-11-25"], ["privacy", "2026-11-25"]);
+  const agreedCurrent = agreedTo(["terms", "2026-12-01"], ["privacy", "2026-12-01"]);
 
-  it("revises both documents", () => {
-    expect(renamed.map((v) => v.document).sort()).toEqual(["privacy", "terms"]);
+  it("are in effect from 2026-12-01", () => {
+    expect(currentVersion(LEGAL_DOCUMENT_VERSIONS, "terms", today)?.version).toBe("2026-12-01");
+    expect(currentVersion(LEGAL_DOCUMENT_VERSIONS, "privacy", today)?.version).toBe("2026-12-01");
   });
 
-  it("keeps earlier agreements valid once in effect (no re-consent)", () => {
-    expect(hasAgreedToCurrent(LEGAL_DOCUMENT_VERSIONS, agreedFirst, "2026-12-02")).toBe(true);
+  it("ask a new user to agree to both, as a first agreement", () => {
+    expect(hasAgreedToCurrent(LEGAL_DOCUMENT_VERSIONS, [], today)).toBe(false);
     expect(
-      consentDocuments(LEGAL_DOCUMENT_VERSIONS, agreedFirst, "2026-12-02").map((d) => d.change)
+      consentDocuments(LEGAL_DOCUMENT_VERSIONS, [], today).map((d) => [d.version, d.change])
+    ).toEqual([
+      ["2026-12-01", null],
+      ["2026-12-01", null],
+    ]);
+  });
+
+  it("treat an agreement to a removed version as no agreement, without a change summary", () => {
+    expect(hasAgreedToCurrent(LEGAL_DOCUMENT_VERSIONS, removedFirst, today)).toBe(false);
+    expect(
+      consentDocuments(LEGAL_DOCUMENT_VERSIONS, removedFirst, today).map((d) => d.change)
     ).toEqual([null, null]);
   });
 
-  it("shows no advance notice banner before it takes effect", () => {
-    expect(upcomingNotices(LEGAL_DOCUMENT_VERSIONS, "2026-11-29")).toEqual([]);
+  it("let a user who agreed to them in", () => {
+    expect(hasAgreedToCurrent(LEGAL_DOCUMENT_VERSIONS, agreedCurrent, today)).toBe(true);
   });
 
-  it("is the current version from its effective date", () => {
-    expect(currentVersion(LEGAL_DOCUMENT_VERSIONS, "terms", "2026-12-02")?.version).toBe(
-      "2026-12-02"
-    );
-    expect(currentVersion(LEGAL_DOCUMENT_VERSIONS, "privacy", "2026-12-02")?.version).toBe(
-      "2026-12-02"
-    );
+  it("show no advance notice banner", () => {
+    expect(upcomingNotices(LEGAL_DOCUMENT_VERSIONS, today)).toEqual([]);
+    expect(upcomingNotices(LEGAL_DOCUMENT_VERSIONS, "2027-01-01")).toEqual([]);
+  });
+
+  it("show the only version, and no page for a removed version's address", () => {
+    const page = documentPage(LEGAL_DOCUMENT_VERSIONS, "privacy", undefined, today);
+
+    expect(page?.state).toBe("current");
+    expect(page?.next).toBeNull();
+    expect(page?.history).toHaveLength(1);
+    expect(documentPage(LEGAL_DOCUMENT_VERSIONS, "privacy", "2026-12-09", today)).toBeNull();
   });
 });
