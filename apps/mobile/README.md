@@ -89,43 +89,10 @@ pnpm --filter @seedbook/mobile dev:android-device   # adb 로 연결된 Android 
 
 ### 시뮬레이터 조작 (computer-use 없이)
 
-세션 시뮬레이터의 Seedbook Dev 는 **`pnpm --filter @seedbook/mobile sim <명령>`** (루트 `scripts/sim-qa.mjs`) 으로
-누르고, 입력하고, 읽는다. 창이 없어도 되고 맥 화면이 잠겨 있어도 된다. 대상은 늘 이 세션 시뮬레이터
-(`seedbook-<워크트리 폴더>`)이고 다른 세션 시뮬레이터는 고르지 않는다. computer-use 는 아래로 안 될 때만 쓴다.
-
-| 무엇                                                            | 명령                                                                                                                                                                         | 길                                                                                          |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| 앱 화면 (WebView)                                               | `text [--all]` · `tap <대상>` · `type <대상> <글자>` · `wait <대상> [초]` · `eval <JS 식>`                                                                                   | 시뮬레이터의 Web Inspector 소켓 + `ios_webkit_debug_proxy`                                  |
-| 시스템                                                          | `screenshot [파일]` · `open <주소>` · `push [--kind … --title … --body …]` · `privacy <grant\|revoke\|reset> <서비스>` · `appearance <light\|dark>` · `launch` · `terminate` | `xcrun simctl`                                                                              |
-| 네이티브 (탭 막대·권한 팝업·카카오/Apple 로그인 시트·알림 배너) | `ui [--raw]` · `ui-tap <이름> [--type Button] [--wait 초]` · `ui-tap --id <식별자>` · `ui-type <글자>` · `home`                                                              | 접근성 CLI [AXe](https://github.com/cameroncooke/AXe) (`brew install cameroncooke/axe/axe`) |
-
-```bash
-S="pnpm --filter @seedbook/mobile -s sim"
-$S tap "개발용 빠른 로그인"        # 보이는 글자(완전히 같은 것 → 들어간 것, 누를 수 있는 요소만) 또는 css=<선택자>
-$S wait "총 평가금액" 30 && $S text # 지금 경로와 화면에 보이는 글자 (스택 아래 화면처럼 덮인 글자는 빠진다)
-$S ui-tap "내 정보"                 # 하단 탭 막대는 네이티브라 DOM 에 없다
-$S tap "알림 켜기" && $S ui-tap Allow --type Button   # 알림 권한 팝업
-$S home && $S push --kind notice --title "QA 공지" --body "…" && $S ui-tap "QA 공지"   # 배너를 눌러 알림함
-$S eval 'window.Capacitor.Plugins.PushNotifications.checkPermissions()'   # Promise 는 기다린다
-$S screenshot                       # apps/mobile/build/sim-qa/screenshots/ 에 남기고 경로를 출력한다
-```
-
-- **고르는 규칙**: `tap` 은 화면에 보이고 다른 요소에 덮이지 않은 것만 고른다 (가운데 점을 눌렀을 때 그 요소가 받는 것).
-  글자가 들어간 요소가 여럿이면 누르지 않고 후보를 보여 준다 — 전체 글자나 `css=` 로 고른다. `ui-tap` 은 AXe 의 이름
-  탭을 먼저, 없으면 AXe 에이전트 스냅샷(알림 배너처럼 일반 트리에 이름이 없는 것까지)에서 이름이 들어간 요소를 찾아
-  식별자로 누른다.
-- **딥링크**: 앱에는 카카오 로그인 스킴 말고 URL 스킴·유니버설 링크가 없다. 그래서 `open` 은 `https://`·`kakao<키>://`
-  같은 주소를 시스템에 넘길 뿐이고, 앱 안 화면은 `tap`·`ui-tap` 으로 가거나 알림을 눌러(`push` → `ui-tap`) 연다. 주소를
-  바꿔 새로고침하는 명령은 두지 않는다 (새로고침은 `reloadApp()` 으로만).
-- **권한**: 카메라·사진·위치 등은 `privacy grant` 로 준다. 알림 권한은 simctl 로 못 준다 — 앱이 묻게 해 `ui-tap Allow`.
-  다시 묻게 하려면 앱을 지우고 다시 설치한다 (`xcrun simctl uninstall <이름> ing.boogie.seedbook.dev` 뒤 `dev:ios-sim`, 또는
-  `build/dev-sim-derived-data/Build/Products/Dev-iphonesimulator/App.app` 을 `simctl install`).
-- **회전**: 명령으로 못 한다 (simctl 에 없고 AXe `rotate` 는 실기기·iPhone Duo 만). 앱은 세로 전용이다. 꼭 봐야 하면
-  `dev:ios-sim:show` 창의 Device > Rotate 를 사람이 누르거나, 그것도 안 될 때만 computer-use.
-- **Web Inspector 프록시**: 첫 앱 화면 명령이 이 시뮬레이터의 소켓에만 붙은 `ios_webkit_debug_proxy` 를 백그라운드에 띄워
-  두고(`apps/mobile/build/sim-qa/proxy.json`) 다음 명령이 같이 쓴다 (명령 하나 0.6초 안팎). 시뮬레이터의 `webinspectord` 는
-  마지막 연결이 끊기면 내려가고 launchd 가 10초 안에는 다시 띄우지 않아서다. 15분 동안 명령이 없거나 시뮬레이터가 꺼지면
-  스스로 내려간다 (`sim stop-proxy` 로 바로 끈다). 앱이 백그라운드면 WebView JS 가 멈춰 10초 뒤 실패한다 — `sim launch`.
+세션 시뮬레이터의 Seedbook Dev 는 `pnpm --filter @seedbook/mobile sim <명령>` (루트 `scripts/sim-qa.mjs`) 으로 누르고, 입력하고,
+읽는다 — 앱 화면(WebView)은 Web Inspector, 시스템 동작은 `xcrun simctl`, 네이티브 탭 막대·권한 팝업·로그인 시트·알림 배너는
+접근성 CLI [AXe](https://github.com/cameroncooke/AXe). 명령·고르는 규칙·못 하는 것(회전, 앱 안 경로 딥링크, 알림 권한 grant)은
+`.claude/skills/ios-sim-qa/SKILL.md` 에 있다 (`pnpm --filter @seedbook/mobile -s sim` 만 치면 명령 목록이 나온다).
 
 |             | 출시 앱                | Seedbook Dev                                                                                   |
 | ----------- | ---------------------- | ---------------------------------------------------------------------------------------------- |
