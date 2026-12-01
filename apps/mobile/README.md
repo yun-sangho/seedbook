@@ -87,6 +87,13 @@ pnpm --filter @seedbook/mobile dev:android-device   # adb 로 연결된 Android 
 
 출시 빌드용 번들로 되돌릴 때는 env 없이 `pnpm sync` 한다.
 
+### 시뮬레이터 조작 (computer-use 없이)
+
+세션 시뮬레이터의 Seedbook Dev 는 `pnpm --filter @seedbook/mobile sim <명령>` (루트 `scripts/sim-qa.mjs`) 으로 누르고, 입력하고,
+읽는다 — 앱 화면(WebView)은 Web Inspector, 시스템 동작은 `xcrun simctl`, 네이티브 탭 막대·권한 팝업·로그인 시트·알림 배너는
+접근성 CLI [AXe](https://github.com/cameroncooke/AXe). 명령·고르는 규칙·못 하는 것(회전, 앱 안 경로 딥링크, 알림 권한 grant)은
+`.claude/skills/ios-sim-qa/SKILL.md` 에 있다 (`pnpm --filter @seedbook/mobile -s sim` 만 치면 명령 목록이 나온다).
+
 |             | 출시 앱                | Seedbook Dev                                                                                   |
 | ----------- | ---------------------- | ---------------------------------------------------------------------------------------------- |
 | 번들 ID     | `ing.boogie.seedbook`  | `ing.boogie.seedbook.dev` (Android `applicationIdSuffix ".dev"`)                               |
