@@ -298,6 +298,8 @@ export interface RebalancingInput {
   account: { id: string; name: string; cashDelta?: number };
   startedAt: string;
   completedAt?: string | null;
+  /** 완료하며 계좌에 반영한 뒤의 구성 (반영하지 않았으면 없음). */
+  result?: Values<typeof rebalancingAccount>["result"];
   tasks: RebalancingTaskInput[];
 }
 
@@ -318,7 +320,7 @@ export function addRebalancing(b: ScenarioRecords, key: string, input: Rebalanci
       accountId: input.account.id,
       accountName: input.account.name,
       cashDelta: input.account.cashDelta ?? 0,
-      result: null,
+      result: input.result ?? null,
     },
   });
   for (const task of input.tasks) {
