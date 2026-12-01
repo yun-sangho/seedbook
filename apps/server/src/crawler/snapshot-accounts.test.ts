@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -9,16 +10,18 @@ const mocks = vi.hoisted(() => ({
   recordAccountSnapshots: vi.fn(),
 }));
 
-vi.mock("@seedbook/database", async () => {
-  const actual = await vi.importActual<typeof import("@seedbook/database")>("@seedbook/database");
-  return {
-    ...actual,
-    db: {},
-    recordAccountSnapshots: mocks.recordAccountSnapshots,
-  };
+vi.mock("@seedbook/database/client", async () => {
+  const actual = await vi.importActual<typeof import("@seedbook/database/client")>(
+    "@seedbook/database/client"
+  );
+  return { ...actual, db: {} };
 });
 
-const { snapshotAccounts } = await import("./record-account-snapshots.js");
+vi.mock("@seedbook/database/account-snapshots", () => ({
+  recordAccountSnapshots: mocks.recordAccountSnapshots,
+}));
+
+const { snapshotAccounts } = await import("@seedbook/database/crawler/snapshot-accounts");
 
 async function at<T>(iso: string, fn: () => Promise<T>): Promise<T> {
   vi.useFakeTimers();

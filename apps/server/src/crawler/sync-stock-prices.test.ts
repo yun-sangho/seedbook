@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -15,10 +16,11 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-// db 만 mock 하고 kst* 헬퍼는 실제 구현을 통과시킨다 (syncStockPrices 가
-// 내부적으로 kstDateString/kstDayOfWeek 를 import 하므로).
-vi.mock("@seedbook/database", async () => {
-  const actual = await vi.importActual<typeof import("@seedbook/database")>("@seedbook/database");
+// db 만 mock 하고 나머지 export 는 실제 구현을 통과시킨다.
+vi.mock("@seedbook/database/client", async () => {
+  const actual = await vi.importActual<typeof import("@seedbook/database/client")>(
+    "@seedbook/database/client"
+  );
   const db = {
     select: () => ({ from: () => ({ where: () => mocks.findActiveStocks() }) }),
     insert: () => ({ values: () => ({ onConflictDoUpdate: () => mocks.upsert() }) }),
@@ -26,11 +28,11 @@ vi.mock("@seedbook/database", async () => {
   return { ...actual, db };
 });
 
-vi.mock("../sources/naver.js", () => ({
+vi.mock("@seedbook/database/crawler/naver", () => ({
   fetchAllStockPrices: mocks.fetchAllStockPrices,
 }));
 
-const { syncStockPrices } = await import("./sync-stock-prices.js");
+const { syncStockPrices } = await import("@seedbook/database/crawler/sync-stock-prices");
 
 describe("syncStockPrices", () => {
   beforeEach(() => {

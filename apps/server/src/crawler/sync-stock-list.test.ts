@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,9 +20,11 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-// db 만 mock 하고 나머지 export (schema 등) 는 실제 구현을 통과시킨다.
-vi.mock("@seedbook/database", async () => {
-  const actual = await vi.importActual<typeof import("@seedbook/database")>("@seedbook/database");
+// db 만 mock 하고 나머지 export 는 실제 구현을 통과시킨다.
+vi.mock("@seedbook/database/client", async () => {
+  const actual = await vi.importActual<typeof import("@seedbook/database/client")>(
+    "@seedbook/database/client"
+  );
   const db = {
     insert: () => ({
       values: (rows: unknown[]) => ({
@@ -44,7 +47,7 @@ vi.mock("@seedbook/database", async () => {
   return { ...actual, db };
 });
 
-vi.mock("../sources/naver.js", () => ({
+vi.mock("@seedbook/database/crawler/naver", () => ({
   fetchAllStocks: mocks.fetchAllStocks,
 }));
 
@@ -58,7 +61,7 @@ function deactivatedMarkets(): unknown[] {
 const upsertedRowCount = () => mocks.insertedBatches.reduce((sum, rows) => sum + rows.length, 0);
 
 // 동적 import: vi.mock 가 적용된 후에만 대상 모듈을 읽어야 한다.
-const { syncStockList } = await import("./sync-stock-list.js");
+const { syncStockList } = await import("@seedbook/database/crawler/sync-stock-list");
 
 function makeStock(market: string, index: number) {
   return {

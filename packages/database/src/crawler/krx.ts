@@ -3,8 +3,8 @@
  * http://data.krx.co.kr 에서 전 종목 목록 및 시세 데이터를 가져옵니다.
  */
 
-import { kstDateStringCompact, kstMidnight } from "@seedbook/database";
-import { fetchWithRetry } from "./http.js";
+import { kstDateStringCompact, kstMidnight } from "@seedbook/domain/kst";
+import { fetchWithRetry } from "./http";
 
 export interface KrxStockItem {
   ISU_CD: string; // ISIN 코드

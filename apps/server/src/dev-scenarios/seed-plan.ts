@@ -74,4 +74,9 @@ export const SEED_PLAN: Record<string, SeedPlanEntry> = {
   },
   app_bundle_file: { by: "none", reason: "OTA 번들 본문 — app_bundle 과 같다" },
   app_bundle_report: { by: "none", reason: "기기가 보낸 OTA 적용 결과 — 사용자와 잇지 않는다" },
+
+  job_run: {
+    by: "none",
+    reason: "서버 스케줄러 실행 기록 — 스케줄러가 돌 때 생긴다 (dev 는 SCHEDULER=on 일 때만)",
+  },
 };

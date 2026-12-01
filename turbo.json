@@ -33,7 +33,9 @@
         "STUDIO_PORT",
         "SITE_PORT",
         "DATABASE_URL",
-        "APP_BUNDLE_ADMIN_TOKEN"
+        "APP_BUNDLE_ADMIN_TOKEN",
+        "SCHEDULER",
+        "SCHEDULER_*"
       ]
     },
     "format": {

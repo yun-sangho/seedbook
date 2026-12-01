@@ -10,7 +10,8 @@
     "format:check": "biome check --linter-enabled=false",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:db": "node ../../scripts/worktree.mjs env test-db 'vitest run --config vitest.db.config.ts'"
+    "test:db": "node ../../scripts/worktree.mjs env test-db 'vitest run --config vitest.db.config.ts'",
+    "scheduler": "node ../../scripts/worktree.mjs env web 'node scripts/run-server-script.mjs scripts/scheduler.ts'"
   },
   "dependencies": {
     "@seedbook/database": "workspace:*",
@@ -20,6 +21,7 @@
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.19",
     "jose": "6.2.17",
+    "node-cron": "^4.6.0",
     "postgres": "^4.1.1"
   },
   "devDependencies": {

@@ -814,6 +814,28 @@ export const appBundleReport = seedbook.table(
   ]
 );
 
+/**
+ * 서버 스케줄러의 작업 실행 기록 (`apps/server/src/scheduler`). 작업(`job`)·시간대(`slot`, KST
+ * `YYYY-MM-DD HH:MM`)마다 한 행 — 고유 키라 같은 시간대는 한 번만 끝낸다. 서버가 뜰 때 오늘 지난 시간대 중
+ * `done` 이 아닌 것을 다시 돌린다. 동시에 도는 서버끼리는 `pg_advisory_xact_lock` 으로 한쪽만 돈다.
+ * 사용자와 잇지 않는다.
+ */
+export const jobRun = seedbook.table(
+  "job_run",
+  {
+    job: text("job").notNull(),
+    slot: text("slot").notNull(),
+    // "running" | "done" | "failed"
+    status: text("status").notNull(),
+    // 이 시간대를 시작한 횟수 (다시 돌리면 늘어난다).
+    attempts: integer("attempts").notNull().default(1),
+    startedAt: timestamp("startedAt", { precision: 3, mode: "date" }).notNull(),
+    finishedAt: timestamp("finishedAt", { precision: 3, mode: "date" }),
+    error: text("error"),
+  },
+  (t) => [primaryKey({ columns: [t.job, t.slot], name: "job_run_pkey" })]
+);
+
 // ─── Relations (for Drizzle relational query API) ───────────────────────────
 
 export const userRelations = relations(user, ({ many, one }) => ({
