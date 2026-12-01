@@ -1,6 +1,6 @@
 /**
  * 개발용 앱 Seedbook Dev 설치 스크립트(scripts/dev-app.mjs)의 순수 로직. 테스트:
- * apps/web/test/dev-app/dev-app-lib.test.ts
+ * apps/server/test/dev-app/dev-app-lib.test.ts
  */
 
 import { generateKeyPairSync, randomBytes } from "node:crypto";

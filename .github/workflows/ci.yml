@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
-      # DB 통합 테스트 (`test:db`). apps/web/test/db 의 기본 URL 과 같은 계정을 쓴다 —
+      # DB 통합 테스트 (`test:db`). apps/server/test/db 의 기본 URL 과 같은 계정을 쓴다 —
       # 테스트가 `seedbook_test` DB 를 만들고 drizzle 마이그레이션을 적용한다.
       postgres:
         image: postgres:16-alpine
@@ -61,16 +61,15 @@ jobs:
           fi
           pattern='\.db\.test\.ts$'
           pattern+='|^packages/(database|domain)/'
-          pattern+='|^apps/web/(server|test/db|app/api)/'
-          pattern+='|^apps/web/lib/(auth|apple-auth|stock-quotes)'
-          pattern+='|^apps/web/test/(sync|legal)/'
+          pattern+='|^apps/server/(src|scripts)/'
+          pattern+='|^apps/server/test/(db|sync|legal)/'
           pattern+='|^apps/mobile/src/lib/(auth|storage-|account-header|login-flow)'
           pattern+='|^apps/mobile/src/lib/(sync|legal|seed-identity|native/device-db)/'
           pattern+='|^apps/mobile/src/features/[^/]+/(types|sync)/'
           pattern+='|^apps/mobile/src/features/settings/utils/(data-backup|backup-ids|reassign-ids)'
           pattern+='|^apps/mobile/src/features/portfolio/utils/portfolio-links'
           pattern+='|^apps/mobile/src/features/rebalancing/utils/(collapsed-sections|sort-rebalancing-tasks)'
-          pattern+='|^apps/web/(vitest\.db\.config\.ts|package\.json|tsconfig\.json)$'
+          pattern+='|^apps/server/(vitest\.db\.config\.ts|package\.json|tsconfig\.json)$'
           pattern+='|^scripts/worktree'
           pattern+='|^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.nvmrc)$'
           pattern+='|^\.github/workflows/ci\.yml$'
@@ -122,7 +121,10 @@ jobs:
       - name: Copy studio tests
         run: pnpm --filter @seedbook/copy-studio test
 
-      - name: Unit tests
+      - name: Server unit tests
+        run: pnpm --filter @seedbook/server test
+
+      - name: Site unit tests
         run: pnpm --filter @seedbook/web test
 
       - name: App unit tests
@@ -133,7 +135,7 @@ jobs:
 
       - name: DB integration tests
         if: steps.db.outputs.run == 'true'
-        run: pnpm --filter @seedbook/web test:db
+        run: pnpm --filter @seedbook/server test:db
 
       # 앱 화면(Vite SPA)은 네이티브 앱·OTA 번들로 나간다. 웹은 앱 화면을 서빙하지 않는다.
       - name: Build app

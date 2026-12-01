@@ -69,7 +69,7 @@ describe('calculateMonthlyContribution', () => {
 ## Seedbook-Specific
 
 - Test files live alongside source as `*.test.ts`
-- Run tests: `pnpm --filter @seedbook/web test`
+- Run tests: `pnpm --filter @seedbook/server test` (서버) · `pnpm --filter @seedbook/mobile test` (앱)
 - Focus on calculation correctness in `utils/` (number-format, valuation, rebalancing gaps)
 - Edge cases to always cover: empty holdings, missing prices, cash-only accounts, accounts not linked to a portfolio
 - Zustand stores: test state transitions and derived values, not React rendering
@@ -77,7 +77,7 @@ describe('calculateMonthlyContribution', () => {
 ## Verification Checklist
 
 - [ ] Every new behavior has a corresponding test
-- [ ] All tests pass: `pnpm --filter @seedbook/web test`
+- [ ] All tests pass: `pnpm --filter @seedbook/server test` (서버) · `pnpm --filter @seedbook/mobile test` (앱)
 - [ ] Bug fixes include a reproduction test that failed before the fix
 - [ ] Test names describe the behavior being verified
 - [ ] No tests were skipped or disabled

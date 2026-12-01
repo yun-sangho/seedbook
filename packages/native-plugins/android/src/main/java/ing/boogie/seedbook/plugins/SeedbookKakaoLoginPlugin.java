@@ -18,7 +18,7 @@ import kotlin.jvm.functions.Function2;
 /**
  * 카카오 SDK 로그인. 카카오톡이 있으면 카카오톡으로, 없으면 카카오계정 화면으로 로그인하고 OIDC ID 토큰을
  * 웹에 넘긴다. 웹이 서버 signIn.social({ idToken }) 로 보낸다 (apps/mobile/src/lib/native/social-login.ts,
- * 서버 검증은 apps/web/lib/kakao-id-token.ts).
+ * 서버 검증은 apps/server/src/lib/kakao-id-token.ts).
  *
  * <p>네이티브 앱 키는 앱 빌드의 문자열 리소스 kakao_native_app_key (Gradle KAKAO_NATIVE_APP_KEY) 에서 읽는다.
  * 키가 없는 빌드는 isAvailable 이 false 라 웹 OAuth 로 로그인한다. ID 토큰은 카카오 개발자 콘솔에서 OpenID

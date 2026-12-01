@@ -11,7 +11,7 @@ import {
  * 쓰면 헷갈린다).
  *
  * 저장 값은 바꾸지 않는다: `user.image` 에는 지금처럼 씨앗 아바타 키(`seed:…`)를 두고, 앱이 그 키에서
- * 동전을 골라 그린다. 서버 검사(`apps/web/lib/auth-privacy.ts`)와 옛 앱(`needsProfileSetup`)이 그대로 읽는다 —
+ * 동전을 골라 그린다. 서버 검사(`apps/server/src/lib/auth-privacy.ts`)와 옛 앱(`needsProfileSetup`)이 그대로 읽는다 —
  * 옛 앱에는 씨앗 아바타로 보인다.
  *
  * **동전 종류는 `COIN_VARIANTS` 목록 하나로 정한다.** 아바타 키가 목록에서 한 칸을 고르므로(`coinOf`), 목록에

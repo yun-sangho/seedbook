@@ -1,5 +1,5 @@
 // 워크트리 슬롯의 순수 로직 (scripts/worktree.mjs 가 쓴다). 파일·프로세스·DB 를 건드리지 않아
-// vitest 로 검증한다 (apps/web/test/worktree/worktree-lib.test.ts).
+// vitest 로 검증한다 (apps/server/test/worktree/worktree-lib.test.ts).
 //
 //   슬롯 0 = 메인 체크아웃: web :4001 (+ API :4002), DB seedbook / seedbook_test (기존 그대로)
 //   슬롯 N = 링크된 워크트리 (1..9): web :4001+10N (+ API :4002+10N) (3000번대는 다른 프로젝트(teum)의 슬롯 포트와 겹친다), 같은 dev postgres 안 DB seedbook_sN / seedbook_sN_test

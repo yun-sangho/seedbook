@@ -1,4 +1,4 @@
-// OTA 번들 운영 스크립트(scripts/app-bundle.mjs)의 순수 로직. 테스트: apps/web/test/app-bundle/app-bundle-lib.test.ts
+// OTA 번들 운영 스크립트(scripts/app-bundle.mjs)의 순수 로직. 테스트: apps/server/test/app-bundle/app-bundle-lib.test.ts
 import { createHash, createPublicKey, sign, verify } from "node:crypto";
 
 /** 플러그인(iOS)이 2048비트 RSA 키로 서명을 확인한다 (`kSecAttrKeySizeInBits: 2048`). */

@@ -1,6 +1,6 @@
 /**
  * 브랜드 아이콘 생성기(scripts/generate-brand-icons.mjs)의 순수 로직. 테스트:
- * apps/web/test/brand/brand-icons-lib.test.ts
+ * apps/server/test/brand/brand-icons-lib.test.ts
  */
 
 /** 아이콘 타일 배경 (식물 2D 아바타 배경과 같은 민트). */

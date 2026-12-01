@@ -64,7 +64,7 @@ Top-level scripts (turbo):
 
 - dev: `pnpm dev` (runs next dev etc.)
 - build: `pnpm build`
-- test (web): `pnpm --filter @seedbook/web test`
+- test (server): `pnpm --filter @seedbook/server test`
 - type check: `pnpm check-types`
   Ensure Node >= 24 (see engines). Package manager: pnpm 8.
 

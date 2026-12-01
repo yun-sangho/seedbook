@@ -6,7 +6,7 @@ import Foundation
 /// 네이티브 Sign in with Apple. identity token(JWT)을 웹에 넘기고, 웹이 서버 `signIn.social({ idToken })` 로
 /// 보낸다 (apps/mobile/src/lib/native/social-login.ts).
 ///
-/// - 이름·이메일 범위를 요청하지 않는다 — 서버는 `sub` 만 쓴다 (apps/web/lib/auth-privacy.ts).
+/// - 이름·이메일 범위를 요청하지 않는다 — 서버는 `sub` 만 쓴다 (apps/server/src/lib/auth-privacy.ts).
 /// - nonce 는 SHA-256 (hex) 으로 요청에 넣는다. 토큰에는 그 해시가 들고, 서버가 원래 값과 맞춰 본다.
 /// - 취소는 `CANCELLED` 코드로 거절한다.
 @objc(SeedbookAppleSignInPlugin)

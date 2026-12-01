@@ -3,7 +3,7 @@ import { apiFetch } from "./api-client";
 import { isBundledApp } from "./native/bundled-app";
 
 /**
- * 앱 강제 업데이트 (`GET /api/app-config`, 서버 `apps/web/lib/app-config.ts`). 번들 앱만 본다 — 브라우저와
+ * 앱 강제 업데이트 (`GET /api/app-config`, 서버 `apps/server/src/lib/app-config.ts`). 번들 앱만 본다 — 브라우저와
  * 옛 앱 셸은 화면을 서버에서 받으므로 늘 최신이다.
  */
 

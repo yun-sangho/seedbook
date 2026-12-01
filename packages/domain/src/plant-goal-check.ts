@@ -4,7 +4,7 @@
  * 연결 계좌 평가 합이 목표 이상이고, 포트폴리오가 기준 안 (`linked-portfolio-status.ts` 와 같은 계좌별 이격 판정).
  * 실제로 자라는 것(식물 필드를 쓰는 것)은 앱이 열릴 때 한다 — 서버는 이 결과로 알림만 보낸다.
  *
- * 앱 계산과 같은지는 `apps/web/test/domain-contract/plant-goal-check.test.ts` 가 대조한다. database 패키지가
+ * 앱 계산과 같은지는 `apps/server/test/domain-contract/plant-goal-check.test.ts` 가 대조한다. database 패키지가
  * import 하므로 다른 모듈을 import 하지 않는다 (`database-imports.test.ts`).
  */
 

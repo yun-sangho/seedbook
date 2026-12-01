@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * snapshotAccounts 는 계산·저장을 `recordAccountSnapshots` (database 패키지, DB 통합 테스트는
- * apps/web/server/account-snapshots) 에 맡긴다. 여기서는 날짜 고르기와 실패를 삼키는지만 본다.
+ * apps/server/src/account-snapshots) 에 맡긴다. 여기서는 날짜 고르기와 실패를 삼키는지만 본다.
  */
 
 const mocks = vi.hoisted(() => ({

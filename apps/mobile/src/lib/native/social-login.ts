@@ -7,7 +7,7 @@ import { isBundledApp } from "./bundled-app";
  * - 카카오: 카카오 SDK (카카오톡 앱 로그인, 없으면 카카오계정 화면) → OIDC ID 토큰.
  * - Apple: Sign in with Apple (iOS `AuthenticationServices`) → identity token.
  * 앱은 ID 토큰과 nonce 를 서버 `signIn.social({ idToken })`·`linkSocial({ idToken })` 로 보내고, 서버가
- * 서명·대상·nonce 를 확인해 세션을 만든다 (`apps/web/lib/kakao-id-token.ts`, better-auth Apple).
+ * 서명·대상·nonce 를 확인해 세션을 만든다 (`apps/server/src/lib/kakao-id-token.ts`, better-auth Apple).
  *
  * 플러그인이 없거나(브라우저·구버전 앱·Android 의 Apple) 키가 설정되지 않은 빌드면 `null` — 지금처럼
  * 웹 OAuth 로 로그인한다. 웹 배포가 앱보다 먼저 나가므로 이 갈래가 꼭 필요하다.
