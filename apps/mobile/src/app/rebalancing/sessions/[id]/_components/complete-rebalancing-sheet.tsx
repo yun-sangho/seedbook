@@ -51,7 +51,7 @@ export function CompleteRebalancingSheet({
   session: RebalancingSession;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** 완료·종료를 기록한 뒤. */
+  /** 완료·중단을 기록한 뒤. */
   onCompleted?: () => void;
 }) {
   useCopyVersion();
@@ -78,7 +78,7 @@ export function CompleteRebalancingSheet({
   const uncheckedCount = session.tasks.filter((t) => rebalancingTaskStatus(t) !== "filled").length;
   const orderedCount = session.tasks.filter((t) => rebalancingTaskStatus(t) === "ordered").length;
   const partialCount = session.tasks.filter(isPartiallyFilled).length;
-  // 남은 매매가 있으면 "완료"가 아니라 "종료"다.
+  // 남은 매매가 있으면 "완료"가 아니라 "중단"이다.
   const stopping = uncheckedCount > 0;
   const willApply = canApply && applyToAccount;
 
