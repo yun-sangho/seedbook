@@ -5,9 +5,9 @@ description: seedbook 문구 카탈로그 작업 상세 — 원본(`packages/cop
 
 # 문구 카탈로그
 
-CLAUDE.md "문구 (카탈로그)" 의 자세한 내용이다. 새 문구는 카탈로그에·문구 형식·키를 바꿀 때·이전할 때 규칙은 CLAUDE.md 에 그대로 있다.
+`packages/copy/CLAUDE.md` 의 자세한 내용이다. 새 문구는 카탈로그에·문구 형식·키를 바꿀 때·이전할 때 규칙은 그 파일에, 화면 다시 그리기(`useCopyVersion`)는 `apps/mobile/CLAUDE.md` 에 있다.
 
-> 경로 앞이 없는 `lib/…`·`features/…`·`components/…` 는 `apps/mobile/src/`, `server/…` 는 `apps/server/src/`, `app/api/…` 는 `apps/server/src/routes/` 아래다 (CLAUDE.md "Architecture").
+> 경로 앞이 없는 `lib/…`·`features/…`·`components/…` 는 `apps/mobile/src/`, `server/…` 는 `apps/server/src/`, `app/api/…` 는 `apps/server/src/routes/` 아래다 (`apps/mobile/CLAUDE.md` "코드 구조").
 
 - **역할**: 지금은 레포 `packages/copy/messages/ko.json` 이 **원본**(키 정의와 문구, 기본 언어 `ko`)이다. 서버는 빌드에 들어간 생성 파일로 **지금 문구**를 `GET /api/copy?locale=` 로 내려주고(`server/copy/live-copy.ts`, 버전 해시 — `?version=`·`If-None-Match` 가 같으면 304), 앱은 시작·포그라운드 때 받아 `setLiveCopy` 하고 기기에 저장한다(`lib/live-copy.ts`, `components/live-copy-runner.tsx`). 앱 번들의 문구는 빌드 때의 **사본**이다. 런타임(`packages/domain/src/copy-runtime.ts`)이 지금 문구(서버) → 사본 순으로, 지금 언어 → 기본 언어 순으로 찾는다. 원본을 DB 로 옮기는 것(배포 없이 반영)은 다음 단계다 — 그때 `live-copy.ts` 만 바꾼다.
 - **검수 앱** (`apps/copy-studio`, `pnpm dev` 의 studio 포트, dev 전용, 데스크탑 웹, 화면은 shadcn/ui — 앱이 아니라 SEED 규칙 밖): 앱을 다른 탭에 띄워 두고 **화면에서 본 글자로 찾아** 고친다 — 왼쪽 검색(앱이 채운 값·띄어쓰기가 달라도 찾는다, `src/visible-match.ts`)·거르기(검수 상태·커밋 전 수정·경고·화면·구역)·목록, 오른쪽 고치기 (단축키 `/` 검색 · ↑↓ · Enter 고치기 · ⌘Enter 저장 · Esc). 커밋된 문구 대비 지금 문구, 문구 규칙 경고, **보이는 화면**(사용처 `m.<키>` 를 import 를 거슬러 스택 화면·탭과 그 주소로 바꾼다 — `packages/copy/scripts/screens.ts`, 손으로 쓴 표 없음. 앱의 모든 사용처가 화면을 찾는지 `screens.test.ts` 가 본다), git 이력·되돌리기. 앱 미리보기(iframe)는 느려서 지웠다. **검수 상태**는 `packages/copy/review.json` (키 → 확인한 문구, 커밋한다): 확인한 뒤 문구가 바뀌면(코드에서든 검수 앱에서든) 다시 "검수 전", 검수 앱에서 저장한 문구는 확인한 것으로 본다. 저장 API 는 검수 앱 Vite dev 서버 미들웨어(`src/server/plugin.ts` → `@seedbook/copy/studio`)라 빌드에는 없다. 저장하면 `ko.json` 을 고치고 생성 파일을 다시 만든다 — 앱 화면은 포그라운드·새로고침 때 `/api/copy` 로 바뀌고, 고친 것은 git diff 로 남아 커밋·PR 은 사람이 한다. 저장 검사: 문법, 매개변수 이름·종류가 지금 문구와 같을 것(`checkCopyEdit` — 생성된 `m` 의 타입이 바뀌면 코드가 깨진다), 문구 규칙 error.

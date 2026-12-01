@@ -5,9 +5,9 @@ description: seedbook dev DB 시드 — 종목·종가 fixture 캡처/재생(`pn
 
 # dev 시드 (종목 fixture · 사용자 시나리오)
 
-CLAUDE.md "dev 시드" 의 자세한 내용이다.
+dev 시드의 자세한 내용이다 (요약은 `apps/server/CLAUDE.md` "dev 시나리오").
 
-> 경로 앞이 없는 `lib/…`·`features/…`·`components/…` 는 `apps/mobile/src/`, `server/…` 는 `apps/server/src/`, `app/api/…` 는 `apps/server/src/routes/` 아래다 (CLAUDE.md "Architecture").
+> 경로 앞이 없는 `lib/…`·`features/…`·`components/…` 는 `apps/mobile/src/`, `server/…` 는 `apps/server/src/`, `app/api/…` 는 `apps/server/src/routes/` 아래다 (`apps/mobile/CLAUDE.md` "코드 구조").
 
 ## DB seed (capture/replay)
 
@@ -28,4 +28,4 @@ dev 의 계정·자산 데이터는 **시나리오** 로 시딩한다 (`apps/ser
 - **쓰는 길**: 레코드는 `builder.ts` 로 레코드 정의(`RecordValues`)의 타입대로 만들고, push 와 같은 `applyOp` 로 쓴다 (정의 검증·기본값·`reserveChangeSeqs` 번호). 약관 동의·저장 방식·알림 설정·계좌 총액 기록도 앱 API 의 서버 함수(`recordConsents`·`chooseStorageMode`·`writeNotificationSettings`·`saveAccountSnapshots`)로 쓴다. 손으로 쓴 행·JSON 픽스처를 두지 않는다. 식물 목표는 앱의 계산(`plant-season.ts`)으로 정하고, 보유 수량은 시드할 때의 종가로 맞춘다 (종목 시드를 다시 캡처해도 비율이 같다).
 - **운영에서 돌지 않는다**: `guard.ts` 가 `NODE_ENV=production`, 로컬이 아닌 DB 호스트, dev·테스트가 아닌 DB 이름(`seedbook`·`seedbook_sN`·`…_test` 만)을 거절한다 — 명령과 빠른 로그인이 모두 거친다.
 
-시드 갱신 규칙(`SEED_PLAN`·`dev-scenarios.db.test.ts`)은 CLAUDE.md "dev 시드" 에 있다 — DB 표나 레코드 타입을 바꾸면 같은 PR 에서 지킨다.
+시드 갱신 규칙(`SEED_PLAN`·`dev-scenarios.db.test.ts`)은 `packages/database/CLAUDE.md` "시드 갱신 규칙" 에 있다 — DB 표나 레코드 타입을 바꾸면 같은 PR 에서 지킨다.

@@ -7,7 +7,7 @@ description: seedbook 로컬 dev 환경 상세 — `pnpm dev` 가 띄우는 앱�
 
 CLAUDE.md "Dev topology" 의 자세한 내용이다. 슬롯 표와 "서버를 이름으로 끄지 않는다" 규칙은 CLAUDE.md 에 그대로 있다.
 
-> 경로 앞이 없는 `lib/…`·`features/…`·`components/…` 는 `apps/mobile/src/`, `server/…` 는 `apps/server/src/`, `app/api/…` 는 `apps/server/src/routes/` 아래다 (CLAUDE.md "Architecture").
+> 경로 앞이 없는 `lib/…`·`features/…`·`components/…` 는 `apps/mobile/src/`, `server/…` 는 `apps/server/src/`, `app/api/…` 는 `apps/server/src/routes/` 아래다 (`apps/mobile/CLAUDE.md` "코드 구조").
 
 ## Dev topology
 
