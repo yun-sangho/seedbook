@@ -150,22 +150,21 @@ describe("NotificationSettingsMobile", () => {
     expect(screen.queryByText("휴대폰 설정 열기")).toBeNull();
   });
 
-  it("lets local-mode users allow notifications for notices, without asset alert switches", async () => {
+  it("shows local-mode users only where notices are, without asking for notification permission", async () => {
     accountStorage.setItem(STORAGE_MODE_KEY, "local");
     native.permission = "prompt";
     await renderScreen();
 
-    expect(screen.getByText("허용하면 공지를 알림으로 받아요")).toBeTruthy();
-    expect(screen.getByText(/클라우드에 저장할 때 받을 수 있어요/)).toBeTruthy();
+    expect(screen.getByText(/공지는 알림함에서 볼 수 있어요/)).toBeTruthy();
+    expect(screen.queryByText("알림 켜기")).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
-  it("shows local-mode users where to allow blocked notifications", async () => {
+  it("does not show local-mode users the blocked-permission notice", async () => {
     accountStorage.setItem(STORAGE_MODE_KEY, "local");
     native.permission = "denied";
     await renderScreen();
 
-    fireEvent.click(screen.getByText("휴대폰 설정 열기"));
-    expect(native.openedSettings).toBe(1);
+    expect(screen.queryByText("휴대폰 설정 열기")).toBeNull();
   });
 });

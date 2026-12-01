@@ -357,7 +357,7 @@ describe("notice inbox keys", () => {
 });
 
 describe("pushDeviceKinds", () => {
-  it("registers only notices when asset alerts are off (local mode or all kinds off)", () => {
+  it("registers only notices when every asset alert is off", () => {
     expect(pushDeviceKinds({ assetAlerts: false })).toEqual(["notice"]);
   });
 

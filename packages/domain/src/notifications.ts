@@ -14,8 +14,8 @@
  *   모두에 적용한다. 사용자당 하루 최대 1건 (여러 개면 묶는다), 밤(21~08시 KST)에는 판단하지 않는다. 문구는 계산
  *   결과만 말한다 (사고팔라고 권하지 않는다).
  * - 공지(`notice`)는 운영자가 내는 알림이다 (`notice` 표, 운영 명령 `notice:publish`). 저장 방식과 상관없이 가입한
- *   뒤 낸 공지가 모든 사용자의 알림함에 보이고, 푸시로도 내면 공지를 등록한 기기(알림 권한이 있는 기기)에 간다.
- *   끌 수 없다 (알림 권한으로만).
+ *   뒤 낸 공지가 모든 사용자의 알림함에 보이고, 푸시로도 내면 공지를 등록한 기기에 간다 — cloud 모드 기기만 등록한다
+ *   (local 모드는 알림함에만 쌓는다). 끌 수 없다 (알림 권한으로만).
  *
  * 설정은 계정에 하나 (`notification_setting`), 기기는 받을 수 있는 종류만 등록한다 (`push_device.kinds`).
  *
@@ -47,8 +47,8 @@ export function isServerNotificationKind(value: unknown): value is ServerNotific
 export const NOTICE_KIND = "notice";
 
 /**
- * 기기가 푸시로 받겠다고 등록할 수 있는 종류 (`push_device.kinds`) — 자산 알림과 공지. 공지만 등록한 기기(local
- * 모드·자산 알림을 모두 끈 기기)는 자산 알림 푸시를 받지 않는다.
+ * 기기가 푸시로 받겠다고 등록할 수 있는 종류 (`push_device.kinds`) — 자산 알림과 공지. 등록하는 기기는 cloud 모드뿐
+ * 이다 (local 모드는 등록하지 않는다). 공지만 등록한 기기(자산 알림을 모두 끈 기기)는 자산 알림 푸시를 받지 않는다.
  */
 export const PUSH_DEVICE_KINDS = [...SERVER_NOTIFICATION_KINDS, NOTICE_KIND] as const;
 export type PushDeviceKind = (typeof PUSH_DEVICE_KINDS)[number];
@@ -57,7 +57,7 @@ export function isPushDeviceKind(value: unknown): value is PushDeviceKind {
   return (PUSH_DEVICE_KINDS as readonly unknown[]).includes(value);
 }
 
-/** 이 기기가 등록할 종류 — 켠 자산 알림(cloud 모드일 때만)과 공지. */
+/** cloud 모드 기기가 등록할 종류 — 공지는 늘, 자산 알림은 켠 것이 하나라도 있을 때. */
 export function pushDeviceKinds(options: { assetAlerts: boolean }): PushDeviceKind[] {
   return options.assetAlerts ? [...PUSH_DEVICE_KINDS] : [NOTICE_KIND];
 }

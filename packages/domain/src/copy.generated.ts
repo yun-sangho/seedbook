@@ -835,13 +835,12 @@ registerBundledCopy("ko", {
   settings_notifications_drift_section: "포트폴리오",
   settings_notifications_drift_title: "기준을 벗어났을 때",
   settings_notifications_enable_detail: "허용하면 아래에서 고른 알림을 받아요",
-  settings_notifications_enable_detail_local: "허용하면 공지를 알림으로 받아요",
   settings_notifications_enable_title: "알림 켜기",
   settings_notifications_footer: "평일 장 마감 뒤 종가로 계산해서 알려요. 하루에 한 번만, 여러 개면 묶어서 보내요. 밤 {quietStart}시부터 아침 {quietEnd}시까지는 보내지 않아요. 알림 설정은 이 계정의 모든 기기에 적용돼요.",
   settings_notifications_goal_detail: "평가금액이 다음 목표에 닿으면 알려요",
   settings_notifications_goal_section: "목표",
   settings_notifications_goal_title: "목표에 닿았을 때",
-  settings_notifications_local_assets_notice: "목표·포트폴리오·리밸런싱 알림은 클라우드에 저장할 때 받을 수 있어요. 공지는 이 기기에서도 알림으로 받아요.",
+  settings_notifications_local_assets_notice: "공지는 알림함에서 볼 수 있어요. 목표·포트폴리오·리밸런싱 알림은 클라우드에 저장할 때 받을 수 있어요.",
   settings_notifications_open_phone_settings: "휴대폰 설정 열기",
   settings_notifications_rebalancing_detail: "시작하고 {days}일이 지나도 남아 있으면 알려요",
   settings_notifications_rebalancing_section: "리밸런싱",
@@ -3482,9 +3481,6 @@ export const m = {
   /** 허용하면 아래에서 고른 알림을 받아요 */
   settings_notifications_enable_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_notifications_enable_detail", inputs, options),
-  /** 허용하면 공지를 알림으로 받아요 */
-  settings_notifications_enable_detail_local: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("settings_notifications_enable_detail_local", inputs, options),
   /** 알림 켜기 */
   settings_notifications_enable_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_notifications_enable_title", inputs, options),
@@ -3500,7 +3496,7 @@ export const m = {
   /** 목표에 닿았을 때 */
   settings_notifications_goal_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_notifications_goal_title", inputs, options),
-  /** 목표·포트폴리오·리밸런싱 알림은 클라우드에 저장할 때 받을 수 있어요. 공지는 이 기기에서도 알림으로 받아요. */
+  /** 공지는 알림함에서 볼 수 있어요. 목표·포트폴리오·리밸런싱 알림은 클라우드에 저장할 때 받을 수 있어요. */
   settings_notifications_local_assets_notice: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_notifications_local_assets_notice", inputs, options),
   /** 휴대폰 설정 열기 */

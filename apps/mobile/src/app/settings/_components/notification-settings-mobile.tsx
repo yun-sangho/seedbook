@@ -71,9 +71,9 @@ function SettingsSection({ title, children }: { title: string; children: ReactNo
 }
 
 /**
- * 설정 → 알림. 공지는 저장 위치와 상관없이 받고(끌 수 없다 — 휴대폰 알림 권한으로만), 목표·포트폴리오·리밸런싱
- * 알림은 클라우드 저장에서만 받는다 — 이 기기에만 저장하면 알림 권한(공지 푸시)과 그 안내, 저장 위치로 가는 길만
- * 보인다.
+ * 설정 → 알림. 이 기기에만 저장하면(local 모드) 알림은 알림함에만 쌓인다 — 공지는 알림함에서 보고, 목표·포트폴리오·
+ * 리밸런싱 알림은 클라우드 저장에서만 받는다는 안내와 저장 위치로 가는 길만 보인다 (알림 권한을 묻지 않는다).
+ * 클라우드 저장이면 공지 푸시(끌 수 없다 — 휴대폰 알림 권한으로만)와 아래 자산 알림을 받는다.
  * 목표·포트폴리오·리밸런싱 묶음(List Header)마다 켜고 끄는 스위치를 두고, 포트폴리오(비중 이탈) 묶음에는 "알림 기준"
  * 한 줄(요약)을 함께 둔다 — 비중 이탈은 벗어난 날 바로 알리고, 그 줄이 여는 "알림 기준" 화면
  * (`drift-notification-settings-mobile.tsx`)에서 계속 벗어나 있으면 다시 받을지와 포트폴리오별 받기를 고른다. 비중 알림을 켜면 모든 포트폴리오를 받는다. 종류별 켜기는 알림함과 푸시
@@ -95,6 +95,27 @@ export function NotificationSettingsMobile() {
 
   if (storageMode === null) return null;
 
+  // local 모드는 알림함에만 쌓는다 — 알림 권한을 묻지 않고 기기를 푸시에 등록하지 않는다 (`notification-runner.tsx`).
+  if (storageMode === "local") {
+    return (
+      <div className="pb-x6">
+        <div className="px-x4 pt-x4">
+          <Callout
+            tone="informative"
+            description={m.settings_notifications_local_assets_notice()}
+          />
+        </div>
+        <List>
+          <ListButtonItem
+            title={m.settings_notifications_change_storage()}
+            detail={m.settings_storage_local_title()}
+            onClick={() => push("StorageMode", {})}
+          />
+        </List>
+      </div>
+    );
+  }
+
   const enable = async () => {
     const granted = await requestNotificationPermission();
     setPermission(granted ? "granted" : "denied");
@@ -102,8 +123,6 @@ export function NotificationSettingsMobile() {
   };
 
   const canOpenPhoneSettings = isIosAppUserAgent(window.navigator.userAgent);
-  const local = storageMode === "local";
-
   const permissionBlocks = (
     <>
       {permission === "unavailable" && (
@@ -135,38 +154,13 @@ export function NotificationSettingsMobile() {
         <List>
           <ListButtonItem
             title={m.settings_notifications_enable_title()}
-            detail={
-              local
-                ? m.settings_notifications_enable_detail_local()
-                : m.settings_notifications_enable_detail()
-            }
+            detail={m.settings_notifications_enable_detail()}
             onClick={() => void enable()}
           />
         </List>
       )}
     </>
   );
-
-  if (local) {
-    return (
-      <div className="pb-x6">
-        {permissionBlocks}
-        <div className="px-x4 pt-x4">
-          <Callout
-            tone="informative"
-            description={m.settings_notifications_local_assets_notice()}
-          />
-        </div>
-        <List>
-          <ListButtonItem
-            title={m.settings_notifications_change_storage()}
-            detail={m.settings_storage_local_title()}
-            onClick={() => push("StorageMode", {})}
-          />
-        </List>
-      </div>
-    );
-  }
 
   const muted = new Set(settings.mutedPortfolioIds);
   const notifiedCount = portfolios.filter((p) => !muted.has(p.id)).length;

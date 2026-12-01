@@ -7,8 +7,8 @@ import { desc, eq, sql } from "drizzle-orm";
 /**
  * 공지 — 운영자가 내는 알림 (`notice` 표, 운영 명령 `notice:publish`·`notice:list`·`notice:delete`). 사용자마다
  * 행을 복사하지 않는다: 가입한 뒤 낸 공지가 모든 사용자(local·cloud)의 알림함에 보이고(`notification-inbox.ts`),
- * 읽음은 `notice_read`. 푸시로도 내면 공지를 등록한 기기(`push_device.kinds` 의 `notice`)에 보낸다 — 저장 방식과
- * 상관없이 알림 권한이 있는 기기다. 공지 푸시는 자산 알림의 하루 1건 묶음과 따로 센다.
+ * 읽음은 `notice_read`. 푸시로도 내면 공지를 등록한 기기(`push_device.kinds` 의 `notice`)에 보낸다 — 알림 권한이
+ * 있는 cloud 모드 기기다 (local 모드 기기는 등록하지 않아 알림함에서만 본다). 공지 푸시는 자산 알림의 하루 1건 묶음과 따로 센다.
  */
 
 /** 공지 제목·본문 최대 길이. */
