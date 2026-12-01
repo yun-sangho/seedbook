@@ -22,6 +22,50 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- 백업 파일 .seedbook (src/lib/native/backup-file-io.ts, @seedbook/domain/backup-file). 파일 앱·메시지·메일에서 누르면
+	     앱이 열리고 가져오기를 시작한다. 제자리 열기를 켜야 파일 앱에서 누를 때 미리보기 대신 앱이 열린다 — 원본은
+	     SceneDelegate.swift BackupFileInbox 가 앱 Inbox 로 복사해 넘긴다. src/lib/native/backup-file-type.test.ts -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>씨드북 백업</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>ing.boogie.seedbook.backup</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>ing.boogie.seedbook.backup</string>
+			<key>UTTypeDescription</key>
+			<string>씨드북 백업</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>seedbook</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/vnd.seedbook.backup</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
