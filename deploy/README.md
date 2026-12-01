@@ -1,0 +1,64 @@
+# 운영 배포 (서버 web)
+
+운영은 Hono 서버 컨테이너 하나다 — compose 서비스 `web`, 이미지 `ghcr.io/<owner>/<repo>/web`, 포트 `127.0.0.1:3001`, 호스트 Caddy 뒤.
+서버는 시작할 때 마이그레이션(advisory lock, 실패하면 듣지 않고 exit 1) → 듣기 → 스케줄러 순서로 돈다.
+
+| 파일                               | 하는 일                                                                                                                                                                                                              |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/deploy-web.yml` | main push(서버 이미지 경로) · `Run workflow`: CI → 이미지 빌드·push(`latest`·`<sha>`) → 서버에 `docker-compose.yml`·`deploy/deploy.sh` 를 올리고 `.env` 를 쓴 뒤 `deploy.sh <sha>` → 공개 `/api/health` version 확인 |
+| `deploy/deploy.sh`                 | 서버에서 web 을 태그 하나로 바꾼다. healthy 가 아니면 이전 태그로 되돌린다                                                                                                                                           |
+| `docker-compose.yml`               | web 서비스 + healthcheck(`/api/health`, node fetch)                                                                                                                                                                  |
+| `deploy/caddy/seedbook.caddy`      | 운영 Caddyfile 의 seedbook 블록 예시 (손으로 반영)                                                                                                                                                                   |
+| `scripts/check-deploy.mjs`         | 머지 큐 배포 확인: 배포 run 성공 + 운영 `/api/health` version 이 머지 커밋(또는 그 뒤 main 커밋)                                                                                                                     |
+
+## deploy.sh 흐름
+
+서버의 배포 폴더(`~/seedbook`)에서 배포 잠금(`.deploy.lock`, flock) 안에서 돈다. 같은 폴더의 `.env` 가 비밀값과 지금 태그(`WEB_IMAGE_TAG`)를 갖는다.
+
+1. `docker compose pull web` (새 태그). 못 받으면 아무것도 바꾸지 않고 실패.
+2. `docker compose up -d --wait --wait-timeout 180 --remove-orphans` — 옛 컨테이너를 SIGTERM 으로 내리고 새 컨테이너가 healthy 가 될 때까지 기다린다. 서버는 마이그레이션 뒤에야 들으므로 healthy = 마이그레이션 끝 + 듣는 중. 컨테이너가 죽어 재시작 중이면 바로 실패한다.
+3. 컨테이너 안 `/api/health` 의 `version` 이 태그(sha)와 같은지.
+4. 실패하면 새 컨테이너 로그 끝 80줄을 job 출력에 남기고 `.env` 의 이전 태그로 다시 `up --wait` (자동 롤백) 한 뒤 exit 1 — 배포 job 이 실패하고 머지 큐에 `[배포 확인 실패]` 가 간다. 성공하면 `.env` 의 `WEB_IMAGE_TAG` 를 새 태그로 적는다.
+
+마이그레이션은 되돌리지 않는다. 스키마는 확장만이라(CLAUDE.md "마이그레이션 규칙") 이전 이미지가 새 스키마에서 돈다.
+
+## 롤백 · 수동 재배포
+
+- **재배포·롤백(권장)**: `gh workflow run deploy-web.yml --ref <브랜치·태그>` 또는 Actions 의 `Run workflow`. 그 ref 의 코드로 이미지를 빌드해 배포한다. 이전 커밋으로 되돌리려면 그 커밋을 가리키는 브랜치·태그를 만들어 고른다.
+- **서버에서 바로(빠른 롤백)**: 이미 GHCR 에 있는 이전 이미지로. 운영 서버 손대기라 사용자 승인 뒤.
+
+  ```bash
+  cd ~/seedbook && flock .deploy.lock bash deploy.sh <이전 sha>
+  ```
+
+  같은 검사(healthy·version)를 거치고, 실패하면 지금 태그로 돌아간다. 다음 main 배포가 다시 최신으로 바꾼다.
+- `deploy.sh` 를 들이기 전 커밋으로 `Run workflow` 하면 그 커밋의 옛 워크플로(`deploy-service.yml`, healthcheck·롤백 없음)가 돈다. 그래도 `.env` 의 `WEB_IMAGE_TAG` 를 이어 쓰므로 다음 배포는 정상이다.
+
+## 이름과 옛 키
+
+- 서비스·이미지 이름은 `web` 그대로다 (서버 `server` 로 바꾸지 않았다). 바꾸면 이전 sha 로 `Run workflow` 한 롤백이 옛 compose(`web`)와 새 이름 사이를 오가며 컨테이너·태그 키(`WEB_IMAGE_TAG`)·GHCR 이미지 경로·운영 명령(`docker compose exec web …`)이 둘로 갈린다. 얻는 것은 이름뿐이라 그대로 둔다.
+- 서버 `.env` 의 `CRAWLER_IMAGE_TAG`(합치기 전 stock-crawler 태그)·`IMAGE_TAG`(서비스별 태그 이전 공용 키)는 이제 적지 않는다 — 배포가 `.env` 를 새로 쓰면서 사라진다. 합치기(#213) 전 커밋으로 `Run workflow` 하면 그 커밋의 compose 가 crawler 를 `latest`(GHCR 에 마지막으로 올라간 crawler 이미지 = 마지막 배포 태그)로 띄운다.
+- 서비스별 올리기 자리 `.compose/<서비스>/` 는 배포가 지운다 (지금은 `.deploy/<run>/` 에 올리고 잠금 안에서 옮긴 뒤 지운다).
+
+## 배포 중 끊김 (Caddy)
+
+`up` 은 옛 컨테이너를 멈춘 뒤 새 컨테이너를 띄운다. 그 사이 `127.0.0.1:3001` 이 닫혀 Caddy 가 502 를 낸다.
+
+| 상황                  | 닫힌 시간 (로컬 재현, 직접 연결)                                    |
+| --------------------- | ------------------------------------------------------------------- |
+| 보통 배포             | 0.2초 안팎                                                          |
+| 새 이미지가 죽어 롤백 | 1초 안팎                                                            |
+| 스케줄러 작업 중 배포 | stop grace 10초까지 (작업은 새 컨테이너가 `job_run` 으로 이어 돈다) |
+
+`deploy/caddy/seedbook.caddy` 의 `lb_try_duration 30s` 를 두면 그동안 Caddy 가 요청을 붙잡고 다시 연결한다 — 로컬 재현(Caddy 2.11.9, 운영과 같은 버전)에서 GET 은 보통 배포·롤백 모두 502 0건(최대 1.3초 지연), 설정 없이는 두 번 모두 502. 옛 서버가 내려가는 순간에 연결된 POST 는 다시 보내지 않아(중복 처리 방지) 502 를 받을 수 있다.
+
+### Caddy 반영 (사용자 승인 뒤, 손으로)
+
+1. `ssh oracle` 후 백업: `sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak-$(date +%Y%m%d-%H%M%S)-pre-lb-try`
+2. `/etc/caddy/Caddyfile` 의 `seedbook.boogie.ing { … }` 블록을 `deploy/caddy/seedbook.caddy` 의 블록으로 바꾼다 (다른 사이트 블록·전역 옵션은 그대로).
+3. `caddy validate --config /etc/caddy/Caddyfile` → `sudo systemctl reload caddy` (reload 는 연결을 끊지 않는다).
+4. 확인: `curl -sS https://seedbook.boogie.ing/api/health` 200. 되돌리기는 백업 파일을 다시 복사하고 reload.
+
+### 더 줄이려면 (지금은 하지 않음)
+
+두 색 web(`web-blue`·`web-green`, 포트 둘, Caddy 업스트림 둘)으로 새 컨테이너가 healthy 가 된 뒤 옛 것을 내리면 POST 까지 끊김이 없다. 배포 스크립트·Caddy 설정이 커지고 겹치는 동안 DB 연결이 두 배(web 10 + 10 > Supabase 15)라 `DB_POOL_MAX` 를 줄여야 한다. 배포 중 API 실패가 눈에 띄면 그때 한다.
