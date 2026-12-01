@@ -1,3 +1,5 @@
+import { MAX_PUSH_BYTES } from "@seedbook/domain";
+import { MAX_BUNDLE_BYTES } from "@server/app-bundles/app-bundles";
 import { auth } from "@server/lib/auth";
 import { corsHeaders } from "@server/lib/cors";
 import * as accountSnapshots from "@server/routes/account-snapshots/route";
@@ -30,6 +32,7 @@ import * as syncPull from "@server/routes/sync/pull/route";
 import * as syncV2Pull from "@server/routes/sync/v2/pull/route";
 import * as syncV2Push from "@server/routes/sync/v2/push/route";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 
 /**
  * API 서버 (`/api/*`). 라우트마다 표준 `Request → Response` 함수(`routes/<경로>/route.ts`)를 두고 여기서
@@ -85,6 +88,21 @@ export const ROUTES: ReadonlyArray<readonly [path: string, module: RouteModule]>
   ["/sync/v2/push", syncV2Push],
 ];
 
+/**
+ * `/api` 요청 body 의 최대 크기. 서버가 하나라 큰 body 를 메모리에 받다 멈추면 서비스 전체가 멈춘다 — 로그인 없이
+ * 받는 라우트(`/app-bundle/reports`·better-auth)도 있어서 라우트가 읽기 전에 끊는다. 넘으면 413.
+ * 기본 1MB, 더 큰 body 를 받는 라우트만 따로 둔다.
+ */
+export const DEFAULT_BODY_LIMIT = 1024 * 1024;
+const BODY_LIMITS: Record<string, number> = {
+  "/api/sync/v2/push": MAX_PUSH_BYTES,
+  // 운영자 OTA 번들 업로드 (zip). 라우트가 같은 상한을 다시 본다.
+  "/api/app-bundle/admin/bundles": MAX_BUNDLE_BYTES,
+};
+
+const limitBody = (maxSize: number) =>
+  bodyLimit({ maxSize, onError: (c) => c.json({ error: "payload too large" }, 413) });
+
 /** 배포한 이미지의 커밋 sha (`SEEDBOOK_APP_BUILD`, Dockerfile 의 `APP_BUILD`). 로컬은 `dev`. */
 export function serverVersion(env: NodeJS.ProcessEnv = process.env): string {
   return env.SEEDBOOK_APP_BUILD || "dev";
@@ -111,6 +129,13 @@ export function createApp() {
     c.res = new Response(c.res.body, c.res);
     for (const [name, value] of Object.entries(headers)) c.res.headers.set(name, value);
   });
+
+  // CORS 뒤에 둔다 — 413 에도 CORS 헤더가 붙어야 앱이 읽는다.
+  const defaultLimit = limitBody(DEFAULT_BODY_LIMIT);
+  const routeLimits = new Map(
+    Object.entries(BODY_LIMITS).map(([path, size]) => [path, limitBody(size)])
+  );
+  app.use("*", (c, next) => (routeLimits.get(c.req.path) ?? defaultLimit)(c, next));
 
   // 배포 확인용. 응답한 서버 이미지의 커밋 sha 를 함께 준다. DB 는 보지 않는다 (프로세스가 떠 있는지만).
   app.get("/health", (c) =>
