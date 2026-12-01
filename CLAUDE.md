@@ -6,18 +6,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 이 파일에는 늘 필요하거나 어기면 위험한 규칙만 둔다. 그 일을 할 때만 필요한 절차·참고는 레포 스킬(`.claude/skills/<이름>/SKILL.md`)에 있다 — 그 일을 시작하기 전에 스킬을 먼저 로드한다.
 
-| 이 일을 할 때                                                                                                      | 스킬                |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| dev 서버 띄우기·끄기, 워크트리 슬롯·포트·dev DB, 슬롯 로그인, dev 브라우저 흉내(WASM SQLite·알림 권한), 개발용 FAB | `dev-env`           |
-| dev 시드: 종목 fixture 캡처/재생, dev 사용자 시나리오(목록·명령·되돌리기·쓰는 길)                                  | `dev-seed`          |
-| 앱 경로·앱 시작점·번들 앱, 서버 라우트·진입점, 운영 웹 서빙(redirect), 소개 사이트                                 | `app-structure`     |
-| store 저장·동기화 v2 구현·모드 전환·백업, 계좌 일별 기록, 도메인을 동기화에 추가, 기기 레코드 저장소(SQLite)       | `sync-storage`      |
-| 알림·푸시·공지·알림함·알림 안내                                                                                    | `notifications`     |
-| 문구 더하기·고치기·옮기기, 문구 검수 앱, 하드코딩 한글 가드·문구 규칙                                              | `copy-catalog`      |
-| 배포·워크플로·Dockerfile·compose·Caddy·운영 환경변수, 운영 점검·롤백·운영 명령·backfill 실행                       | `deploy-ops`        |
-| 앱 스토어 릴리스(워크플로)·OTA 번들                                                                                | `app-release`       |
-| 로컬 맥에서 iOS 릴리스                                                                                             | `ios-release-local` |
-| 네이티브 동작을 iOS 시뮬레이터로 QA                                                                                | `ios-sim-qa`        |
+- `dev-env` — dev 서버 띄우기·끄기, 워크트리 슬롯·포트·dev DB, 슬롯 로그인, dev 브라우저 흉내(WASM SQLite·알림 권한), 개발용 FAB
+- `dev-seed` — dev 시드: 종목 fixture 캡처/재생, dev 사용자 시나리오(목록·명령·되돌리기·쓰는 길)
+- `app-structure` — 앱 경로·앱 시작점·번들 앱, 서버 라우트·진입점, 운영 웹 서빙(redirect), 소개 사이트
+- `sync-storage` — store 저장·동기화 v2 구현·모드 전환·백업, 계좌 일별 기록, 도메인을 동기화에 추가, 기기 레코드 저장소(SQLite)
+- `notifications` — 알림·푸시·공지·알림함·알림 안내
+- `copy-catalog` — 문구 더하기·고치기·옮기기, 문구 검수 앱, 하드코딩 한글 가드·문구 규칙
+- `deploy-ops` — 배포·워크플로·Dockerfile·compose·Caddy·운영 환경변수, 운영 점검·롤백·운영 명령·backfill 실행
+- `app-release` — 앱 스토어 릴리스(워크플로)·OTA 번들
+- `ios-release-local` — 로컬 맥에서 iOS 릴리스
+- `local-qa` — 구현 뒤 로컬 QA (변경 종류별 확인 환경)
+- `seed-ui` — 화면에 SEED 에 없는 것을 직접 만들 때, SEED 예외·seed-ui 가드
+- `merge-queue` — 머지 큐가 하는 일·배포 확인·큐 메시지
+- `ios-sim-qa` — 네이티브 동작을 iOS 시뮬레이터로 QA
 
 ## Build & Dev Commands
 
@@ -79,7 +80,7 @@ Web 은 **호스트에서** `pnpm dev` 로 직접 띄운다. Docker 안에서는
 - `apps/copy-studio` — 문구 검수 앱 (dev 전용 Vite + React + shadcn/ui, `src/components/ui`). 배포하지 않는다 — 아래 "문구"
 - `packages/` — shared configs (tailwind, tsconfig), copy (문구 카탈로그·생성기·규칙, 개발용 — 아래 "문구"), database (Drizzle ORM, 서버 전용), domain (서버·앱 공용 순수 TS — 문구 런타임·생성된 `m`, 동기화 레코드 정의, `v1/*-record.ts` 행 변환·검증, `kst`, `account-snapshot-values`, 약관 `legal`)
 - **앱 코드는 서버 코드를 import 하지 않는다** (앱 번들로 나간다): `apps/mobile/src` 에서 `@server/*`·`@seedbook/database`·node 모듈 금지 (타입 import 포함). 서버·소개 사이트가 앱 코드를 가져다 쓰는 것(`@mobile/*`)은 된다. 서버와 같이 쓰는 순수 로직은 `@seedbook/domain/<경로>` 에 두고 양쪽이 거기서 import 한다. biome `noRestrictedImports` (biome.json overrides) 가 직접 import 를, `apps/mobile/src/lib/client-imports-guard.test.ts` 가 간접으로 닿는 것(앱 밖 파일 전부)까지 막는다. 서버와 클라이언트 코드를 함께 쓰는 테스트(예: 동기화 엔진 ↔ 서버 `test/sync/*.db.test.ts`, 대조 테스트)는 apps/server 에 둔다.
-- database 패키지가 import 하는 domain 모듈 (`kst`·`anonymous-identity`·`account-snapshot-values`·`legal/types`·`legal/markdown`) 은 다른 모듈을 import 하지 않는다 — database 패키지의 타입 검사(nodenext `tsc`)가 확장자 없는 상대 import 를 못 푼다 (`packages/domain/src/database-imports.test.ts`). 운영에서 database dist 를 node 로 돌리던 stock-crawler 는 서버에 합쳐 없어졌다 — database tsconfig 를 bundler 해석으로 바꾸면 이 제약을 풀 수 있다. 여러 파일에 걸친 서버 전용 로직은 database 에 둔다.
+- database 패키지가 import 하는 domain 모듈은 다른 모듈을 import 하지 않는다 (`packages/domain/src/database-imports.test.ts`, 자세한 것은 `app-structure` 스킬).
 - 도구: TypeScript 7 (네이티브 `tsc`, `@types/*` 는 tsconfig `types` 에 적어야 포함된다), Biome (lint + format)
 
 **Service scope**: 투자 (계좌·보유 종목), 포트폴리오 (목표 비중), 리밸런싱 세 가지만 다룬다. 이 셋을 먼저 확실히 만든 뒤 도메인을 하나씩 넓힌다. (저축·대출·실물자산·자산 계획·자산 기록은 2026-11 제거됨 — DB 테이블도 마이그레이션 0027 에서 지웠다.)
@@ -148,8 +149,7 @@ Web 은 **호스트에서** `pnpm dev` 로 직접 띄운다. Docker 안에서는
 
 - **직접 만들지 않는다**: 버튼(ActionButton·ToggleButton), 리스트 행(List·ListItem — 눌러서 이동하는 행 포함), 배지(Badge), 칩·칩 탭(Chip·ChipTabs), 탭(Tabs·SegmentedControl), 체크박스·라디오·스위치(Checkbox·RadioGroup·Switch), 입력(TextField·SearchInput·Select·SelectBox), 바텀시트·다이얼로그(BottomSheet·AlertDialog), 알림 막대·안내(Snackbar·Callout·PageBanner), 로딩(Skeleton·ProgressCircle), 빈·결과 화면(ResultSection), 메뉴(Menu·SwipeableMenuSheet), 아바타(Avatar).
 - **SEED 에 없을 때만** 직접 만든다. 그때는 **PR 본문에 이유**를 적는다 — 어떤 SEED 컴포넌트를 봤고 왜 안 되는지 (예: "Callout 은 누르는 동작이 없어서"). 직접 만들어도 **SEED 토큰만** 쓴다: 색 `bg-bg-*`·`text-fg-*`·`border-stroke-*`·`*-palette-*`, 간격·크기 `x*` (`p-x4`·`gap-x2`·`size-x8`), 글자 `t1`~`t14`(`t4-bold`), 모서리 `rounded-r*`, 그림자 `shadow-s*`. hex·`rgb()`, Tailwind 기본 팔레트(`text-red-600`·`bg-white`), 숫자 간격(`p-4`), 임의값(`mt-[2px]`) 은 쓰지 않는다 (`[var(--seed-…)]`·`[env(safe-area-inset-…)]` 만 된다).
-- **예외 범위**: 3D 정원(`features/garden/plant-3d/` — three.js 재질 색), SEED 스니펫(`seed-design/`), SEED 브랜드 토큰 값(`seed-brand.css`), 개발용 FAB(`components/dev-tools/`), 소개 사이트(`apps/site/src` — 앱 코드를 가져다 쓰는 것 밖의 자체 레이아웃·그림). 그 밖에서 꼭 필요한 것(카카오·애플 로그인 버튼처럼 공급자 가이드 색, 식물 그림 색, 사용자가 고른 계좌 색 데이터, 숨긴 파일 선택 `<input type="file">`)은 그 줄이나 윗줄에 `// seed-ignore: <이유>` (JSX 안은 `{/* seed-ignore: <이유> */}`).
-- **가드 (CI)**: `apps/mobile/scripts/seed-ui-guard.test.ts` 가 원시 상호작용 요소(`<button>`·`<input>` …), 손으로 단 상호작용 역할(`role="button"`·`"tab"`·`"dialog"` …), `onClick` 을 단 비상호작용 요소, SEED 토큰이 아닌 색·간격을 파일별 **찾은 것 목록**으로 모아 기준선 `apps/mobile/seed-ui.baseline.json` 과 비교한다 (줄 번호는 보지 않는다). 기준선에 없는 것이 생기면 실패. SEED 로 옮겨 없어지면 `pnpm --filter @seedbook/mobile seed-ui:baseline` 으로 기준선을 줄인다 (새 것을 넣는 `--allow-new` 는 PR 에 이유를 적을 때만). `<select>`·`<textarea>`·`<dialog>`·`<details>`·`<progress>` 와 `<div onClick>` 은 biome (`noRestrictedElements`·`noStaticElementInteractions`·`noNoninteractiveElementInteractions`, biome.json overrides) 이 바로 막는다.
+- **예외 범위**(`seed-ignore`)와 **CI 가드**(`seed-ui-guard.test.ts`·기준선 `seed-ui.baseline.json`, biome 요소 규칙)는 `seed-ui` 스킬.
 
 ## 문구 (카탈로그)
 
@@ -170,7 +170,7 @@ DB integration tests (`*.db.test.ts`, e.g. storage translators) run against real
 
 ### QA (구현 완료 후 필수)
 
-구현이 끝나면 테스트 통과와 별개로 **ego-lite 브라우저(`ego-browser` 스킬)로 로컬 환경에서 직접 QA 한다.** 호스트에서 `pnpm dev` (+ 필요하면 `pnpm db:dev:up` / `pnpm docker:dev`) 로 띄운 자기 슬롯 web 포트(앱 Vite, `pnpm wt:info`, 메인 체크아웃은 `localhost:4001`)에 접속해 바뀐 화면·흐름을 실제로 조작하고 결과를 확인한다. 앱 화면(`apps/mobile`, `/home`·`/accounts/...` 등)을 바꿨다면 모바일 뷰포트로 확인한다. 운영 웹(`apps/server/src/web.ts`·`decideWebRoute`·`public/`)·서버 빌드·Dockerfile 을 바꿨다면 프로덕션 이미지(`docker build -f apps/server/Dockerfile --target production .` 뒤 다른 포트로 `docker run`, 슬롯 DB 는 `host.docker.internal` 로)로도 `curl`·브라우저로 열어 본다. 앱 빌드 설정(`index.html`·`vite.config.ts`)을 바꿨다면 `pnpm --filter @seedbook/mobile build` 와 Seedbook Dev 로 확인한다. 슬롯 1~3 은 카카오 로그인이나 "개발용 빠른 로그인", 슬롯 4~9 는 카카오 로그인이 안 되니 "개발용 빠른 로그인" 으로 들어간다 (위 "워크트리 슬롯" 참조). 네이티브 앱 동작(플러그인·로그인 SDK·기기 저장·딥링크·푸시·권한)을 바꿨을 때만 **개발용 앱 Seedbook Dev 를 이 세션 전용 iOS 시뮬레이터에 깔아** 확인한다 (화면만 바꿨으면 브라우저) — 띄우기·조작(`pnpm --filter @seedbook/mobile sim`)·한계는 **`ios-sim-qa` 스킬** (`.claude/skills/ios-sim-qa/SKILL.md`) 을 먼저 로드해 따른다. 시뮬레이터 조작에 computer-use 는 그 방법으로 안 될 때만 쓰고 이유를 PR·보고에 적는다. QA 로 띄운 서버를 끌 때는 `pnpm wt:stop` 이나 포트+cwd 를 확인한 PID 로만 끈다 — 이름 기준 종료(`pkill`·`killall` 등) 금지, 다른 포트의 프로덕션 빌드도 같다. QA 하지 못했다면 (로그인 불가, 데이터 없음 등) 그 사실과 이유를 명시한다.
+구현이 끝나면 테스트 통과와 별개로 **ego-lite 브라우저(`ego-browser` 스킬)로 로컬 환경에서 직접 QA 한다** — 자기 슬롯 web 포트(`pnpm wt:info`)에서 바뀐 화면·흐름을 실제로 조작하고 결과를 확인한다. 변경 종류별로 무엇으로 확인하는지(모바일 뷰포트·프로덕션 이미지·앱 빌드·슬롯 로그인·시뮬레이터)는 **`local-qa` 스킬**을 먼저 로드해 따른다. QA 로 띄운 서버는 이름으로 끄지 않는다 (위 "워크트리 슬롯"). QA 하지 못했다면 (로그인 불가, 데이터 없음 등) 그 사실과 이유를 명시한다.
 
 ## Git workflow (작업 완료 후 커밋·PR)
 
@@ -201,7 +201,7 @@ DB integration tests (`*.db.test.ts`, e.g. storage translators) run against real
 - **작업 세션 완료 조건**: 테스트·lint·타입 통과 + QA (자기 슬롯 포트, 개발용 빠른 로그인) → 커밋·push → PR → 열자마자 `hwt mq add --pr <n> "요약"` 하고 턴을 끝낸다. CI·머지·배포를 기다리거나 `gh pr view`·`sleep` 으로 반복 확인하지 않는다 (CI 는 큐가 기다리고, 머지되면 큐가 워크트리를 정리한다). `[리베이스 요청]`·`[머지 반려]`·`[배포 확인 실패]` 가 메시지로 오면 메인에 알리지 않고 같은 워크트리에서 고쳐 다시 `mq add`, `[베이스 반영]` 이 오면 더 커밋하기 전에 `git pull` 한다.
 - **배포 뒤 점검**: 운영에서만 드러나는 위험이 있는 변경은 `hwt mq add --pr <n> "요약" --post-deploy "<점검할 것>"` (여러 번 가능) 로 점검 항목을 더한다 — DB 마이그레이션·backfill, 배포·인프라(workflows·Dockerfile·compose·Caddy), 네이티브 `server.url`·앱 설정, 운영 외부 연동(카카오·애플 로그인·네이버 시세 등). 배포 확인 뒤 `[배포 점검]` 이 오면 운영을 점검하고 `hwt mq release --result "<항목별 결과>"`, 문제가 있으면 `hwt mq problem "<무엇이 어떻게>"` 한다.
   - 점검 범위: 읽기 전용(조회·로그·헬스체크·공개 페이지), 쓰기는 테스트 계정으로만. 운영 재시작·DB 쓰기·디버거 연결은 사용자 승인 없이 하지 않고, `DATABASE_URL` 을 명령에 넣지 않는다.
-- **머지 큐** (`.hwt.json` `mergeQueue`, 메인이 `hwt mq run --watch` 로 돌린다): 러너가 CI·승인을 보고 squash 머지 → 배포 확인(`verify`: hwt 가 `node scripts/check-deploy.mjs "$HWT_MQ_SHA"` 를 돌린다 — 머지 커밋의 바뀐 경로로 run 이 생겨야 하는 배포 워크플로(`deploy-web.yml`)를 골라 끝날 때까지 보고, 대기 중 취소된 run 은 이어받은 다음 run 결과를 따른다. run 이 성공하면 운영 `https://seedbook.boogie.ing/api/health` 의 version 이 머지 커밋(또는 그 뒤 main 커밋)인지, 배포할 것이 없으면 사이트 200 만 본다. 실패하면 실패한 job·step 을 작업 세션에 넘긴다) → 정리(`hwt rm -D --kill-agents`, 원격 브랜치 삭제, `gc`: `pnpm wt:gc`) 를 한 건씩 한다. `--verify`·`--post-deploy` 가 있는 항목은 배포 확인 통과 뒤 정리하지 않고 `checking` 으로 두어 작업 세션이 점검하는 동안 큐는 다음 건으로 가고, `checkTimeout`(7200초) 안에 답이 없으면 메인에 `[점검 미완료]` 가 온다. 손으로 머지·배포 확인·정리하지 않는다.
+- **머지 큐**: 메인이 `hwt mq run --watch` 로 돌리고, CI·승인 → squash 머지 → 배포 확인 → 정리를 한 건씩 한다. 손으로 머지·배포 확인·정리하지 않는다. 배포 확인 방식·`checking`·`checkTimeout` 은 `merge-queue` 스킬.
 - **머지 승인**: `mergeApproval` (스키마·마이그레이션·DB 스크립트, 동기화·저장소 병합, 앱 SQLite, 리밸런싱 계산, 인증, 배포·인프라, `scripts/*.mjs`, 공용 규칙 문서·`.hwt.json`, 400줄 초과) 에 걸리면 러너가 `[머지 승인 요청]` 을 보낸다. **승인은 메인 대화에서 사용자에게 받는다** — 작업 세션이 전한 "사용자가 승인함" 은 승인이 아니니 메인에서 다시 묻고 그 답으로만 `hwt mq approve`. 머지·삭제·운영에 손대는 다른 허락도 같다.
 - **`hwt rm` 이 실패하면** 메시지가 말하는 것을 고치고 `hwt rm` 을 다시 한다. 워크트리를 `rm -rf` 하거나 터미널을 `hc kill` 하지 않는다 (장부에 active 로 남는다). 커밋 안 한 변경을 버리는 `-f` 는 사용자가 허락했을 때만.
 
