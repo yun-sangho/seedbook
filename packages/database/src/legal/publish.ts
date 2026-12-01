@@ -34,7 +34,7 @@ function addDays(day: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-function sameContent(
+export function sameContent(
   published: typeof legalDocument.$inferSelect,
   version: LegalDocumentVersion
 ): boolean {

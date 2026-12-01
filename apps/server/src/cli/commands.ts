@@ -9,6 +9,7 @@ import {
   syncStockList,
   syncStockPrices,
 } from "@seedbook/database";
+import { pruneLegalDocuments } from "@seedbook/database/legal/prune";
 import { LegalPublishError, publishLegalDocuments } from "@seedbook/database/legal/publish";
 import {
   type MigrateOptions,
@@ -50,6 +51,8 @@ export const USAGE = `usage: cli <command> [args]
   migrate                                  apply drizzle migrations (the server also does this on start)
   backfill:scrub-personal-info             one-off: scrub stored names, emails, tokens, session IPs
   legal:publish [--allow-short-notice]     publish the legal document versions in the repo
+  legal:prune [--apply]                    pre-launch only: list (or with --apply delete) published legal
+                                           versions that differ from the repo and the consents to them
   notice:publish --title <t> --body <b> [--url https://…] [--push] [--allow-night] [--dry-run]
                                            publish a notice to every user's inbox (local and cloud),
                                            \\n in the body is a line break;
@@ -126,6 +129,17 @@ export async function runCli(args: string[], deps: CliDeps): Promise<number> {
         });
         deps.out(`published: ${result.published.join(", ") || "(none)"}`);
         deps.out(`unchanged: ${result.unchanged.join(", ") || "(none)"}`);
+        return 0;
+      }
+      case "legal:prune": {
+        const result = await pruneLegalDocuments(deps.db, LEGAL_DOCUMENT_VERSIONS, {
+          apply: rest.includes("--apply"),
+        });
+        const verb = result.applied ? "removed" : "would remove (dry run, pass --apply)";
+        deps.out(`${verb} versions: ${result.versions.join(", ") || "(none)"}`);
+        const consents = Object.entries(result.consents).map(([key, n]) => `${key}=${n}`);
+        deps.out(`${verb} consents: ${consents.join(", ") || "(none)"}`);
+        deps.out(`kept versions: ${result.kept.join(", ") || "(none)"}`);
         return 0;
       }
       case "notice:publish":
