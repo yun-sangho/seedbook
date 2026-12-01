@@ -351,9 +351,20 @@ describe("scenario states as the app sees them", () => {
 
   it("rebalancing has one filled, one ordered and one pending task", async () => {
     const { sessions } = await appState("rebalancing");
-    expect(sessions).toHaveLength(1);
-    expect(sessions[0]?.completedAt).toBeNull();
-    expect(sessions[0]?.tasks.map(rebalancingTaskStatus)).toEqual(["filled", "ordered", "pending"]);
+    const inProgress = sessions.filter((s) => s.completedAt === null);
+    expect(inProgress).toHaveLength(1);
+    expect(inProgress[0]?.tasks.map(rebalancingTaskStatus)).toEqual([
+      "filled",
+      "ordered",
+      "pending",
+    ]);
+  });
+
+  it("rebalancing keeps three completed records, one applied to the account", async () => {
+    const { sessions } = await appState("rebalancing");
+    const completed = sessions.filter((s) => s.completedAt !== null);
+    expect(completed).toHaveLength(3);
+    expect(completed.filter((s) => s.accounts[0]?.result !== null)).toHaveLength(1);
   });
 
   it("dev keeps the old dev-user scenario and its value history", async () => {
