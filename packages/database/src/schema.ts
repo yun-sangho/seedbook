@@ -208,7 +208,7 @@ export const verification = seedbook.table("verification", {
 /**
  * 생체 인증 로그인 기기 자격 증명 (네이티브 앱). 앱이 Keychain/Keystore 에 생체 인증으로 잠가 둔
  * 토큰의 해시만 둔다 — 토큰 원문은 서버에 남기지 않는다. 기능을 끄거나 오래 쓰지 않으면 행을
- * 지운다 (`apps/web/server/device-credentials/`).
+ * 지운다 (`apps/server/src/device-credentials/`).
  */
 export const deviceCredential = seedbook.table(
   "device_credential",
@@ -226,7 +226,7 @@ export const deviceCredential = seedbook.table(
 );
 
 /**
- * 푸시 알림을 받을 기기 (네이티브 앱, `apps/web/server/push/`). 앱이 로그인한 세션으로 등록하고, 그 세션이
+ * 푸시 알림을 받을 기기 (네이티브 앱, `apps/server/src/push/`). 앱이 로그인한 세션으로 등록하고, 그 세션이
  * 끝나면(로그아웃·만료·탈퇴) 행도 지워진다. 같은 토큰을 다른 계정이 등록하면 그 계정으로 옮긴다.
  * `kinds` 는 서버가 보내는 종류 중 이 기기에서 켠 것 (`@seedbook/domain/notifications`).
  */
@@ -757,7 +757,7 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 });
 
 /**
- * OTA 앱 번들 (`@seedbook/domain/app-bundle`, 서버 `apps/web/server/app-bundles/`). 워크플로
+ * OTA 앱 번들 (`@seedbook/domain/app-bundle`, 서버 `apps/server/src/app-bundles/`). 워크플로
  * (`.github/workflows/app-bundle.yml`) 가 운영자 API 로 올린다. 올리면 beta 채널, `promotedAt` 이 있으면
  * production 채널 (`rolloutPercent` 만큼의 기기), `haltedAt` 이 있으면 어느 채널에도 내주지 않는다.
  */

@@ -5,4 +5,4 @@
 
 - 스냅샷은 고치거나 지우지 않는다. 옛 앱이 그 모양으로 서버와 동기화한다.
 - `v1.json` 은 동기화 v2 클라이언트(모바일 웹)가 운영에 나간 뒤 동기화 v2-5 에서 만든 첫 스냅샷이다.
-- `apps/web/server/sync/v2/old-app-replay.db.test.ts` 가 지원 구간 `[MIN_SCHEMA, SCHEMA_VERSION]` 의 스냅샷마다 옛 앱 재생을 돌린다.
+- `apps/server/src/sync/v2/old-app-replay.db.test.ts` 가 지원 구간 `[MIN_SCHEMA, SCHEMA_VERSION]` 의 스냅샷마다 옛 앱 재생을 돌린다.

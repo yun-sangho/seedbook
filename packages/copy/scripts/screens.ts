@@ -45,13 +45,15 @@ const APP_GATE_PAGE: AppPage = {
 };
 
 const SITE_PAGE: AppPage = { id: "site", path: "/", title: "소개 사이트" };
+const SERVER_PAGE: AppPage = { id: "server", path: null, title: "서버 (API 응답)" };
 
 /** 앱 밖 — 경로 앞부분 → 이름. 먼저 맞는 것을 쓴다. */
 const OUTSIDE_APP: readonly { prefix: string; page: AppPage }[] = [
   { prefix: "apps/web/app/(site)", page: SITE_PAGE },
   // 모든 페이지의 기본 제목
   { prefix: "apps/web/app/layout.tsx", page: SITE_PAGE },
-  { prefix: "apps/web/", page: { id: "server", path: null, title: "서버 (API 응답)" } },
+  { prefix: "apps/server/", page: SERVER_PAGE },
+  { prefix: "apps/web/", page: SERVER_PAGE },
   {
     prefix: "packages/domain/",
     page: { id: "shared", path: null, title: "공용 (서버·앱, 푸시 포함)" },

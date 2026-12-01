@@ -161,7 +161,7 @@ importers:
         version: 2.1.4(@stackflow/config@2.0.0)(@stackflow/core@3.1.0)(@types/react@19.3.0)(react@19.3.1)
       better-auth:
         specifier: ^1.7.23
-        version: 1.7.23(drizzle-orm@0.45.4)(next@16.4.6)(react-dom@19.3.1)(react@19.3.1)(vitest@5.1.0)
+        version: 1.7.23(react-dom@19.3.1)(react@19.3.1)(vitest@5.1.0)
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -245,6 +245,46 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@24.19.2)(@vitest/ui@5.1.0)(jsdom@31.0.1)(vite@8.3.8)
 
+  apps/server:
+    dependencies:
+      '@seedbook/database':
+        specifier: workspace:*
+        version: link:../../packages/database
+      '@seedbook/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@seedbook/mobile':
+        specifier: workspace:*
+        version: link:../mobile
+      better-auth:
+        specifier: ^1.7.23
+        version: 1.7.23(drizzle-orm@0.45.4)(vitest@5.1.0)
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(kysely@0.29.9)(postgres@4.1.1)
+      hono:
+        specifier: ^4.13.19
+        version: 4.13.23
+      jose:
+        specifier: 6.2.17
+        version: 6.2.17
+      postgres:
+        specifier: ^4.1.1
+        version: 4.1.1
+    devDependencies:
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../../packages/typescript-config
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@24.19.2)(@vitest/ui@5.1.0)(jsdom@31.0.1)(vite@8.3.8)
+
   apps/stock-crawler:
     dependencies:
       '@seedbook/database':
@@ -296,18 +336,15 @@ importers:
       '@seedbook/mobile':
         specifier: workspace:*
         version: link:../mobile
-      better-auth:
-        specifier: ^1.7.23
-        version: 1.7.23(drizzle-orm@0.45.4)(next@16.4.6)(react-dom@19.3.1)(react@19.3.1)(vitest@5.1.0)
+      '@seedbook/server':
+        specifier: workspace:*
+        version: link:../server
       date-fns:
         specifier: ^4.4.0
         version: 4.4.0
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(kysely@0.29.9)(postgres@4.1.1)
-      jose:
-        specifier: 6.2.17
-        version: 6.2.17
       lucide-react:
         specifier: ^1.72.0
         version: 1.72.0(@types/react@19.3.0)(react@19.3.1)
@@ -317,9 +354,6 @@ importers:
       next-themes:
         specifier: ^0.4.6
         version: 0.4.6(react-dom@19.3.1)(react@19.3.1)
-      postgres:
-        specifier: ^4.1.1
-        version: 4.1.1
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -5226,7 +5260,7 @@ packages:
       is-alphanumerical: 2.0.1
       is-decimal: 2.0.1
 
-  /better-auth@1.7.23(drizzle-orm@0.45.4)(next@16.4.6)(react-dom@19.3.1)(react@19.3.1)(vitest@5.1.0):
+  /better-auth@1.7.23(drizzle-orm@0.45.4)(vitest@5.1.0):
     resolution: {integrity: sha512-5+nXB7AmlfZv/8vqknX/aTWya02qbMuk+v4BK5U7qYZH97Aj/Rxwv1RrP5ol9HZGmxQVzMhCnTUT0JTLdzyhLA==}
     peerDependencies:
       '@lynx-js/react': '*'
@@ -5302,7 +5336,87 @@ packages:
       jose: 6.2.17
       kysely: 0.29.9
       nanostores: 1.5.5
-      next: 16.4.6(@playwright/test@1.65.1)(@types/node@24.19.2)(react-dom@19.3.1)(react@19.3.1)
+      vitest: 5.1.0(@types/node@24.19.2)(@vitest/ui@5.1.0)(jsdom@31.0.1)(vite@8.3.8)
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+    dev: false
+
+  /better-auth@1.7.23(react-dom@19.3.1)(react@19.3.1)(vitest@5.1.0):
+    resolution: {integrity: sha512-5+nXB7AmlfZv/8vqknX/aTWya02qbMuk+v4BK5U7qYZH97Aj/Rxwv1RrP5ol9HZGmxQVzMhCnTUT0JTLdzyhLA==}
+    peerDependencies:
+      '@lynx-js/react': '*'
+      '@prisma/client': ^5.0.0 || ^6.0.0 || ^7.0.0
+      '@sveltejs/kit': ^2.0.0 || ^3.0.0
+      '@tanstack/react-start': ^1.0.0
+      '@tanstack/solid-start': ^1.0.0
+      drizzle-kit: '>=0.31.4 || >=1.0.0-beta.1'
+      drizzle-orm: ^0.45.2 || >=1.0.0-rc.1 <2.0.0
+      mongodb: ^6.0.0 || ^7.0.0
+      mysql2: ^3.0.0
+      next: ^14.0.0 || ^15.0.0 || ^16.0.0
+      pg: ^8.0.0
+      prisma: ^5.0.0 || ^6.0.0 || ^7.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+      solid-js: ^1.0.0
+      svelte: ^4.0.0 || ^5.0.0
+      vitest: ^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0
+      vue: ^3.0.0
+    peerDependenciesMeta:
+      '@lynx-js/react':
+        optional: true
+      '@prisma/client':
+        optional: true
+      '@sveltejs/kit':
+        optional: true
+      '@tanstack/react-start':
+        optional: true
+      '@tanstack/solid-start':
+        optional: true
+      drizzle-kit:
+        optional: true
+      drizzle-orm:
+        optional: true
+      mongodb:
+        optional: true
+      mysql2:
+        optional: true
+      next:
+        optional: true
+      pg:
+        optional: true
+      prisma:
+        optional: true
+      react:
+        optional: true
+      react-dom:
+        optional: true
+      solid-js:
+        optional: true
+      svelte:
+        optional: true
+      vitest:
+        optional: true
+      vue:
+        optional: true
+    dependencies:
+      '@better-auth/core': 1.7.23(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5)(jose@6.2.17)(kysely@0.29.9)(nanostores@1.5.5)
+      '@better-auth/drizzle-adapter': 1.7.23(@better-auth/core@1.7.23)(@better-auth/utils@0.5.1)(drizzle-orm@0.45.4)
+      '@better-auth/kysely-adapter': 1.7.23(@better-auth/core@1.7.23)(@better-auth/utils@0.5.1)(kysely@0.29.9)
+      '@better-auth/memory-adapter': 1.7.23(@better-auth/core@1.7.23)(@better-auth/utils@0.5.1)
+      '@better-auth/mongo-adapter': 1.7.23(@better-auth/core@1.7.23)(@better-auth/utils@0.5.1)
+      '@better-auth/prisma-adapter': 1.7.23(@better-auth/core@1.7.23)(@better-auth/utils@0.5.1)
+      '@better-auth/telemetry': 1.7.23(@better-auth/core@1.7.23)(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)
+      '@better-auth/utils': 0.5.1
+      '@better-fetch/fetch': 1.3.3
+      '@noble/ciphers': 2.4.0
+      '@noble/hashes': 2.4.0
+      better-call: 1.4.5(zod@4.6.7)
+      defu: 6.1.7
+      jose: 6.2.17
+      kysely: 0.29.9
+      nanostores: 1.5.5
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       vitest: 5.1.0(@types/node@24.19.2)(@vitest/ui@5.1.0)(jsdom@31.0.1)(vite@8.3.8)
@@ -5884,6 +5998,11 @@ packages:
     resolution: {integrity: sha512-ZqaKwjjrAYUYfLG+htGaIIZ4nioX2L70ZUMIFysS3xvBsSG4x/n1V6TXV3N8ZYNuFGlDirFg32T7B6WOUPDYcQ==}
     dependencies:
       '@babel/runtime': 7.29.14
+    dev: false
+
+  /hono@4.13.23:
+    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
+    engines: {node: '>=16.9.0'}
     dev: false
 
   /html-encoding-sniffer@7.0.0:

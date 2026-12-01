@@ -14,6 +14,7 @@
       "Bash(pnpm tsc --noEmit *)",
       "Bash(pnpm exec vitest run *)",
       "Bash(pnpm --filter @seedbook/web test)",
+      "Bash(pnpm --filter @seedbook/server test)",
       "Bash(pnpm exec tsc --noEmit *)",
       "Bash(pnpm vitest run *)",
       "Bash(pnpm format:check)",
@@ -32,7 +33,7 @@
       "Bash(pnpm --filter @seedbook/database db:generate)",
       "Bash(pnpm db:seed:reset)",
       "Bash(pnpm test:db)",
-      "Bash(pnpm --filter @seedbook/web test:db)",
+      "Bash(pnpm --filter @seedbook/server test:db)",
       "mcp__plugin_playwright_playwright__browser_take_screenshot",
       "mcp__plugin_playwright_playwright__browser_console_messages"
     ]

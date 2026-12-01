@@ -15,7 +15,7 @@
      `package.json` `version` = iOS `MARKETING_VERSION` = Android `versionName` (`src/lib/app-version.test.ts`).
    - 서버에 닿지 않아도 화면은 뜨고, 마지막으로 확인한 로그인으로 기기 데이터를 연다 (`src/lib/offline-session.ts`).
      서버가 세션이 없다고 답할 때만 로그인 화면으로 간다.
-   - 옛 앱이 더는 동작할 수 없으면 서버 `apps/web/lib/app-config.ts` 의 `minSupportedVersion` 을 올린다 —
+   - 옛 앱이 더는 동작할 수 없으면 서버 `apps/server/src/lib/app-config.ts` 의 `minSupportedVersion` 을 올린다 —
      그보다 낮은 앱은 업데이트 화면으로 막힌다 (`src/components/update-gate.tsx`).
    - 카카오·Apple 로그인은 네이티브 SDK 로만 한다 (웹 OAuth 는 서버 주소로 돌아와 번들을 떠난다).
      플러그인이 없는 수단(Android 의 Apple, 카카오 키 없는 빌드)은 로그인 화면에 안 보인다.
@@ -109,7 +109,7 @@ dev 서버의 Vite 는 CORS 를 Next 에 맡긴다 (`vite.config.ts` `server.cor
   (`keytool -exportcert -alias androiddebugkey -keystore ~/.android/debug.keystore -storepass android | openssl sha1 -binary | openssl base64`).
   출시 앱과 같은 카카오 URL 스킴(`kakao<키>`)을 쓰므로 둘 다 깔린 iOS 에서 "카카오톡으로 로그인" 은 다른 앱으로 돌아올 수
   있다 — 카카오 계정(ID/비밀번호) 로그인으로 확인한다.
-- **Apple**: 로컬 `.env.local` 에 `APPLE_*` 네 값. 개발 서버는 Dev 번들 ID 토큰도 받는다 (`apps/web/lib/apple-auth.ts`).
+- **Apple**: 로컬 `.env.local` 에 `APPLE_*` 네 값. 개발 서버는 Dev 번들 ID 토큰도 받는다 (`apps/server/src/lib/apple-auth.ts`).
   App ID 는 처음 빌드 때 Xcode 자동 서명이 만든다 (Sign in with Apple entitlement 포함).
 
 ### Seedbook Dev 의 OTA (로컬 beta 채널)
@@ -342,7 +342,7 @@ main 을 받은 깨끗한 체크아웃에서 돌린다), `SEEDBOOK_API_BASE_URL`
 체크섬·RSA 서명(앱에 내장한 공개 키)을 확인한 뒤 **다음 실행 때** 그 번들로 뜬다 (`src/lib/native/live-update.ts`).
 새 번들이 15초 안에 `ready()` 를 못 부르면 내장 번들로 자동 롤백한다. 결과(적용·롤백·검증 실패)를 서버에 보고하고, 실패가
 쌓이면(3대 이상이면서 20% 이상) 서버가 그 번들을 내린다. 번들은 DB(`app_bundle*`)에 두고 Next 가 서빙한다
-(`apps/web/server/app-bundles/`).
+(`apps/server/src/app-bundles/`).
 
 - **채널**: 올린 번들은 `beta` (Dev 앱·내부 테스터), 승격하면 `production` (승격 때 정한 비율의 기기부터). 바이너리의
   기본 채널은 빌드 env `SEEDBOOK_OTA_CHANNEL` (기본 production, Dev 앱 빌드는 `beta`). 설정 > 정보의 "버전" 줄을

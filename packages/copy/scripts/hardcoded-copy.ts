@@ -19,7 +19,7 @@ import { PACKAGE_ROOT, REPO_ROOT } from "./catalog";
 export const SCAN_ROOTS = [
   "apps/mobile/src",
   "apps/web/app",
-  "apps/web/server",
+  "apps/server/src",
   "packages/domain/src",
 ] as const;
 
@@ -32,7 +32,7 @@ const EXCLUDED = [
   /^apps\/mobile\/src\/components\/dev-tools\//,
   /^apps\/web\/app\/\(site\)\/dev\//,
   // dev 사용자 시나리오 (dev·테스트 DB 에서만)
-  /^apps\/web\/server\/dev-scenarios\//,
+  /^apps\/server\/src\/dev-scenarios\//,
   // 날짜로 고정된 약관·개인정보처리방침 문서
   /^packages\/domain\/src\/legal\/documents\//,
   // 문구 런타임 — 문구 문법 검사 메시지는 개발자·검수 도구용이다

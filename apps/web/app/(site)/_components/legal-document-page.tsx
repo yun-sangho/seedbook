@@ -8,7 +8,7 @@ import { legalDocumentHref, legalDocumentTitle } from "@mobile/lib/legal-documen
 import { m } from "@seedbook/domain/copy";
 import { kstDateString } from "@seedbook/domain/kst";
 import type { LegalDocumentId } from "@seedbook/domain/legal";
-import { getLegalVersions } from "@web/server/legal/legal-versions";
+import { getLegalVersions } from "@server/legal/legal-versions";
 import { SiteHeader } from "./site-header";
 
 export function legalDocumentMetadata(document: LegalDocumentId): Metadata {

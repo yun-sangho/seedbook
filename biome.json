@@ -86,8 +86,15 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@seedbook/database", "@seedbook/database/**", "@web/**", "node:*"],
-                    "message": "앱 코드(apps/mobile/src, 앱 번들)는 웹 서버(apps/web)·DB·node 모듈을 import 하지 않는다. 서버와 같이 쓰는 순수 로직은 @seedbook/domain 에 둔다 (src/lib/client-imports-guard.test.ts)."
+                    "group": [
+                      "@seedbook/database",
+                      "@seedbook/database/**",
+                      "@web/**",
+                      "@server/**",
+                      "@seedbook/server",
+                      "node:*"
+                    ],
+                    "message": "앱 코드(apps/mobile/src, 앱 번들)는 웹·API 서버(apps/web·apps/server)·DB·node 모듈을 import 하지 않는다. 서버와 같이 쓰는 순수 로직은 @seedbook/domain 에 둔다 (src/lib/client-imports-guard.test.ts)."
                   }
                 ]
               }

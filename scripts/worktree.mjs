@@ -8,7 +8,7 @@
 // 사용:
 //   node scripts/worktree.mjs env <web|mobile|test-db> '<command>'  # apps/web 의 dev·test:db, apps/mobile 의 dev 가 쓰는 래퍼
 //   pnpm db:seed:reset [이름…]  슬롯 DB 의 dev 시나리오를 처음 상태로 (이름이 없으면 모두). db:seed:scenarios·
-//                           db:seed:backup·db:seed:list 도 같은 길 (apps/web/scripts/dev-scenarios.ts)
+//                           db:seed:backup·db:seed:list 도 같은 길 (apps/server/scripts/dev-scenarios.ts)
 //   pnpm wt:info            이 워크트리의 슬롯·URL·DB (없으면 배정)
 //   pnpm wt:stop            이 워크트리 슬롯의 web·API 포트를 듣는 dev 서버만 끈다 (DB·슬롯은 그대로)
 //   pnpm wt:down            이 워크트리의 dev 서버를 끄고 슬롯 DB 2개를 지운 뒤 슬롯 반납
@@ -319,8 +319,8 @@ async function dropDatabases(names) {
   });
 }
 
-function runWebScript(args, env) {
-  execFileSync("pnpm", ["--filter", "@seedbook/web", ...args], {
+function runServerScript(args, env) {
+  execFileSync("pnpm", ["--filter", "@seedbook/server", ...args], {
     cwd: ROOT,
     stdio: "inherit",
     env,
@@ -330,7 +330,7 @@ function runWebScript(args, env) {
 /** 없는 dev 시나리오 사용자를 만든다. 실패해도 dev 서버는 띄운다 (빠른 로그인이 다시 만든다) */
 function ensureScenarios(env) {
   try {
-    runWebScript(["dev-scenarios", "ensure"], env);
+    runServerScript(["dev-scenarios", "ensure"], env);
   } catch {
     warn("dev 시나리오 사용자를 만들지 못했다 — DB 가 떠 있는지 보고 pnpm db:seed:scenarios");
   }
@@ -478,19 +478,19 @@ async function run(kind, command) {
 }
 
 /**
- * dev 사용자 시나리오 명령 (`apps/web/scripts/dev-scenarios.ts`: ensure | reset [이름…] | backup <이름> [파일] | list) 을
+ * dev 사용자 시나리오 명령 (`apps/server/scripts/dev-scenarios.ts`: ensure | reset [이름…] | backup <이름> [파일] | list) 을
  * 이 슬롯 DB 로 돌린다. 슬롯 N 은 슬롯 DB 를 먼저 준비하고, 슬롯 0 은 메인 DB (.env.local) 를 그대로 쓴다
  */
 async function dbScenarios(args) {
   if (args[0] === "list") {
-    runWebScript(["dev-scenarios", ...args], process.env);
+    runServerScript(["dev-scenarios", ...args], process.env);
     return;
   }
   const slot = await ensureSlot();
   const { injected, env } = envForSlot(slot);
   if (injected.DATABASE_URL) await prepareSlotDatabase(slot, env);
   log(`slot ${slot}: DB ${slotDatabases(slot).dev} — dev 시나리오 ${args.join(" ")}`);
-  runWebScript(["dev-scenarios", ...args], env);
+  runServerScript(["dev-scenarios", ...args], env);
 }
 
 async function info() {
@@ -504,7 +504,7 @@ async function info() {
   );
   console.log(`  studio   http://localhost:${studioPort(slot)}  (문구 검수 앱, dev 전용)`);
   console.log(`  DB       ${db.dev}  @127.0.0.1:5432${slot === 0 ? " (.env.local)" : ""}`);
-  console.log(`  test DB  ${db.test}  (pnpm --filter @seedbook/web test:db)`);
+  console.log(`  test DB  ${db.test}  (pnpm --filter @seedbook/server test:db)`);
   if (slot !== 0) {
     console.log(
       hasKakaoRedirect(slot)

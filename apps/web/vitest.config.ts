@@ -3,7 +3,7 @@
 import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
-import { failureLogPlugin } from "./test/failure-log/failure-log";
+import { failureLogPlugin } from "../server/test/failure-log/failure-log";
 
 export default defineConfig({
   plugins: [react(), failureLogPlugin(resolve(__dirname, ".vitest-failures"))],
@@ -27,6 +27,7 @@ export default defineConfig({
     alias: {
       "@": resolve(__dirname),
       "@web": resolve(__dirname),
+      "@server": resolve(__dirname, "../server/src"),
       // 앱 코드 (apps/mobile/src). 소개 사이트·서버·대조 테스트가 같이 쓴다.
       "@mobile": resolve(__dirname, "../mobile/src"),
       // tsconfig paths 와 같이 소스를 본다 — database 패키지를 빌드(dist)하지 않아도 테스트가 돈다.

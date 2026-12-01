@@ -1,0 +1,118 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+
+// better-auth 를 실제로 띄우지 않는다 — `/api/auth/*` 가 auth.handler 로 가는지만 본다.
+const authHandler = vi.hoisted(() => vi.fn(async (_request: Request) => new Response("auth")));
+vi.mock("@server/lib/auth", () => ({ auth: { handler: authHandler } }));
+
+const { app, ROUTES, serverVersion } = await import("./app");
+
+const ROUTES_DIR = resolve(__dirname, "routes");
+
+/** `routes/` 아래 `route.ts` 파일 → `/api` 아래 경로 (`[id]` → `:id`). */
+function routeFilePaths(dir = ROUTES_DIR): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) return routeFilePaths(full);
+    if (entry.name !== "route.ts") return [];
+    const segments = relative(ROUTES_DIR, dir).split("/");
+    return [`/${segments.map((s) => s.replace(/^\[(.+)\]$/, ":$1")).join("/")}`];
+  });
+}
+
+describe("route table", () => {
+  it("mounts every route file once", () => {
+    const mounted = ROUTES.map(([path]) => path);
+    expect([...mounted].sort()).toEqual(routeFilePaths().sort());
+    expect(new Set(mounted).size).toBe(mounted.length);
+  });
+
+  it("names path parameters the way each route reads them", () => {
+    for (const [path] of ROUTES) {
+      const params = [...path.matchAll(/:(\w+)/g)].map((match) => match[1]);
+      if (params.length === 0) continue;
+      const file = resolve(ROUTES_DIR, `.${path.replace(/:(\w+)/g, "[$1]")}`, "route.ts");
+      const source = readFileSync(file, "utf8");
+      // 매개변수를 읽지 않는 라우트(지운 v1 의 426 등)는 이름과 상관없다.
+      if (!source.includes("params")) continue;
+      for (const name of params) expect(source).toContain(`params: Promise<{ ${name}: string }>`);
+    }
+  });
+});
+
+describe("app", () => {
+  it("answers /api/health with the build sha", async () => {
+    const response = await app.request("/api/health");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, version: serverVersion() });
+  });
+
+  it("reports the image sha, or dev locally", () => {
+    expect(serverVersion({ SEEDBOOK_APP_BUILD: "abc123" })).toBe("abc123");
+    expect(serverVersion({})).toBe("dev");
+  });
+
+  it("passes path parameters to the route", async () => {
+    const response = await app.request("/api/legal/unknown-document");
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "not found" });
+  });
+
+  it("answers retired sync v1 endpoints with 426", async () => {
+    const response = await app.request("/api/storage/investments", { method: "PUT" });
+    expect(response.status).toBe(426);
+  });
+
+  it("sends /api/auth/* to better-auth", async () => {
+    const response = await app.request("/api/auth/callback/kakao?code=x");
+    expect(await response.text()).toBe("auth");
+    expect(authHandler).toHaveBeenCalledOnce();
+  });
+
+  it("keeps /api/auth/dev-login off better-auth", async () => {
+    authHandler.mockClear();
+    vi.stubEnv("NODE_ENV", "production");
+    await app.request("/api/auth/dev-login", { method: "POST" });
+    vi.unstubAllEnvs();
+    expect(authHandler).not.toHaveBeenCalled();
+  });
+
+  it("answers unknown paths with a JSON 404", async () => {
+    const response = await app.request("/api/nope");
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "not found" });
+  });
+});
+
+describe("CORS", () => {
+  it("answers a native app preflight with 204 and the allowed headers", async () => {
+    const response = await app.request("/api/sync/v2/push", {
+      method: "OPTIONS",
+      headers: {
+        origin: "capacitor://localhost",
+        "access-control-request-headers": "authorization, content-type, x-seedbook-account",
+      },
+    });
+    expect(response.status).toBe(204);
+    expect(response.headers.get("access-control-allow-origin")).toBe("capacitor://localhost");
+    expect(response.headers.get("access-control-allow-headers")).toBe(
+      "authorization, content-type, x-seedbook-account"
+    );
+  });
+
+  it("adds CORS headers to a native app response", async () => {
+    const response = await app.request("/api/health", {
+      headers: { origin: "https://localhost" },
+    });
+    expect(response.headers.get("access-control-allow-origin")).toBe("https://localhost");
+    expect(response.headers.get("access-control-expose-headers")).toBe("set-auth-token");
+  });
+
+  it("adds no CORS headers for other origins", async () => {
+    const response = await app.request("/api/health", {
+      headers: { origin: "https://evil.example" },
+    });
+    expect(response.headers.get("access-control-allow-origin")).toBeNull();
+  });
+});
