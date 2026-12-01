@@ -1,0 +1,18 @@
+---
+name: copy-catalog
+description: seedbook 문구 카탈로그 작업 상세 — 원본(`packages/copy/messages/ko.json`)·서버 지금 문구(`/api/copy`)·앱 사본의 역할, 문구 검수 앱(`apps/copy-studio`) 쓰는 법·검수 상태(`review.json`), 다국어(`messages/<언어>.json`), 키 이름 규칙, 서버·database 에서 `m` 쓰기, 하드코딩 한글 가드(기준선 줄이기·`copy-ignore`), 문구 규칙(`rules.ts`·`ALLOWED`). 사용자에게 보이는 문구를 더하거나 고치거나 화면 문구를 카탈로그로 옮길 때, 하드코딩 한글 가드·문구 규칙이 CI 에서 실패할 때, 검수 앱을 고칠 때 쓴다.
+---
+
+# 문구 카탈로그
+
+`packages/copy/AGENTS.md` 의 자세한 내용이다. 새 문구는 카탈로그에·문구 형식·키를 바꿀 때·이전할 때 규칙은 그 파일에, 화면 다시 그리기(`useCopyVersion`)는 `apps/mobile/AGENTS.md` 에 있다.
+
+> 경로 앞이 없는 `lib/…`·`features/…`·`components/…` 는 `apps/mobile/src/`, `server/…` 는 `apps/server/src/`, `app/api/…` 는 `apps/server/src/routes/` 아래다 (`apps/mobile/AGENTS.md` "코드 구조").
+
+- **역할**: 지금은 레포 `packages/copy/messages/ko.json` 이 **원본**(키 정의와 문구, 기본 언어 `ko`)이다. 서버는 빌드에 들어간 생성 파일로 **지금 문구**를 `GET /api/copy?locale=` 로 내려주고(`server/copy/live-copy.ts`, 버전 해시 — `?version=`·`If-None-Match` 가 같으면 304), 앱은 시작·포그라운드 때 받아 `setLiveCopy` 하고 기기에 저장한다(`lib/live-copy.ts`, `components/live-copy-runner.tsx`). 앱 번들의 문구는 빌드 때의 **사본**이다. 런타임(`packages/domain/src/copy-runtime.ts`)이 지금 문구(서버) → 사본 순으로, 지금 언어 → 기본 언어 순으로 찾는다. 원본을 DB 로 옮기는 것(배포 없이 반영)은 다음 단계다 — 그때 `live-copy.ts` 만 바꾼다.
+- **검수 앱** (`apps/copy-studio`, `pnpm dev` 의 studio 포트, dev 전용, 데스크탑 웹, 화면은 shadcn/ui — 앱이 아니라 SEED 규칙 밖): 앱을 다른 탭에 띄워 두고 **화면에서 본 글자로 찾아** 고친다 — 왼쪽 검색(앱이 채운 값·띄어쓰기가 달라도 찾는다, `src/visible-match.ts`)·거르기(검수 상태·커밋 전 수정·경고·화면·구역)·목록, 오른쪽 고치기 (단축키 `/` 검색 · ↑↓ · Enter 고치기 · ⌘Enter 저장 · Esc). 커밋된 문구 대비 지금 문구, 문구 규칙 경고, **보이는 화면**(사용처 `m.<키>` 를 import 를 거슬러 스택 화면·탭과 그 주소로 바꾼다 — `packages/copy/scripts/screens.ts`, 손으로 쓴 표 없음. 앱의 모든 사용처가 화면을 찾는지 `screens.test.ts` 가 본다), git 이력·되돌리기. 앱 미리보기(iframe)는 느려서 지웠다. **검수 상태**는 `packages/copy/review.json` (키 → 확인한 문구, 커밋한다): 확인한 뒤 문구가 바뀌면(코드에서든 검수 앱에서든) 다시 "검수 전", 검수 앱에서 저장한 문구는 확인한 것으로 본다. 저장 API 는 검수 앱 Vite dev 서버 미들웨어(`src/server/plugin.ts` → `@seedbook/copy/studio`)라 빌드에는 없다. 저장하면 `ko.json` 을 고치고 생성 파일을 다시 만든다 — 앱 화면은 포그라운드·새로고침 때 `/api/copy` 로 바뀌고, 고친 것은 git diff 로 남아 커밋·PR 은 사람이 한다. 저장 검사: 문법, 매개변수 이름·종류가 지금 문구와 같을 것(`checkCopyEdit` — 생성된 `m` 의 타입이 바뀌면 코드가 깨진다), 문구 규칙 error.
+- **다국어**: `messages/<언어>.json` (예: `en.json`) 을 더하면 `copy.<언어>.generated.ts` 가 생긴다 — 그 언어를 쓰는 쪽이 import 하고 `setCopyLocale` (서버는 호출마다 `{ locale }`). 기본 언어에 있는 키만, 기본 문구에 있는 매개변수만 쓸 수 있고 빠진 키는 기본 언어로 보인다.
+- **키 이름**: `<구역>_<화면>_<역할>` 소문자·`_` (예: `settings_storage_moving_to_cloud`). 구역은 앱 경로 구역(`home`·`accounts`·`portfolios`·`rebalancing`·`settings`)과 `common`(여러 화면이 같이 쓰는 버튼 말: 취소·확인·닫기)·`notify`·`push`(서버와 같이 쓰는 문구)·`site`·`error`.
+- **서버(database 패키지 포함)도 같은 `m`**: 생성 파일과 런타임은 domain 에 있고 같은 패키지 이름(`@seedbook/domain/…`, 자기 참조)으로만 import 한다 — node·nodenext 가 package exports 로 푼다 (`database-imports.test.ts` 가 database 가 닿는 모듈을 따라가며 확인).
+- **하드코딩 한글 가드** (`packages/copy/scripts/hardcoded-copy.test.ts`, CI): 사용자에게 보이는 문구가 있는 곳 — `apps/mobile/src`·`apps/site/src`·`apps/server/src`(API 오류 등 서버가 돌려주는 문구)·`packages/domain/src` — 의 한글 문자열·JSX 텍스트를 파일별 **문자열 내용**(공백 정리, 템플릿 `${…}` 는 `${}`)으로 모아 기준선 `hardcoded-copy.baseline.json` 과 비교한다. 줄 번호는 보지 않는다. 기준선에 없는 문자열이 생기면 실패 — 아직 옮기지 않은 파일에서 기존 문자열을 다른 문자열로 바꿔도 걸린다 (새 문구·바꾼 문구는 카탈로그로). 기준선의 문자열이 없어지면 `pnpm --filter @seedbook/copy baseline` 으로 기준선을 줄인다 (새 문자열을 기준선에 넣는 `--allow-new` 는 PR 에 이유를 적을 때만). 세지 않는 것: 주석·테스트·로그(`console.*`)·dev 전용(개발용 FAB·`/dev/plant-preview` — `components/dev-tools/`·`server/dev-scenarios`)·약관 문서·생성 파일·문구 런타임. 고유명사 데이터처럼 꼭 코드에 둘 문구는 그 줄이나 윗줄에 `// copy-ignore: <이유>`.
+- **문구 규칙** (`packages/copy/src/rules.ts`, CI 와 검수 앱이 같이 쓴다): 한국어 문구 안의 서비스 이름은 "씨드북" (실패), 사고팔라고 권하거나 수익을 약속하는 말 금지 (실패, 푸시는 사고파는 말 자체 금지), 어려운 말 → 쉬운 말 (경고, 소개 사이트는 비유 금지 추가), 앞뒤·두 칸 공백 금지. 꼭 필요한 예외는 `ALLOWED` 에 이유와 함께.

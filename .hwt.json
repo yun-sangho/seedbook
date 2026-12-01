@@ -26,8 +26,10 @@
       "apps/server/src/production.ts",
       "apps/server/src/scheduler/**",
       "scripts/*.mjs",
-      "CLAUDE.md",
+      "**/AGENTS.md",
+      "**/CLAUDE.md",
       ".claude/rules/**",
+      ".claude/skills/**",
       ".hwt.json"
     ]
   },

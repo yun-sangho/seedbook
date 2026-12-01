@@ -41,21 +41,42 @@ export const DEPLOY_WORKFLOWS = [
       "docker-compose.yml",
       "deploy/deploy.sh",
       ".github/workflows/deploy-web.yml",
+      // 문서(폴더별 AGENTS.md·CLAUDE.md 등)는 빼고 — 이미지에 담지 않는다 (.dockerignore `**/*.md`). 빼는 패턴은 맨 뒤에.
+      "!**/*.md",
     ],
   },
 ];
 
 /**
- * GitHub `paths` 필터 중 이 레포가 쓰는 모양만: `dir/**` (그 아래 전부), `*` (`/` 를 넘지 않음),
- * 나머지는 정확히 일치.
+ * GitHub `paths` 필터 중 이 레포가 쓰는 모양만: `dir/**` (그 아래 전부), `**` + `/` 로 시작 (어느 폴더
+ * 깊이든, 루트 포함), `*` (`/` 를 넘지 않음), 나머지는 정확히 일치.
  * @param {string} file
  * @param {string} pattern
  */
 export function matchesPath(file, pattern) {
+  if (pattern.startsWith("**/")) {
+    const rest = pattern.slice(3);
+    const parts = file.split("/");
+    return parts.some((_, i) => matchesPath(parts.slice(i).join("/"), rest));
+  }
   if (pattern.endsWith("/**")) return file.startsWith(pattern.slice(0, -2));
   if (!pattern.includes("*")) return file === pattern;
   const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*");
   return new RegExp(`^${escaped}$`).test(file);
+}
+
+/**
+ * GitHub 처럼 패턴을 차례로 보고 마지막으로 맞은 패턴이 이긴다 — `!` 로 시작하면 뺀다.
+ * @param {string} file
+ * @param {string[]} paths
+ */
+function pathsInclude(file, paths) {
+  let included = false;
+  for (const pattern of paths) {
+    const negated = pattern.startsWith("!");
+    if (matchesPath(file, negated ? pattern.slice(1) : pattern)) included = !negated;
+  }
+  return included;
 }
 
 /**
@@ -66,7 +87,7 @@ export function matchesPath(file, pattern) {
  */
 export function expectedWorkflows(changedFiles) {
   return DEPLOY_WORKFLOWS.filter(({ paths }) =>
-    changedFiles.some((file) => paths.some((pattern) => matchesPath(file, pattern)))
+    changedFiles.some((file) => pathsInclude(file, paths))
   ).map(({ file }) => file);
 }
 
