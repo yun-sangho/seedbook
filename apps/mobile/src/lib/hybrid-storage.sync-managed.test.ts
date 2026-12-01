@@ -56,7 +56,9 @@ async function loadCloudStorage() {
   return mod.createHybridStorage;
 }
 
-const syncState = () => JSON.parse(localStorage.getItem("seedbook.sync.v2") ?? "null");
+/** 기기 동기화 상태 — 브라우저는 레코드 문서에 레코드와 함께 둔다. */
+const syncState = () =>
+  JSON.parse(JSON.parse(localStorage.getItem("seedbook.records") ?? "{}").sync ?? "null");
 
 describe("hybrid storage for record stores in cloud mode", () => {
   const fetchMock = vi.fn();
