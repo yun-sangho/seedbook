@@ -1,7 +1,11 @@
 import { DEFAULT_RETURN_PATH } from "@mobile/lib/login-flow";
 import { db, schema } from "@seedbook/database";
 import { deviceCredentialPlugin } from "@server/device-credentials/device-credential-plugin";
-import { createAppleClientSecret, readAppleConfig } from "@server/lib/apple-auth";
+import {
+  appleClientSecretSource,
+  readAppleConfig,
+  withAppleClientSecret,
+} from "@server/lib/apple-auth";
 import {
   appleProviderOptions,
   kakaoProviderOptions,
@@ -56,12 +60,15 @@ export const auth = betterAuth({
     }),
     ...(appleConfig
       ? {
-          apple: appleProviderOptions({
-            clientId: appleConfig.clientId,
-            clientSecret: createAppleClientSecret(appleConfig),
-            // 웹(Services ID)과 네이티브 앱(번들 ID)이 받은 id token 을 모두 받는다.
-            audience: [appleConfig.clientId, ...appleConfig.appBundleIdentifiers],
-          }),
+          // client secret(JWT, 최대 6개월)은 요청 때 만료가 가까우면 다시 만든다.
+          apple: withAppleClientSecret(
+            appleProviderOptions({
+              clientId: appleConfig.clientId,
+              // 웹(Services ID)과 네이티브 앱(번들 ID)이 받은 id token 을 모두 받는다.
+              audience: [appleConfig.clientId, ...appleConfig.appBundleIdentifiers],
+            }),
+            appleClientSecretSource(appleConfig)
+          ),
         }
       : {}),
   },

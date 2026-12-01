@@ -1,11 +1,15 @@
 import { createPublicKey, generateKeyPairSync, verify } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { apple } from "better-auth/social-providers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   APPLE_CLIENT_SECRET_TTL_SECONDS,
+  appleClientSecretSource,
   createAppleClientSecret,
   DEV_APP_BUNDLE_ID,
   readAppleConfig,
+  withAppleClientSecret,
 } from "./apple-auth";
+import { appleProviderOptions } from "./auth-privacy";
 
 function base64UrlDecodeJson(part: string) {
   return JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
@@ -135,5 +139,72 @@ describe("createAppleClientSecret", () => {
       Buffer.from(signature, "base64url")
     );
     expect(valid).toBe(true);
+  });
+});
+
+describe("Apple client secret refresh (long-running server)", () => {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const start = new Date("2026-12-01T00:00:00Z");
+  const { pem } = newP8Key();
+  const credentials = {
+    clientId: "ing.boogie.seedbook.web",
+    teamId: "TEAM123456",
+    keyId: "KEY1234567",
+    privateKey: pem,
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(start);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  function expiresAt(secret: string): number {
+    return base64UrlDecodeJson(secret.split(".")[1] ?? "").exp * 1000;
+  }
+
+  it("reuses the same secret while it has plenty of time left", () => {
+    const clientSecret = appleClientSecretSource(credentials);
+    const first = clientSecret();
+    vi.setSystemTime(new Date(start.getTime() + 100 * DAY_MS));
+    expect(clientSecret()).toBe(first);
+  });
+
+  it("makes a new secret once fewer than 30 days remain", () => {
+    const clientSecret = appleClientSecretSource(credentials);
+    const first = clientSecret();
+    vi.setSystemTime(new Date(start.getTime() + 151 * DAY_MS));
+    const renewed = clientSecret();
+    expect(renewed).not.toBe(first);
+    expect(expiresAt(renewed) - Date.now()).toBe(APPLE_CLIENT_SECRET_TTL_SECONDS * 1000);
+  });
+
+  it("still sends an unexpired secret to Apple's token endpoint 181 days after start", async () => {
+    const provider = apple(
+      withAppleClientSecret(
+        appleProviderOptions({ clientId: credentials.clientId, audience: [credentials.clientId] }),
+        appleClientSecretSource(credentials)
+      )
+    );
+    vi.setSystemTime(new Date(start.getTime() + 181 * DAY_MS));
+
+    let sentSecret: string | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: unknown, init?: RequestInit) => {
+        sentSecret = new URLSearchParams(String(init?.body)).get("client_secret");
+        return Response.json({ access_token: "a", id_token: "b", token_type: "bearer" });
+      })
+    );
+    await provider.validateAuthorizationCode({
+      code: "code",
+      redirectURI: "https://seedbook.boogie.ing/api/auth/callback/apple",
+    });
+
+    expect(sentSecret).not.toBeNull();
+    expect(expiresAt(sentSecret ?? "")).toBeGreaterThan(Date.now());
   });
 });

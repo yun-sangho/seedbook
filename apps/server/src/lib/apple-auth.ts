@@ -60,8 +60,8 @@ function appBundleIdentifiers(env: Env): string[] {
 }
 
 /**
- * Apple 은 client secret 으로 키로 서명한 JWT 를 받는다 (최대 6개월 유효). 서버 기동 때
- * 새로 만들므로 배포·재시작마다 갱신된다. 180일 동안 재시작이 없으면 만료되니 주의.
+ * Apple 은 client secret 으로 키로 서명한 JWT 를 받는다 (최대 6개월 유효). 서버가 오래 재시작하지
+ * 않아도 끊기지 않게 요청 때 남은 기간을 보고 다시 만든다 (`appleClientSecretSource`).
  */
 export const APPLE_CLIENT_SECRET_TTL_SECONDS = 180 * 24 * 60 * 60;
 
@@ -91,4 +91,44 @@ export function createAppleClientSecret(
     dsaEncoding: "ieee-p1363",
   });
   return `${signingInput}.${signature.toString("base64url")}`;
+}
+
+/** 남은 기간이 이보다 짧으면 client secret 을 다시 만든다. */
+export const APPLE_CLIENT_SECRET_REFRESH_BEFORE_SECONDS = 30 * 24 * 60 * 60;
+
+/**
+ * 부를 때마다 쓸 수 있는 client secret 을 돌려준다. 만든 secret 을 기억해 두고, 남은 기간이
+ * `APPLE_CLIENT_SECRET_REFRESH_BEFORE_SECONDS` 보다 짧아지면 새로 만든다.
+ */
+export function appleClientSecretSource(
+  config: Pick<AppleConfig, "clientId" | "teamId" | "keyId" | "privateKey">
+): () => string {
+  let current: { secret: string; refreshAtMs: number } | null = null;
+  return () => {
+    const now = new Date();
+    if (!current || now.getTime() >= current.refreshAtMs) {
+      const refreshAfterSeconds =
+        APPLE_CLIENT_SECRET_TTL_SECONDS - APPLE_CLIENT_SECRET_REFRESH_BEFORE_SECONDS;
+      current = {
+        secret: createAppleClientSecret(config, now),
+        refreshAtMs: now.getTime() + refreshAfterSeconds * 1000,
+      };
+    }
+    return current.secret;
+  };
+}
+
+/**
+ * better-auth 의 apple provider 는 `clientSecret` 을 문자열로만 받지만, 넘긴 설정 객체를 그대로 두고
+ * 인증 URL·토큰 교환 때마다 `options.clientSecret` 을 읽는다. 그래서 getter 로 두면 요청 때마다
+ * `clientSecret()` 의 값이 쓰인다. (설정을 펼쳐(`...`) 복사하면 그때 값으로 굳으니 마지막에 감싼다.)
+ */
+export function withAppleClientSecret<T extends object>(
+  options: T,
+  clientSecret: () => string
+): T & { readonly clientSecret: string } {
+  return Object.defineProperty({ ...options }, "clientSecret", {
+    enumerable: true,
+    get: clientSecret,
+  }) as T & { readonly clientSecret: string };
 }
