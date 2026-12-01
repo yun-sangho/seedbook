@@ -287,3 +287,12 @@ export function orphanSimulators(devicesJson, checkoutDirs) {
   const live = new Set(checkoutDirs.map(simulatorName));
   return sessionSimulators(devicesJson).filter((sim) => !live.has(sim.name));
 }
+
+/**
+ * `worktree.mjs env <kind> '<명령>' [인자…]` 의 셸 명령 — 명령 문자열은 그대로, 뒤에 붙는 인자(pnpm 이 넘긴 것)는
+ * 하나씩 작은따옴표로 감싼다. 감싸지 않으면 `--title "새 소식"` 처럼 공백이 있는 인자가 셸에서 갈라진다.
+ */
+export function shellCommand(command, args) {
+  const quote = (arg) => `'${arg.replaceAll("'", `'\\''`)}'`;
+  return [command, ...args.map(quote)].join(" ");
+}

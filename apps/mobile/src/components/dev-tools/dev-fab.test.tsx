@@ -134,6 +134,7 @@ describe("DevFab", () => {
     const page = await openPage("알림");
     expect(page.getByRole("radio", { name: "허용" })).toBeInTheDocument();
     expect(page.getByRole("button", { name: "예시 알림 넣기" })).toBeInTheDocument();
+    expect(page.getByRole("button", { name: "예시 공지 넣기" })).toBeInTheDocument();
     await act(async () =>
       fireEvent.click(page.getByRole("button", { name: "알림 안내 다시 받기" }))
     );

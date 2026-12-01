@@ -287,13 +287,15 @@ registerBundledCopy("ko", {
   home_notifications_bell: "알림",
   home_notifications_bell_unread: "알림, 읽지 않은 알림 {count}개",
   home_notifications_empty_description: "목표에 닿거나 포트폴리오가 기준을 벗어나면 여기에 모여요.",
+  home_notifications_empty_description_local: "새 소식이 있으면 여기에 모여요.",
   home_notifications_empty_title: "아직 받은 알림이 없어요",
   home_notifications_kind_drift: "기준 벗어남",
   home_notifications_kind_goal: "목표 도달",
+  home_notifications_kind_notice: "공지",
   home_notifications_kind_rebalancing: "리밸런싱",
   home_notifications_list_label: "받은 알림",
   home_notifications_load_failed: "알림을 불러오지 못했어요.",
-  home_notifications_local_notice: "알림은 클라우드에 저장할 때 받을 수 있어요. 저장 위치는 설정에서 바꿀 수 있어요.",
+  home_notifications_local_assets_notice: "목표·포트폴리오·리밸런싱 알림은 클라우드에 저장할 때 받을 수 있어요. 공지는 여기에서 볼 수 있어요.",
   home_notifications_mark_all_read: "모두 읽음",
   home_notifications_reload: "다시 불러오기",
   home_notifications_settings: "알림 설정",
@@ -824,8 +826,8 @@ registerBundledCopy("ko", {
   settings_menu_sign_out: "로그아웃",
   settings_menu_storage_title: "저장 위치",
   settings_notifications_app_only: "알림은 씨드북 앱에서 받을 수 있어요.",
-  settings_notifications_blocked: "알림이 꺼져 있어요. 휴대폰 설정 → 씨드북 → 알림에서 허용해 주세요.",
-  settings_notifications_blocked_in_app: "휴대폰에서 씨드북 알림이 꺼져 있어요. 켜야 아래 알림을 받을 수 있어요.",
+  settings_notifications_blocked_in_app_inbox: "휴대폰에서 씨드북 알림이 꺼져 있어요. 켜기 전까지는 알림함에서만 볼 수 있어요.",
+  settings_notifications_blocked_inbox: "알림이 꺼져 있어요. 휴대폰 설정 → 씨드북 → 알림에서 허용하면 알림으로도 받아요.",
   settings_notifications_change_storage: "저장 위치 바꾸기",
   settings_notifications_drift_detail: "기준을 벗어난 날 장이 끝나면 알려요",
   settings_notifications_drift_portfolio_count: "포트폴리오 {total}개 중 {notified}개",
@@ -833,12 +835,13 @@ registerBundledCopy("ko", {
   settings_notifications_drift_section: "포트폴리오",
   settings_notifications_drift_title: "기준을 벗어났을 때",
   settings_notifications_enable_detail: "허용하면 아래에서 고른 알림을 받아요",
+  settings_notifications_enable_detail_local: "허용하면 공지를 알림으로 받아요",
   settings_notifications_enable_title: "알림 켜기",
   settings_notifications_footer: "평일 장 마감 뒤 종가로 계산해서 알려요. 하루에 한 번만, 여러 개면 묶어서 보내요. 밤 {quietStart}시부터 아침 {quietEnd}시까지는 보내지 않아요. 알림 설정은 이 계정의 모든 기기에 적용돼요.",
   settings_notifications_goal_detail: "평가금액이 다음 목표에 닿으면 알려요",
   settings_notifications_goal_section: "목표",
   settings_notifications_goal_title: "목표에 닿았을 때",
-  settings_notifications_local_notice: "알림은 클라우드에 저장할 때 받을 수 있어요. 서버가 장 마감 뒤 종가로 계산해서 알려 드려요.",
+  settings_notifications_local_assets_notice: "목표·포트폴리오·리밸런싱 알림은 클라우드에 저장할 때 받을 수 있어요. 공지는 이 기기에서도 알림으로 받아요.",
   settings_notifications_open_phone_settings: "휴대폰 설정 열기",
   settings_notifications_rebalancing_detail: "시작하고 {days}일이 지나도 남아 있으면 알려요",
   settings_notifications_rebalancing_section: "리밸런싱",
@@ -1835,6 +1838,9 @@ export const m = {
   /** 목표에 닿거나 포트폴리오가 기준을 벗어나면 여기에 모여요. */
   home_notifications_empty_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_empty_description", inputs, options),
+  /** 새 소식이 있으면 여기에 모여요. */
+  home_notifications_empty_description_local: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_empty_description_local", inputs, options),
   /** 아직 받은 알림이 없어요 */
   home_notifications_empty_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_empty_title", inputs, options),
@@ -1844,6 +1850,9 @@ export const m = {
   /** 목표 도달 */
   home_notifications_kind_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_kind_goal", inputs, options),
+  /** 공지 */
+  home_notifications_kind_notice: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_kind_notice", inputs, options),
   /** 리밸런싱 */
   home_notifications_kind_rebalancing: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_kind_rebalancing", inputs, options),
@@ -1853,9 +1862,9 @@ export const m = {
   /** 알림을 불러오지 못했어요. */
   home_notifications_load_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_load_failed", inputs, options),
-  /** 알림은 클라우드에 저장할 때 받을 수 있어요. 저장 위치는 설정에서 바꿀 수 있어요. */
-  home_notifications_local_notice: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("home_notifications_local_notice", inputs, options),
+  /** 목표·포트폴리오·리밸런싱 알림은 클라우드에 저장할 때 받을 수 있어요. 공지는 여기에서 볼 수 있어요. */
+  home_notifications_local_assets_notice: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_local_assets_notice", inputs, options),
   /** 모두 읽음 */
   home_notifications_mark_all_read: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_mark_all_read", inputs, options),
@@ -3446,12 +3455,12 @@ export const m = {
   /** 알림은 씨드북 앱에서 받을 수 있어요. */
   settings_notifications_app_only: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_notifications_app_only", inputs, options),
-  /** 알림이 꺼져 있어요. 휴대폰 설정 → 씨드북 → 알림에서 허용해 주세요. */
-  settings_notifications_blocked: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("settings_notifications_blocked", inputs, options),
-  /** 휴대폰에서 씨드북 알림이 꺼져 있어요. 켜야 아래 알림을 받을 수 있어요. */
-  settings_notifications_blocked_in_app: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("settings_notifications_blocked_in_app", inputs, options),
+  /** 휴대폰에서 씨드북 알림이 꺼져 있어요. 켜기 전까지는 알림함에서만 볼 수 있어요. */
+  settings_notifications_blocked_in_app_inbox: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_blocked_in_app_inbox", inputs, options),
+  /** 알림이 꺼져 있어요. 휴대폰 설정 → 씨드북 → 알림에서 허용하면 알림으로도 받아요. */
+  settings_notifications_blocked_inbox: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_blocked_inbox", inputs, options),
   /** 저장 위치 바꾸기 */
   settings_notifications_change_storage: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_notifications_change_storage", inputs, options),
@@ -3473,6 +3482,9 @@ export const m = {
   /** 허용하면 아래에서 고른 알림을 받아요 */
   settings_notifications_enable_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_notifications_enable_detail", inputs, options),
+  /** 허용하면 공지를 알림으로 받아요 */
+  settings_notifications_enable_detail_local: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_enable_detail_local", inputs, options),
   /** 알림 켜기 */
   settings_notifications_enable_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_notifications_enable_title", inputs, options),
@@ -3488,9 +3500,9 @@ export const m = {
   /** 목표에 닿았을 때 */
   settings_notifications_goal_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_notifications_goal_title", inputs, options),
-  /** 알림은 클라우드에 저장할 때 받을 수 있어요. 서버가 장 마감 뒤 종가로 계산해서 알려 드려요. */
-  settings_notifications_local_notice: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("settings_notifications_local_notice", inputs, options),
+  /** 목표·포트폴리오·리밸런싱 알림은 클라우드에 저장할 때 받을 수 있어요. 공지는 이 기기에서도 알림으로 받아요. */
+  settings_notifications_local_assets_notice: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_local_assets_notice", inputs, options),
   /** 휴대폰 설정 열기 */
   settings_notifications_open_phone_settings: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_notifications_open_phone_settings", inputs, options),

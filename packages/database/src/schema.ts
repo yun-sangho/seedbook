@@ -254,9 +254,11 @@ export const pushDevice = seedbook.table(
 );
 
 /**
- * 보낸 푸시 알림 기록 — 같은 알림을 두 번 보내지 않고(`key`), 사용자당 하루 1건을 넘기지 않는다(`date`).
- * 알림함(`/api/me/notifications`)도 이 표를 읽는다: 알림 하나마다 그 알림만의 문구(`title`·`body`)와 눌렀을 때 열
- * 화면(`portfolioId`·`rebalancingId`), 읽은 시각(`readAt`). 문구가 없는 행(알림함 전에 보낸 것)은 알림함에 없다.
+ * 자산 알림 기록 (목표 도달·비중 이탈·리밸런싱) — 이름은 예전 그대로지만 푸시를 보냈는지와 상관없이 cloud 사용자에게
+ * 남긴 알림이다 (받을 기기가 있으면 푸시로도 보낸다). 같은 알림을 두 번 남기지 않고(`key`), 사용자당 하루 1건을
+ * 넘기지 않는다(`date`). 알림함(`/api/me/notifications`)이 읽는다: 알림 하나마다 그 알림만의 문구(`title`·`body`)와
+ * 눌렀을 때 열 화면(`portfolioId`·`rebalancingId`), 읽은 시각(`readAt`). 문구가 없는 행(알림함 전에 보낸 것)은
+ * 알림함에 없다. 공지는 `notice` 에 따로 둔다.
  */
 export const pushNotificationLog = seedbook.table(
   "push_notification_log",
@@ -286,6 +288,44 @@ export const pushNotificationLog = seedbook.table(
 );
 
 /**
+ * 공지 — 운영자가 내는 알림 (운영 명령 `notice:publish`, `apps/server/src/push/notices.ts`). 사용자마다 행을 복사하지
+ * 않는다: 가입한 뒤(`user.createdAt` ≤ `publishedAt`) 낸 공지가 저장 방식과 상관없이 모든 사용자의 알림함에 보이고,
+ * 읽음은 `notice_read` 에 둔다. `push` 면 공지를 등록한 기기(`push_device.kinds` 의 `notice`)에 푸시로도 보냈다.
+ * 본문은 카탈로그 문구가 아니라 데이터다 — 낼 때 문구 규칙으로 검사한다.
+ */
+export const notice = seedbook.table(
+  "notice",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    // 눌렀을 때 브라우저로 열 https 주소 (없으면 알림함에서 읽기만).
+    url: text("url"),
+    // 푸시로도 냈는지, 보낸 시각.
+    push: boolean("push").notNull().default(false),
+    pushedAt: timestamp("pushedAt", { precision: 3, mode: "date" }),
+    publishedAt: timestamp("publishedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [index("notice_publishedAt_idx").on(t.publishedAt)]
+);
+
+/** 사용자가 읽은 공지 (`notice`). 행이 없으면 읽지 않은 것. */
+export const noticeRead = seedbook.table(
+  "notice_read",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    noticeId: text("noticeId")
+      .notNull()
+      .references(() => notice.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    readAt: timestamp("readAt", { precision: 3, mode: "date" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.noticeId], name: "notice_read_pkey" })]
+);
+
+/**
  * 알림 설정 (계정에 하나, `/api/me/notification-settings`). 동기화 레코드가 아니다 — 저장소 모드와 상관없이
  * 서버에 둔다. 행이 없으면 기본값 (`@seedbook/domain/notifications` `DEFAULT_NOTIFICATION_SETTINGS`).
  */
@@ -307,7 +347,7 @@ export const notificationSetting = seedbook.table("notification_setting", {
 /**
  * 서버가 매일 종가로 판정한 포트폴리오 비중 이탈 상태 (비중 이탈 알림용, `packages/database/src/push/`).
  * 앱의 식물 시듦(기기 상태)과 따로 둔다 — 서버는 식물·자산 필드를 쓰지 않는다.
- * 알림을 받을 기기가 있는 사용자의 포트폴리오만 기록한다.
+ * cloud 모드 사용자의 포트폴리오를 기록한다.
  */
 export const driftNotificationState = seedbook.table(
   "drift_notification_state",

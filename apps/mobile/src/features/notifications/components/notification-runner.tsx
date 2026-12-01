@@ -12,7 +12,7 @@ import {
   registerPushDevice,
 } from "@mobile/lib/native/notifications";
 import { getStorageMode } from "@mobile/lib/storage-mode";
-import { anyNotificationEnabled, SERVER_NOTIFICATION_KINDS } from "@seedbook/domain/notifications";
+import { anyNotificationEnabled, pushDeviceKinds } from "@seedbook/domain/notifications";
 import {
   currentNotificationSettings,
   syncNotificationSettings,
@@ -29,16 +29,16 @@ export function openNotification(tap: NotificationTap) {
     portfolio: (id) => usePortfolioStore.getState().portfolios.some((p) => p.id === id),
     rebalancing: (id) => useRebalancingStore.getState().sessions.some((s) => s.id === id),
   });
-  if ("screen" in target) openScreen(target.tab, target.screen, { id: target.id });
-  else switchTab(target.tab);
+  if (!("screen" in target)) switchTab(target.tab);
+  else openScreen(target.tab, target.screen, "id" in target ? { id: target.id } : {});
 }
 
 /**
- * 네이티브 앱 알림 (`@seedbook/domain/notifications`). 알림은 모두 서버가 평일 장 마감 뒤 판단해 보내고, 클라우드
- * 저장(cloud 모드)에서만 받는다. 여기서는
+ * 네이티브 앱 알림 (`@seedbook/domain/notifications`). 자산 알림은 서버가 평일 장 마감 뒤 판단해 보내고 클라우드
+ * 저장(cloud 모드)에서만 받는다. 공지는 운영자가 내고 저장 위치와 상관없이 받는다. 여기서는
  *
- *   - 앱을 열 때·다시 볼 때·설정을 바꿀 때 계정 알림 설정을 서버와 맞추고, 기기 토큰을 받을 수 있는 종류와 함께
- *     서버에 등록한다 (켠 알림이 없거나 권한이 없으면 등록을 지운다).
+ *   - 앱을 열 때·다시 볼 때·설정을 바꿀 때 기기 토큰을 받을 수 있는 종류와 함께 서버에 등록한다 — 공지는 늘,
+ *     자산 알림은 cloud 모드에서 켠 것이 있을 때 (계정 알림 설정을 서버와 맞춘 뒤). 권한이 없으면 등록을 지운다.
  *   - 예전 앱이 예약해 둔 로컬 알림을 지운다 (이제 서버가 보낸다 — 겹치지 않게).
  *   - 알림을 눌러 열면 그 화면으로 간다.
  *
@@ -63,16 +63,15 @@ export function NotificationRunner() {
   useEffect(() => {
     if (!isNativeAppUserAgent(window.navigator.userAgent)) return;
     void clearLocalReminders();
-    if (getStorageMode() !== "cloud") {
-      void registerPushDevice([]);
-      return;
-    }
+    const cloud = getStorageMode() === "cloud";
 
     const register = () =>
       void registerPushDevice(
-        anyNotificationEnabled(currentNotificationSettings()) ? [...SERVER_NOTIFICATION_KINDS] : []
+        pushDeviceKinds({
+          assetAlerts: cloud && anyNotificationEnabled(currentNotificationSettings()),
+        })
       );
-    const refresh = () => void syncNotificationSettings().then(register);
+    const refresh = () => (cloud ? void syncNotificationSettings().then(register) : register());
 
     refresh();
     const unsubscribe = useNotificationSettingsStore.subscribe((state, previous) => {

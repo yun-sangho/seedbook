@@ -10,6 +10,7 @@ FROM base AS deps
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY packages/database/package.json ./packages/database/package.json
 COPY packages/domain/package.json ./packages/domain/package.json
+COPY packages/copy/package.json ./packages/copy/package.json
 COPY packages/typescript-config/package.json ./packages/typescript-config/package.json
 COPY packages/tailwind-config/package.json ./packages/tailwind-config/package.json
 COPY packages/native-plugins/package.json ./packages/native-plugins/package.json
@@ -26,6 +27,8 @@ COPY packages/typescript-config/ ./packages/typescript-config/
 COPY packages/tailwind-config/ ./packages/tailwind-config/
 COPY packages/database/ ./packages/database/
 COPY packages/domain/ ./packages/domain/
+# 문구 규칙 (`@seedbook/copy/rules`) — 운영 명령 `notice:publish` 가 공지 본문을 앱 문구와 같은 규칙으로 검사한다.
+COPY packages/copy/src/ ./packages/copy/src/
 # 서버 (Hono): API·인증·소개 사이트 서빙·앱 경로 redirect.
 COPY apps/server/ ./apps/server/
 # 소개 사이트 (Vite). 빌드한 정적 파일(apps/site/dist)을 서버가 준다 (`apps/server/src/site/static-site.ts`).
