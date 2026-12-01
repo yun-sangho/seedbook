@@ -38,7 +38,7 @@ const STORAGE_MODE_LABEL: Record<StorageMode, () => string> = {
 };
 
 /**
- * 설정 메뉴 (하단 탭 "내 정보"). 회색 바탕에 프로필 카드 → 앱 · 데이터 · 계정 · 정보 카드.
+ * 설정 메뉴 (하단 탭 "내 정보"). 회색 바탕에 프로필 카드 → 앱 · 데이터 · 계정(로그인 수단·Face ID·로그아웃·탈퇴) · 정보 카드.
  * 하위 설정은 화면을 push 하고(꺾쇠), 바로 실행되는 항목(로그아웃·앱 잠금 등)은 꺾쇠가 없다.
  */
 export function SettingsMenuMobile() {
@@ -69,7 +69,6 @@ export function SettingsMenuMobile() {
       </div>
 
       <MenuCard title={m.settings_menu_section_app()}>
-        <BiometricSettingItem />
         {/* 알림은 네이티브 앱에서만 받는다 (클라우드 저장일 때). */}
         {notifications && (
           <ListButtonItem
@@ -118,6 +117,8 @@ export function SettingsMenuMobile() {
           suffix={chevron}
           onClick={() => push("LoginMethods", {})}
         />
+        {/* Face ID 를 쓸 수 없는 기기·브라우저에서는 그리지 않는다. */}
+        <BiometricSettingItem />
         <ListButtonItem
           prefix={<Icon svg={<IconArrowLeftBracketRightLine />} />}
           title={m.settings_menu_sign_out()}
