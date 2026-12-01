@@ -1,11 +1,18 @@
+import type { InvestmentItem } from "@mobile/features/investments/types/types";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { goalIdOf } from "@mobile/features/portfolio/utils/goal-progress";
+import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
 import { rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
-import type { BackupSections } from "./data-backup";
+
+/** 백업 레코드를 store 모양으로 묶은 것 (`recordsToSections`). */
+export type BackupSections = {
+  investments: InvestmentItem[];
+  portfolios: PortfolioItem[];
+  rebalancingSessions: RebalancingSession[];
+};
 
 // 바꾸면 같은 백업을 다시 가져올 때 전과 다른 id 가 나와 중복된다.
 const ID_NAMESPACE = "seedbook-demo-data";
-
-const NO_IDS: ReadonlySet<string> = new Set();
 
 export type ReassignedIds = {
   data: Partial<BackupSections>;
@@ -19,30 +26,22 @@ export type ReassignedIds = {
  *
  * 무작위가 아니라 사용자와 원래 id 로 정한다 — 같은 사용자가 다시 불러오면 같은 id 가 나와,
  * 이미 클라우드에 있는 데이터와 합쳐도 (`mergeEnvelopes`) 중복되지 않는다.
- *
- * `keepIds` 의 계좌·포트폴리오·리밸런싱은 하위 행(보유 종목·예수금·비중)까지 id 를 유지한다.
  */
 export async function reassignIds(
   source: Partial<BackupSections>,
-  userId: string,
-  keepIds: ReadonlySet<string> = NO_IDS
+  userId: string
 ): Promise<ReassignedIds> {
   const { investments, portfolios, rebalancingSessions } = source;
-  const changes = (row: { id: string }) => !keepIds.has(row.id);
   // 예전 백업에는 하위 목록이 없을 수 있다.
   const oldIds = new Set(
     [
-      ...(investments ?? [])
-        .filter(changes)
-        .flatMap((i) => [i, ...(i.holdings ?? []), ...(i.cashItems ?? [])]),
-      ...(portfolios ?? [])
-        .filter(changes)
-        .flatMap((p) => [
-          p,
-          ...(p.allocations ?? []),
-          ...(p.goals ?? []).flatMap((g) => g.wishes ?? []),
-        ]),
-      ...(rebalancingSessions ?? []).filter(changes),
+      ...(investments ?? []).flatMap((i) => [i, ...(i.holdings ?? []), ...(i.cashItems ?? [])]),
+      ...(portfolios ?? []).flatMap((p) => [
+        p,
+        ...(p.allocations ?? []),
+        ...(p.goals ?? []).flatMap((g) => g.wishes ?? []),
+      ]),
+      ...(rebalancingSessions ?? []),
     ].map((row) => row.id)
   );
   // 할 일의 비중(allocation) id 는 시작한 뒤 포트폴리오에서 빠진 종목이면 파일의 포트폴리오에 없어

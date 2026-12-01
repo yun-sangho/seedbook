@@ -354,6 +354,34 @@ describe("opening an address", () => {
 });
 
 describe("stack control", () => {
+  it("opens a screen asked for before the stack is up once it is up (an app opened by a file)", async () => {
+    vi.resetModules();
+    window.history.replaceState(null, "", "/home");
+    const { Stack } = await import("./stackflow");
+    const control = await import("./stack-control");
+    control.whenStackReady(() => control.openScreen("settings", "DataBackup", {}));
+
+    render(<Stack initialContext={{ theme: "cupertino" }} />);
+    await settle();
+
+    expect(screen.getByText("백업 화면")).toBeTruthy();
+    expect(window.location.pathname).toBe("/settings/data/");
+  });
+
+  it("names the screen on top, not one that is leaving", async () => {
+    const { actions, control } = await open("/home");
+    expect(control.topScreenName()).toBe("Tabs");
+    act(() => actions.push("AccountDetail", { id: "a1" }));
+    await settle();
+    expect(control.topScreenName()).toBe("AccountDetail");
+
+    act(() => {
+      control.goBack();
+    });
+
+    expect(control.topScreenName()).toBe("Tabs");
+  });
+
   it("switches the root tab from a pushed screen by going back to the root", async () => {
     const { actions, control } = await open("/home");
     act(() => actions.push("AccountDetail", { id: "a1" }));

@@ -22,6 +22,28 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- 백업 파일 .seedbook 을 파일 앱·메일·메신저에서 열면 앱이 열리고 가져오기를 시작한다 (src/lib/native/backup-file-io.ts).
+                 공유 앱은 MIME 을 application/octet-stream 으로 주는 일이 많아 둘 다 받는다 — 확장자가 아닌 파일은 앱이
+                 "씨드북 백업 파일이 아니에요" 로 거른다. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/vnd.seedbook.backup" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:pathPattern=".*\\.seedbook" />
+                <data android:pathPattern=".*\\..*\\.seedbook" />
+                <data android:pathPattern=".*\\..*\\..*\\.seedbook" />
+            </intent-filter>
+
         </activity>
 
         <!-- 카카오톡 로그인에서 돌아오는 주소 (kakao<네이티브 앱 키>://oauth) -->

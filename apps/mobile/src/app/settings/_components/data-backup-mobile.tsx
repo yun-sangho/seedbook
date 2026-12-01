@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   IconDocumentArrowLeftLine,
   IconDocumentPlusLine,
@@ -8,8 +8,8 @@ import {
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
+import { useOpenedBackupFileStore } from "@mobile/features/settings/stores/opened-backup-file-store";
 import { backupAccountTag } from "@mobile/features/settings/utils/backup-ids";
-import { backupFileName } from "@mobile/features/settings/utils/data-backup";
 import {
   type BackupImport,
   planBackupImport,
@@ -18,7 +18,7 @@ import {
 import { getActiveAccount } from "@mobile/lib/account-storage";
 import { flushDeviceStorage, reloadApp } from "@mobile/lib/device-storage";
 import { useCopyVersion } from "@mobile/lib/live-copy";
-import { fetchCloudItemIds } from "@mobile/lib/storage-migration";
+import { readOpenedFile, saveBackupFile } from "@mobile/lib/native/backup-file-io";
 import { getRecordLayer } from "@mobile/lib/sync/record-sync";
 import { buildRecordBackup } from "@mobile/lib/sync/v2/backup";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
@@ -33,7 +33,17 @@ import {
 } from "@mobile/seed-design/ui/alert-dialog";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
+import {
+  BACKUP_FILE_EXTENSION,
+  BACKUP_FILE_MIME,
+  type BackupFileError,
+  backupFileName,
+  decodeBackupFile,
+  encodeBackupFile,
+  readBackupFileHeader,
+} from "@seedbook/domain/backup-file";
 import { m } from "@seedbook/domain/copy";
+import { BackupExportSheet, BackupUnlockSheet } from "./backup-sheets";
 
 /** 데이터 가져오기의 확인과 결과 안내. */
 type DataDialog =
@@ -41,10 +51,31 @@ type DataDialog =
   | { kind: "confirm-restore"; plan: BackupImport }
   | { kind: "message"; title: string; description: string; reloadOnClose?: boolean };
 
-/** 설정 → 백업. 내보내기·가져오기. */
-export function DataBackupMobile() {
+/** 잠긴 파일의 비밀번호를 묻는 중. */
+type Unlock = { bytes: Uint8Array; wrong: boolean } | null;
+
+/** `.seedbook` 을 열지 못한 이유 → 안내. */
+function fileErrorMessage(reason: BackupFileError): string {
+  switch (reason) {
+    case "not_backup_file":
+      return m.settings_backup_not_seedbook_file();
+    case "unsupported":
+      return m.settings_backup_unsupported();
+    default:
+      return m.settings_backup_corrupt();
+  }
+}
+
+/**
+ * 설정 → 백업. 내보내기(선택 비밀번호 잠금 → 네이티브 앱은 공유 시트, 브라우저는 내려받기)·가져오기(`.seedbook`
+ * 만, 잠긴 파일은 비밀번호). 다른 앱에서 `.seedbook` 을 눌러 앱이 열리면 이 화면이 그 파일로 가져오기를 시작한다
+ * (`BackupFileOpenRunner`).
+ */
+export function DataBackupMobile({ takesOpenedFile = true }: { takesOpenedFile?: boolean }) {
   useCopyVersion();
   const [dataDialog, setDataDialog] = useState<DataDialog>({ kind: "closed" });
+  const [exportOpen, setExportOpen] = useState(false);
+  const [unlock, setUnlock] = useState<Unlock>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const investments = useInvestmentStore((s) => s.investments);
@@ -61,13 +92,12 @@ export function DataBackupMobile() {
       const prepared = await prepareBackupImport(raw, {
         userId,
         current: await getRecordLayer().loadRecords(),
-        fetchOwnIds: fetchCloudItemIds,
       });
       if (!prepared.ok) {
         showError(
           prepared.reason === "too_new"
             ? m.settings_backup_too_new()
-            : m.settings_backup_not_backup_file()
+            : m.settings_backup_not_seedbook_file()
         );
         return;
       }
@@ -78,22 +108,71 @@ export function DataBackupMobile() {
     }
   };
 
-  const exportData = async () => {
+  /** 연 파일을 풀어(잠겼으면 비밀번호로) 가져오기 확인까지. */
+  const openBytes = async (bytes: Uint8Array, password: string | null) => {
+    const decoded = await decodeBackupFile(bytes, password);
+    if (!decoded.ok && decoded.reason === "wrong_password") {
+      setUnlock({ bytes, wrong: true });
+      return;
+    }
+    setUnlock(null);
+    if (!decoded.ok) {
+      showError(fileErrorMessage(decoded.reason));
+      return;
+    }
+    await askFileRestore(decoded.content);
+  };
+
+  const importBytes = async (bytes: Uint8Array) => {
+    const read = readBackupFileHeader(bytes);
+    if (!read.ok) {
+      showError(fileErrorMessage(read.reason));
+      return;
+    }
+    if (read.header.encryption) {
+      setUnlock({ bytes, wrong: false });
+      return;
+    }
+    await openBytes(bytes, null);
+  };
+
+  const readFailed = (error: unknown) => {
+    console.error(error);
+    showError(m.settings_backup_read_failed());
+  };
+
+  // 다른 앱에서 백업 파일을 눌러 앱이 열렸으면 그 파일로 (`BackupFileOpenRunner`). 스택에 이 화면이 둘 있으면
+  // (이 화면을 보던 중에 파일로 열림) 맨 위 화면만 받는다 — 아래 화면은 곧 닫힌다.
+  const openedUrl = useOpenedBackupFileStore((s) => (takesOpenedFile ? s.url : null));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 새로 연 파일 주소에만 반응한다 (흐름 함수는 매번 새로 만든다).
+  useEffect(() => {
+    if (!openedUrl) return;
+    const url = useOpenedBackupFileStore.getState().take();
+    if (!url) return;
+    setExportOpen(false);
+    readOpenedFile(url).then(importBytes, readFailed);
+  }, [openedUrl]);
+
+  const exportData = async (password: string | null) => {
     const userId = getActiveAccount();
     if (!userId) return;
-    const backup = buildRecordBackup(
-      await getRecordLayer().loadRecords(),
-      await backupAccountTag(userId)
-    );
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = backupFileName();
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    try {
+      const backup = buildRecordBackup(
+        await getRecordLayer().loadRecords(),
+        await backupAccountTag(userId)
+      );
+      const bytes = await encodeBackupFile(backup, { password });
+      const result = await saveBackupFile(bytes, backupFileName());
+      if (result !== "cancelled") setExportOpen(false);
+    } catch (error) {
+      console.error(error);
+      setExportOpen(false);
+      setDataDialog({
+        kind: "message",
+        title: m.settings_backup_export_failed_title(),
+        description: m.settings_backup_export_failed(),
+      });
+    }
   };
 
   const importFile = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -101,13 +180,7 @@ export function DataBackupMobile() {
     // 같은 파일을 다시 골라도 change 가 오도록 비운다.
     event.target.value = "";
     if (!file) return;
-    file
-      .text()
-      .then((text) => askFileRestore(JSON.parse(text)))
-      .catch((error: unknown) => {
-        console.error(error);
-        showError(m.settings_backup_read_failed());
-      });
+    file.arrayBuffer().then((buffer) => importBytes(new Uint8Array(buffer)), readFailed);
   };
 
   const confirmRestore = async (plan: BackupImport) => {
@@ -149,7 +222,7 @@ export function DataBackupMobile() {
             portfolios: portfolios.length,
             rebalancings: rebalancingSessions.length,
           })}
-          onClick={exportData}
+          onClick={() => setExportOpen(true)}
         />
         <ListButtonItem
           prefix={<Icon svg={<IconDocumentPlusLine />} />}
@@ -162,11 +235,21 @@ export function DataBackupMobile() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".json,application/json"
+        accept={`${BACKUP_FILE_EXTENSION},${BACKUP_FILE_MIME}`}
         onChange={importFile}
         className="hidden"
         aria-hidden
         tabIndex={-1}
+      />
+
+      <BackupExportSheet open={exportOpen} onOpenChange={setExportOpen} onExport={exportData} />
+      <BackupUnlockSheet
+        open={unlock !== null}
+        wrong={unlock?.wrong ?? false}
+        onCancel={() => setUnlock(null)}
+        onUnlock={async (password) => {
+          if (unlock) await openBytes(unlock.bytes, password);
+        }}
       />
 
       <AlertDialogRoot
