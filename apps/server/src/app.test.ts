@@ -5,6 +5,13 @@ import { describe, expect, it, vi } from "vitest";
 // better-auth 를 실제로 띄우지 않는다 — `/api/auth/*` 가 auth.handler 로 가는지만 본다.
 const authHandler = vi.hoisted(() => vi.fn(async (_request: Request) => new Response("auth")));
 vi.mock("@server/lib/auth", () => ({ auth: { handler: authHandler } }));
+// DB 를 붙이지 않는다 — `/api/health/deep` 이 DB 를 못 읽으면 503 으로 답하는지만 본다.
+vi.mock("@server/health/deep-health", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@server/health/deep-health")>()),
+  lastJobDoneAt: async () => {
+    throw new Error("no database in this test");
+  },
+}));
 
 const { app, ROUTES, serverVersion } = await import("./app");
 
@@ -46,6 +53,15 @@ describe("app", () => {
     const response = await app.request("/api/health");
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true, version: serverVersion() });
+  });
+
+  it("answers /api/health/deep with 503 and no error text when the database is down", async () => {
+    const response = await app.request("/api/health/deep");
+    expect(response.status).toBe(503);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const body = await response.json();
+    expect(body).toMatchObject({ ok: false, db: "down" });
+    expect(JSON.stringify(body)).not.toContain("no database");
   });
 
   it("reports the image sha, or dev locally", () => {

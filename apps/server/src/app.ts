@@ -11,6 +11,7 @@ import * as authDevLogin from "@server/routes/auth/dev-login/route";
 import * as authProviders from "@server/routes/auth-providers/route";
 import * as copy from "@server/routes/copy/route";
 import * as devNotifications from "@server/routes/dev/notifications/route";
+import * as healthDeep from "@server/routes/health/deep/route";
 import * as legalDocument from "@server/routes/legal/[document]/route";
 import * as legalDocumentVersions from "@server/routes/legal/[document]/versions/route";
 import * as meAppleToken from "@server/routes/me/apple-token/route";
@@ -29,6 +30,7 @@ import * as syncMutations from "@server/routes/sync/mutations/route";
 import * as syncPull from "@server/routes/sync/pull/route";
 import * as syncV2Pull from "@server/routes/sync/v2/pull/route";
 import * as syncV2Push from "@server/routes/sync/v2/push/route";
+import { serverVersion } from "@server/server-version";
 import { Hono } from "hono";
 
 /**
@@ -65,6 +67,7 @@ export const ROUTES: ReadonlyArray<readonly [path: string, module: RouteModule]>
   ["/auth-providers", authProviders],
   ["/copy", copy],
   ["/dev/notifications", devNotifications],
+  ["/health/deep", healthDeep],
   ["/legal/:document", legalDocument],
   ["/legal/:document/versions", legalDocumentVersions],
   ["/me/apple-token", meAppleToken],
@@ -85,10 +88,7 @@ export const ROUTES: ReadonlyArray<readonly [path: string, module: RouteModule]>
   ["/sync/v2/push", syncV2Push],
 ];
 
-/** 배포한 이미지의 커밋 sha (`SEEDBOOK_APP_BUILD`, Dockerfile 의 `APP_BUILD`). 로컬은 `dev`. */
-export function serverVersion(env: NodeJS.ProcessEnv = process.env): string {
-  return env.SEEDBOOK_APP_BUILD || "dev";
-}
+export { serverVersion };
 
 export function createApp() {
   const app = new Hono().basePath("/api");
