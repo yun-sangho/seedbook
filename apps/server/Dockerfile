@@ -36,11 +36,13 @@ COPY apps/mobile/ ./apps/mobile/
 
 # 소개·약관 페이지를 미리 그린다 (apps/site/dist).
 RUN pnpm --filter @seedbook/site build
-# 서버와 그것이 쓰는 모든 코드·의존성을 파일 하나로 묶는다 (apps/server/dist/server.js, `vite.build.config.ts`).
+# 서버와 그것이 쓰는 모든 코드·의존성을 묶는다 (apps/server/dist/server.js, 운영 명령 dist/cli.js — `vite.build.config.ts`).
 RUN pnpm --filter @seedbook/server build
 
 # --- Production ---
-# node_modules 없이 묶은 서버 파일·`public/`·사이트 빌드만 담는다.
+# node_modules 없이 묶은 서버 파일·`public/`·사이트 빌드·마이그레이션 SQL 만 담는다.
+# 서버는 듣기 전에 마이그레이션을 적용하고(`src/production.ts`), `SCHEDULER=on` 이면 종목 수집·장 마감 작업을 돌린다
+# (예전 stock-crawler 이미지가 하던 일). 운영 명령: docker compose exec web node apps/server/dist/cli.js <명령>
 FROM node:24-slim AS production
 
 WORKDIR /app
@@ -55,10 +57,12 @@ ENV SEEDBOOK_APP_BUILD=$APP_BUILD
 RUN groupadd --system --gid 1001 nodejs \
   && useradd --system --uid 1001 --gid nodejs server
 
-# 서버는 자기 자리(apps/server/dist)에서 `../public`·`../../site/dist` 를 읽는다 (`src/main.ts`).
+# 서버는 자기 자리(apps/server/dist)에서 `../public`·`../../site/dist`·`../../../packages/database/migrations` 를 읽는다
+# (`src/main.ts`·`src/migrations-folder.ts`).
 COPY --from=build --chown=server:nodejs /app/apps/server/dist ./apps/server/dist
 COPY --from=build --chown=server:nodejs /app/apps/server/public ./apps/server/public
 COPY --from=build --chown=server:nodejs /app/apps/site/dist ./apps/site/dist
+COPY --from=build --chown=server:nodejs /app/packages/database/migrations ./packages/database/migrations
 
 USER server
 

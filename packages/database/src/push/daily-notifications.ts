@@ -31,8 +31,8 @@ import * as schema from "../schema";
 import type { PushSender } from "./apns";
 
 /**
- * 하루 알림 (서버 푸시) — 목표 도달·비중 이탈·리밸런싱 할 일 (`@seedbook/domain/notifications`). stock-crawler 가
- * 평일 오후 시세 수집·계좌 평가 기록 뒤 부른다.
+ * 하루 알림 (서버 푸시) — 목표 도달·비중 이탈·리밸런싱 할 일 (`@seedbook/domain/notifications`). 서버
+ * 스케줄러의 장 마감 작업이 평일 오후 시세 수집·계좌 평가 기록 뒤 부른다.
  *
  * - 대상은 알림을 받을 기기(`push_device.kinds` 가 비어 있지 않음)가 있는 cloud 모드 사용자뿐이다. 기기마다 등록한
  *   종류만 보낸다 — 기기 로컬 예약을 하던 옛 앱은 `goal` 만 등록해 비중·리밸런싱은 받지 않는다.

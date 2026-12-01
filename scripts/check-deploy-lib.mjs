@@ -1,30 +1,15 @@
 // 머지 큐 배포 확인(scripts/check-deploy.mjs)의 순수 로직. 테스트: apps/server/test/check-deploy/
 
-const SHARED_PATHS = [
-  "packages/database/src/**",
-  "packages/database/package.json",
-  "packages/database/tsconfig.json",
-  "packages/domain/src/**",
-  "packages/domain/package.json",
-  "packages/typescript-config/**",
-  "package.json",
-  "pnpm-lock.yaml",
-  "pnpm-workspace.yaml",
-  ".npmrc",
-  ".dockerignore",
-  "docker-compose.yml",
-  ".github/workflows/deploy-service.yml",
-];
-
 /**
- * 서비스별 배포 워크플로와 그 `on.push.paths`. 워크플로 파일의 paths 와 같아야 한다
- * (check-deploy-lib.test.ts 가 워크플로 파일을 읽어 비교한다).
+ * 배포 워크플로와 그 `on.push.paths`. 워크플로 파일의 paths 와 같아야 한다
+ * (check-deploy-lib.test.ts 가 워크플로 파일을 읽어 비교한다). 운영 서비스는 web(서버) 하나다 — 예전
+ * stock-crawler 의 수집·알림·마이그레이션은 서버가 한다 (`deploy-crawler.yml` 은 지웠다).
  */
 export const DEPLOY_WORKFLOWS = [
   {
     file: "deploy-web.yml",
     paths: [
-      // 서버(Hono, apps/server/Dockerfile): API·인증·소개 사이트 서빙. 서비스 이름은 web 그대로다.
+      // 서버(Hono, apps/server/Dockerfile): API·인증·소개 사이트 서빙·스케줄러. 서비스 이름은 web 그대로다.
       "apps/server/**",
       // 소개 사이트(Vite). 이미지가 빌드하고 서버가 그 정적 파일(`apps/site/dist`)을 준다.
       "apps/site/**",
@@ -37,19 +22,24 @@ export const DEPLOY_WORKFLOWS = [
       "apps/mobile/vite.config.ts",
       "apps/mobile/postcss.config.js",
       "packages/tailwind-config/**",
-      ...SHARED_PATHS,
-      ".github/workflows/deploy-web.yml",
-    ],
-  },
-  {
-    file: "deploy-crawler.yml",
-    paths: [
-      "apps/stock-crawler/**",
+      // 서버가 듣기 전에 적용하는 DB 마이그레이션 (이미지에 담는다).
       "packages/database/migrations/**",
-      "packages/database/scripts/migrate.ts",
-      "packages/database/scripts/backfill-*.ts",
-      ...SHARED_PATHS,
-      ".github/workflows/deploy-crawler.yml",
+      // 공통: DB 클라이언트·스키마·수집 로직, 공용 순수 로직, 의존성 설치에 영향을 주는 루트 파일, compose, 배포 워크플로.
+      // packages/database 의 seed-data·scripts(시드·캡처·dev 마이그레이션) 는 dev 전용이라 넣지 않는다.
+      "packages/database/src/**",
+      "packages/database/package.json",
+      "packages/database/tsconfig.json",
+      "packages/domain/src/**",
+      "packages/domain/package.json",
+      "packages/typescript-config/**",
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      ".npmrc",
+      ".dockerignore",
+      "docker-compose.yml",
+      ".github/workflows/deploy-service.yml",
+      ".github/workflows/deploy-web.yml",
     ],
   },
 ];

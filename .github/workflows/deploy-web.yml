@@ -1,13 +1,15 @@
 name: Deploy web
 
-# web 이미지가 쓰는 경로가 바뀐 main push 에만 돈다. 다른 변경(문서·크롤러 전용 등)은 run 이
+# web 이미지가 쓰는 경로가 바뀐 main push 에만 돈다. 다른 변경(문서·dev 전용 등)은 run 이
 # 생기지 않으니, 대기 중인 web 배포를 취소하지 않는다. web 배포끼리는 대기 중인 run 이 다음
 # push 로 취소되지만, 다음 run 이 최신 코드로 web 전체를 빌드하므로 빠지는 변경이 없다.
 # 수동 실행(workflow_dispatch) 은 고른 ref 로 web 을 재배포한다 (롤백).
 #
 # 서비스·이미지 이름은 web 그대로다 (롤백 = WEB_IMAGE_TAG 를 이전 sha 로). 이미지는 apps/server/Dockerfile 이 만든다.
 # paths 는 scripts/check-deploy-lib.mjs 의 DEPLOY_WORKFLOWS 와 같아야 한다 (테스트가 확인).
-#   - 서버(apps/server, Hono): API·인증·소개 사이트 서빙·앱 경로 redirect. 이미지는 서버 하나다
+#   - 서버(apps/server, Hono): API·인증·소개 사이트 서빙·앱 경로 redirect·스케줄러(종목·종가 수집, 계좌 일별 기록,
+#     푸시 알림 — 예전 stock-crawler). 운영 서비스는 web 하나다
+#   - DB 마이그레이션(packages/database/migrations): 서버가 듣기 전에 적용한다 (apps/server/src/production.ts)
 #   - 소개 사이트(apps/site)는 이미지가 빌드하고 서버가 그 정적 파일을 준다
 #   - 앱 화면 코드(apps/mobile)는 사이트·서버가 `@mobile/*` 로 가져다 쓴다 (앱 화면은 서빙하지 않는다).
 #     네이티브 프로젝트(android·ios)는 넣지 않는다
@@ -27,6 +29,7 @@ on:
       - apps/mobile/vite.config.ts
       - apps/mobile/postcss.config.js
       - packages/tailwind-config/**
+      - packages/database/migrations/**
       - packages/database/src/**
       - packages/database/package.json
       - packages/database/tsconfig.json

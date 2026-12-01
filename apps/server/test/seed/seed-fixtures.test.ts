@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
  * 빨갛게 뜨지 않도록.
  */
 
-const SEED_DATA_DIR = resolve(__dirname, "../../../packages/database/seed-data");
+const SEED_DATA_DIR = resolve(__dirname, "../../../../packages/database/seed-data");
 
 const STOCKS_PATH = resolve(SEED_DATA_DIR, "stocks.json");
 const PRICES_PATH = resolve(SEED_DATA_DIR, "stock-prices.json");

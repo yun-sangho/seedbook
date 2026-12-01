@@ -5,7 +5,7 @@
  *   pnpm --filter @seedbook/database db:legal:publish
  *   pnpm --filter @seedbook/database db:legal:publish --allow-short-notice   # 7일 사전 안내 생략 (출시 전)
  *
- * 배포 뒤 서버에서: docker compose exec stock-crawler pnpm --filter @seedbook/database db:legal:publish
+ * 배포 뒤 서버에서: docker compose exec web node apps/server/dist/cli.js legal:publish (같은 함수, `apps/server/src/cli`)
  */
 
 import { LEGAL_DOCUMENT_VERSIONS } from "@seedbook/domain/legal";
