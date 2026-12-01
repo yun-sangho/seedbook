@@ -3,7 +3,7 @@ import { compareAppVersions, parseAppVersion } from "./app-version";
 /**
  * OTA 앱 번들 (무심사 화면 업데이트). 네이티브 앱은 시작·복귀 때 서버(`GET /api/app-bundle/latest`)에
  * 받을 번들을 묻고, 받으면 다음 실행 때 그 번들로 뜬다 (`apps/mobile/src/lib/native/live-update.ts`,
- * 플러그인 `@capawesome/capacitor-live-update`). 서버는 `apps/web/server/app-bundles/`.
+ * 플러그인 `@capawesome/capacitor-live-update`). 서버는 `apps/server/src/app-bundles/`.
  *
  * - **채널**: `beta` 는 올린 번들을 바로 받는다 (Dev 앱·내부 테스터). `production` 은 운영자가 승격한
  *   번들만, 승격 때 정한 비율의 기기만 받는다 (단계 배포).

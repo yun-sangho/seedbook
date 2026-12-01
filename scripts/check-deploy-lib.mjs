@@ -1,4 +1,4 @@
-// 머지 큐 배포 확인(scripts/check-deploy.mjs)의 순수 로직. 테스트: apps/web/test/check-deploy/
+// 머지 큐 배포 확인(scripts/check-deploy.mjs)의 순수 로직. 테스트: apps/server/test/check-deploy/
 
 const SHARED_PATHS = [
   "packages/database/src/**",
@@ -25,6 +25,8 @@ export const DEPLOY_WORKFLOWS = [
     file: "deploy-web.yml",
     paths: [
       "apps/web/**",
+      // API 서버(Hono). 지금은 웹 이미지의 Next 가 `/api` 를 넘겨 같은 이미지에 들어간다.
+      "apps/server/**",
       // 웹 이미지는 앱 화면(Vite SPA)도 빌드해 같이 서빙한다. 네이티브 프로젝트(android·ios)는 빼고.
       "apps/mobile/src/**",
       "apps/mobile/public/**",

@@ -8,6 +8,7 @@
     ],
     "paths": {
       "@web/*": ["./*"],
+      "@server/*": ["../server/src/*"],
       "@mobile/*": ["../mobile/src/*"],
       "@seedbook/database": ["../../packages/database/src"],
       "@seedbook/database/*": ["../../packages/database/src/*"],

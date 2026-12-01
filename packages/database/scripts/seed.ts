@@ -9,7 +9,7 @@
  * 프로덕션 가드: NODE_ENV=production 에서는 기본적으로 no-op 이다. 강제로
  * 돌리려면 ALLOW_PROD_SEED=1.
  *
- * dev 사용자 시나리오(계좌·포트폴리오 등)는 여기서 넣지 않는다 — `apps/web/server/dev-scenarios/`
+ * dev 사용자 시나리오(계좌·포트폴리오 등)는 여기서 넣지 않는다 — `apps/server/src/dev-scenarios/`
  * (`pnpm db:seed:scenarios`, `pnpm dev` 가 시작할 때도 넣는다).
  */
 
