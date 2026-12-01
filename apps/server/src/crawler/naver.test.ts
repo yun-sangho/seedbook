@@ -1,5 +1,11 @@
+// @vitest-environment node
+
+import {
+  fetchAllStocks,
+  fetchStockDailyPrice,
+  type StockRef,
+} from "@seedbook/database/crawler/naver";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchAllStocks, fetchStockDailyPrice, type StockRef } from "./naver.js";
 
 /**
  * fetch 를 URL 패턴으로 분기 mocking 한다. 내부 rate-limit sleep (200ms) 과
@@ -65,6 +71,33 @@ describe("fetchAllStocks", () => {
     expect(stocks).toHaveLength(5);
     expect(stocks.filter((s) => s.market === "KOSPI")).toHaveLength(3);
     expect(stocks.filter((s) => s.market === "KOSDAQ")).toHaveLength(2);
+  });
+
+  // 시가총액 순 페이지라 조회 중 순위가 바뀌면 같은 종목이 두 페이지에 걸쳐 온다. 그대로 넘기면 upsert 한 배치에
+  // 같은 키가 두 번 들어가 "ON CONFLICT DO UPDATE command cannot affect row a second time" 으로 실패한다.
+  it("페이지 경계에서 두 번 온 종목은 한 번만 반환", async () => {
+    const page1 = { ...buildListBody("KOSPI", 100), totalCount: 101 };
+    const repeated = page1.stocks[99];
+    if (!repeated) throw new Error("fixture");
+    const page2 = {
+      totalCount: 101,
+      stocks: [repeated, { itemCode: "099999", stockName: "KOSPI-last" }],
+    };
+    const fetchMock = makeFetchMock((url) => {
+      if (url.includes("KOSPI") && url.includes("page=1&")) return jsonBody(page1);
+      if (url.includes("KOSPI") && url.includes("page=2&")) return jsonBody(page2);
+      if (url.includes("KOSDAQ")) return jsonBody(buildListBody("KOSDAQ", 2));
+      return new Response("not found", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const promise = fetchAllStocks();
+    await vi.runAllTimersAsync();
+    const stocks = await promise;
+
+    const kospiTickers = stocks.filter((s) => s.market === "KOSPI").map((s) => s.ticker);
+    expect(kospiTickers).toHaveLength(101);
+    expect(new Set(kospiTickers).size).toBe(101);
   });
 
   it("종목 종류(stockEndType)를 securityType 으로 옮긴다 — 호가 단위가 종류마다 다르다", async () => {

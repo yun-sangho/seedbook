@@ -1,10 +1,1 @@
-const timestamp = () => new Date().toISOString();
-
-export const logger = {
-  info: (msg: string, meta?: Record<string, unknown>) =>
-    console.log(`[${timestamp()}] INFO  ${msg}`, meta ?? ""),
-  warn: (msg: string, meta?: Record<string, unknown>) =>
-    console.warn(`[${timestamp()}] WARN  ${msg}`, meta ?? ""),
-  error: (msg: string, meta?: Record<string, unknown>) =>
-    console.error(`[${timestamp()}] ERROR ${msg}`, meta ?? ""),
-};
+export { crawlerLogger as logger } from "@seedbook/database";

@@ -1,10 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// @vitest-environment node
+
 import {
   fetchAllStocksWithPrices,
   type KrxStockItem,
   parsePriceData,
   parseStockList,
-} from "./krx.js";
+} from "@seedbook/database/crawler/krx";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 function item(overrides: Partial<KrxStockItem> = {}): KrxStockItem {
   return {
