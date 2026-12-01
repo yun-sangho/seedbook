@@ -1,6 +1,6 @@
 /**
- * 종목 수집 작업 — 종목 목록(네이버), 일봉 시세, 계좌 일별 기록, 하루 알림. stock-crawler 컨테이너와 서버 스케줄러
- * (`apps/server/src/scheduler`) 가 같이 쓴다. 단위 테스트는 `apps/server/src/crawler`.
+ * 종목 수집 작업 — 종목 목록(네이버), 일봉 시세, 계좌 일별 기록, 하루 알림. 서버 스케줄러(`apps/server/src/scheduler`)와
+ * 운영 명령(`apps/server/src/cli`)이 쓴다 (예전 stock-crawler 컨테이너가 하던 일). 단위 테스트는 `apps/server/src/crawler`.
  */
 export { crawlerLogger } from "./logger";
 export { sendNotifications } from "./send-notifications";

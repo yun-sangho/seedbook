@@ -1,5 +1,5 @@
-import { kstDateString, kstDateStringCompact, kstDayOfWeek, kstMidnight } from "@seedbook/database";
 import { describe, expect, it } from "vitest";
+import { kstDateString, kstDateStringCompact, kstDayOfWeek, kstMidnight } from "./kst";
 
 /**
  * 본 테스트는 Node 프로세스의 TZ 에 의존하면 안 된다. Docker 컨테이너는 UTC 로

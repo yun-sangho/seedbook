@@ -12,7 +12,7 @@ import * as schema from "./schema";
 /**
  * 계좌별 하루 평가 기록 (`investment_account_snapshot`).
  *
- * stock-crawler 가 평일 오후 시세 수집 뒤 부른다. 대상은 cloud 모드 사용자의 삭제되지 않은 계좌다 —
+ * 서버 스케줄러의 장 마감 작업(`apps/server/src/scheduler/jobs.ts`)이 평일 오후 시세 수집 뒤 부른다. 대상은 cloud 모드 사용자의 삭제되지 않은 계좌다 —
  * local 모드 사용자의 서버 행은 예전에 동기화하고 남은 것일 수 있어 기록하지 않는다. 같은 날 다시
  * 돌면 그 날 행을 덮어쓴다 (멱등).
  *
