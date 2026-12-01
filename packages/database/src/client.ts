@@ -37,7 +37,7 @@ if (envFile) {
 // 컨테이너 부팅 후 첫 쿼리 시점에 검증하도록 미룬다.
 type Database = PostgresJsDatabase<typeof schema>;
 
-// HMR 환경 (Next dev) 에서 connection 폭증 방지를 위해 globalThis 캐시.
+// dev 서버가 코드가 바뀔 때 다시 불러와도 (apps/server `scripts/dev-server.mjs`) connection 이 늘지 않게 globalThis 캐시.
 const globalForDb = globalThis as unknown as {
   __seedbookSql?: Sql;
   __seedbookDb?: Database;

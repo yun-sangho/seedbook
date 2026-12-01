@@ -160,7 +160,7 @@ function companyInfo() {
 
 /**
  * 시작 안내. 씨드북은 iPhone 앱으로만 쓴다 (2026-12 모바일 웹 종료) — 브라우저로 앱 주소를 열어도 이 페이지로
- * 온다 (`apps/web/proxy.ts`). 로그인 버튼은 두지 않는다 (웹에는 로그인한 뒤 열 화면이 없다).
+ * 온다 (`apps/server/src/web.ts`). 로그인 버튼은 두지 않는다 (웹에는 로그인한 뒤 열 화면이 없다).
  */
 function GetTheApp() {
   return (

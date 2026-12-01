@@ -39,7 +39,7 @@ export function parseWebPort(infoOutput) {
   return match ? Number(match[1]) : null;
 }
 
-/** Dev 앱 번들이 부를 주소 = 맥의 슬롯 web 포트(앱 Vite, `/api` 를 Next 로 넘긴다). */
+/** Dev 앱 번들이 부를 주소 = 맥의 슬롯 web 포트(앱 Vite, `/api` 를 서버로 넘긴다). */
 export function devAppApiBaseUrl({ host, port }) {
   return `http://${host}:${port}`;
 }

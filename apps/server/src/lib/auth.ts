@@ -85,7 +85,7 @@ export const auth = betterAuth({
     nativeAppAuthToken(),
   ],
   trustedOrigins: [
-    // 앱 번들의 origin (iOS `capacitor://localhost`, Android `https://localhost`). CORS 는 `proxy.ts`.
+    // 앱 번들의 origin (iOS `capacitor://localhost`, Android `https://localhost`). CORS 는 `lib/cors.ts` (`app.ts` 미들웨어).
     ...NATIVE_APP_ORIGINS,
     // Apple 은 콜백을 appleid.apple.com 에서 form_post 로 보낸다.
     ...(appleConfig ? ["https://appleid.apple.com"] : []),

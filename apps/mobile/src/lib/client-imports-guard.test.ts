@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 /**
  * 앱 코드가 서버 코드를 끌어오지 않는지 지킨다. 앱(Vite SPA, `apps/mobile/src`)은 앱 번들로 나가므로
  * 닿는 모듈은 DB·drizzle·node 모듈 없이 돌아야 한다. 서버와 같이 쓰는 순수 로직은 `@seedbook/domain` 에
- * 둔다. 웹·API 서버(apps/web·apps/server)는 앱 코드를 가져다 쓸 수 있지만 거꾸로는 안 된다. 타입 import 도 센다 —
+ * 둔다. 서버(apps/server)·소개 사이트(apps/site)는 앱 코드를 가져다 쓸 수 있지만 거꾸로는 안 된다. 타입 import 도 센다 —
  * 타입만 가져와도 그 파일이 서버 쪽에 묶인다.
  *
  * 직접 import 는 biome `noRestrictedImports` (biome.json overrides) 가 편집기에서 먼저 잡고, 이

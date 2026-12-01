@@ -26,14 +26,6 @@ function httpTarget(url: string): string | null {
 }
 
 describe("devProxyRoutes", () => {
-  it("Next 16 (Turbopack) dev HMR websocket(/_next/hmr)을 Next 로 넘긴다", () => {
-    expect(websocketTarget("/_next/hmr?id=CjIIgN9rzsIxeuD7d2Wsh")).toBe(API);
-  });
-
-  it("webpack dev HMR websocket(/_next/webpack-hmr)도 Next 로 넘긴다", () => {
-    expect(websocketTarget("/_next/webpack-hmr?id=abc")).toBe(API);
-  });
-
   it("Vite 자기 HMR websocket(/)은 넘기지 않는다", () => {
     expect(websocketTarget("/?token=abc")).toBeNull();
   });
@@ -52,12 +44,15 @@ describe("devProxyRoutes", () => {
     expect(httpTarget("/_site/@vite/client")).toBe(SITE);
   });
 
-  it("Next 페이지·청크·API·아이콘을 Next 로 넘긴다", () => {
-    expect(httpTarget("/dev/plant-preview")).toBe(API);
-    expect(httpTarget("/_next/static/chunks/0zix_%40swc_helpers_cjs_0hi-e474n4mns._.js")).toBe(API);
+  it("API·아이콘·서비스 워커와 그 밖의 주소를 서버로 넘긴다", () => {
     expect(httpTarget("/api/auth/callback/kakao?code=x")).toBe(API);
     expect(httpTarget("/favicon.ico")).toBe(API);
+    expect(httpTarget("/sw.js")).toBe(API);
     expect(httpTarget("/terms-of-sale")).toBe(API);
+  });
+
+  it("어떤 websocket 도 서버로 넘기지 않는다 (서버에는 HMR 이 없다)", () => {
+    expect(websocketTarget("/api/sync/v2/pull")).toBeNull();
   });
 
   it("Vite 가 직접 답하는 경로는 넘기지 않는다", () => {
@@ -65,6 +60,7 @@ describe("devProxyRoutes", () => {
     expect(httpTarget("/src/main.tsx")).toBeNull();
     expect(httpTarget("/node_modules/.vite/deps/react.js")).toBeNull();
     expect(httpTarget("/index.html")).toBeNull();
+    expect(httpTarget("/dev/plant-preview.html")).toBeNull();
   });
 });
 
@@ -73,6 +69,7 @@ describe("isVitePath", () => {
     expect(isVitePath("/@react-refresh")).toBe(true);
     expect(isVitePath("/_app/index.js")).toBe(true);
     expect(isVitePath("/accounts")).toBe(false);
-    expect(isVitePath("/_next/hmr")).toBe(false);
+    expect(isVitePath("/dev/plant-preview.html")).toBe(true);
+    expect(isVitePath("/api/dev/notifications")).toBe(false);
   });
 });

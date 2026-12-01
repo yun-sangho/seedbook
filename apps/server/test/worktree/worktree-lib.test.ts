@@ -35,7 +35,7 @@ describe("webPort", () => {
 });
 
 describe("apiPort", () => {
-  it("puts the web server (Next, API) right after the app port", () => {
+  it("puts the server (Hono, API) right after the app port", () => {
     expect(apiPort(0)).toBe(4002);
     expect(apiPort(3)).toBe(4032);
   });
@@ -324,6 +324,17 @@ describe("stopTargets", () => {
       [90, { ppid: 30, args: `/usr/bin/node -e ${WATCHDOG_MARKER}const g=1 40` }],
     ]);
     expect(stopTargets([60], watched, { isOwn: all })).not.toContain(90);
+  });
+
+  it("takes the tree under the server dev wrapper (apps/server, Hono)", () => {
+    const server = "node ../../scripts/worktree.mjs env server node scripts/dev-server.mjs";
+    const hono = new Map([
+      [20, { ppid: 10, args: "node /bin/pnpm dev" }],
+      [30, { ppid: 20, args: `/usr/bin/${server}` }],
+      [40, { ppid: 30, args: "/bin/sh -c node scripts/dev-server.mjs" }],
+      [50, { ppid: 40, args: "node scripts/dev-server.mjs" }],
+    ]);
+    expect(sorted(stopTargets([50], hono, { isOwn: all }))).toEqual([30, 40, 50]);
   });
 
   it("takes only the listener and its descendants when there is no wrapper", () => {
