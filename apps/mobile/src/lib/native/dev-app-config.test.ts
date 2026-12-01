@@ -68,7 +68,7 @@ describe("iOS Seedbook Dev", () => {
     expect(dev).toContain(DEV_ONLY_PLIST_BLOCK);
     const restored = dev
       .replace(DEV_ONLY_PLIST_BLOCK, "")
-      .replace("<string>씨드북 Dev</string>", "<string>씨드북</string>");
+      .replaceAll("<string>씨드북 Dev</string>", "<string>씨드북</string>");
     expect(restored).toBe(read("ios/App/App/Info.plist"));
   });
 });

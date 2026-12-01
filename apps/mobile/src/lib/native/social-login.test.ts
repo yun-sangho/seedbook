@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  allowsWebOAuth,
   canSignInWith,
   createNonce,
   NATIVE_LOGIN_CANCELLED,
@@ -39,6 +40,24 @@ describe("nativeIdTokenSignIn", () => {
     expect(result).toEqual({
       status: "ok",
       idToken: { token: "header.payload.signature", nonce: "nonce-1" },
+      appleAuthorization: null,
+    });
+  });
+
+  it("passes on the Apple authorization code with the app it was issued to", async () => {
+    const plugin = fakePlugin({
+      signIn: vi.fn(async () => ({
+        idToken: "header.payload.signature",
+        authorizationCode: "c0de",
+        bundleId: "ing.boogie.seedbook",
+      })),
+    });
+
+    const result = await nativeIdTokenSignIn(async () => ({ plugin }), "nonce-1");
+
+    expect(result).toMatchObject({
+      status: "ok",
+      appleAuthorization: { code: "c0de", bundleId: "ing.boogie.seedbook" },
     });
   });
 
@@ -98,5 +117,21 @@ describe("canSignInWith", () => {
 
     expect(canSignInWith("apple")).toBe(false);
     expect(canSignInWith("kakao")).toBe(true);
+  });
+});
+
+describe("allowsWebOAuth", () => {
+  afterEach(() => {
+    bundled.value = false;
+  });
+
+  it("allows web OAuth in the browser", () => {
+    expect(allowsWebOAuth()).toBe(true);
+  });
+
+  it("refuses web OAuth in the bundled app — the provider page would open in Safari", () => {
+    bundled.value = true;
+
+    expect(allowsWebOAuth()).toBe(false);
   });
 });

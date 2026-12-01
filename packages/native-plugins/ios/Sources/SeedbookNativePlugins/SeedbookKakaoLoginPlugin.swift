@@ -4,7 +4,7 @@ import KakaoSDKAuth
 import KakaoSDKCommon
 import KakaoSDKUser
 
-/// 카카오 SDK 로그인. 카카오톡이 있으면 카카오톡으로, 없으면 카카오계정 화면으로 로그인하고 OIDC ID 토큰을
+/// 카카오 SDK 로그인. 카카오톡이 있으면 카카오톡으로, 없으면 앱 안 카카오계정 화면으로 로그인하고 OIDC ID 토큰을
 /// 웹에 넘긴다. 웹이 서버 `signIn.social({ idToken })` 로 보낸다 (apps/mobile/src/lib/native/social-login.ts,
 /// 서버 검증은 apps/server/src/lib/kakao-id-token.ts).
 ///
@@ -72,8 +72,17 @@ public class SeedbookKakaoLoginPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
                 call.resolve(["idToken": idToken])
             }
-            // 카카오톡을 먼저 연다. 카카오톡이 없거나 열 수 없으면(NotSupported) 카카오계정 화면으로 간다.
-            UserApi.shared.loginWithKakaoTalk(nonce: nonce) { token, error in
+            // 카카오톡이 없으면 앱 안의 카카오계정 화면(ASWebAuthenticationSession)으로 로그인한다.
+            // `loginWithKakaoTalk` 의 기본 전환 방식(`.UniversalLink`)은 https 유니버설 링크를 그냥 열어서,
+            // 카카오톡이 없는 기기(iPad 등)에서는 Safari 로 나가 버리고 NotSupported 도 오지 않는다 —
+            // App Store 심사 4 (로그인 중 외부 브라우저) 반려. 그래서 설치 여부를 먼저 보고,
+            // 카카오톡을 열 때도 `.UniversalLinkOnly` 로 앱 전환만 허용한다 (Safari 로 열리지 않고 실패하면
+            // NotSupported → 카카오계정 화면).
+            guard UserApi.isKakaoTalkLoginAvailable() else {
+                UserApi.shared.loginWithKakaoAccount(nonce: nonce, completion: completion)
+                return
+            }
+            UserApi.shared.loginWithKakaoTalk(launchMethod: .UniversalLinkOnly, nonce: nonce) { token, error in
                 if let sdkError = error as? SdkError, case .ClientFailed(let reason, _) = sdkError,
                    reason == .NotSupported {
                     UserApi.shared.loginWithKakaoAccount(nonce: nonce, completion: completion)

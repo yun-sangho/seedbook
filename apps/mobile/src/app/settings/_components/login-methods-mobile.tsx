@@ -17,7 +17,9 @@ import {
   loginMethodRows,
   unlinkErrorMessage,
 } from "@mobile/lib/login-methods";
+import { saveAppleAuthorization } from "@mobile/lib/native/apple-token";
 import {
+  allowsWebOAuth,
   canSignInWith,
   hasNativeLoginPlugin,
   type NativeSignInResult,
@@ -118,6 +120,12 @@ export function LoginMethodsMobile({
       await linkNatively(provider, native);
       return;
     }
+    // 번들 앱은 웹 OAuth 로 앱 밖(Safari)에 나가지 않는다 (`allowsWebOAuth`).
+    if (!allowsWebOAuth()) {
+      setLinking(null);
+      setNotice(linkResultMessage({ provider, error: "unknown" }));
+      return;
+    }
     try {
       // 성공하면 클라이언트가 제공자 화면으로 이동한다 — 진행 상태를 유지한다.
       const response: ApiResult<unknown> = await authClient.linkSocial({
@@ -142,6 +150,7 @@ export function LoginMethodsMobile({
           idToken: native.idToken,
         });
         error = response?.error ? (response.error.code ?? "unknown").toLowerCase() : null;
+        if (error === null) await saveAppleAuthorization(native);
       } catch {
         error = "unknown";
       }
