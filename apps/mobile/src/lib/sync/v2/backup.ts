@@ -13,16 +13,19 @@ import {
 } from "./store-records";
 
 /**
- * 백업 파일 (설계 §5.6). 기기 레코드를 그대로 담는다 — 앱이 모르는 필드도 남는다.
+ * 백업 내용 (설계 §5.6). 기기 레코드를 그대로 담는다 — 앱이 모르는 필드도 남는다.
  *
  *   { format: "seedbook-backup", schemaVersion, exportedAt, accountTag, records: [...] }
  *
- * 불러오기는 파일 버전 ≤ 앱 버전일 때만 한다 (높으면 "앱을 업데이트한 뒤"). 낮으면 단계(`up`)로
- * 올린다. 레코드 형식 전의 백업(2.0·1.0, store 모양)은 버전 0 으로 보고, 0 → 1 단계가 store 의
- * decompose 로 레코드를 만든다 — 별도 변환기를 두지 않는다.
+ * 파일은 이 JSON 을 담은 `.seedbook` (`@seedbook/domain/backup-file` — 압축·체크섬·선택 암호화)이다.
+ * 불러오기는 `MIN_BACKUP_SCHEMA` ≤ 파일 버전 ≤ 앱 버전일 때만 한다 (높으면 "앱을 업데이트한 뒤"). 낮으면 기기·서버와
+ * 같은 `up` 단계(`@seedbook/domain/upgrade`)로 올린다. `.seedbook` 전의 `.json` 백업(레코드·store 모양)은 받지
+ * 않는다 — 내보내기를 쓴 사용자가 없을 때 바꿨다 (사용자 결정 2026-12-02).
  */
 
 export const BACKUP_FORMAT = "seedbook-backup";
+/** `.seedbook` 을 처음 낸 스키마 버전 — 이보다 옛 백업 파일은 없다. 올리지 않는다. */
+export const MIN_BACKUP_SCHEMA = 6;
 
 export interface BackupRecord {
   type: string;
@@ -41,11 +44,11 @@ export interface RecordBackup {
   records: BackupRecord[];
 }
 
-/** store 모양의 옛 백업 구역 (`data-backup.ts` 2.0). */
-export interface LegacySections {
-  investments?: unknown[];
-  portfolios?: unknown[];
-  rebalancingSessions?: unknown[];
+/** store 모양으로 묶은 레코드 (다른 계정의 백업 id 를 바꿀 때, `reassign-ids.ts`). */
+export interface StoreSections {
+  investments: unknown[];
+  portfolios: unknown[];
+  rebalancingSessions: unknown[];
 }
 
 export function buildRecordBackup(
@@ -72,7 +75,6 @@ export function buildRecordBackup(
 
 export type ParsedBackupFile =
   | { kind: "records"; schemaVersion: number; accountTag: string | null; records: BackupRecord[] }
-  | { kind: "legacy" }
   | { kind: "too_new"; schemaVersion: number }
   | { kind: "invalid" };
 
@@ -90,19 +92,34 @@ function isBackupRecord(value: unknown): value is BackupRecord {
   );
 }
 
-/**
- * 버전 N → N+1 단계 (깨는 변경이 생기면 여기에 더한다, 설계 §7.3). 지우지 않는다 — 오래된 백업이
- * 여러 버전을 건너뛴다. 키는 올리기 전 버전.
- */
-const BACKUP_STEPS: Record<number, (records: BackupRecord[]) => BackupRecord[]> = {
-  // 3 → 4: 포트폴리오 식물 필드·수확 기록 → 목표·소원 (`@seedbook/domain/upgrade`, 기기·서버와 같은 함수).
-  3: (records) => upStep(records, 3),
-  // 4 → 5: 출시 전 데이터 구조 정리 — 계좌 종류·원금, 리밸런싱의 계좌, 할 일의 계좌·상태 (같은 함수).
-  4: (records) => upStep(records, 4),
-};
+/** 파일을 읽는다. 레코드 형식이면 앱 버전까지 올린 레코드. */
+export function parseBackupFile(raw: unknown): ParsedBackupFile {
+  if (!isObject(raw)) return { kind: "invalid" };
+  if (raw.format !== BACKUP_FORMAT) return { kind: "invalid" };
+  const version = raw.schemaVersion;
+  if (
+    typeof version !== "number" ||
+    !Number.isSafeInteger(version) ||
+    version < MIN_BACKUP_SCHEMA
+  ) {
+    return { kind: "invalid" };
+  }
+  if (version > SCHEMA_VERSION) return { kind: "too_new", schemaVersion: version };
+  if (!Array.isArray(raw.records) || !raw.records.every(isBackupRecord)) return { kind: "invalid" };
+  return {
+    kind: "records",
+    schemaVersion: version,
+    accountTag: typeof raw.accountTag === "string" ? raw.accountTag : null,
+    records: upgrade(raw.records, version),
+  };
+}
 
-/** `from` → `from + 1` 단계 하나 (레코드 모양만 바꾸고 목록 순서는 이어받는다). */
-function upStep(records: BackupRecord[], from: number): BackupRecord[] {
+/**
+ * 파일 버전 → 앱 버전 (기기·서버 backfill 과 같은 `up` 단계, 단계는 지우지 않는다 — 오래된 백업이 여러 버전을
+ * 건너뛴다). 레코드 모양만 바꾸고 목록 순서는 이어받는다.
+ */
+function upgrade(records: BackupRecord[], from: number): BackupRecord[] {
+  if (from === SCHEMA_VERSION) return records;
   return upgradeRecords(
     records.map((r) => ({
       type: r.type,
@@ -111,8 +128,7 @@ function upStep(records: BackupRecord[], from: number): BackupRecord[] {
       sortKey: r.sortKey,
       values: r.fields,
     })),
-    from,
-    from + 1
+    from
   ).map((r) => ({
     type: r.type,
     id: r.id,
@@ -122,94 +138,35 @@ function upStep(records: BackupRecord[], from: number): BackupRecord[] {
   }));
 }
 
-/** 파일을 읽는다. 레코드 형식이면 앱 버전까지 올린 레코드. */
-export function parseBackupFile(raw: unknown): ParsedBackupFile {
-  if (!isObject(raw)) return { kind: "invalid" };
-  if (raw.format !== BACKUP_FORMAT) {
-    // 옛 store 모양 백업 (`version: "2.0"`).
-    return raw.version && raw.exportedAt ? { kind: "legacy" } : { kind: "invalid" };
-  }
-  const version = raw.schemaVersion;
-  if (typeof version !== "number" || !Number.isSafeInteger(version) || version < 1) {
-    return { kind: "invalid" };
-  }
-  if (version > SCHEMA_VERSION) return { kind: "too_new", schemaVersion: version };
-  if (!Array.isArray(raw.records) || !raw.records.every(isBackupRecord)) return { kind: "invalid" };
-  let records = raw.records;
-  for (let v = version; v < SCHEMA_VERSION; v += 1) {
-    const step = BACKUP_STEPS[v];
-    if (step) records = step(records);
-  }
-  return {
-    kind: "records",
-    schemaVersion: version,
-    accountTag: typeof raw.accountTag === "string" ? raw.accountTag : null,
-    records,
-  };
-}
-
-const SECTION_STORES: Array<[keyof LegacySections, RecordStoreKey, string]> = [
+const SECTION_STORES: Array<[keyof StoreSections, RecordStoreKey, string]> = [
   ["investments", INVESTMENT_STORE, "investments"],
   ["portfolios", PORTFOLIO_STORE, "portfolios"],
   ["rebalancingSessions", REBALANCING_STORE, "sessions"],
 ];
 
-/**
- * 버전 0 (store 모양) → 레코드. 파일에 있는 구역의 타입만 돌려준다 — 없는 구역의 지금 데이터는
- * 건드리지 않는다. 계좌 ↔ 포트폴리오 연결은 `current` 의 계좌에도 건다.
- */
-export function sectionsToRecords(
-  sections: LegacySections,
-  current: RecordMap
-): { records: BackupRecord[]; types: string[]; links: RecordChange[] } {
-  const types: string[] = [];
-  let map: RecordMap = new Map(
-    [...current].filter(
-      ([, r]) =>
-        !SECTION_STORES.some(([s, key]) => sections[s] && STORE_SHAPES[key].types.includes(r.type))
-    )
-  );
-  const pending = new Map<string, string | null>();
-  for (const [section, key, field] of SECTION_STORES) {
-    const list = sections[section];
-    if (!list) continue;
-    types.push(...STORE_SHAPES[key].types);
-    const plan = decomposeStore(key, { [field]: list }, map);
-    if (plan) map = applyChangesToMap(map, planStoreChanges(key, plan, map, pending));
-  }
-  const records = [...map.values()].filter((r) => types.includes(r.type));
-  // 파일의 포트폴리오가 이 기기에만 있는 계좌를 가리키면 그 계좌의 연결.
-  const links: RecordChange[] = [];
-  if (sections.portfolios && !sections.investments) {
-    for (const record of map.values()) {
-      const before = current.get(recordKey(record.type, record.id));
-      if (
-        record.type === "account" &&
-        before &&
-        before.fields.portfolioId !== record.fields.portfolioId
-      ) {
-        links.push({
-          op: "put",
-          type: record.type,
-          id: record.id,
-          parentId: record.parentId,
-          sortKey: record.sortKey,
-          fields: { portfolioId: record.fields.portfolioId ?? null },
-        });
-      }
-    }
-  }
-  return { records, types, links };
-}
-
-/** 레코드 → store 모양 구역 (다른 계정의 백업 id 를 바꿀 때). */
-export function recordsToSections(records: BackupRecord[]): Required<LegacySections> {
+/** 레코드 → store 모양 구역. */
+export function recordsToSections(records: BackupRecord[]): StoreSections {
   const map: RecordMap = new Map(records.map((r) => [recordKey(r.type, r.id), r as LocalRecord]));
   return {
     investments: composeStore(INVESTMENT_STORE, map).investments as unknown[],
     portfolios: composeStore(PORTFOLIO_STORE, map).portfolios as unknown[],
     rebalancingSessions: composeStore(REBALANCING_STORE, map).sessions as unknown[],
   };
+}
+
+/** store 모양 구역 → 레코드 (`recordsToSections` 의 반대, store 의 decompose). */
+export function sectionsToRecords(
+  sections: StoreSections,
+  current: RecordMap
+): { records: BackupRecord[]; types: string[] } {
+  const types = SECTION_STORES.flatMap(([, key]) => STORE_SHAPES[key].types);
+  let map: RecordMap = new Map([...current].filter(([, r]) => !types.includes(r.type)));
+  const pending = new Map<string, string | null>();
+  for (const [section, key, field] of SECTION_STORES) {
+    const plan = decomposeStore(key, { [field]: sections[section] }, map);
+    if (plan) map = applyChangesToMap(map, planStoreChanges(key, plan, map, pending));
+  }
+  return { records: [...map.values()].filter((r) => types.includes(r.type)), types };
 }
 
 /**

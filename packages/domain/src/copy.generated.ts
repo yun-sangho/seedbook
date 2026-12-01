@@ -746,22 +746,40 @@ registerBundledCopy("ko", {
   rebalancing_unpriced_missing: "{names}: 시세를 찾을 수 없어요. 상장폐지됐거나 거래되지 않는 종목일 수 있어요.",
   rebalancing_unpriced_missing_hint: "다시 확인해도 같으면 포트폴리오의 종목 비중에서 빼거나 다른 종목으로 바꿔 주세요. 그 종목을 보유 중이면 계좌에서도 정리해야 시작할 수 있어요.",
   rebalancing_unpriced_title: "시세를 모르는 종목이 있어요",
-  settings_backup_check_failed: "파일을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+  settings_backup_check_failed: "파일을 확인하지 못했어요. 다시 시도해 주세요.",
   settings_backup_confirm_description: "파일에 담긴 항목은 지금 데이터를 덮어써요. 필요하면 먼저 내보내기로 백업해 두세요.",
   settings_backup_confirm_title: "데이터를 가져올까요?",
+  settings_backup_corrupt: "파일이 손상돼 열 수 없어요. 다시 내보낸 파일로 시도해 주세요.",
   settings_backup_device_save_failed: "이 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.",
-  settings_backup_export_detail: "계좌 {accounts} · 포트폴리오 {portfolios} · 리밸런싱 {rebalancings}개를 JSON 파일로 저장해요",
+  settings_backup_export_detail: "계좌 {accounts} · 포트폴리오 {portfolios} · 리밸런싱 {rebalancings}개를 백업 파일로 저장해요",
+  settings_backup_export_failed: "백업 파일을 만들지 못했어요. 다시 시도해 주세요.",
+  settings_backup_export_failed_title: "내보내지 못했어요",
+  settings_backup_export_sheet_description: "다른 기기에서도, 앱을 다시 깐 뒤에도 이 파일로 데이터를 되살릴 수 있어요.",
+  settings_backup_export_sheet_title: "백업 파일 내보내기",
+  settings_backup_export_submit: "내보내기",
   settings_backup_export_title: "데이터 내보내기",
-  settings_backup_import_detail: "내보낸 JSON 파일의 항목으로 지금 데이터를 바꿔요",
+  settings_backup_import_detail: "내보낸 씨드북 백업 파일의 항목으로 지금 데이터를 바꿔요",
   settings_backup_import_title: "데이터 가져오기",
   settings_backup_load_failed_title: "불러오지 못했어요",
-  settings_backup_not_backup_file: "씨드북에서 내보낸 데이터 파일이 아니에요.",
+  settings_backup_lock_detail: "파일을 열 때 비밀번호를 물어요",
+  settings_backup_lock_title: "비밀번호로 잠그기",
+  settings_backup_not_seedbook_file: "씨드북 백업 파일이 아니에요. 씨드북에서 내보낸 백업 파일을 골라 주세요.",
   settings_backup_overwrite: "덮어쓰기",
-  settings_backup_read_failed: "파일을 읽지 못했어요. 내보낸 JSON 파일인지 확인해 주세요.",
+  settings_backup_password_confirm_label: "비밀번호 확인",
+  settings_backup_password_description: "{min}자 이상",
+  settings_backup_password_forget_warning: "비밀번호를 잊으면 이 파일을 열 수 없어요. 비밀번호는 어디에도 저장하지 않아 씨드북도 찾아 드릴 수 없어요.",
+  settings_backup_password_label: "비밀번호",
+  settings_backup_password_mismatch: "비밀번호가 서로 달라요",
+  settings_backup_read_failed: "파일을 읽지 못했어요. 다시 시도해 주세요.",
   settings_backup_restored_description: "확인을 누르면 화면을 새로 불러와요.",
   settings_backup_restored_title: "데이터를 불러왔어요",
   settings_backup_save_failed: "데이터를 저장하지 못했어요. 다시 시도해 주세요.",
   settings_backup_too_new: "더 새 버전의 앱에서 내보낸 파일이에요. 앱을 업데이트한 뒤 불러오세요.",
+  settings_backup_unlock_description: "내보낼 때 정한 비밀번호를 입력해 주세요.",
+  settings_backup_unlock_submit: "열기",
+  settings_backup_unlock_title: "잠긴 백업 파일이에요",
+  settings_backup_unsupported: "이 앱에서 열 수 없는 파일이에요. 앱을 업데이트한 뒤 다시 시도해 주세요.",
+  settings_backup_wrong_password: "비밀번호가 맞지 않아요",
   settings_biometric_login_failed: "앱 잠금은 켰어요. 로그인에는 아직 쓸 수 없어요. 잠시 뒤 다시 시도해 주세요",
   settings_biometric_login_reauth: "앱 잠금은 켰어요. 로그인에도 쓰려면 로그아웃한 뒤 다시 로그인해서 켜 주세요",
   settings_biometric_off: "꺼짐 · 앱 잠금과 로그인에 써요",
@@ -851,7 +869,6 @@ registerBundledCopy("ko", {
   settings_profile_title: "프로필",
   settings_storage_cloud_detail: "같은 계정이면 어느 기기에서든 같은 데이터를 봐요",
   settings_storage_cloud_title: "클라우드에 저장",
-  settings_storage_error_check_failed: "서버 데이터를 확인하지 못했어요",
   settings_storage_error_device_save: "이 기기에 저장하지 못했어요",
   settings_storage_error_pending_changes: "아직 서버에 보내지 못한 변경이 있어요. 연결을 확인하고 다시 시도해 주세요",
   settings_storage_error_pull_failed: "서버 데이터를 받지 못했어요",
@@ -3215,7 +3232,7 @@ export const m = {
   /** 시세를 모르는 종목이 있어요 */
   rebalancing_unpriced_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_unpriced_title", inputs, options),
-  /** 파일을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요. */
+  /** 파일을 확인하지 못했어요. 다시 시도해 주세요. */
   settings_backup_check_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_backup_check_failed", inputs, options),
   /** 파일에 담긴 항목은 지금 데이터를 덮어써요. 필요하면 먼저 내보내기로 백업해 두세요. */
@@ -3224,16 +3241,34 @@ export const m = {
   /** 데이터를 가져올까요? */
   settings_backup_confirm_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_backup_confirm_title", inputs, options),
+  /** 파일이 손상돼 열 수 없어요. 다시 내보낸 파일로 시도해 주세요. */
+  settings_backup_corrupt: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_corrupt", inputs, options),
   /** 이 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요. */
   settings_backup_device_save_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_backup_device_save_failed", inputs, options),
-  /** 계좌 {accounts} · 포트폴리오 {portfolios} · 리밸런싱 {rebalancings}개를 JSON 파일로 저장해요 */
+  /** 계좌 {accounts} · 포트폴리오 {portfolios} · 리밸런싱 {rebalancings}개를 백업 파일로 저장해요 */
   settings_backup_export_detail: (inputs: { accounts: CopyValue; portfolios: CopyValue; rebalancings: CopyValue }, options?: CopyOptions): string =>
     copyText("settings_backup_export_detail", inputs, options),
+  /** 백업 파일을 만들지 못했어요. 다시 시도해 주세요. */
+  settings_backup_export_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_export_failed", inputs, options),
+  /** 내보내지 못했어요 */
+  settings_backup_export_failed_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_export_failed_title", inputs, options),
+  /** 다른 기기에서도, 앱을 다시 깐 뒤에도 이 파일로 데이터를 되살릴 수 있어요. */
+  settings_backup_export_sheet_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_export_sheet_description", inputs, options),
+  /** 백업 파일 내보내기 */
+  settings_backup_export_sheet_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_export_sheet_title", inputs, options),
+  /** 내보내기 */
+  settings_backup_export_submit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_export_submit", inputs, options),
   /** 데이터 내보내기 */
   settings_backup_export_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_backup_export_title", inputs, options),
-  /** 내보낸 JSON 파일의 항목으로 지금 데이터를 바꿔요 */
+  /** 내보낸 씨드북 백업 파일의 항목으로 지금 데이터를 바꿔요 */
   settings_backup_import_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_backup_import_detail", inputs, options),
   /** 데이터 가져오기 */
@@ -3242,13 +3277,34 @@ export const m = {
   /** 불러오지 못했어요 */
   settings_backup_load_failed_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_backup_load_failed_title", inputs, options),
-  /** 씨드북에서 내보낸 데이터 파일이 아니에요. */
-  settings_backup_not_backup_file: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("settings_backup_not_backup_file", inputs, options),
+  /** 파일을 열 때 비밀번호를 물어요 */
+  settings_backup_lock_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_lock_detail", inputs, options),
+  /** 비밀번호로 잠그기 */
+  settings_backup_lock_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_lock_title", inputs, options),
+  /** 씨드북 백업 파일이 아니에요. 씨드북에서 내보낸 백업 파일을 골라 주세요. */
+  settings_backup_not_seedbook_file: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_not_seedbook_file", inputs, options),
   /** 덮어쓰기 */
   settings_backup_overwrite: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_backup_overwrite", inputs, options),
-  /** 파일을 읽지 못했어요. 내보낸 JSON 파일인지 확인해 주세요. */
+  /** 비밀번호 확인 */
+  settings_backup_password_confirm_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_password_confirm_label", inputs, options),
+  /** {min}자 이상 */
+  settings_backup_password_description: (inputs: { min: CopyValue }, options?: CopyOptions): string =>
+    copyText("settings_backup_password_description", inputs, options),
+  /** 비밀번호를 잊으면 이 파일을 열 수 없어요. 비밀번호는 어디에도 저장하지 않아 씨드북도 찾아 드릴 수 없어요. */
+  settings_backup_password_forget_warning: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_password_forget_warning", inputs, options),
+  /** 비밀번호 */
+  settings_backup_password_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_password_label", inputs, options),
+  /** 비밀번호가 서로 달라요 */
+  settings_backup_password_mismatch: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_password_mismatch", inputs, options),
+  /** 파일을 읽지 못했어요. 다시 시도해 주세요. */
   settings_backup_read_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_backup_read_failed", inputs, options),
   /** 확인을 누르면 화면을 새로 불러와요. */
@@ -3263,6 +3319,21 @@ export const m = {
   /** 더 새 버전의 앱에서 내보낸 파일이에요. 앱을 업데이트한 뒤 불러오세요. */
   settings_backup_too_new: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_backup_too_new", inputs, options),
+  /** 내보낼 때 정한 비밀번호를 입력해 주세요. */
+  settings_backup_unlock_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_unlock_description", inputs, options),
+  /** 열기 */
+  settings_backup_unlock_submit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_unlock_submit", inputs, options),
+  /** 잠긴 백업 파일이에요 */
+  settings_backup_unlock_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_unlock_title", inputs, options),
+  /** 이 앱에서 열 수 없는 파일이에요. 앱을 업데이트한 뒤 다시 시도해 주세요. */
+  settings_backup_unsupported: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_unsupported", inputs, options),
+  /** 비밀번호가 맞지 않아요 */
+  settings_backup_wrong_password: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_wrong_password", inputs, options),
   /** 앱 잠금은 켰어요. 로그인에는 아직 쓸 수 없어요. 잠시 뒤 다시 시도해 주세요 */
   settings_biometric_login_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_biometric_login_failed", inputs, options),
@@ -3530,9 +3601,6 @@ export const m = {
   /** 클라우드에 저장 */
   settings_storage_cloud_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_storage_cloud_title", inputs, options),
-  /** 서버 데이터를 확인하지 못했어요 */
-  settings_storage_error_check_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("settings_storage_error_check_failed", inputs, options),
   /** 이 기기에 저장하지 못했어요 */
   settings_storage_error_device_save: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_storage_error_device_save", inputs, options),

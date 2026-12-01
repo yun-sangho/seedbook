@@ -5,7 +5,6 @@ import {
   fillMissingSnapshots,
   uploadAccountSnapshots,
 } from "@mobile/features/investments/utils/account-value-history-storage";
-import { m } from "@seedbook/domain/copy";
 import { getRecordLayer, getSyncEngine } from "./sync/record-sync";
 import { finishCloudForLocal, mergeLocalIntoCloud } from "./sync/v2/mode-switch";
 
@@ -45,13 +44,6 @@ export async function downloadAllFromCloud(
   await finishCloudForLocal(getSyncEngine(), getRecordLayer());
   onProgress?.({ step: "history" });
   await downloadAccountSnapshots();
-}
-
-/** 서버에 이 계정의 것으로 있는 항목(계좌·포트폴리오·리밸런싱)의 id. 저장소 모드와 상관없다. */
-export async function fetchCloudItemIds(): Promise<Set<string>> {
-  const records = await getSyncEngine().fetchServerRecords();
-  if (!Array.isArray(records)) throw new Error(m.settings_storage_error_check_failed());
-  return new Set(records.filter((r) => r.parentId === null).map((r) => r.id));
 }
 
 /**
