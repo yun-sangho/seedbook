@@ -18,8 +18,9 @@ import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 
 /**
- * 리밸런싱 홈 "완료 기록" 탭: 끝낸 리밸런싱을 달마다 묶어 최근 것부터 — 끝낸 날과 계좌만 보이고, 무엇을
- * 사고팔았는지는 눌러서 상세에서 본다. 계좌 색 점은 두지 않는다.
+ * 리밸런싱 홈 "완료 기록" 탭: 끝낸 리밸런싱을 달마다 묶어 최근 것부터 — 계좌 이름을 크게,
+ * 포트폴리오와 끝낸 날을 그 아래에 작게 보이고, 무엇을 사고팔았는지는 눌러서 상세에서 본다.
+ * 계좌 색 점은 두지 않는다.
  */
 export function CompletedRebalancingList({
   sessions,
@@ -69,17 +70,17 @@ function CompletedRow({ session, onClick }: { session: RebalancingSession; onCli
       onClick={onClick}
       title={
         <span className="flex items-center gap-x2">
-          <span className="t5-bold shrink-0 tabular-nums">
-            {formatRebalancingDate(session.completedAt ?? "")}
-          </span>
-          <Badge tone="neutral" variant="weak" className="min-w-0">
-            <span className="truncate">{account}</span>
-          </Badge>
+          <span className="t5-bold min-w-0 truncate">{account}</span>
           {stopped && (
             <Badge tone="warning" variant="weak" className="shrink-0">
               {m.rebalancing_home_badge_stopped()}
             </Badge>
           )}
+        </span>
+      }
+      detail={
+        <span className="block truncate tabular-nums">
+          {session.portfolioName} · {formatRebalancingDate(session.completedAt ?? "")}
         </span>
       }
       suffix={<Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />}

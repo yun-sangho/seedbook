@@ -34,12 +34,9 @@ import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 import { CompletedRebalancingList } from "./completed-rebalancing-list";
 
-/** 지워진 계좌의 점 색 — 계좌 색 데이터가 없을 때. */
-const FALLBACK_DOT_COLOR = "var(--seed-color-palette-gray-500)";
-
 /**
  * 하단 탭 "리밸런싱": 진행 중인 리밸런싱(할 일 목록)과 완료 기록을 탭으로 나눠 보여준다.
- * "새 리밸런싱" 으로 들어가면 계좌를 골라 권장 매매를 계산하고 시작할 수 있다.
+ * 진행 중 탭의 "새 리밸런싱" 으로 들어가면 계좌를 골라 권장 매매를 계산하고 시작할 수 있다.
  */
 export function RebalancingHomeMobile() {
   useCopyVersion();
@@ -97,6 +94,14 @@ export function RebalancingHomeMobile() {
             emptyText={m.rebalancing_home_in_progress_empty()}
             onOpen={(id) => push("RebalancingSession", { id })}
           />
+          {/* 새 리밸런싱은 진행 중 탭에서만 — 완료 기록은 지난 것을 보는 곳이다. */}
+          <Divider />
+          <div className="flex justify-center pt-x4">
+            <ActionButton variant="neutralWeak" size="medium" onClick={startNew}>
+              <Icon svg={<IconPlusLine />} />
+              {m.rebalancing_home_new()}
+            </ActionButton>
+          </div>
         </ChipTabsContent>
         <ChipTabsContent value="completed">
           <CompletedRebalancingList
@@ -106,13 +111,6 @@ export function RebalancingHomeMobile() {
           />
         </ChipTabsContent>
       </ChipTabsRoot>
-      <Divider />
-      <div className="flex justify-center pt-x4">
-        <ActionButton variant="neutralWeak" size="medium" onClick={startNew}>
-          <Icon svg={<IconPlusLine />} />
-          {m.rebalancing_home_new()}
-        </ActionButton>
-      </div>
     </div>
   );
 }
@@ -142,7 +140,7 @@ function InProgressList({
 }
 
 function SessionRow({ session, onClick }: { session: RebalancingSession; onClick: () => void }) {
-  // 계좌가 남아 있으면 현재 이름·색을, 지워졌으면 시작할 때의 이름을 쓴다.
+  // 계좌가 남아 있으면 현재 이름을, 지워졌으면 시작할 때의 이름을 쓴다.
   const entry = sessionAccount(session);
   const account = useInvestmentStore((s) =>
     s.investments.find((inv) => inv.id === entry?.accountId)
@@ -155,13 +153,6 @@ function SessionRow({ session, onClick }: { session: RebalancingSession; onClick
       onClick={onClick}
       // 진행 막대가 행 너비를 채우도록 제목·설명을 늘린다 (SEED 목록 본문은 내용 너비로 줄어든다).
       className="[&>*]:self-stretch"
-      prefix={
-        <span
-          className="size-x3 block rounded-full"
-          style={{ backgroundColor: account?.color ?? FALLBACK_DOT_COLOR }}
-          aria-hidden
-        />
-      }
       title={
         <span className="flex items-center gap-x2">
           <span className="t5-bold min-w-0 truncate">
