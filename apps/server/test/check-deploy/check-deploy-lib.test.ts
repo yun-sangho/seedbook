@@ -158,6 +158,12 @@ describe("matchesPath", () => {
     ).toBe(false);
   });
 
+  it("lets **/ match any folder depth, including none", () => {
+    expect(matchesPath("apps/server/CLAUDE.md", "**/*.md")).toBe(true);
+    expect(matchesPath("README.md", "**/*.md")).toBe(true);
+    expect(matchesPath("apps/server/src/web.ts", "**/*.md")).toBe(false);
+  });
+
   it("requires an exact match for plain paths", () => {
     expect(matchesPath("apps/web/package.json", "package.json")).toBe(false);
   });
@@ -204,6 +210,17 @@ describe("expectedWorkflows", () => {
   it("expects nothing for docs and dev-only seed data", () => {
     expect(expectedWorkflows(["CLAUDE.md", "packages/database/seed-data/stocks.json"])).toEqual([]);
   });
+
+  it("expects nothing for Markdown inside deployed folders (the image leaves out **/*.md)", () => {
+    expect(expectedWorkflows(["apps/server/CLAUDE.md", "apps/site/CLAUDE.md"])).toEqual([]);
+    expect(expectedWorkflows(["packages/domain/src/README.md"])).toEqual([]);
+  });
+
+  it("still expects the web deploy when a Markdown file changes with code", () => {
+    expect(expectedWorkflows(["apps/server/CLAUDE.md", "apps/server/src/web.ts"])).toEqual([
+      "deploy-web.yml",
+    ]);
+  });
 });
 
 // 워크플로 YAML 의 on.push.paths 목록 (이 레포 워크플로 모양만 읽는 단순 파서)
@@ -215,7 +232,7 @@ function workflowPushPaths(file: string): string[] {
   for (const line of lines.slice(start + 1)) {
     const match = line.match(/^ {6}- (.+)$/);
     if (!match?.[1]) break;
-    paths.push(match[1]);
+    paths.push(match[1].replace(/^"(.*)"$/, "$1"));
   }
   return paths;
 }
