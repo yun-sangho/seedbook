@@ -1,0 +1,2 @@
+ALTER TABLE "seedbook"."app_bundle_report" ADD COLUMN "source" text;--> statement-breakpoint
+CREATE INDEX "app_bundle_report_bundleId_source_idx" ON "seedbook"."app_bundle_report" USING btree ("bundleId","source");

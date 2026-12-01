@@ -29,10 +29,6 @@
 
 **Account country & kind**: 계좌는 나라(`account.country`, ISO 3166-1 alpha-2, 기본 `KR` — v6)와 종류(`accountKind`)로 나눈다. 나라별 허용 종류 표는 `packages/domain/src/records/account.ts` 의 `ACCOUNT_KINDS_BY_COUNTRY` 한 곳 (KR: `general`·`isa`·`irp`·`pension`·`other`, 새 계좌 선택지는 `pickable`) 이고, 옛 앱이 만든 값(`LEGACY_ACCOUNT_KINDS`, `foreign`)도 계속 받는다 — 필드 검증은 open enum 이라 나라와 맞지 않는 종류를 거부하지 않는다 (검증 강화는 깨는 변경). 종류 이름은 `m.accounts_kind_<country 소문자>_<kind>` (`features/investments/utils/account-kind.ts`).
 
-## database 패키지가 쓰는 모듈
-
-- database 패키지가 import 하는 domain 모듈은 다른 모듈을 import 하지 않는다 (`packages/domain/src/database-imports.test.ts`, 자세한 것은 `app-structure` 스킬).
-
 ## Key Files
 
 - Record definitions + schema versions: `packages/domain/src/records/`, `packages/domain/src/version.ts`, `packages/domain/schema-snapshots/`

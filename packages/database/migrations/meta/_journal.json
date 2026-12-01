@@ -281,6 +281,13 @@
       "when": 1796133239261,
       "tag": "0039_absurd_puck",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796165107837,
+      "tag": "0040_zippy_darwin",
+      "breakpoints": true
     }
   ]
 }
