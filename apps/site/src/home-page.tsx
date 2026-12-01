@@ -1,27 +1,15 @@
 import { Fragment } from "react";
-import type { Metadata } from "next";
 import { IconMobileLine } from "@karrotmarket/react-monochrome-icon";
 import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
 import { Badge } from "@mobile/seed-design/ui/badge";
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { Divider, HStack, Text } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
-import { COMPANY } from "@web/lib/company";
-import { FooterLink } from "./_components/footer-link";
-import { LandingGarden } from "./_components/landing-garden";
-import { SiteBrand } from "./_components/site-brand";
-import { SiteHeader } from "./_components/site-header";
-
-export function generateMetadata(): Metadata {
-  const title = m.site_home_meta_title();
-  const description = m.site_home_meta_description();
-  return {
-    title,
-    description,
-    openGraph: { title, description, type: "website", locale: "ko_KR" },
-    twitter: { card: "summary_large_image", title, description },
-  };
-}
+import { COMPANY } from "./company";
+import { FooterLink } from "./components/footer-link";
+import { LandingGarden } from "./components/landing-garden";
+import { SiteBrand } from "./components/site-brand";
+import { SiteHeader } from "./components/site-header";
 
 /**
  * 목표 예시 — 자산마다 목표·기준·지금까지 온 정도(%). 저축·대출은 아직 없는 기능이라 그림 설명에 "준비 중" 을
@@ -172,7 +160,7 @@ function companyInfo() {
 
 /**
  * 시작 안내. 씨드북은 iPhone 앱으로만 쓴다 (2026-12 모바일 웹 종료) — 브라우저로 앱 주소를 열어도 이 페이지로
- * 온다 (`proxy.ts`). 로그인 버튼은 두지 않는다 (웹에는 로그인한 뒤 열 화면이 없다).
+ * 온다 (`apps/web/proxy.ts`). 로그인 버튼은 두지 않는다 (웹에는 로그인한 뒤 열 화면이 없다).
  */
 function GetTheApp() {
   return (
@@ -308,7 +296,8 @@ function HarvestExample() {
   );
 }
 
-export default function HomePage() {
+/** 소개 페이지 (`/`). 제목·공유 미리보기는 `head.ts`. */
+export function HomePage() {
   return (
     <>
       <SiteHeader />
@@ -496,7 +485,9 @@ export default function HomePage() {
             <FooterLink href="/privacy">{m.site_home_footer_privacy()}</FooterLink>
           </HStack>
           <Text as="p" textStyle="t3Regular" color="fg.neutralSubtle">
-            &copy; {new Date().getFullYear()} {COMPANY.name}. All rights reserved.
+            {/* 빌드 때 그린 해와 보는 날의 해가 다를 수 있다 (새해) — 브라우저가 고친다. */}
+            &copy; <span suppressHydrationWarning>{new Date().getFullYear()}</span> {COMPANY.name}.
+            All rights reserved.
           </Text>
         </div>
       </footer>

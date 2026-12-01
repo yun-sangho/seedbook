@@ -81,7 +81,7 @@ describe("screen resolver (repo app code)", () => {
   it("names code outside the app by where it runs", () => {
     expect(ids("packages/domain/src/notifications.ts", 1)).toEqual(["shared"]);
     expect(ids("apps/server/src/x.ts", 1)).toEqual(["server"]);
-    expect(ids("apps/web/app/(site)/page.tsx", 1)).toEqual(["site"]);
+    expect(ids("apps/site/src/home-page.tsx", 1)).toEqual(["site"]);
   });
 
   it("names the root metadata as the site", () => {

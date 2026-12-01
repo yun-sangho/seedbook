@@ -27,6 +27,8 @@ export const DEPLOY_WORKFLOWS = [
       "apps/web/**",
       // API 서버(Hono). 지금은 웹 이미지의 Next 가 `/api` 를 넘겨 같은 이미지에 들어간다.
       "apps/server/**",
+      // 소개 사이트(Vite). 웹 이미지가 빌드하고 Next 가 그 정적 파일(`apps/site/dist`)을 준다.
+      "apps/site/**",
       // 웹 이미지는 앱 화면(Vite SPA)도 빌드해 같이 서빙한다. 네이티브 프로젝트(android·ios)는 빼고.
       "apps/mobile/src/**",
       "apps/mobile/public/**",

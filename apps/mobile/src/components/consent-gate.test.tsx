@@ -26,9 +26,9 @@ const DOCUMENTS = [
 const required = (newSignUp: boolean, documents: unknown[] = DOCUMENTS) =>
   Response.json({ agreed: false, newSignUp, documents });
 
-/** `/api/legal/<문서>` — 문서마다 본문 한 줄. 개인정보처리방침은 이용약관 링크도 있다. */
+/** `/api/legal/<문서>/versions` — 문서마다 버전 하나, 본문 한 줄. 개인정보처리방침은 이용약관 링크도 있다. */
 function legalDocument(url: string) {
-  const document = url.split("/").at(-1)?.split("?")[0] ?? "";
+  const document = url.split("/").at(-2) ?? "";
   const title = document === "terms" ? "이용약관" : "개인정보처리방침";
   const version = {
     document,
@@ -39,10 +39,7 @@ function legalDocument(url: string) {
     summary: null,
     body: document === "privacy" ? `${title} 본문\n\n[약관 링크](/terms)` : `${title} 본문`,
   };
-  return Response.json({
-    today: "2026-11-28",
-    page: { shown: version, state: "current", current: version, next: null, history: [version] },
-  });
+  return Response.json({ versions: [version] });
 }
 
 // 서버 경계(fetch)만 흉내 낸다.

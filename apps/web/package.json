@@ -24,6 +24,8 @@
     "@seedbook/database": "workspace:*",
     "@seedbook/domain": "workspace:*",
     "@seedbook/mobile": "workspace:*",
+    "@seedbook/server": "workspace:*",
+    "@seedbook/site": "workspace:*",
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.72.0",
@@ -31,8 +33,7 @@
     "next-themes": "^0.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.187.0",
-    "@seedbook/server": "workspace:*"
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

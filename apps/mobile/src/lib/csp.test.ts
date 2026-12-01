@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildAppContentSecurityPolicy, buildContentSecurityPolicy, createCspNonce } from "./csp";
+import {
+  buildAppContentSecurityPolicy,
+  buildContentSecurityPolicy,
+  buildSiteContentSecurityPolicy,
+  createCspNonce,
+} from "./csp";
 
 function directives(policy: string): Map<string, string[]> {
   return new Map(
@@ -93,6 +98,21 @@ describe("buildAppContentSecurityPolicy", () => {
     );
 
     expect(meta.get("connect-src")).toEqual(["'self'", "https://seedbook.boogie.ing"]);
+  });
+});
+
+describe("buildSiteContentSecurityPolicy", () => {
+  it("allows the site's own bundles without a nonce (pages are prerendered files)", () => {
+    expect(directives(buildSiteContentSecurityPolicy()).get("script-src")).toEqual(["'self'"]);
+  });
+
+  it("keeps the production page policy for everything but scripts", () => {
+    const site = directives(buildSiteContentSecurityPolicy());
+    const page = directives(buildContentSecurityPolicy({ nonce: "n", isDev: false }));
+    site.delete("script-src");
+    page.delete("script-src");
+
+    expect(site).toEqual(page);
   });
 });
 

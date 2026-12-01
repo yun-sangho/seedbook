@@ -12,6 +12,7 @@ import * as authProviders from "@server/routes/auth-providers/route";
 import * as copy from "@server/routes/copy/route";
 import * as devNotifications from "@server/routes/dev/notifications/route";
 import * as legalDocument from "@server/routes/legal/[document]/route";
+import * as legalDocumentVersions from "@server/routes/legal/[document]/versions/route";
 import * as meConsents from "@server/routes/me/consents/route";
 import * as meNotificationSettings from "@server/routes/me/notification-settings/route";
 import * as meNotificationsRead from "@server/routes/me/notifications/read/route";
@@ -65,6 +66,7 @@ export const ROUTES: ReadonlyArray<readonly [path: string, module: RouteModule]>
   ["/copy", copy],
   ["/dev/notifications", devNotifications],
   ["/legal/:document", legalDocument],
+  ["/legal/:document/versions", legalDocumentVersions],
   ["/me/consents", meConsents],
   ["/me/notification-settings", meNotificationSettings],
   ["/me/notifications", meNotifications],

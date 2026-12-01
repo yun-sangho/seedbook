@@ -10,7 +10,7 @@
 //   pnpm db:seed:reset [이름…]  슬롯 DB 의 dev 시나리오를 처음 상태로 (이름이 없으면 모두). db:seed:scenarios·
 //                           db:seed:backup·db:seed:list 도 같은 길 (apps/server/scripts/dev-scenarios.ts)
 //   pnpm wt:info            이 워크트리의 슬롯·URL·DB (없으면 배정)
-//   pnpm wt:stop            이 워크트리 슬롯의 web·API 포트를 듣는 dev 서버만 끈다 (DB·슬롯은 그대로)
+//   pnpm wt:stop            이 워크트리 슬롯의 web·API·studio·site 포트를 듣는 dev 서버만 끈다 (DB·슬롯은 그대로)
 //   pnpm wt:down            이 워크트리의 dev 서버를 끄고 슬롯 DB 2개를 지운 뒤 슬롯 반납
 //   pnpm wt:gc [--dry-run]  살아 있는 워크트리가 쥐지 않은 seedbook_s* DB, 지워진 워크트리 경로를
 //                           cwd 로 쥔 node 프로세스, 지워진 워크트리의 seedbook-<워크트리> 시뮬레이터를 정리
@@ -54,6 +54,7 @@ import {
   partitionListeners,
   pickSlot,
   SLOT_FILE,
+  sitePort,
   slotDatabases,
   slotEnv,
   slotPorts,
@@ -384,10 +385,11 @@ async function prepareSlotDatabase(slot, env) {
 // ---- 명령 실행 ----
 
 /**
- * web = Next (API·인증·소개, 슬롯 DB 준비), mobile = 앱 dev 서버 (Vite, 포트만), studio = 문구 검수 앱 (Vite, 포트만),
+ * web = Next (API·인증, 슬롯 DB 준비), mobile = 앱 dev 서버 (Vite, 포트만), studio = 문구 검수 앱 (Vite, 포트만),
+ * site = 소개 사이트 (Vite, 포트만),
  * test-db = DB 통합 테스트
  */
-const KINDS = ["web", "mobile", "studio", "test-db"];
+const KINDS = ["web", "mobile", "studio", "site", "test-db"];
 
 /**
  * 슬롯 환경변수. 이미 설정된 값은 덮어쓰지 않는다. 슬롯 DB 를 준비할지는 DATABASE_URL 을 슬롯이 정했는지로 정한다
@@ -441,6 +443,7 @@ async function run(kind, command) {
       web: `slot ${slot}: API (Next) :${env.API_PORT}, DB ${db.dev}`,
       mobile: `slot ${slot}: web (앱, Vite) http://localhost:${env.PORT}`,
       studio: `slot ${slot}: 문구 검수 앱 http://localhost:${env.STUDIO_PORT}`,
+      site: `slot ${slot}: 소개 사이트 :${env.SITE_PORT} (web 이 넘긴다)`,
       "test-db": `slot ${slot}: test DB ${db.test}`,
     };
     log(describeKind[kind]);
@@ -499,9 +502,8 @@ async function info() {
   const port = webPort(slot);
   console.log(`slot ${slot}${slot === 0 ? " (메인 체크아웃)" : ""}  ${ROOT}`);
   console.log(`  web      http://localhost:${port}  (pnpm dev — 앱 Vite, 여기를 연다)`);
-  console.log(
-    `  API      http://localhost:${apiPort(slot)}  (Next: /api·소개·약관, web 이 넘긴다)`
-  );
+  console.log(`  API      http://localhost:${apiPort(slot)}  (Next: /api, web 이 넘긴다)`);
+  console.log(`  site     http://localhost:${sitePort(slot)}  (소개·약관 Vite, web 이 넘긴다)`);
   console.log(`  studio   http://localhost:${studioPort(slot)}  (문구 검수 앱, dev 전용)`);
   console.log(`  DB       ${db.dev}  @127.0.0.1:5432${slot === 0 ? " (.env.local)" : ""}`);
   console.log(`  test DB  ${db.test}  (pnpm --filter @seedbook/server test:db)`);
@@ -645,7 +647,7 @@ function realpathOr(path) {
 }
 
 /**
- * 이 슬롯의 web(Vite)·API(Next) 포트를 듣는, cwd 가 이 체크아웃 안인 프로세스만 끈다. 남의 프로세스는
+ * 이 슬롯의 web(Vite)·API(Next)·studio·site 포트를 듣는, cwd 가 이 체크아웃 안인 프로세스만 끈다. 남의 프로세스는
  * 알리고 실패한다 (그 포트에서는 아무것도 끄지 않는다)
  */
 async function stop() {
@@ -657,6 +659,7 @@ async function stop() {
   await stopPort(slot, "web", webPort(slot));
   await stopPort(slot, "API", apiPort(slot));
   await stopPort(slot, "studio", studioPort(slot));
+  await stopPort(slot, "site", sitePort(slot));
 }
 
 async function stopPort(slot, label, port) {
