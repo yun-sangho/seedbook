@@ -28,6 +28,8 @@ op 를 확인하고 `op run --env-file=fastlane/release.op.env -- bundle exec fa
    `com.apple.developer.applesignin`·`aps-environment` production, Info.plist `CFBundleVersion` 을 본다. 끝나면
    `security list-keychains` 에 `seedbook` 키체인이 없고 `git status` 가 깨끗해야 한다 (lane 이 임시 키·키체인·프로젝트 파일을
    되돌린다).
+6. 빌드하는 동안은 `project.pbxproj`·`ios/App/App/public` 등이 잠깐 바뀐다. 그 워크트리의 PR 이 머지 큐에 있으면 큐가
+   "uncommitted changes" 로 반려하니, 빌드가 끝나 `git status` 가 깨끗해진 뒤 `hwt mq add` 를 (다시) 한다.
 
 ## 비밀 값 규칙
 
