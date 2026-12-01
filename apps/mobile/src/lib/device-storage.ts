@@ -554,17 +554,6 @@ export async function restartAppAt(path: string): Promise<void> {
 }
 
 /**
- * SQLite 기기 저장소를 쓰는지 — 앱, 또는 개발용 브라우저 SQLite (예전 브라우저 데이터 업그레이드
- * 같은 localStorage 전용 작업을 건너뛸 때).
- */
-export function isNativeDeviceStorage(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    (isNativeAppUserAgent(window.navigator.userAgent) || isDevSqliteOptIn())
-  );
-}
-
-/**
  * 준비된 뒤 `fn` 을 부른다. 브라우저는 처음부터 준비돼 있어 동기로 끝난다 (기존 동작 유지).
  */
 export function afterDeviceStorageReady<T>(fn: () => T | PromiseLike<T>): T | PromiseLike<T> {
