@@ -1,6 +1,5 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { GardenCanvas } from "@mobile/features/garden/components/garden-canvas";
 import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
 import { gardenLayout } from "@mobile/features/garden/plant-3d/garden-layout";
 import {
@@ -19,7 +18,6 @@ import {
 import type { PlantSceneMetrics, PlantSlot } from "@mobile/features/garden/plant-3d/plant-renderer";
 import { plantRain, plantWilt } from "@mobile/features/portfolio/utils/plant-season";
 import { FernCompare } from "./fern-compare";
-import { GardenCanvas } from "./garden-canvas";
 
 const KIND_LABELS = Object.fromEntries(PLANT_KINDS.map((k) => [k, plantKindLabel(k)])) as Record<
   PlantKind,

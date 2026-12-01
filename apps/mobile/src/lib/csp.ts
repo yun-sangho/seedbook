@@ -1,8 +1,7 @@
 /**
- * Content-Security-Policy. 웹 서버(`apps/web/proxy.ts`)가 Next 가 그리는 페이지에 요청마다 nonce 를 만들어 이 정책을
- * 요청·응답 헤더에 건다.
- * Next.js 는 요청 헤더의 정책에서 nonce 를 읽어 자기 스크립트에 붙이고, 직접 그리는 인라인
- * 스크립트(next-themes, SEED 색 모드)는 `x-nonce` 헤더 값을 받아 붙인다.
+ * Content-Security-Policy. 소개 사이트는 서버가 헤더로(`buildSiteContentSecurityPolicy`), 앱 화면은 빌드가
+ * `index.html` meta 로(`buildAppContentSecurityPolicy`) 건다 — 둘 다 nonce 없이 인라인 스크립트를 두지 않는다.
+ * 서버가 그리는 페이지(예전 Next)가 다시 생기면 요청마다 nonce 를 만들어 `buildContentSecurityPolicy` 를 건다.
  *
  * - script: nonce 가 있는 스크립트와 그 스크립트가 불러온 것만 (`strict-dynamic`). 네이티브 앱의
  *   Capacitor 브리지는 페이지 밖에서 주입되므로 (iOS WKUserScript, Android addDocumentStartJavaScript)
@@ -49,7 +48,7 @@ function serialize(directives: Directive[]): string {
   return directives.map((directive) => directive.join(" ")).join("; ");
 }
 
-/** Next 가 서버에서 그리는 페이지 (dev 전용 `/dev/*`). 요청마다 nonce 를 받는다. */
+/** 서버가 요청마다 그리는 페이지 (지금은 없다). 요청마다 nonce 를 받는다. */
 export function buildContentSecurityPolicy({
   nonce,
   isDev,

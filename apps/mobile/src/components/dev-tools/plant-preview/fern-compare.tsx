@@ -1,6 +1,5 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { GardenCanvas } from "@mobile/features/garden/components/garden-canvas";
 import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
 import { gardenLayout } from "@mobile/features/garden/plant-3d/garden-layout";
 import {
@@ -12,7 +11,6 @@ import {
   plantStageName,
 } from "@mobile/features/garden/plant-3d/plant-options";
 import type { PlantSlot } from "@mobile/features/garden/plant-3d/plant-renderer";
-import { GardenCanvas } from "./garden-canvas";
 import {
   CALM_CONDITION,
   ConditionControls,

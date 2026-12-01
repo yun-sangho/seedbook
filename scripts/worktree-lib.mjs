@@ -3,7 +3,7 @@
 //
 //   슬롯 0 = 메인 체크아웃: web :4001 (+ API :4002), DB seedbook / seedbook_test (기존 그대로)
 //   슬롯 N = 링크된 워크트리 (1..9): web :4001+10N (+ API :4002+10N) (3000번대는 다른 프로젝트(teum)의 슬롯 포트와 겹친다), 같은 dev postgres 안 DB seedbook_sN / seedbook_sN_test
-//   web 포트는 앱 dev 서버(Vite, apps/mobile) — 브라우저가 여는 곳. API 포트는 Next(apps/web) 로, Vite 가 /api 를 넘긴다.
+//   web 포트는 앱 dev 서버(Vite, apps/mobile) — 브라우저가 여는 곳. API 포트는 서버(Hono, apps/server) 로, Vite 가 /api 를 넘긴다.
 //   studio 포트(4003+10N)는 문구 검수 앱(apps/copy-studio, dev 전용).
 //   site 포트(4004+10N)는 소개 사이트 dev 서버(apps/site, Vite) — web 이 소개(/)·약관을 넘긴다.
 
@@ -32,7 +32,7 @@ export function webPort(slot) {
 }
 
 /**
- * 웹 서버(Next: API·인증) 포트. Vite 가 이 포트로 넘긴다.
+ * 서버(Hono: API·인증) 포트. Vite 가 이 포트로 넘긴다.
  * @param {number} slot
  */
 export function apiPort(slot) {
@@ -136,7 +136,7 @@ export function pickSlot({ used, portFree }) {
 export function slotEnv(slot, env) {
   const port = webPort(slot);
   /** @type {Record<string, string>} */
-  // PORT 는 앱 dev 서버(Vite), API_PORT 는 Next, STUDIO_PORT 는 문구 검수 앱, SITE_PORT 는 소개 사이트가 듣는다.
+  // PORT 는 앱 dev 서버(Vite), API_PORT 는 서버(Hono), STUDIO_PORT 는 문구 검수 앱, SITE_PORT 는 소개 사이트가 듣는다.
   const wanted = {
     SEEDBOOK_SLOT: String(slot),
     PORT: String(port),
@@ -223,7 +223,8 @@ export function partitionListeners(listeners, { root, worktrees }) {
 }
 
 /** `pnpm dev` 래퍼 자신. 같은 문자열을 인자로 품은 `sh -c node …worktree.mjs` 는 아니다 */
-const DEV_WRAPPER_ARGS = /^(\S*\/)?node\s+\S*scripts\/worktree\.mjs\s+env\s+web(\s|$)/;
+// `web` 은 서버가 Next 였을 때의 이름 — 그때 띄운 래퍼도 끌 수 있게 같이 본다.
+const DEV_WRAPPER_ARGS = /^(\S*\/)?node\s+\S*scripts\/worktree\.mjs\s+env\s+(server|web)(\s|$)/;
 
 /** 래퍼 감시 프로세스의 명령줄에 넣는 표시 */
 export const WATCHDOG_MARKER = "/*seedbook-dev-watchdog*/";

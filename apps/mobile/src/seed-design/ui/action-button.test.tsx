@@ -4,13 +4,13 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ActionButton } from "./action-button";
 
-/** 레포 루트. 앱 화면(apps/mobile/src)과 소개 사이트(apps/web)의 버튼을 함께 본다. */
+/** 레포 루트. 앱 화면(apps/mobile/src)과 소개 사이트(apps/site)의 버튼을 함께 본다. */
 const REPO_ROOT = path.resolve(__dirname, "../../../../..");
 const BUTTON_SOURCES = [
   "apps/mobile/src/app",
   "apps/mobile/src/features",
   "apps/mobile/src/components",
-  "apps/web/app",
+  "apps/site/src",
 ];
 
 describe("ActionButton", () => {

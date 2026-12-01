@@ -163,8 +163,13 @@ describe("matchesPath", () => {
 });
 
 describe("expectedWorkflows", () => {
-  it("expects only the web deploy for web changes", () => {
-    expect(expectedWorkflows(["apps/web/app/page.tsx"])).toEqual(["deploy-web.yml"]);
+  it("expects only the web deploy for server changes (the web image runs apps/server)", () => {
+    expect(expectedWorkflows(["apps/server/src/web.ts"])).toEqual(["deploy-web.yml"]);
+    expect(expectedWorkflows(["apps/server/Dockerfile"])).toEqual(["deploy-web.yml"]);
+  });
+
+  it("expects the web deploy for site pages", () => {
+    expect(expectedWorkflows(["apps/site/src/home-page.tsx"])).toEqual(["deploy-web.yml"]);
   });
 
   it("expects only the crawler deploy for migrations", () => {

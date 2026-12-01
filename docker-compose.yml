@@ -28,6 +28,7 @@ services:
       # (packages/database/src/client.ts 의 postgresPoolOptions).
       DB_POOL_MAX: "1"
 
+  # 서버 (apps/server — Hono: API·인증·소개 사이트, apps/server/Dockerfile). 서비스·이미지 이름은 예전(Next) 그대로 web.
   web:
     image: ${WEB_IMAGE:-ghcr.io/yun-sangho/seedbook/web}:${WEB_IMAGE_TAG:-latest}
     pull_policy: always
@@ -51,6 +52,5 @@ services:
       NODE_ENV: production
       DB_POOL_MAX: "8"
       PORT: "3001"
-      HOSTNAME: "0.0.0.0"
     ports:
       - "${WEB_PORT:-127.0.0.1:3001}:3001"

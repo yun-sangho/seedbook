@@ -18,8 +18,8 @@ import { applySystemBarsStyle } from "@mobile/lib/native/system-bars";
  * 쓰지 않고 스플래시가 첫 화면까지 가린다. 개발 서버의 브라우저 SQLite 는 첫 페인트용으로 localStorage
  * 에도 같은 값을 둔다.
  *
- * 소개 사이트(Next, 서버 렌더)는 next-themes 를 그대로 쓰고 키 `theme` 를 쓴다 — 같은 origin 이라 키를
- * 나눠, 앱에서 고른 모드가 소개 사이트에 번지지 않게 한다 (`apps/web/app/layout.tsx`).
+ * 소개 사이트(apps/site)는 저장한 모드를 읽지 않고 기기 설정만 따른다 (`apps/site/src/color-scheme.ts`) — 같은
+ * origin 이지만 앱에서 고른 모드가 소개 사이트에 번지지 않는다.
  */
 export type Theme = "system" | "light" | "dark";
 type ResolvedTheme = "light" | "dark";

@@ -4,7 +4,7 @@ import { defineConfig } from "vite";
 import { copyStudioApi } from "./src/server/plugin.ts";
 
 /**
- * 문구 검수 앱 (dev 전용). `pnpm dev` 가 앱(Vite)·API(Next) 와 함께 슬롯 포트 `STUDIO_PORT` (4003+10N) 로 띄운다
+ * 문구 검수 앱 (dev 전용). `pnpm dev` 가 앱(Vite)·서버(API) 와 함께 슬롯 포트 `STUDIO_PORT` (4003+10N) 로 띄운다
  * (scripts/worktree.mjs). 화면은 레포 카탈로그 `packages/copy/messages/ko.json` 을 보고 고치며, 읽고 쓰는 API 는 이
  * dev 서버의 미들웨어다 (`src/server/plugin.ts`) — 빌드한 화면에는 서버가 없어 저장할 수 없다.
  */

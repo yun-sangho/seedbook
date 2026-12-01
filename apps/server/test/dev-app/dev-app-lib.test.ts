@@ -62,7 +62,7 @@ describe("parseWebPort", () => {
     const info = [
       "slot 2  /Users/me/.herdr/worktrees/seedbook/feat-x",
       "  web      http://localhost:4021  (pnpm dev — 앱 Vite, 여기를 연다)",
-      "  API      http://localhost:4022  (Next: /api·소개·약관, web 이 넘긴다)",
+      "  API      http://localhost:4022  (서버: /api, web 이 넘긴다)",
     ].join("\n");
     expect(parseWebPort(info)).toBe(4021);
   });

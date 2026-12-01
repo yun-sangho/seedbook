@@ -5,11 +5,10 @@ import { SITE_BASE, SITE_HTML_FILES, siteHtmlFile, sitePageFor } from "@site/pag
 
 /**
  * 소개 사이트(apps/site)의 빌드 결과 `dist/` 를 준다 — 페이지 주소(`/`·`/terms/<버전>` …)는 미리 그린 HTML,
- * `/_site/*` 는 그 아래 파일. 지금은 Next(apps/web) 의 catch-all 이 부르고, Hono 서버가 직접 서빙하게 되면 그쪽이
- * 같은 함수를 부른다.
+ * `/_site/*` 는 그 아래 파일. 서버(`web.ts`)가 `/api`·앱 경로·`public/` 파일이 아닌 주소를 여기로 보낸다.
  */
 
-const CONTENT_TYPES: Record<string, string> = {
+export const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -36,7 +35,7 @@ function fileInDist(dist: string, relativePath: string): string | null {
   return file.startsWith(`${root}${sep}`) ? file : null;
 }
 
-async function readFileIn(dist: string, relativePath: string): Promise<Buffer | null> {
+export async function readFileIn(dist: string, relativePath: string): Promise<Buffer | null> {
   const file = fileInDist(dist, relativePath);
   if (!file) return null;
   try {

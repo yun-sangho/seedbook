@@ -11,7 +11,7 @@
       "!**/seed-data",
       "!packages/database/migrations",
       "!**/.claude",
-      "!apps/web/public",
+      "!apps/server/public",
       "!apps/site/public",
       "!packages/domain/src/copy.generated.ts",
       "!apps/mobile/seed-ui.baseline.json"
@@ -90,12 +90,11 @@
                     "group": [
                       "@seedbook/database",
                       "@seedbook/database/**",
-                      "@web/**",
                       "@server/**",
                       "@seedbook/server",
                       "node:*"
                     ],
-                    "message": "앱 코드(apps/mobile/src, 앱 번들)는 웹·API 서버(apps/web·apps/server)·DB·node 모듈을 import 하지 않는다. 서버와 같이 쓰는 순수 로직은 @seedbook/domain 에 둔다 (src/lib/client-imports-guard.test.ts)."
+                    "message": "앱 코드(apps/mobile/src, 앱 번들)는 서버(apps/server)·DB·node 모듈을 import 하지 않는다. 서버와 같이 쓰는 순수 로직은 @seedbook/domain 에 둔다 (src/lib/client-imports-guard.test.ts)."
                   }
                 ]
               }

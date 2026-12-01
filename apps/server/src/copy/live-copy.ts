@@ -4,7 +4,7 @@ import { BASE_COPY_LOCALE, bundledCopy, type CopyTexts } from "@seedbook/domain/
 /**
  * 지금 문구 (`GET /api/copy`). 원본은 레포 카탈로그 `packages/copy/messages/<locale>.json` 이고, 서버 빌드에
  * 생성 파일(`@seedbook/domain/copy.generated`)로 같이 들어간다 — dev 에서는 검수 앱(apps/copy-studio)이 카탈로그를
- * 고치고 생성 파일을 다시 만들면 Next 가 다시 읽어 바로 바뀐다. 앱은 시작·포그라운드 때 받아 `setLiveCopy` 한다
+ * 고치고 생성 파일을 다시 만들면 dev 서버가 다시 떠 바로 바뀐다 (`scripts/dev-server.mjs`). 앱은 시작·포그라운드 때 받아 `setLiveCopy` 한다
  * (`apps/mobile/src/lib/live-copy.ts`). 원본을 DB 로 옮길 때 이 파일만 바꾼다.
  */
 

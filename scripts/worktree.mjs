@@ -2,11 +2,11 @@
 // 워크트리 병렬 개발용 슬롯. 워크트리마다 슬롯 번호 N 하나로 web 포트와 DB 를 나눈다.
 //   슬롯 0 = 메인 체크아웃: web :4001 (+ API :4002), DB seedbook / seedbook_test (기존 그대로)
 //   슬롯 N = 링크된 워크트리 (1..9): web :4001+10N (+ API :4002+10N), 같은 dev postgres 컨테이너 안 DB seedbook_sN / seedbook_sN_test
-//   web = 앱 dev 서버 (Vite, apps/mobile), API = Next (apps/web). `pnpm dev` 가 둘을 같이 띄운다.
+//   web = 앱 dev 서버 (Vite, apps/mobile), API = 서버 (Hono, apps/server). `pnpm dev` 가 둘을 같이 띄운다.
 // 슬롯은 워크트리 루트의 .worktree-slot (gitignore) 에 `SEEDBOOK_SLOT=N` 으로 둔다. 순수 로직은 worktree-lib.mjs.
 //
 // 사용:
-//   node scripts/worktree.mjs env <web|mobile|test-db> '<command>'  # apps/web 의 dev·test:db, apps/mobile 의 dev 가 쓰는 래퍼
+//   node scripts/worktree.mjs env <server|mobile|studio|site|test-db> '<command>'  # apps/server 의 dev·test:db, apps/mobile 등의 dev 가 쓰는 래퍼
 //   pnpm db:seed:reset [이름…]  슬롯 DB 의 dev 시나리오를 처음 상태로 (이름이 없으면 모두). db:seed:scenarios·
 //                           db:seed:backup·db:seed:list 도 같은 길 (apps/server/scripts/dev-scenarios.ts)
 //   pnpm wt:info            이 워크트리의 슬롯·URL·DB (없으면 배정)
@@ -228,7 +228,7 @@ function lexists(path) {
 
 /**
  * 새 워크트리에는 gitignore 된 로컬 환경 파일이 없으므로 메인 체크아웃에서 복사한다 (이미 있으면 그대로).
- * apps/web·packages/database 의 `.env.local` 은 루트 `.env.local` 을 가리키는 상대 심링크라 심링크로 다시 만든다
+ * packages/database 의 `.env.local` 은 루트 `.env.local` 을 가리키는 상대 심링크라 심링크로 다시 만든다
  */
 function copyLocalEnvFiles(main) {
   if (resolve(main) === ROOT) return;
@@ -385,11 +385,11 @@ async function prepareSlotDatabase(slot, env) {
 // ---- 명령 실행 ----
 
 /**
- * web = Next (API·인증, 슬롯 DB 준비), mobile = 앱 dev 서버 (Vite, 포트만), studio = 문구 검수 앱 (Vite, 포트만),
+ * server = 서버 (Hono: API·인증, 슬롯 DB 준비), mobile = 앱 dev 서버 (Vite, 포트만), studio = 문구 검수 앱 (Vite, 포트만),
  * site = 소개 사이트 (Vite, 포트만),
  * test-db = DB 통합 테스트
  */
-const KINDS = ["web", "mobile", "studio", "site", "test-db"];
+const KINDS = ["server", "mobile", "studio", "site", "test-db"];
 
 /**
  * 슬롯 환경변수. 이미 설정된 값은 덮어쓰지 않는다. 슬롯 DB 를 준비할지는 DATABASE_URL 을 슬롯이 정했는지로 정한다
@@ -404,7 +404,7 @@ function envForSlot(slot) {
 }
 
 /**
- * 로컬 OTA 운영자 토큰 (`scripts/dev-app.mjs` 가 만든 `~/.seedbook/ota-dev/admin-token`). 있으면 dev 서버(Next)에
+ * 로컬 OTA 운영자 토큰 (`scripts/dev-app.mjs` 가 만든 `~/.seedbook/ota-dev/admin-token`). 있으면 dev 서버(apps/server)에
  * `APP_BUNDLE_ADMIN_TOKEN` 으로 넣어 로컬 publish(`dev:ota-publish`)를 받게 한다. 이미 설정돼 있으면 그대로 둔다.
  */
 function localOtaAdminEnv() {
@@ -436,23 +436,23 @@ async function run(kind, command) {
   if (!command) throw new Error("실행할 명령이 없다");
   const slot = await ensureSlot();
   const { injected, env: slotProcessEnv } = envForSlot(slot);
-  const env = kind === "web" ? { ...slotProcessEnv, ...localOtaAdminEnv() } : slotProcessEnv;
+  const env = kind === "server" ? { ...slotProcessEnv, ...localOtaAdminEnv() } : slotProcessEnv;
   if (slot !== 0) {
     const db = slotDatabases(slot);
     const describeKind = {
-      web: `slot ${slot}: API (Next) :${env.API_PORT}, DB ${db.dev}`,
+      server: `slot ${slot}: API (서버) :${env.API_PORT}, DB ${db.dev}`,
       mobile: `slot ${slot}: web (앱, Vite) http://localhost:${env.PORT}`,
       studio: `slot ${slot}: 문구 검수 앱 http://localhost:${env.STUDIO_PORT}`,
       site: `slot ${slot}: 소개 사이트 :${env.SITE_PORT} (web 이 넘긴다)`,
       "test-db": `slot ${slot}: test DB ${db.test}`,
     };
     log(describeKind[kind]);
-    if (kind === "web" && injected.DATABASE_URL) await prepareSlotDatabase(slot, env);
+    if (kind === "server" && injected.DATABASE_URL) await prepareSlotDatabase(slot, env);
     if (kind === "test-db") await ensurePostgres();
   }
   // 슬롯 0 은 메인 DB (docker:dev 의 crawler 가 마이그레이션한다) 에 만든다
-  if (kind === "web") ensureScenarios(env);
-  // 자식(sh -c '…')을 자기 프로세스 그룹으로 띄우고 신호를 그룹 전체에 보낸다 — sh 에만 보내면 손자(next dev)가
+  if (kind === "server") ensureScenarios(env);
+  // 자식(sh -c '…')을 자기 프로세스 그룹으로 띄우고 신호를 그룹 전체에 보낸다 — sh 에만 보내면 손자(node dev-server.mjs)가
   // 고아로 남는다. 별도 그룹은 tty 를 읽으면 멈추므로(SIGTTIN) stdin 은 넘기지 않는다
   const child = spawn(command, {
     shell: true,
@@ -502,7 +502,7 @@ async function info() {
   const port = webPort(slot);
   console.log(`slot ${slot}${slot === 0 ? " (메인 체크아웃)" : ""}  ${ROOT}`);
   console.log(`  web      http://localhost:${port}  (pnpm dev — 앱 Vite, 여기를 연다)`);
-  console.log(`  API      http://localhost:${apiPort(slot)}  (Next: /api, web 이 넘긴다)`);
+  console.log(`  API      http://localhost:${apiPort(slot)}  (서버: /api, web 이 넘긴다)`);
   console.log(`  site     http://localhost:${sitePort(slot)}  (소개·약관 Vite, web 이 넘긴다)`);
   console.log(`  studio   http://localhost:${studioPort(slot)}  (문구 검수 앱, dev 전용)`);
   console.log(`  DB       ${db.dev}  @127.0.0.1:5432${slot === 0 ? " (.env.local)" : ""}`);
@@ -517,10 +517,10 @@ async function info() {
 }
 
 // ---- 워크트리에 남은 dev 서버 프로세스 ----
-// 워크트리를 지울 때 그 안에서 띄운 dev 서버(next dev …)가 터미널 밖(에이전트 백그라운드 Bash 등)에서 떠 있으면
+// 워크트리를 지울 때 그 안에서 띄운 dev 서버(node …)가 터미널 밖(에이전트 백그라운드 Bash 등)에서 떠 있으면
 // 부모를 잃고 launchd 밑에 남는다. 작업 디렉터리(cwd)로 찾아 끈다
 
-/** 끌 대상 명령 이름(lsof 의 c 필드). next-server·tsx 도 명령 이름은 node 다. 셸·에이전트·MCP 서버는 건드리지 않는다 */
+/** 끌 대상 명령 이름(lsof 의 c 필드). vite·dev-server 도 명령 이름은 node 다. 셸·에이전트·MCP 서버는 건드리지 않는다 */
 const DEV_COMMANDS = new Set(["node", "esbuild"]);
 
 /** 모든 프로세스의 { pid, command, cwd }. lsof 가 없거나 실패하면 빈 목록 */
@@ -647,7 +647,7 @@ function realpathOr(path) {
 }
 
 /**
- * 이 슬롯의 web(Vite)·API(Next)·studio·site 포트를 듣는, cwd 가 이 체크아웃 안인 프로세스만 끈다. 남의 프로세스는
+ * 이 슬롯의 web(Vite)·API(서버)·studio·site 포트를 듣는, cwd 가 이 체크아웃 안인 프로세스만 끈다. 남의 프로세스는
  * 알리고 실패한다 (그 포트에서는 아무것도 끄지 않는다)
  */
 async function stop() {
