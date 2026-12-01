@@ -59,6 +59,7 @@ export interface StockPriceItem {
 
 async function fetchMarketStocks(market: "KOSPI" | "KOSDAQ"): Promise<NaverStockListItem[]> {
   const allStocks: NaverStockListItem[] = [];
+  const seen = new Set<string>();
   let page = 1;
   // 방어적 상한: PAGE_SIZE=100 기준, KOSPI/KOSDAQ 합쳐도 3천 미만이므로 100페이지면
   // 충분하다. totalCount 가 비정상 값을 주거나 stocks 가 계속 꽉 차는
@@ -80,7 +81,13 @@ async function fetchMarketStocks(market: "KOSPI" | "KOSDAQ"): Promise<NaverStock
       throw new Error(`Naver ${market} p${page} 응답 포맷 이상: stocks 가 배열이 아님`);
     }
 
-    allStocks.push(...data.stocks);
+    // 시가총액 순이라 조회 중 순위가 바뀌면 같은 종목이 다음 페이지에 또 온다 — 한 번만 둔다
+    // (upsert 한 배치에 같은 키가 두 번 들어가면 실패한다).
+    for (const stock of data.stocks) {
+      if (seen.has(stock.itemCode)) continue;
+      seen.add(stock.itemCode);
+      allStocks.push(stock);
+    }
 
     const reachedTotal = typeof data.totalCount === "number" && allStocks.length >= data.totalCount;
     const shortPage = data.stocks.length < PAGE_SIZE;
