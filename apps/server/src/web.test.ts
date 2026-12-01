@@ -138,6 +138,54 @@ describe("web server", () => {
     });
   });
 
+  describe("security headers", () => {
+    const SECURITY_HEADERS = {
+      "strict-transport-security": "max-age=31536000",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin",
+    };
+    const securityHeaders = (response: Response) =>
+      Object.fromEntries(Object.keys(SECURITY_HEADERS).map((n) => [n, response.headers.get(n)]));
+
+    it.each([
+      ["the introduction page", "/"],
+      ["a site bundle", "/_site/assets/index-abc123.js"],
+      ["a public file", "/sw.js"],
+      ["an app path redirect", "/home"],
+      ["an unknown page", "/nope"],
+      ["the API", "/api/health"],
+    ])("adds HSTS, nosniff and a referrer policy to %s", async (_, path) => {
+      expect(securityHeaders(await request(path))).toEqual(SECURITY_HEADERS);
+    });
+
+    it("keeps the site's CSP", async () => {
+      const response = await request("/");
+
+      expect(response.headers.get("content-security-policy")).toContain("script-src 'self';");
+    });
+
+    it("adds them to an API response whose headers cannot change (a fetch result)", async () => {
+      const redirecting = createWebApp({
+        siteDist,
+        publicDir,
+        api: { fetch: () => Response.redirect("https://example.com/", 302) },
+      });
+
+      const response = await redirecting.fetch(new Request("http://localhost/api/x"));
+
+      expect(response.status).toBe(302);
+      expect(securityHeaders(response)).toEqual(SECURITY_HEADERS);
+    });
+
+    it("does not touch CORS or framing headers", async () => {
+      const response = await request("/api/health");
+
+      expect(response.headers.get("x-frame-options")).toBeNull();
+      expect(response.headers.get("cross-origin-resource-policy")).toBeNull();
+      expect(response.headers.get("access-control-allow-origin")).toBeNull();
+    });
+  });
+
   it("refuses other methods outside /api", async () => {
     const response = await request("/", { method: "POST" });
 

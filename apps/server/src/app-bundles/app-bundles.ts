@@ -21,6 +21,8 @@ import { and, desc, eq, inArray, isNotNull, isNull, notInArray, sql } from "driz
 
 const { appBundle, appBundleFile, appBundleReport } = schema;
 
+/** 운영자가 올릴 수 있는 번들 zip 최대 크기 (지금 번들은 약 0.5MB). API 의 body 상한도 이것이다 (`app.ts`). */
+export const MAX_BUNDLE_BYTES = 8 * 1024 * 1024;
 /** 내려받을 수 있게 본문을 남기는 최근 번들 수 (그 밖에 승격된 번들 몇 개). 나머지 본문은 지운다. */
 export const KEEP_RECENT_FILES = 10;
 export const KEEP_PROMOTED_FILES = 3;

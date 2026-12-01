@@ -29,14 +29,15 @@ export async function POST(request: Request): Promise<Response> {
   const userId = await resolveUserId(request);
   if (!userId) return unauthorized();
 
-  let body: { snapshots?: unknown };
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
-  const snapshots = parseSnapshotPayloads(body.snapshots);
-  if (snapshots === null || (body.snapshots as unknown[]).length > MAX_SNAPSHOTS_PER_REQUEST) {
+  const payloads = (body as { snapshots?: unknown } | null)?.snapshots;
+  const snapshots = parseSnapshotPayloads(payloads);
+  if (snapshots === null || (payloads as unknown[]).length > MAX_SNAPSHOTS_PER_REQUEST) {
     return Response.json({ error: "Invalid snapshots" }, { status: 400 });
   }
   return Response.json({ saved: await saveAccountSnapshots(db, userId, snapshots) });
