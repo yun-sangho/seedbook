@@ -38,7 +38,7 @@ jobs:
     steps:
       # PR 은 GitHub 이 만든 머지 커밋을 받는다. 부모(베이스)까지 받아 두면 `HEAD^1..HEAD` 가
       # 이 PR 이 바꾼 파일이다 (아래 "DB 테스트 대상 판단").
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
 
@@ -80,9 +80,9 @@ jobs:
           fi
 
       # 버전은 package.json 의 packageManager (pnpm@8.15.6) 를 따른다.
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
