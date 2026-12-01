@@ -15,7 +15,6 @@ import { formatRebalancingDate } from "@mobile/features/rebalancing/utils/format
 import { summarizeRebalancingPriceAsOf } from "@mobile/features/rebalancing/utils/rebalancing-price-as-of";
 import {
   isRebalancingCompleted,
-  isRebalancingStopped,
   rebalancingProgress,
   sessionAccount,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
@@ -33,6 +32,7 @@ import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { Divider, Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
+import { CompletedRebalancingList } from "./completed-rebalancing-list";
 
 /** 지워진 계좌의 점 색 — 계좌 색 데이터가 없을 때. */
 const FALLBACK_DOT_COLOR = "var(--seed-color-palette-gray-500)";
@@ -92,14 +92,14 @@ export function RebalancingHomeMobile() {
           </ChipTabsTrigger>
         </ChipTabsList>
         <ChipTabsContent value="in-progress">
-          <SessionList
+          <InProgressList
             sessions={inProgress}
             emptyText={m.rebalancing_home_in_progress_empty()}
             onOpen={(id) => push("RebalancingSession", { id })}
           />
         </ChipTabsContent>
         <ChipTabsContent value="completed">
-          <SessionList
+          <CompletedRebalancingList
             sessions={completed}
             emptyText={m.rebalancing_home_completed_empty()}
             onOpen={(id) => push("RebalancingSession", { id })}
@@ -117,7 +117,7 @@ export function RebalancingHomeMobile() {
   );
 }
 
-function SessionList({
+function InProgressList({
   sessions,
   emptyText,
   onOpen,
@@ -148,11 +148,7 @@ function SessionRow({ session, onClick }: { session: RebalancingSession; onClick
     s.investments.find((inv) => inv.id === entry?.accountId)
   );
   const { done, total } = rebalancingProgress(session);
-  const completed = isRebalancingCompleted(session);
-  const stopped = isRebalancingStopped(session);
-  const sellCount = session.tasks.filter((t) => t.action === "sell").length;
-  const readyToComplete = !completed && total > 0 && done === total;
-  const buyCount = total - sellCount;
+  const readyToComplete = total > 0 && done === total;
 
   return (
     <ListButtonItem
@@ -176,27 +172,14 @@ function SessionRow({ session, onClick }: { session: RebalancingSession; onClick
               {m.rebalancing_home_badge_ready()}
             </Badge>
           )}
-          {completed && (
-            <Badge tone={stopped ? "warning" : "positive"} variant="weak" className="shrink-0">
-              {stopped ? m.rebalancing_home_badge_stopped() : m.rebalancing_home_badge_completed()}
-            </Badge>
-          )}
         </span>
       }
       detail={
         <span className="block min-w-0">
           <span className="t3-regular text-fg-neutral-subtle block truncate tabular-nums">
-            {session.portfolioName} ·{" "}
-            {completed
-              ? m.rebalancing_home_completed_summary({
-                  date: formatRebalancingDate(session.completedAt ?? ""),
-                  status: stopped ? "stopped" : "completed",
-                  sells: sellCount,
-                  buys: buyCount,
-                })
-              : inProgressBasisLabel(session)}
+            {session.portfolioName} · {inProgressBasisLabel(session)}
           </span>
-          {!completed && <RebalancingProgressBar done={done} total={total} />}
+          <RebalancingProgressBar done={done} total={total} />
           {readyToComplete && (
             <span className="t3-medium text-fg-brand mt-x1 block">
               {m.rebalancing_home_ready_hint()}
