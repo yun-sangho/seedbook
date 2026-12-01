@@ -1,0 +1,19 @@
+# Seedbook — 운영 호스트 Caddy(/etc/caddy/Caddyfile)의 seedbook.boogie.ing 블록 예시.
+# Caddyfile 은 레포 밖(서버)이라 배포가 바꾸지 않는다. 바꾸면 손으로 반영한다 (사용자 승인 뒤, deploy/README.md "Caddy").
+#
+# 배포는 web 컨테이너를 하나로 바꾼다 (deploy/deploy.sh: 옛 컨테이너 SIGTERM → 새 컨테이너가 마이그레이션 뒤 듣기).
+# 그 사이(작업이 없으면 0.2~1초, 장 마감 작업 중이면 stop grace 10초까지) 127.0.0.1:3001 연결이 실패한다.
+# lb_try_duration 이 그동안 요청을 붙잡고 lb_try_interval 마다 다시 연결해 502 대신 조금 늦은 응답이 된다.
+#   - 연결 실패(dial)는 메서드와 상관없이 다시 시도한다.
+#   - 연결은 됐는데 응답 전에 끊긴 요청은 GET 만 다시 시도한다 (lb_retry_match 기본) — POST 가 두 번 처리되지 않게.
+#     옛 서버가 내려가는 순간의 POST 는 502 를 받을 수 있다 (앱 동기화는 다시 보낸다).
+#   - 새 컨테이너가 끝내 뜨지 않으면 deploy.sh 가 이전 이미지로 되돌린다. 그 시간(최대 3분+)은 30초로 덮지 않는다.
+# health_uri(능동 헬스 체크)는 두지 않는다 — 업스트림이 하나라 내려간 것으로 표시해도 갈 곳이 없고, 다시 올라온 것을
+# 알아차리는 데 health_interval 만큼 늦어진다.
+seedbook.boogie.ing {
+	encode zstd gzip
+	reverse_proxy localhost:3001 {
+		lb_try_duration 30s
+		lb_try_interval 250ms
+	}
+}

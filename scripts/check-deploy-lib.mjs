@@ -24,7 +24,8 @@ export const DEPLOY_WORKFLOWS = [
       "packages/tailwind-config/**",
       // 서버가 듣기 전에 적용하는 DB 마이그레이션 (이미지에 담는다).
       "packages/database/migrations/**",
-      // 공통: DB 클라이언트·스키마·수집 로직, 공용 순수 로직, 의존성 설치에 영향을 주는 루트 파일, compose, 배포 워크플로.
+      // 공통: DB 클라이언트·스키마·수집 로직, 공용 순수 로직, 의존성 설치에 영향을 주는 루트 파일, compose,
+      // 서버 배포 스크립트, 배포 워크플로.
       // packages/database 의 seed-data·scripts(시드·캡처·dev 마이그레이션) 는 dev 전용이라 넣지 않는다.
       "packages/database/src/**",
       "packages/database/package.json",
@@ -38,7 +39,7 @@ export const DEPLOY_WORKFLOWS = [
       ".npmrc",
       ".dockerignore",
       "docker-compose.yml",
-      ".github/workflows/deploy-service.yml",
+      "deploy/deploy.sh",
       ".github/workflows/deploy-web.yml",
     ],
   },
@@ -124,4 +125,17 @@ export function failedStepNames(jobs) {
     if (steps.length === 0) return [`${job.name} (${job.conclusion})`];
     return steps.map((step) => `${job.name} / ${step.name}`);
   });
+}
+
+/**
+ * 운영 `/api/health` 의 version(이미지의 커밋 sha)이 머지 커밋을 담고 있는지. 같은 sha 이거나, 머지 커밋보다
+ * 뒤의 main 커밋이면 된다 — 대기 중에 취소된 run 을 다음 run 이 이어받거나, 확인하는 사이 다음 배포가 끝난 경우.
+ * @param {string} sha 머지 커밋
+ * @param {string | null | undefined} version `/api/health` 의 version
+ * @param {string | null | undefined} compareStatus GitHub compare `{sha}...{version}` 의 status (version 이 sha 와 다를 때만)
+ */
+export function versionIncludes(sha, version, compareStatus) {
+  if (!version) return false;
+  if (version === sha) return true;
+  return compareStatus === "ahead";
 }

@@ -11,7 +11,8 @@ name: ${COMPOSE_PROJECT_NAME:-seedbook}
 #   --env-file .env.local ...` 으로 실행하면 된다 (워크플로에는 영향 없음).
 # - 서비스는 web 하나다. 예전 stock-crawler 서비스(종목·종가 수집, 계좌 일별 기록, 푸시 알림, 마이그레이션)는
 #   web 이 한다 — 듣기 전에 마이그레이션, SCHEDULER=on 으로 평일 06:00·16:30 작업 (apps/server/src/scheduler).
-#   배포의 `up -d --remove-orphans` 가 남은 stock-crawler 컨테이너를 지운다.
+#   배포의 `up --remove-orphans` 가 남은 stock-crawler 컨테이너를 지운다.
+# - 배포는 deploy/deploy.sh: 새 태그로 `up -d --wait` → healthy·version 확인, 실패하면 이전 태그로 되돌린다.
 #   운영 명령(작업 수동 실행·backfill·약관 공개): docker compose exec web node apps/server/dist/cli.js <명령>
 
 services:
@@ -52,3 +53,18 @@ services:
       PORT: "3001"
     ports:
       - "${WEB_PORT:-127.0.0.1:3001}:3001"
+    # 배포(deploy/deploy.sh)의 `up -d --wait` 가 healthy 를 기다린다. 서버는 마이그레이션을 적용한 뒤에야 들으므로
+    # /api/health 가 200 이면 마이그레이션 끝 + 듣는 중이다 (DB 는 보지 않는다 — DB 가 잠깐 끊겨도 컨테이너를 내리지 않게).
+    # 이미지에 curl·wget 이 없어 node 의 fetch 로 본다. start_period 동안(마이그레이션·시작)은 실패를 세지 않고
+    # start_interval 마다 본다 (Docker Engine 25+).
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+      start_interval: 1s
