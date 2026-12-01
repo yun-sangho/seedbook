@@ -5,7 +5,6 @@ import { defineConfig, type Plugin } from "vite";
 import { buildAppContentSecurityPolicy } from "./src/lib/csp.ts";
 import { devProxyRoutes, isVitePath } from "./src/lib/dev-proxy.ts";
 import { decideAppRoute } from "./src/lib/device.ts";
-import { iosStartupImages } from "./src/lib/ios-splash.ts";
 import { BUNDLED_APP_API_BASE_URL } from "./src/lib/native/bundled-app-api.ts";
 
 /**
@@ -62,7 +61,7 @@ function appRoutes(): Plugin {
 const CHARSET_META = '<meta charset="UTF-8" />';
 
 /**
- * index.html 에 iOS 스플래시와 (빌드에만) CSP meta 를 넣는다. CSP meta 는 뒤에 오는 요소에만 걸리므로
+ * index.html 에 (빌드에만) CSP meta 를 넣는다. CSP meta 는 뒤에 오는 요소에만 걸리므로
  * charset 바로 뒤, 스크립트보다 앞에 둔다. dev 는 Vite 가 인라인 스크립트를 넣어 CSP 를 걸지 않는다.
  * 앱 번들은 API 서버가 다른 origin 이라 그 주소를 connect-src 에 더한다 (`lib/api-client.ts`).
  */
@@ -70,19 +69,14 @@ function appHtml({ isDev, apiBaseUrl }: { isDev: boolean; apiBaseUrl: string }):
   return {
     name: "seedbook:app-html",
     transformIndexHtml(html, context) {
-      const tags = iosStartupImages().map(({ url, media }) => ({
-        tag: "link",
-        attrs: { rel: "apple-touch-startup-image", href: url, media },
-        injectTo: "head" as const,
-      }));
-      if (context.server) return { html, tags };
+      if (context.server) return html;
       if (!html.includes(CHARSET_META)) throw new Error(`index.html 에 ${CHARSET_META} 가 없다`);
       const policy = buildAppContentSecurityPolicy({
         isDev,
         apiOrigins: [new URL(apiBaseUrl).origin],
       });
       const csp = `<meta http-equiv="Content-Security-Policy" content="${policy}" />`;
-      return { html: html.replace(CHARSET_META, `${CHARSET_META}\n    ${csp}`), tags };
+      return html.replace(CHARSET_META, `${CHARSET_META}\n    ${csp}`);
     },
   };
 }

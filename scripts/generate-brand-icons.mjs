@@ -1,6 +1,6 @@
 /**
  * 서비스 아이콘·스플래시·로고 생성기. 원본은 apps/web/brand/mark.svg (새싹을 새긴 금화) 하나이고,
- * 웹(favicon·PWA·iOS 홈 화면·스플래시·사이트 로고)과 네이티브 앱(iOS AppIcon·LaunchScreen,
+ * 웹(favicon·apple-icon·사이트 로고)과 네이티브 앱(iOS AppIcon·LaunchScreen,
  * Android 런처·적응형·스플래시)을 모두 만든다. 마크가 바뀌면 다시 실행:
  *
  *   pnpm brand:icons
@@ -32,11 +32,11 @@ const sharp = require(require.resolve("sharp", { paths: [require.resolve("next")
 
 const MARK = readFileSync(path.join(webDir, "brand/mark.svg"), "utf8");
 
-/** 앱 아이콘 타일: 그림 반지름 ~37 (동전 반지름 32 + 두께) — PWA maskable 안전 원(40) 안. */
+/** 앱 아이콘 타일: 그림 반지름 ~37 (동전 반지름 32 + 두께) — 런처가 자르는 안전 원(40) 안. */
 const TILE_SCALE = 1.12;
 /** favicon(16·32): 작게 보이므로 타일을 더 채운다. */
 const FAVICON_SCALE = 1.3;
-/** 모서리를 직접 둥글리는 타일(favicon, PWA any, Android 구형 런처)의 반지름 (100 기준). */
+/** 모서리를 직접 둥글리는 타일(favicon, Android 구형 런처)의 반지름 (100 기준). */
 const TILE_RADIUS = 22;
 /** Android 적응형 전경: 108dp 중 가운데 72dp 가 보인다 → 타일과 같은 크기가 되도록 줄인다. */
 const ADAPTIVE_SCALE = (TILE_SCALE * 72) / 108;
@@ -97,38 +97,10 @@ write(
     )
   )
 );
-// iOS 홈 화면: 투명 영역을 검게 칠하므로 불투명, 모서리는 iOS 가 자른다.
+// apple-icon (소개 사이트, iOS 홈 화면·공유): 투명 영역을 검게 칠하므로 불투명, 모서리는 iOS 가 자른다.
 write(path.join(webDir, "app/apple-icon.png"), await rasterize(tile, 180, { opaque: true }));
-for (const size of [192, 512]) {
-  // purpose any: 그대로 보이므로 모서리를 둥글린 타일.
-  write(
-    path.join(webDir, `public/android-chrome-${size}x${size}.png`),
-    await rasterize(roundedTile, size)
-  );
-  // purpose maskable: 런처가 자르므로 꽉 찬 타일.
-  write(
-    path.join(webDir, `public/maskable-${size}x${size}.png`),
-    await rasterize(tile, size, { opaque: true })
-  );
-}
 // 사이트 헤더 로고: 투명 배경, 그림에 바짝 맞춘 viewBox.
 write(path.join(webDir, "public/logo.svg"), composeSvg(MARK, { scale: 1, viewBox: "14 14 72 72" }));
-// iOS PWA 스플래시: 라이트·다크 (`-dark`, src/lib/ios-splash.ts 가 prefers-color-scheme 로 고른다).
-const screens = JSON.parse(
-  readFileSync(path.join(rootDir, "apps/mobile/src/lib/ios-splash-screens.json"), "utf8")
-);
-for (const { width, height, ratio } of screens) {
-  const w = width * ratio;
-  const h = height * ratio;
-  write(
-    path.join(webDir, `public/splash/apple-splash-${w}x${h}.png`),
-    await splash(w, h, SPLASH_LIGHT)
-  );
-  write(
-    path.join(webDir, `public/splash/apple-splash-${w}x${h}-dark.png`),
-    await splash(w, h, SPLASH_DARK)
-  );
-}
 
 // ── iOS 앱 ─────────────────────────────────────────────────────────────────────
 const IOS_ASSETS = path.join(mobileDir, "ios/App/App/Assets.xcassets");
