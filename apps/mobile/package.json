@@ -22,7 +22,7 @@
     "dev:ios-device": "node ../../scripts/dev-app.mjs ios",
     "dev:android-device": "node ../../scripts/dev-app.mjs android",
     "dev:ota-publish": "node ../../scripts/dev-app.mjs ota-publish",
-    "release:ios-local": "bundle exec fastlane ios beta_local",
+    "release:ios-local": "node scripts/release-ios-local.ts",
     "open:ios": "cap open ios",
     "open:android": "cap open android"
   },
