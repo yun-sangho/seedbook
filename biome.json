@@ -12,6 +12,7 @@
       "!packages/database/migrations",
       "!**/.claude",
       "!apps/web/public",
+      "!apps/site/public",
       "!packages/domain/src/copy.generated.ts",
       "!apps/mobile/seed-ui.baseline.json"
     ]
@@ -134,6 +135,14 @@
               }
             }
           }
+        }
+      }
+    },
+    {
+      "includes": ["apps/site/**"],
+      "linter": {
+        "domains": {
+          "next": "none"
         }
       }
     }

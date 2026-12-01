@@ -18,8 +18,8 @@ import {
 } from "@mobile/features/garden/plant-3d/plant-options";
 import type { PlantSceneMetrics, PlantSlot } from "@mobile/features/garden/plant-3d/plant-renderer";
 import { plantRain, plantWilt } from "@mobile/features/portfolio/utils/plant-season";
-import { GardenCanvas } from "@web/app/(site)/_components/garden-canvas";
 import { FernCompare } from "./fern-compare";
+import { GardenCanvas } from "./garden-canvas";
 
 const KIND_LABELS = Object.fromEntries(PLANT_KINDS.map((k) => [k, plantKindLabel(k)])) as Record<
   PlantKind,

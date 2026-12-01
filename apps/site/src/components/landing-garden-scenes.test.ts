@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LANDING_GARDEN_PLANTS, landingGardenSlots, shouldLoad3d } from "./landing-garden-scenes";
 
-const PUBLIC_LANDING = join(__dirname, "../../../public/landing");
+const PUBLIC_LANDING = join(__dirname, "../../public/landing");
 const READY = { reducedMotion: false, saveData: false, webgl: true };
 
 describe("shouldLoad3d", () => {

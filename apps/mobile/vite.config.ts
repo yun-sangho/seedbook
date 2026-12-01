@@ -8,12 +8,12 @@ import { decideAppRoute } from "./src/lib/device.ts";
 import { BUNDLED_APP_API_BASE_URL } from "./src/lib/native/bundled-app-api.ts";
 
 /**
- * 앱 화면 (Vite + React SPA). 화면은 `src/main.tsx` 에서 시작하고, API·인증·소개·약관은 웹 서버
- * (apps/web, Next) 가 맡는다.
+ * 앱 화면 (Vite + React SPA). 화면은 `src/main.tsx` 에서 시작하고, API·인증은 웹 서버(apps/web, Next), 소개·약관은
+ * 소개 사이트(apps/site) 가 맡는다.
  *
- * - 개발: `pnpm dev` 가 이 dev 서버(슬롯 포트 `PORT`)와 Next(`API_PORT`)를 함께 띄운다
+ * - 개발: `pnpm dev` 가 이 dev 서버(슬롯 포트 `PORT`)와 Next(`API_PORT`)·소개 사이트(`SITE_PORT`)를 함께 띄운다
  *   (scripts/worktree.mjs). 브라우저는 이 포트 하나만 연다 — 앱 경로(`/home`·`/accounts/...` 등)는 SPA 를 주고,
- *   그 밖(`/api`, 소개 `/`, 약관, 아이콘 등)은 Next 로 넘긴다. 같은 origin 이라 쿠키
+ *   소개 `/`·약관은 소개 사이트로, 그 밖(`/api`, 아이콘 등)은 Next 로 넘긴다 (`src/lib/dev-proxy.ts`). 같은 origin 이라 쿠키
  *   세션·"개발용 빠른 로그인"·카카오 로그인(BETTER_AUTH_URL = 이 포트)이 그대로 된다.
  * - 빌드: `dist/` 에 `index.html` + `_app/` (번들). 앱 경로와 겹치지 않도록 번들
  *   폴더를 `_app` 으로 둔다. 이 결과는 네이티브 앱 번들(`cap sync`)·OTA 번들로만 나간다 — 운영 웹은 앱
@@ -84,6 +84,7 @@ function appHtml({ isDev, apiBaseUrl }: { isDev: boolean; apiBaseUrl: string }):
 export default defineConfig(({ mode }) => {
   const port = Number(process.env.PORT ?? 4001);
   const apiTarget = `http://localhost:${process.env.API_PORT ?? port + 1}`;
+  const siteTarget = `http://localhost:${process.env.SITE_PORT ?? port + 3}`;
   const apiBaseUrl = process.env.SEEDBOOK_API_BASE_URL || BUNDLED_APP_API_BASE_URL;
   return {
     plugins: [react(), appRoutes(), appHtml({ isDev: mode !== "production", apiBaseUrl })],
@@ -118,8 +119,9 @@ export default defineConfig(({ mode }) => {
       cors: false,
       // 네이티브 빌드 산출물(fastlane `build/`, cap sync 가 복사한 번들)이 바뀔 때 페이지를 새로 고치지 않는다.
       watch: { ignored: ["**/build/**", "**/ios/**", "**/android/**"] },
-      // 앱 경로 밖(소개·약관·`/dev/*`·`/_next/*`·`/api` 등)과 Next dev HMR websocket 을 Next 로.
-      proxy: devProxyRoutes(apiTarget),
+      // 앱 경로 밖: 소개·약관·`/_site/*` 는 소개 사이트(apps/site) dev 서버로, 그 밖(`/api`·`/dev/*`·`/_next/*`·
+      // 아이콘 등)과 Next dev HMR websocket 은 Next 로.
+      proxy: devProxyRoutes(apiTarget, siteTarget),
     },
     build: {
       outDir: "dist",

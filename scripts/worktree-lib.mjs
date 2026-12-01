@@ -3,8 +3,9 @@
 //
 //   슬롯 0 = 메인 체크아웃: web :4001 (+ API :4002), DB seedbook / seedbook_test (기존 그대로)
 //   슬롯 N = 링크된 워크트리 (1..9): web :4001+10N (+ API :4002+10N) (3000번대는 다른 프로젝트(teum)의 슬롯 포트와 겹친다), 같은 dev postgres 안 DB seedbook_sN / seedbook_sN_test
-//   web 포트는 앱 dev 서버(Vite, apps/mobile) — 브라우저가 여는 곳. API 포트는 Next(apps/web) 로, Vite 가 /api·소개·약관을 넘긴다.
+//   web 포트는 앱 dev 서버(Vite, apps/mobile) — 브라우저가 여는 곳. API 포트는 Next(apps/web) 로, Vite 가 /api 를 넘긴다.
 //   studio 포트(4003+10N)는 문구 검수 앱(apps/copy-studio, dev 전용).
+//   site 포트(4004+10N)는 소개 사이트 dev 서버(apps/site, Vite) — web 이 소개(/)·약관을 넘긴다.
 
 import { sep } from "node:path";
 import { sessionSimulators, simulatorName } from "./dev-app-lib.mjs";
@@ -31,7 +32,7 @@ export function webPort(slot) {
 }
 
 /**
- * 웹 서버(Next: API·인증·소개·약관) 포트. Vite 가 이 포트로 넘긴다.
+ * 웹 서버(Next: API·인증) 포트. Vite 가 이 포트로 넘긴다.
  * @param {number} slot
  */
 export function apiPort(slot) {
@@ -47,11 +48,20 @@ export function studioPort(slot) {
 }
 
 /**
- * 이 슬롯이 쓰는 포트 (web, API, studio)
+ * 소개 사이트(apps/site, Vite) dev 서버 포트. 앱 dev 서버(web 포트)가 소개(/)·약관(/terms·/privacy)·`/_site/*` 를
+ * 이 포트로 넘긴다.
+ * @param {number} slot
+ */
+export function sitePort(slot) {
+  return webPort(slot) + 3;
+}
+
+/**
+ * 이 슬롯이 쓰는 포트 (web, API, studio, site)
  * @param {number} slot
  */
 export function slotPorts(slot) {
-  return [webPort(slot), apiPort(slot), studioPort(slot)];
+  return [webPort(slot), apiPort(slot), studioPort(slot), sitePort(slot)];
 }
 
 /** 카카오 콘솔에 Redirect URI 를 등록한 마지막 슬롯 (0..3 = 4001·4011·4021·4031) */
@@ -105,7 +115,7 @@ export function formatSlotFile(slot) {
 }
 
 /**
- * 비어 있는 가장 작은 슬롯. 다른 워크트리가 쥔 슬롯과 web·API 포트가 이미 쓰이는 슬롯은 건너뛴다
+ * 비어 있는 가장 작은 슬롯. 다른 워크트리가 쥔 슬롯과 web·API·studio·site 포트가 이미 쓰이는 슬롯은 건너뛴다
  * @param {{ used: Set<number>, portFree: (port: number) => boolean }} options
  * @returns {number | null}
  */
@@ -126,12 +136,13 @@ export function pickSlot({ used, portFree }) {
 export function slotEnv(slot, env) {
   const port = webPort(slot);
   /** @type {Record<string, string>} */
-  // PORT 는 앱 dev 서버(Vite), API_PORT 는 Next, STUDIO_PORT 는 문구 검수 앱이 듣는다.
+  // PORT 는 앱 dev 서버(Vite), API_PORT 는 Next, STUDIO_PORT 는 문구 검수 앱, SITE_PORT 는 소개 사이트가 듣는다.
   const wanted = {
     SEEDBOOK_SLOT: String(slot),
     PORT: String(port),
     API_PORT: String(apiPort(slot)),
     STUDIO_PORT: String(studioPort(slot)),
+    SITE_PORT: String(sitePort(slot)),
   };
   if (slot !== 0) {
     const credentials = { user: env.POSTGRES_USER, password: env.POSTGRES_PASSWORD };

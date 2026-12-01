@@ -1,5 +1,6 @@
 /**
- * Content-Security-Policy. 웹 서버(`apps/web/proxy.ts`)가 요청마다 nonce 를 만들어 이 정책을 요청·응답 헤더에 건다.
+ * Content-Security-Policy. 웹 서버(`apps/web/proxy.ts`)가 Next 가 그리는 페이지에 요청마다 nonce 를 만들어 이 정책을
+ * 요청·응답 헤더에 건다.
  * Next.js 는 요청 헤더의 정책에서 nonce 를 읽어 자기 스크립트에 붙이고, 직접 그리는 인라인
  * 스크립트(next-themes, SEED 색 모드)는 `x-nonce` 헤더 값을 받아 붙인다.
  *
@@ -48,7 +49,7 @@ function serialize(directives: Directive[]): string {
   return directives.map((directive) => directive.join(" ")).join("; ");
 }
 
-/** Next 가 서버에서 그리는 페이지(소개·약관). 요청마다 nonce 를 받는다. */
+/** Next 가 서버에서 그리는 페이지 (dev 전용 `/dev/*`). 요청마다 nonce 를 받는다. */
 export function buildContentSecurityPolicy({
   nonce,
   isDev,
@@ -57,6 +58,14 @@ export function buildContentSecurityPolicy({
   isDev: boolean;
 }): string {
   return serialize(policyDirectives([`'nonce-${nonce}'`, "'strict-dynamic'"], isDev));
+}
+
+/**
+ * 소개 사이트 (apps/site — 미리 그린 정적 HTML, `apps/server/src/site/static-site.ts` 가 헤더로 건다). nonce 가 없고
+ * 인라인 스크립트도 두지 않는다 — 스크립트는 같은 출처의 번들 파일만, API 도 같은 출처.
+ */
+export function buildSiteContentSecurityPolicy(): string {
+  return serialize(policyDirectives([], false));
 }
 
 /**

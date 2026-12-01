@@ -13,12 +13,13 @@ import { PACKAGE_ROOT, REPO_ROOT } from "./catalog";
  */
 
 /**
- * 사용자에게 보이는 문구를 찾는 곳 (레포 기준) — 앱 화면, 소개 사이트(`app/(site)`·기본 제목), 서버가 돌려주는
- * 문구(API 오류 등).
+ * 사용자에게 보이는 문구를 찾는 곳 (레포 기준) — 앱 화면, 소개 사이트(apps/site, 웹 서버의 dev 화면·기본 제목),
+ * 서버가 돌려주는 문구(API 오류 등).
  */
 export const SCAN_ROOTS = [
   "apps/mobile/src",
   "apps/web/app",
+  "apps/site/src",
   "apps/server/src",
   "packages/domain/src",
 ] as const;

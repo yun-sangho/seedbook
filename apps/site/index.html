@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--site-head-->
+    <!-- 아이콘은 사이트 밖(웹 서버의 `/favicon.ico`·`/icon.svg`·`/apple-icon.png`)에 있다 — 앱 dev 서버도 같은 것을 쓴다. -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" type="image/x-icon" />
+    <link rel="icon" href="/icon.svg" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-icon.png" sizes="180x180" type="image/png" />
+    <!-- 첫 페인트 전에 시스템 색 모드를 건다 (CSP 가 인라인 스크립트를 막아 파일로 둔다). -->
+    <script src="/color-scheme.js"></script>
+  </head>
+  <body class="site-font h-screen w-screen">
+    <div id="root" class="h-full w-full"><!--site-app--></div>
+    <script type="module" src="/src/entry-client.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+/* 스타일 원본은 앱(apps/mobile/src/globals.css) 하나다. 소개 사이트도 앱 컴포넌트(정원·SEED UI)를 쓰므로 같은
+   스타일을 불러오고, Tailwind 가 앱 코드의 클래스도 찾도록 소스로 더한다. */
+@import "../../mobile/src/globals.css";
+@source "../../mobile/src";
+@source ".";
+
+/* 사이트 글꼴 — Next 시절 `next/font` 의 Geist 와 같은 글꼴·대체 글꼴(Arial)이다. 한글은 시스템 글꼴로 내려간다. */
+.site-font {
+  /* biome-ignore lint/a11y/useGenericFontNames: 지금 사이트(next/font 의 "Geist", "Geist Fallback")와 같게 둔다 — 일반 글꼴 이름을 붙이면 한글 대체 글꼴이 바뀔 수 있다. */
+  font-family: "Geist Variable", Arial;
+}

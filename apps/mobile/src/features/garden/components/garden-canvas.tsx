@@ -29,8 +29,8 @@ const GardenCanvasImpl = lazy(() => import("./garden-canvas-impl"));
  * 3D 정원 캔버스. three(약 145 KB gzip)는 이 컴포넌트가 화면에 그려질 때 따로 받아 오므로, 이 컴포넌트를
  * 쓰는 경로의 첫 JS 에는 들어가지 않는다. 받아 오는 동안은 아무것도 그리지 않는다.
  *
- * 서버 렌더가 있는 소개 사이트(apps/web)는 이 파일 대신 `next/dynamic` (`ssr: false`) 으로 감싼
- * 자기 래퍼를 쓴다 — three 는 브라우저에서만 돈다.
+ * 소개 사이트(apps/site)도 이것을 쓴다 — 빌드 때 미리 그리는 HTML 에는 그리지 않고(정지 그림), 브라우저에서만
+ * 띄우므로 three 는 서버에서 돌지 않는다.
  */
 export function GardenCanvas(props: GardenCanvasProps) {
   return (

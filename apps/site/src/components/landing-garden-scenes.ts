@@ -3,7 +3,7 @@ import { PLANT_STAGES, type PlantOptions } from "@mobile/features/garden/plant-3
 import type { PlantSlot } from "@mobile/features/garden/plant-3d/plant-renderer";
 
 /**
- * 소개 페이지에 띄우는 데모 정원. 정지 이미지(`public/landing/<scene>-{light,dark}.webp`)는 이 장면을
+ * 소개 페이지에 띄우는 데모 정원. 정지 이미지(`apps/site/public/landing/<scene>-{light,dark}.webp`)는 이 장면을
  * 2배율로 캡처해 1000×770 으로 줄인 것이라, 식물을 바꾸면 라이트·다크 이미지를 다시 캡처한다.
  */
 export const LANDING_GARDEN_PLANTS = {
@@ -60,7 +60,7 @@ export type LandingGardenScene = keyof typeof LANDING_GARDEN_PLANTS;
 /** 한 줄로 세우는 장면 (정원 배치는 4개부터 두 줄이라, 자라는 순서를 보이려면 따로 놓는다). */
 const SINGLE_ROW_SCENES: ReadonlySet<LandingGardenScene> = new Set(["growth"]);
 
-/** 장면별 정지 이미지 크기 (`public/landing/<scene>-{light,dark}.webp`). 한 줄 장면은 가로로 넓다. */
+/** 장면별 정지 이미지 크기 (`apps/site/public/landing/<scene>-{light,dark}.webp`). 한 줄 장면은 가로로 넓다. */
 export const LANDING_STILL_SIZE: Record<LandingGardenScene, { width: number; height: number }> = {
   garden: { width: 1000, height: 770 },
   rebalance: { width: 1000, height: 770 },

@@ -5,13 +5,17 @@ import { describe, expect, it } from "vitest";
 
 const WEB_ROOT = resolve(__dirname, "..");
 
-/** Next 가 그리는 최상위 경로 이름 (route group `(site)` 은 주소에 나오지 않아 그 안을 본다). */
+/**
+ * Next 가 그리는 최상위 경로 이름 (route group `(site)` 은 주소에 나오지 않아 그 안을 본다). 사이트 catch-all
+ * (`[[...path]]`) 은 이름이 아니라 빼고, 사이트 페이지는 apps/site `pages.test.ts` 가 본다.
+ */
 function nextTopLevelSegments(dir = resolve(WEB_ROOT, "app")): string[] {
   return readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .flatMap((entry) =>
       entry.name.startsWith("(") ? nextTopLevelSegments(resolve(dir, entry.name)) : [entry.name]
-    );
+    )
+    .filter((name) => !name.startsWith("["));
 }
 
 /** public/ 의 최상위 이름 (확장자 없는 폴더·파일은 앱 경로와 겹칠 수 있다). */

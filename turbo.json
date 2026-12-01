@@ -31,6 +31,7 @@
         "PORT",
         "API_PORT",
         "STUDIO_PORT",
+        "SITE_PORT",
         "DATABASE_URL",
         "APP_BUNDLE_ADMIN_TOKEN"
       ]

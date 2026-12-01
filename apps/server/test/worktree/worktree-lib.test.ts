@@ -12,6 +12,7 @@ import {
   parseWorktreeList,
   partitionListeners,
   pickSlot,
+  sitePort,
   slotDatabases,
   slotEnv,
   stopTargets,
@@ -82,6 +83,13 @@ describe("studioPort", () => {
   });
 });
 
+describe("sitePort", () => {
+  it("uses 4004 for the main checkout and 4004+10N for slot N (introduction site)", () => {
+    expect(sitePort(0)).toBe(4004);
+    expect(sitePort(2)).toBe(4024);
+  });
+});
+
 describe("pickSlot", () => {
   it("picks slot 1 when nothing is used", () => {
     expect(pickSlot({ used: new Set(), portFree: allFree })).toBe(1);
@@ -103,6 +111,10 @@ describe("pickSlot", () => {
     expect(pickSlot({ used: new Set(), portFree: (port) => port !== 4013 })).toBe(2);
   });
 
+  it("skips slots whose introduction site port is already taken", () => {
+    expect(pickSlot({ used: new Set(), portFree: (port) => port !== 4014 })).toBe(2);
+  });
+
   it("returns null when every slot is used or busy", () => {
     const used = new Set([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(pickSlot({ used, portFree: (port) => port !== 4091 })).toBeNull();
@@ -116,6 +128,7 @@ describe("slotEnv", () => {
       PORT: "4001",
       API_PORT: "4002",
       STUDIO_PORT: "4003",
+      SITE_PORT: "4004",
     });
   });
 
@@ -125,6 +138,7 @@ describe("slotEnv", () => {
       PORT: "4021",
       API_PORT: "4022",
       STUDIO_PORT: "4023",
+      SITE_PORT: "4024",
       DATABASE_URL: "postgresql://seedbook:seedbook@127.0.0.1:5432/seedbook_s2",
       TEST_DATABASE_URL: "postgresql://seedbook:seedbook@127.0.0.1:5432/seedbook_s2_test",
       BETTER_AUTH_URL: "http://localhost:4021",

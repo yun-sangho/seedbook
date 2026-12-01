@@ -2,13 +2,17 @@ import { type NextRequest, NextResponse } from "next/server";
 import { buildContentSecurityPolicy, CSP_NONCE_HEADER, createCspNonce } from "@mobile/lib/csp";
 import { decideWebRoute } from "@mobile/lib/device";
 
+/** Next 가 그리는 페이지. 그 밖(소개·약관·없는 주소)은 사이트 catch-all 이 정적 파일로 답한다. */
+const NEXT_PAGE = /^\/dev(\/|$)/;
+
 /**
  * 앱 화면은 네이티브 앱 번들로만 쓴다 (2026-12 모바일 웹 종료). 브라우저(휴대폰·태블릿·데스크탑·설치된 PWA)가
  * 앱 경로(`/home`·`/accounts/...`, 옛 `/assets`·`/m`·`/admin`)를 열면 앱 설치 안내가 있는 소개 페이지(`/`)로
  * 보낸다. 규칙은 `apps/mobile/src/lib/device.ts` `decideWebRoute`.
  *
- * Next 가 그리는 페이지(소개·약관)에는 응답마다 새 nonce 로 CSP 를 건다 (`lib/csp.ts`). 요청 헤더에도
- * 같은 정책을 넣어야 Next.js 가 nonce 를 읽어 자기 스크립트에 붙인다.
+ * 소개·약관(apps/site)은 미리 그린 정적 HTML 이라 nonce 를 쓸 수 없다 — 사이트 응답이 nonce 없는 CSP 를 건다
+ * (`app/[[...path]]/route.ts`). Next 가 그리는 페이지(dev 전용 `/dev/*`)에만 응답마다 새 nonce 로 CSP 를 건다
+ * (`lib/csp.ts`). 요청 헤더에도 같은 정책을 넣어야 Next.js 가 nonce 를 읽어 자기 스크립트에 붙인다.
  */
 export function proxy(request: NextRequest) {
   const decision = decideWebRoute(request.nextUrl.pathname);
@@ -18,6 +22,7 @@ export function proxy(request: NextRequest) {
     url.search = "";
     return NextResponse.redirect(url);
   }
+  if (!NEXT_PAGE.test(request.nextUrl.pathname)) return NextResponse.next();
 
   const nonce = createCspNonce();
   const policy = buildContentSecurityPolicy({

@@ -1,9 +1,8 @@
-"use client";
-
 import { useCallback, useEffect, useRef, useState } from "react";
+import { GardenCanvas } from "@mobile/features/garden/components/garden-canvas";
 import type { PlantSceneMetrics } from "@mobile/features/garden/plant-3d/plant-renderer";
 import { cn } from "@mobile/lib/utils";
-import { GardenCanvas } from "@web/app/(site)/_components/garden-canvas";
+import { SITE_BASE } from "../pages";
 import {
   type GardenEnvironment,
   LANDING_STILL_SIZE,
@@ -88,9 +87,12 @@ export function LandingGarden({
       style={{ aspectRatio: `${still.width} / ${still.height}` }}
     >
       <picture>
-        <source srcSet={`/landing/${scene}-dark.webp`} media="(prefers-color-scheme: dark)" />
+        <source
+          srcSet={`${SITE_BASE}landing/${scene}-dark.webp`}
+          media="(prefers-color-scheme: dark)"
+        />
         <img
-          src={`/landing/${scene}-light.webp`}
+          src={`${SITE_BASE}landing/${scene}-light.webp`}
           alt={alt}
           width={still.width}
           height={still.height}

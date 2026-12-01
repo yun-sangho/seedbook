@@ -16,6 +16,7 @@ COPY packages/tailwind-config/package.json ./packages/tailwind-config/package.js
 COPY packages/native-plugins/package.json ./packages/native-plugins/package.json
 COPY apps/web/package.json ./apps/web/package.json
 COPY apps/server/package.json ./apps/server/package.json
+COPY apps/site/package.json ./apps/site/package.json
 COPY apps/mobile/package.json ./apps/mobile/package.json
 
 RUN pnpm install --frozen-lockfile
@@ -30,6 +31,8 @@ COPY packages/domain/ ./packages/domain/
 COPY apps/web/ ./apps/web/
 # API 서버 (Hono). 웹의 `/api` catch-all 이 넘긴다 — Next 빌드가 같이 묶는다.
 COPY apps/server/ ./apps/server/
+# 소개 사이트 (Vite). 빌드한 정적 파일(apps/site/dist)을 Next 의 catch-all 이 준다 (`app/[[...path]]/route.ts`).
+COPY apps/site/ ./apps/site/
 # 앱 화면 코드 (apps/mobile/src). 소개 사이트가 `@mobile/*` 로 가져다 쓴다 — 앱 화면 자체는 서빙하지 않는다
 # (2026-12 모바일 웹 종료). 네이티브 프로젝트(android·ios)는 .dockerignore 로 뺀다.
 COPY apps/mobile/ ./apps/mobile/
@@ -41,6 +44,8 @@ ENV SEEDBOOK_APP_BUILD=$APP_BUILD
 # @seedbook/database 의 dist/ 는 Drizzle 만 export 하므로 Prisma generate 가
 # 더 이상 필요 없다. tsc 컴파일 한 번이면 web 이 import 할 수 있다.
 RUN pnpm --filter @seedbook/database build
+# 소개·약관 페이지를 미리 그린다 (apps/site/dist).
+RUN pnpm --filter @seedbook/site build
 # Bypass turbo (which would require ^build + format:check) by invoking
 # the package build scripts directly via pnpm filter.
 RUN pnpm --filter @seedbook/web build
@@ -67,6 +72,8 @@ COPY --from=build --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
 # Static assets and the public dir must be copied separately per Next.js docs.
 COPY --from=build --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build --chown=nextjs:nodejs /app/apps/web/public ./apps/web/public
+# 소개 사이트 정적 파일. Next 의 작업 폴더(apps/web) 옆이라 catch-all 이 `../site/dist` 로 읽는다.
+COPY --from=build --chown=nextjs:nodejs /app/apps/site/dist ./apps/site/dist
 
 USER nextjs
 
