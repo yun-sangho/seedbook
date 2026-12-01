@@ -8,7 +8,7 @@
 # 넣는다 — 프로젝트 파일의 값은 로컬 개발용 기본값이다.
 #
 # iOS 서명 (match 를 쓰지 않는다 — 인증서·프로필을 담는 별도 git 레포·스토리지가 없다):
-#   - 인증서: Apple Distribution 인증서 하나를 .p12 로 GitHub Secret 에 둔다 (IOS_DIST_CERT_*). 매 실행 같은
+#   - 인증서: Apple Distribution 인증서 하나를 .p12 로 GitHub Secret 에 둔다 (IOS_DIST_CERT_*, 원본은 1Password — beta_local 과 같다). 매 실행 같은
 #     인증서를 임시 키체인에 넣으므로 인증서가 늘지 않는다. 만료(1년)되면 새로 만들어 Secret 만 바꾼다.
 #   - 프로필: App Store Connect API 키로 매 실행 받는다 (get_provisioning_profile). 유효한 것이 있으면 그대로 쓴다.
 #   쓰지 않은 방식: 자동 서명 archive 는 새 러너마다 Apple Development 인증서를 새로 만들어 한도에 걸리고,

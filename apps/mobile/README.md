@@ -276,7 +276,9 @@ sqlite3 app.db "select id, accountName, portfolioId from investment_account;"
 **iOS 서명** — match 를 쓰지 않는다 (인증서용 git 레포·스토리지가 없다):
 
 - 배포 인증서: Apple Distribution 인증서 하나를 `.p12` 로 Secret 에 둔다. 매 실행 같은 인증서를 임시 키체인에 넣어
-  인증서가 늘지 않는다. 만료(1년)되면 새로 만들어 Secret 만 바꾼다.
+  인증서가 늘지 않는다. 원본은 1Password 항목 "Apple · Seedbook · 배포 인증서 (Apple Distribution .p12)" (로컬 릴리스와 같은
+  인증서 — 아래 "맥에서 바로 TestFlight 에 올리기") 이고 Secret 은 그 사본이다. 만료(1년)되면 새로 만들어 1Password 항목과
+  Secret 을 같이 바꾼다.
 - 프로필: App Store Connect API 키로 매 실행 받는다 (`get_provisioning_profile`, 유효한 것이 있으면 재사용, 레포에 두지 않음).
 - 쓰지 않은 방식: 자동 서명 archive 는 새 러너마다 Apple Development 인증서를 새로 만들어 한도에 걸린다. ad-hoc archive +
   클라우드 관리 인증서 export 는 Xcode 27 SDK 가 SPM 타깃의 ad-hoc 서명을 거부하고, 서명 없는 archive 는 entitlements
@@ -290,13 +292,13 @@ sqlite3 app.db "select id, accountName, portfolioId from investment_account;"
 | `ANDROID_UPLOAD_KEYSTORE_BASE64` · `_STORE_PASSWORD` · `_KEY_ALIAS` · `_KEY_PASSWORD` | Secret          | Android 업로드 키. 없으면 서명하지 않은 `.aab`                               |
 | `PLAY_SERVICE_ACCOUNT_JSON` + Variable `ANDROID_PLAY_UPLOAD=true`                     | Secret·Variable | Play 내부 테스트 업로드 (Play 계정이 생기면)                                 |
 
-배포 인증서 만들기 (한 번, 맥에서): Xcode → Settings → Accounts → 팀 → Manage Certificates → `+` → Apple Distribution.
-키체인 접근 → 내 인증서 → "Apple Distribution: …" (개인 키 포함) 을 `.p12` 로 내보내고(암호 지정) 등록한다.
+배포 인증서 만들기·교체 (맥에서): Xcode → Settings → Accounts → 팀 → Manage Certificates → `+` → Apple Distribution. 키체인
+접근 → 내 인증서 → "Apple Distribution: …" (개인 키 포함) 을 `.p12` 로 내보내고(암호 지정), base64 와 암호를 1Password 항목에
+넣은 뒤 그 항목에서 Secret 을 채운다 (값을 화면·파일에 남기지 않는다):
 
 ```bash
-base64 -i dist.p12 | gh secret set IOS_DIST_CERT_P12_BASE64
-gh secret set IOS_DIST_CERT_PASSWORD      # 프롬프트에 암호 입력
-rm dist.p12
+cd apps/mobile && op run --env-file=fastlane/release.op.env -- ruby -ropen3 -e '
+%w[IOS_DIST_CERT_P12_BASE64 IOS_DIST_CERT_PASSWORD].each { |n| Open3.capture2e("gh", "secret", "set", n, stdin_data: ENV.fetch(n)) }'
 ```
 
 App Store Connect 에는 앱(`ing.boogie.seedbook`)이 만들어져 있어야 하고, 내부 테스트 그룹은 "자동 배포" 를 켜 둔다 (워크플로는
@@ -334,7 +336,7 @@ pnpm release:ios-local               # TestFlight 에 올린다 (빌드 번호�
   - "Apple · Seedbook · App Store Connect API 키 (fastlane)": Key ID·Issuer ID·`.p8` 첨부. GitHub Secret `APP_STORE_CONNECT_*` 와
     같은 키 (App Manager).
   - "Apple · Seedbook · 배포 인증서 (Apple Distribution .p12)": `.p12` base64·암호 (op run 은 텍스트만 넘긴다). 2026-12-01 에
-    API 키로 만든 로컬 전용 인증서 (만료 2027-12-01, CI Secret `IOS_DIST_CERT_*` 의 인증서와 다르다). 개인 키는 이 항목에만 있다.
+    API 키로 만든 인증서 (만료 2027-12-01). CI Secret `IOS_DIST_CERT_*` 도 같은 인증서다 (위 "iOS 서명").
 
   `scripts/release-ios-local.ts` 가 op 가 있는지, 그 금고를 열 수 있는지 먼저 보고(없거나 잠겨 있으면 할 일을 알리고
   멈춘다) `op run --env-file=fastlane/release.op.env -- bundle exec fastlane ios beta_local` 를 부른다. 값은 그 프로세스의 env 로만
@@ -344,8 +346,7 @@ pnpm release:ios-local               # TestFlight 에 올린다 (빌드 번호�
   (`get_provisioning_profile`), App 타깃만 수동 서명으로 archive·export 한다 (프로젝트 파일은 끝나면 되돌린다). Xcode 에 Apple
   계정을 로그인할 필요가 없다. 배포 인증서 없이 API 키만으로 Xcode 자동 서명을 하면 archive 는 되지만 export 가 "Cloud signing
   permission error" 로 실패한다 — 클라우드 관리 배포 인증서는 Admin 권한이 필요하다.
-- **인증서 만료·교체**: 새 Apple Distribution 인증서를 만들어 `.p12` 를 base64 로 위 항목에 바꿔 넣는다 (Xcode → Settings →
-  Accounts → Manage Certificates 로 만들고 키체인에서 `.p12` 로 내보내 `base64 -i dist.p12 | pbcopy`). 팀의 배포 인증서 수에는
+- **인증서 만료·교체**: 위 "배포 인증서 만들기·교체" — 1Password 항목과 CI Secret 을 같이 바꾼다. 팀의 배포 인증서 수에는
   한도가 있으니 쓰지 않는 것은 developer.apple.com 에서 지운다.
 - **1Password 없이** (예전 방식): `bundle exec fastlane ios beta_local` 을 바로 부르면 (`IOS_DIST_CERT_*` 가 없으니) Xcode 에
   로그인한 팀 Apple 계정으로 자동 서명·업로드한다. 이때는 `ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_KEY_PATH=<.p8>` 를 주거나 `SEEDBOOK_BUILD_NUMBER=<TestFlight 마지막

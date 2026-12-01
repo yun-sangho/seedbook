@@ -37,7 +37,7 @@ op 를 확인하고 `op run --env-file=fastlane/release.op.env -- bundle exec fa
   넣지 않는다. 레포에는 `op://` 참조(`fastlane/release.op.env`)만 커밋한다.
 - 항목을 확인할 때는 이름·필드 이름만 본다 (`op item get <id> --format json` 을 값 없이 거르기).
 - 1Password 항목 (금고 "부기클럽"): "Apple · Seedbook · App Store Connect API 키 (fastlane)" (App Manager 키),
-  "Apple · Seedbook · 배포 인증서 (Apple Distribution .p12)" (로컬 전용, 만료 2027-12-01).
+  "Apple · Seedbook · 배포 인증서 (Apple Distribution .p12)" (만료 2027-12-01, CI Secret `IOS_DIST_CERT_*` 도 같은 인증서 — 바꾸면 Secret 도 같이, README "iOS 서명").
 
 ## 실패할 때
 
