@@ -1,5 +1,11 @@
+// @vitest-environment node
+
+import {
+  fetchAllStocks,
+  fetchStockDailyPrice,
+  type StockRef,
+} from "@seedbook/database/crawler/naver";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchAllStocks, fetchStockDailyPrice, type StockRef } from "./naver.js";
 
 /**
  * fetch 를 URL 패턴으로 분기 mocking 한다. 내부 rate-limit sleep (200ms) 과

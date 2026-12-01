@@ -9,7 +9,7 @@
  * - 그 외 4xx 는 재시도하지 않고 즉시 실패 (의미론적 에러)
  */
 
-import { logger } from "../logger.js";
+import { crawlerLogger as logger } from "./logger";
 
 export interface RetryOptions {
   timeoutMs?: number;

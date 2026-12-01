@@ -4,9 +4,9 @@
  * - 개별 종목 일봉 OHLCV: api.stock.naver.com/chart/domestic/item
  */
 
-import { kstDateStringCompact, kstMidnight } from "@seedbook/database";
-import { logger } from "../logger.js";
-import { fetchWithRetry } from "./http.js";
+import { kstDateStringCompact, kstMidnight } from "@seedbook/domain/kst";
+import { fetchWithRetry } from "./http";
+import { crawlerLogger as logger } from "./logger";
 
 const HEADERS = { "User-Agent": "Mozilla/5.0" };
 const PAGE_SIZE = 100;
