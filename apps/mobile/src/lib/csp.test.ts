@@ -62,22 +62,23 @@ describe("buildContentSecurityPolicy", () => {
 
 describe("buildAppContentSecurityPolicy", () => {
   it("allows the app bundle's own scripts without a nonce (index.html is a static file)", () => {
-    const policy = directives(buildAppContentSecurityPolicy({ isDev: false, meta: false }));
+    const policy = directives(buildAppContentSecurityPolicy({ isDev: false }));
 
     expect(policy.get("script-src")).toEqual(["'self'"]);
   });
 
-  it("keeps the same limits as the page policy for everything but scripts", () => {
-    const app = directives(buildAppContentSecurityPolicy({ isDev: false, meta: false }));
+  it("keeps the same limits as the page policy for everything but scripts and frame-ancestors", () => {
+    const app = directives(buildAppContentSecurityPolicy({ isDev: false }));
     const page = directives(buildContentSecurityPolicy({ nonce: "n", isDev: false }));
     app.delete("script-src");
     page.delete("script-src");
+    page.delete("frame-ancestors");
 
     expect(app).toEqual(page);
   });
 
   it("leaves out frame-ancestors in the <meta> form (browsers ignore it there)", () => {
-    const meta = directives(buildAppContentSecurityPolicy({ isDev: false, meta: true }));
+    const meta = directives(buildAppContentSecurityPolicy({ isDev: false }));
 
     expect(meta.has("frame-ancestors")).toBe(false);
     expect(meta.get("object-src")).toEqual(["'none'"]);
@@ -87,7 +88,6 @@ describe("buildAppContentSecurityPolicy", () => {
     const meta = directives(
       buildAppContentSecurityPolicy({
         isDev: false,
-        meta: true,
         apiOrigins: ["https://seedbook.boogie.ing"],
       })
     );

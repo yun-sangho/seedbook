@@ -14,13 +14,12 @@ import { ThemeProvider } from "@mobile/components/theme-provider";
 import { UpdateGate } from "@mobile/components/update-gate";
 import { NotificationPrompt } from "@mobile/features/notifications/components/notification-prompt";
 import { bundledAppPath, isBundledApp } from "@mobile/lib/native/bundled-app";
-import { registerServiceWorker } from "@mobile/lib/service-worker";
 import { createRoot } from "react-dom/client";
 
 /**
  * 앱 화면의 시작점 (옛 Next `app/layout.tsx` + `app/m/layout.tsx`). 화면은 Stackflow 스택이
- * URL 을 보고 그린다 (`app/_stack`). 웹 서버는 앱 경로(`/home`·`/accounts/...` 등, `lib/device.ts`)에 이 index.html 을 주고, 번들 앱은
- * 앱 셸이 이 파일을 연다 (`lib/native/bundled-app.ts`).
+ * URL 을 보고 그린다 (`app/_stack`). 번들 앱은 앱 셸이 이 파일을 열고 (`lib/native/bundled-app.ts`),
+ * 개발에서는 앱 dev 서버가 앱 경로(`/home`·`/accounts/...` 등, `lib/device.ts`)에 준다.
  */
 function App() {
   // 화면 모드(클래스·SEED 색 모드·상태바)는 ThemeProvider 가 건다.
@@ -48,9 +47,8 @@ function App() {
   );
 }
 
-const bundled = isBundledApp();
-// 번들 앱은 웹 서버의 경로 정리(apps/web/proxy.ts)를 거치지 않는다 — 스택이 주소를 읽기 전에 맞춘다.
-if (bundled) {
+// 번들 앱은 서버의 경로 정리를 거치지 않는다 — 스택이 주소를 읽기 전에 맞춘다.
+if (isBundledApp()) {
   const pathname = bundledAppPath(window.location.pathname);
   if (pathname !== window.location.pathname) {
     window.history.replaceState(null, "", `${pathname}${window.location.search}`);
@@ -65,6 +63,3 @@ createRoot(container).render(
     <App />
   </StrictMode>
 );
-
-// 서비스 워커는 웹 서버가 주는 화면(모바일 웹)에만 — 번들 앱은 화면을 이미 기기에 갖고 있다.
-if (!bundled) registerServiceWorker();

@@ -5,7 +5,6 @@ import { headers } from "next/headers";
 import { CSP_NONCE_HEADER } from "@mobile/lib/csp";
 import { cn } from "@mobile/lib/utils";
 import { m } from "@seedbook/domain/copy";
-import { SerwistProvider } from "@serwist/next/react";
 import { ThemeProvider } from "next-themes";
 
 const geist = Geist({ subsets: ["latin"] });
@@ -29,15 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           disableTransitionOnChange
           nonce={nonce}
         >
-          {/* PWA 서비스 워커 (serwist.config.js 가 prod 빌드에서 만든다). dev 에는 sw.js 가 없어 끈다.
-              온라인 복귀 시 자동 새로고침은 작성 중인 폼을 날릴 수 있어 끈다. */}
-          <SerwistProvider
-            swUrl="/sw.js"
-            disable={process.env.NODE_ENV === "development"}
-            reloadOnOnline={false}
-          >
-            {children}
-          </SerwistProvider>
+          {children}
         </ThemeProvider>
       </body>
     </html>

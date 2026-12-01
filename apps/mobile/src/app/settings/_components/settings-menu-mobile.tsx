@@ -10,21 +10,18 @@ import {
   IconDocumentTrayLine,
   IconKeyholeShieldLine,
   IconMoonLine,
-  IconPlusSquareLine,
   IconTrashcanLine,
 } from "@karrotmarket/react-monochrome-icon";
 import { useLegalNotices } from "@mobile/components/consent-gate";
 import { BiometricSettingItem } from "@mobile/components/mobile/biometric-login";
 import { SessionUserAvatar, useSessionUser } from "@mobile/components/mobile/profile-menu";
 import { useTheme } from "@mobile/components/theme-provider";
-import { separateStorageNotice } from "@mobile/features/settings/utils/storage-notice";
-import { usePwaInstallState } from "@mobile/hooks/use-pwa-install";
 import { koreanDate, legalDocuments } from "@mobile/lib/legal-documents";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { notificationsSupported } from "@mobile/lib/native/dev-notifications";
 import { signOutAndReload } from "@mobile/lib/sign-out";
 import { getStorageMode, type StorageMode } from "@mobile/lib/storage-mode";
-import { List, ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
+import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
 import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
 import { m } from "@seedbook/domain/copy";
@@ -49,7 +46,6 @@ export function SettingsMenuMobile() {
   const { push } = useFlow();
   const user = useSessionUser();
   const legalNotices = useLegalNotices();
-  const { mode: installMode, install, isIOS, isNativeApp } = usePwaInstallState();
   const { theme } = useTheme();
   // 저장 위치는 기기 저장소에서 읽는다 (SSR 과 어긋나지 않게 마운트 뒤에).
   const [storageMode, setStorageMode] = useState<StorageMode | null>(null);
@@ -57,8 +53,6 @@ export function SettingsMenuMobile() {
   // 알림은 네이티브 앱에서 받는다 (dev 서버 브라우저는 흉내, `notificationsSupported`).
   const [notifications, setNotifications] = useState(false);
   useEffect(() => setNotifications(notificationsSupported(window.navigator.userAgent)), []);
-
-  const storageNotice = storageMode && separateStorageNotice({ isIOS, isNativeApp, storageMode });
 
   return (
     <div className="flex flex-col gap-x3 px-x4 pt-x4 pb-x8">
@@ -75,21 +69,6 @@ export function SettingsMenuMobile() {
       </div>
 
       <MenuCard title={m.settings_menu_section_app()}>
-        {installMode === "prompt" && (
-          <ListButtonItem
-            prefix={<Icon svg={<IconPlusSquareLine />} />}
-            title={m.settings_menu_install_title()}
-            detail={m.settings_menu_install_detail()}
-            onClick={() => void install()}
-          />
-        )}
-        {installMode === "ios-manual" && (
-          <ListItem
-            prefix={<Icon svg={<IconPlusSquareLine />} />}
-            title={m.settings_menu_install_title()}
-            detail={m.settings_menu_install_ios_detail()}
-          />
-        )}
         <BiometricSettingItem />
         {/* 알림은 네이티브 앱에서만 받는다 (클라우드 저장일 때). */}
         {notifications && (
@@ -118,11 +97,7 @@ export function SettingsMenuMobile() {
         <ListButtonItem
           prefix={<Icon svg={<IconArrow2ClockwiseCircularLine />} />}
           title={m.settings_menu_storage_title()}
-          detail={
-            storageMode
-              ? [STORAGE_MODE_LABEL[storageMode](), storageNotice].filter(Boolean).join(" · ")
-              : undefined
-          }
+          detail={storageMode ? STORAGE_MODE_LABEL[storageMode]() : undefined}
           suffix={chevron}
           onClick={() => push("StorageMode", {})}
         />

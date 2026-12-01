@@ -27,8 +27,8 @@ COPY packages/tailwind-config/ ./packages/tailwind-config/
 COPY packages/database/ ./packages/database/
 COPY packages/domain/ ./packages/domain/
 COPY apps/web/ ./apps/web/
-# 앱 화면 (Vite SPA). 웹 서버가 빌드 결과를 public/_app 으로 복사해 같이 서빙한다.
-# 네이티브 프로젝트(android·ios)는 .dockerignore 로 뺀다.
+# 앱 화면 코드 (apps/mobile/src). 소개 사이트가 `@mobile/*` 로 가져다 쓴다 — 앱 화면 자체는 서빙하지 않는다
+# (2026-12 모바일 웹 종료). 네이티브 프로젝트(android·ios)는 .dockerignore 로 뺀다.
 COPY apps/mobile/ ./apps/mobile/
 
 # 기기 레코드의 writtenBy (`apps/mobile/src/lib/native/device-db/app-build.ts`). 배포 워크플로가 커밋 sha 를 넘긴다.
@@ -39,8 +39,7 @@ ENV SEEDBOOK_APP_BUILD=$APP_BUILD
 # 더 이상 필요 없다. tsc 컴파일 한 번이면 web 이 import 할 수 있다.
 RUN pnpm --filter @seedbook/database build
 # Bypass turbo (which would require ^build + format:check) by invoking
-# the package build scripts directly via pnpm filter. 앱 화면 먼저 — 웹 빌드가 그 결과를 복사한다.
-RUN pnpm --filter @seedbook/mobile build
+# the package build scripts directly via pnpm filter.
 RUN pnpm --filter @seedbook/web build
 
 # --- Production ---

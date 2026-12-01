@@ -135,7 +135,7 @@ jobs:
         if: steps.db.outputs.run == 'true'
         run: pnpm --filter @seedbook/web test:db
 
-      # 웹 빌드가 앱 화면(Vite SPA) 빌드 결과를 public/_app 으로 복사해 같이 서빙한다.
+      # 앱 화면(Vite SPA)은 네이티브 앱·OTA 번들로 나간다. 웹은 앱 화면을 서빙하지 않는다.
       - name: Build app
         run: pnpm --filter @seedbook/mobile build
 

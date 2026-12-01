@@ -5,13 +5,13 @@
 1. **앱 화면** — Vite + React SPA (`src/`, `index.html`, `vite.config.ts`). 옛 Next `/m` 트리를 옮긴 것이다.
    - 개발: 루트 `pnpm dev` 가 이 Vite dev 서버(슬롯 web 포트)와 Next(apps/web, API 포트)를 함께 띄운다.
      Vite 가 앱 경로(`/home`·`/accounts/...` 등)는 SPA 로, 그 밖(`/api`·소개·약관·아이콘)은 Next 로 넘긴다.
-   - 운영 모바일 웹: 웹 이미지가 `vite build` 결과(`dist/`)를 `apps/web/public/_app` 으로 복사해 Next 가
-     앱 경로에 `index.html` 을 준다 (`apps/web/proxy.ts`).
+   - 운영 웹은 앱 화면을 주지 않는다 (2026-12 모바일 웹 종료): 브라우저가 앱 경로를 열면 소개 페이지(`/`)로
+     간다 (`apps/web/proxy.ts`, `src/lib/device.ts` `decideWebRoute`). 앱 화면은 아래 네이티브 앱으로만 쓴다.
    - 테스트: `pnpm --filter @seedbook/mobile test`.
 2. **네이티브 앱** — iOS·Android 앱은 위 앱 화면의 빌드(`dist/`)를 **바이너리에 담아** 앱 origin
    (iOS `capacitor://localhost`, Android `https://localhost`) 에서 띄우고, API 는 운영 서버
    (`https://seedbook.boogie.ing`, CORS·bearer 토큰) 를 부른다 (`src/lib/native/bundled-app.ts`).
-   - 화면을 고치면 **앱을 다시 내야** 앱에 반영된다 (웹 배포는 모바일 웹만 바꾼다). 앱 버전은
+   - 화면을 고치면 **앱을 다시 내거나 OTA 번들을 내야** 앱에 반영된다 (웹 배포는 화면을 바꾸지 않는다). 앱 버전은
      `package.json` `version` = iOS `MARKETING_VERSION` = Android `versionName` (`src/lib/app-version.test.ts`).
    - 서버에 닿지 않아도 화면은 뜨고, 마지막으로 확인한 로그인으로 기기 데이터를 연다 (`src/lib/offline-session.ts`).
      서버가 세션이 없다고 답할 때만 로그인 화면으로 간다.
@@ -31,7 +31,7 @@ ios/  android/               네이티브 프로젝트 (커밋 대상)
 (`scripts/generate-brand-icons.mjs`)로 만든다. 직접 고치지 말고 원본을 바꾼 뒤 다시 실행한다.
 
 앱 화면과 셸이 맞물리는 곳: `src/lib/device.ts` 의 `NATIVE_APP_UA_MARKER` 가 `appendUserAgent` 와 같아야
-한다. 웹 서버는 이 표시로 iPad 앱에도 모바일 UI 를 주고, 앱은 PWA 설치 안내를 숨긴다.
+한다. 앱은 이 표시로 기기 저장소(SQLite)·알림 같은 네이티브 동작을 고른다.
 
 ## 처음 한 번: 개발 도구
 
@@ -241,7 +241,6 @@ sqlite3 app.db "select id, accountName, portfolioId from investment_account;"
   - [ ] 로그인 직후 Android 뒤로가기가 카카오 화면으로 되돌아가지 않고 앱을 내리는지
   - [ ] 로그아웃 → 다른 계정 로그인 때 이전 계정의 탭·상세 화면이 남지 않는지
 - **Apple 로그인**: 서버에 APPLE_* env 를 넣으면 로그인 화면에 버튼이 나온다 (`.env.example`).
-- 서비스 워커: 번들 앱은 등록하지 않는다 (화면을 이미 기기에 갖고 있다). 모바일 웹만 쓴다.
 
 ## 릴리스 (TestFlight · Play)
 

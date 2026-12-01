@@ -1,5 +1,4 @@
 import { ThemeProvider } from "@mobile/components/theme-provider";
-import { type PwaInstall, PwaInstallContext } from "@mobile/hooks/use-pwa-install";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsMenuMobile } from "./settings-menu-mobile";
@@ -21,19 +20,10 @@ vi.mock("@mobile/components/mobile/biometric-login", () => ({
 vi.mock("@mobile/lib/storage-mode", () => ({ getStorageMode: () => mocks.storageMode }));
 vi.mock("@mobile/lib/auth-client", () => ({ authClient: { signOut: vi.fn() } }));
 
-const WEB: PwaInstall = {
-  mode: "unavailable",
-  install: async () => {},
-  isIOS: false,
-  isNativeApp: false,
-};
-
-function renderMenu(pwa: Partial<PwaInstall> = {}) {
+function renderMenu() {
   return render(
     <ThemeProvider>
-      <PwaInstallContext.Provider value={{ ...WEB, ...pwa }}>
-        <SettingsMenuMobile />
-      </PwaInstallContext.Provider>
+      <SettingsMenuMobile />
     </ThemeProvider>
   );
 }
@@ -108,26 +98,9 @@ describe("SettingsMenuMobile", () => {
     expect(screen.getByRole("button", { name: /저장 위치/ })).toHaveTextContent("클라우드에 저장");
   });
 
-  it("warns on the storage row that the native app keeps data apart from the browser", () => {
-    renderMenu({ isNativeApp: true });
-
-    expect(screen.getByRole("button", { name: /저장 위치/ })).toHaveTextContent(
-      "이 기기에만 저장 · 앱과 브라우저는 데이터가 따로 저장돼요"
-    );
-  });
-
   it("puts the Face ID switch (app lock and biometric login together) in the app section", () => {
     renderMenu();
 
     expect(within(section("앱")).getByText("Face ID 사용")).toBeVisible();
-  });
-
-  it("offers installing to the home screen in the app section", async () => {
-    const install = vi.fn(async () => {});
-    renderMenu({ mode: "prompt", install });
-
-    fireEvent.click(within(section("앱")).getByRole("button", { name: /홈 화면에 앱 설치/ }));
-
-    expect(install).toHaveBeenCalled();
   });
 });

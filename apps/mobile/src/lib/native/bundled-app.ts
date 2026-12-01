@@ -2,13 +2,13 @@
  * 앱 번들로 뜬 네이티브 앱인지. 앱은 화면(Vite 빌드 `dist/`)을 바이너리에 담아 앱 origin
  * (iOS `capacitor://localhost`, Android `https://localhost`) 에서 띄운다 (`capacitor.config.ts`).
  *
- * 번들 앱이 아닌 경우:
- * - 브라우저 (모바일 웹·데스크탑 개발) — 웹 서버가 화면과 API 를 같은 origin 에서 준다.
- * - 옛 앱 셸 (`server.url` 로 운영 서버를 띄우던 바이너리) 과 dev live-reload (`CAP_SERVER_URL`) —
- *   네이티브지만 화면을 서버에서 받으므로 origin 이 서버다.
+ * 번들 앱이 아닌 경우 (개발에서만):
+ * - 브라우저 — 앱 dev 서버(Vite)가 화면을 주고 API 를 같은 origin 에서 Next 로 넘긴다. 운영 웹은 앱 화면을
+ *   주지 않는다 (`lib/device.ts` `decideWebRoute`).
+ * - dev live-reload (`CAP_SERVER_URL`) — 네이티브지만 화면을 dev 서버에서 받으므로 origin 이 서버다.
  */
 
-import { decideMobileRoute } from "../device";
+import { decideAppRoute } from "../device";
 
 interface CapacitorGlobal {
   isNativePlatform?: () => boolean;
@@ -31,15 +31,15 @@ export function isBundledApp(): boolean {
 }
 
 /**
- * 번들 앱이 열 주소. 웹 서버가 하던 경로 정리(`decideMobileRoute`, `apps/web/proxy.ts`)를 앱이 한다 —
+ * 번들 앱이 열 주소. 경로 정리(`decideAppRoute`, 앱 dev 서버와 같은 규칙)를 앱이 한다 —
  * 앱 셸은 `/` 로 시작하고, 앱 밖 경로(소개·약관 등, 번들에 없다)는 홈으로 보낸다.
  */
 export function bundledAppPath(pathname: string): string {
   let current = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   // 리다이렉트는 많아야 두 번 이어진다 (`/m/assets` → `/assets` → `/home`).
   for (let hop = 0; hop < 3; hop++) {
-    const decision = decideMobileRoute(current, "mobile", { nativeApp: true });
-    if (decision.type === "rewrite") return current;
+    const decision = decideAppRoute(current, { nativeApp: true });
+    if (decision.type === "app") return current;
     current = decision.type === "redirect" ? decision.pathname : "/";
   }
   return current;

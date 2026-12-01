@@ -8,9 +8,7 @@ import {
   useStorageModeSwitch,
 } from "@mobile/features/settings/hooks/use-storage-mode-switch";
 import { useSyncStatusStore } from "@mobile/features/settings/stores/sync-status-store";
-import { separateStorageNotice } from "@mobile/features/settings/utils/storage-notice";
 import { describeSyncStop, formatSyncTime } from "@mobile/features/settings/utils/sync-problem";
-import { usePwaInstallState } from "@mobile/hooks/use-pwa-install";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { getRecordLayer, getSyncEngine } from "@mobile/lib/sync/record-sync";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
@@ -23,7 +21,6 @@ import {
   AlertDialogRoot,
   AlertDialogTitle,
 } from "@mobile/seed-design/ui/alert-dialog";
-import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { ProgressCircle } from "@mobile/seed-design/ui/progress-circle";
 import { Icon } from "@seed-design/react";
@@ -49,25 +46,14 @@ const SWITCH_COPY: Record<
 
 /**
  * 설정 → 저장 위치. 이 기기 / 클라우드를 고르면 확인 뒤 양쪽 데이터를 합치고 새로 불러온다.
- * 이 기기에만 저장 중이면 Safari·홈 화면 앱(또는 앱·브라우저)의 데이터가 따로라는 것도 알린다.
  */
 export function StorageModeMobile() {
   useCopyVersion();
   const storage = useStorageModeSwitch();
-  const { isIOS, isNativeApp } = usePwaInstallState();
-  const notice = separateStorageNotice({ isIOS, isNativeApp, storageMode: storage.mode });
   const switching = storage.state.kind === "progress";
 
   return (
     <div className="pb-x6">
-      {notice && (
-        <div className="px-x4 pt-x4">
-          <Callout
-            tone="informative"
-            description={m.settings_storage_separate_notice({ notice })}
-          />
-        </div>
-      )}
       <List>
         <ListButtonItem
           title={m.settings_storage_local_title()}
