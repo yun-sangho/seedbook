@@ -4,8 +4,13 @@ import { useEffect, useState } from "react";
 import { authClient } from "@mobile/lib/auth-client";
 import { type SocialProvider, signInCallbackURL } from "@mobile/lib/last-login-method";
 import { noteSignedInForAppLock } from "@mobile/lib/native/app-lock";
+import { saveAppleAuthorization } from "@mobile/lib/native/apple-token";
 import { nativeSessionToken } from "@mobile/lib/native/session-token";
-import { hasNativeLoginPlugin, signInNatively } from "@mobile/lib/native/social-login";
+import {
+  allowsWebOAuth,
+  hasNativeLoginPlugin,
+  signInNatively,
+} from "@mobile/lib/native/social-login";
 import { pendingSignOut } from "@mobile/lib/pending-sign-out";
 
 /**
@@ -16,7 +21,8 @@ import { pendingSignOut } from "@mobile/lib/pending-sign-out";
  *
  * 네이티브 앱은 카카오 SDK·Sign in with Apple 로 받은 ID 토큰으로 로그인한다 (`lib/native/social-login.ts`).
  * 그 응답이 세션 토큰을 주고 (`set-auth-token`), 웹 흐름과 같은 돌아올 주소로 다시 연다. 이 기기에서
- * 네이티브 로그인을 쓸 수 없으면 웹 OAuth 로 간다.
+ * 네이티브 로그인을 쓸 수 없으면 브라우저는 웹 OAuth 로 가고, 번들 앱은 실패로 안내한다 — 앱 밖 Safari 로
+ * 나가지 않는다 (`allowsWebOAuth`).
  */
 export function useSocialSignIn(returnPath: string) {
   const [pendingProvider, setPendingProvider] = useState<SocialProvider | null>(null);
@@ -47,12 +53,13 @@ export function useSocialSignIn(returnPath: string) {
       if (native?.status === "ok") {
         const { error } = await authClient.signIn.social({ provider, idToken: native.idToken });
         if (!error) {
+          await saveAppleAuthorization(native);
           noteSignedInForAppLock();
           window.location.replace(signInCallbackURL(returnPath, provider));
           return;
         }
       }
-      if (native) throw new Error("native sign-in failed");
+      if (native || !allowsWebOAuth()) throw new Error("native sign-in failed");
 
       const { error } = await authClient.signIn.social({
         provider,

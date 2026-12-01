@@ -4,6 +4,7 @@ import { privacy20261130 } from "./documents/privacy-2026-11-30";
 import { privacy20261201 } from "./documents/privacy-2026-12-01";
 import { privacy20261202 } from "./documents/privacy-2026-12-02";
 import { privacy20261208 } from "./documents/privacy-2026-12-08";
+import { privacy20261209 } from "./documents/privacy-2026-12-09";
 import { terms20261125 } from "./documents/terms-2026-11-25";
 import { terms20261130 } from "./documents/terms-2026-11-30";
 import { terms20261202 } from "./documents/terms-2026-12-02";
@@ -26,4 +27,5 @@ export const LEGAL_DOCUMENT_VERSIONS: readonly LegalDocumentVersion[] = [
   terms20261202,
   privacy20261202,
   privacy20261208,
+  privacy20261209,
 ];

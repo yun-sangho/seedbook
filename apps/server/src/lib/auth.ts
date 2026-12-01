@@ -6,6 +6,7 @@ import {
   readAppleConfig,
   withAppleClientSecret,
 } from "@server/lib/apple-auth";
+import { createAppleTokenClient, revokeAppleTokensForUser } from "@server/lib/apple-tokens";
 import {
   appleProviderOptions,
   kakaoProviderOptions,
@@ -30,6 +31,15 @@ const appleConfig = readAppleConfig(process.env);
 /** 로그인 화면이 Apple 버튼을 보여줄지 판단할 때 쓴다 (`/api/auth-providers`). */
 export const isAppleSignInEnabled = appleConfig !== null;
 
+/**
+ * 탈퇴 때 Apple 토큰을 철회하는 클라이언트 (`lib/apple-tokens.ts`). 네이티브 앱 번들 ID 가 없으면 받을 code 도
+ * 없으므로 null.
+ */
+export const appleTokenClient =
+  appleConfig && appleConfig.appBundleIdentifiers.length > 0
+    ? createAppleTokenClient(appleConfig)
+    : null;
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -44,8 +54,14 @@ export const auth = betterAuth({
   // 회원 탈퇴 (앱 스토어 요건). user 행을 지우면 모든 자산 테이블이 cascade 로 지워진다.
   // 비밀번호가 없는 소셜 로그인이라 세션이 freshAge(기본 1일) 이내일 때만 허용된다 —
   // 오래된 세션은 SESSION_EXPIRED 로 거절되고 클라이언트가 재로그인을 안내한다.
+  // Apple 로그인 계정은 지우기 전에 Apple 토큰을 철회한다 (App Store 심사 5.1.1(v), `lib/apple-tokens.ts`).
   user: {
-    deleteUser: { enabled: true },
+    deleteUser: {
+      enabled: true,
+      beforeDelete: async (user) => {
+        if (appleTokenClient) await revokeAppleTokensForUser(db, appleTokenClient, user.id);
+      },
+    },
   },
   // 이름·이메일·사진·OAuth 토큰·접속 IP/User-Agent 를 저장하지 않는다 (`lib/auth-privacy.ts`).
   // 로그인 수단 연결(카카오 ↔ Apple)은 로그인한 사용자가 직접 할 때만 된다 (`privacyAccountOptions`).

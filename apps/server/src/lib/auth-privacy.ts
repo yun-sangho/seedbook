@@ -21,6 +21,7 @@ import { decodeJwt } from "jose";
  *   사람은 (provider, 식별 번호) 로 계정을 찾으므로 다시 로그인해도 같은 계정이다.
  * - 재로그인이 이름·사진을 provider 프로필로 덮어쓰지 않는다 (`overrideUserInfoOnSignIn` 기본값 false).
  * - OAuth 토큰과 세션의 접속 IP·User-Agent 를 DB 에 남기지 않는다 (`privacyDatabaseHooks`).
+ *   예외: 탈퇴 때 철회할 Apple refresh token 은 따로 둔다 (`lib/apple-tokens.ts`, 개인정보처리방침 2026-12-09).
  * - 사용자가 바꾸는 이름은 닉네임 규칙을, 사진은 씨앗 아바타 키나 본인 포트폴리오 식물 키만 받는다
  *   (`lib/seed-identity/profile.ts`, `profile-image.ts`).
  * - 로그인 수단 연결은 사용자가 로그인한 채로 직접 할 때만 된다 (`privacyAccountOptions`).

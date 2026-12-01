@@ -9,8 +9,9 @@ import { isBundledApp } from "./bundled-app";
  * 앱은 ID 토큰과 nonce 를 서버 `signIn.social({ idToken })`·`linkSocial({ idToken })` 로 보내고, 서버가
  * 서명·대상·nonce 를 확인해 세션을 만든다 (`apps/server/src/lib/kakao-id-token.ts`, better-auth Apple).
  *
- * 플러그인이 없거나(브라우저·구버전 앱·Android 의 Apple) 키가 설정되지 않은 빌드면 `null` — 지금처럼
- * 웹 OAuth 로 로그인한다. 웹 배포가 앱보다 먼저 나가므로 이 갈래가 꼭 필요하다.
+ * 플러그인이 없거나(브라우저·구버전 앱·Android 의 Apple) 키가 설정되지 않은 빌드면 `null`. 브라우저는
+ * 웹 OAuth 로 로그인하지만, 번들 앱은 웹 OAuth 로 가지 않는다 (`allowsWebOAuth`) — 제공자 주소가 앱 밖
+ * (Safari)으로 열려 App Store 심사 4 (로그인 중 외부 브라우저)에 걸린다.
  */
 
 export const NATIVE_LOGIN_PLUGINS: Record<SocialProvider, string> = {
@@ -28,11 +29,30 @@ export interface NativeIdTokenPlugin {
    * 로그인하고 ID 토큰을 받는다. 카카오는 nonce 를 그대로, Apple 은 SHA-256 (hex) 으로 요청에 넣는다
    * — 서버는 둘 다 받는다 (better-auth `nonceComparison: "exact-or-sha256"`).
    */
-  signIn(options: { nonce: string }): Promise<{ idToken: string }>;
+  signIn(options: { nonce: string }): Promise<NativeSignInResponse>;
+}
+
+export interface NativeSignInResponse {
+  idToken: string;
+  /** Apple 만: 서버가 refresh token 으로 바꿔 두고 탈퇴 때 철회한다 (`lib/native/apple-token.ts`). */
+  authorizationCode?: string;
+  /** Apple 만: authorization code 를 받은 앱(번들 ID) — 서버가 같은 client_id 로 바꾼다. */
+  bundleId?: string;
+}
+
+/** Sign in with Apple 의 authorization code 와 그것을 받은 앱. */
+export interface AppleAuthorization {
+  code: string;
+  bundleId: string;
 }
 
 export type NativeSignInResult =
-  | { status: "ok"; idToken: { token: string; nonce: string } }
+  | {
+      status: "ok";
+      idToken: { token: string; nonce: string };
+      /** Apple 이 code 를 준 경우만 (카카오·옛 앱 셸은 null). */
+      appleAuthorization: AppleAuthorization | null;
+    }
   | { status: "cancelled" }
   | { status: "failed" };
 
@@ -67,9 +87,11 @@ export async function nativeIdTokenSignIn(
   );
   if (!available) return null;
   try {
-    const { idToken } = await plugin.signIn({ nonce });
+    const { idToken, authorizationCode, bundleId } = await plugin.signIn({ nonce });
     if (!idToken) return { status: "failed" };
-    return { status: "ok", idToken: { token: idToken, nonce } };
+    const appleAuthorization =
+      authorizationCode && bundleId ? { code: authorizationCode, bundleId } : null;
+    return { status: "ok", idToken: { token: idToken, nonce }, appleAuthorization };
   } catch (error) {
     return isCancelled(error) ? { status: "cancelled" } : { status: "failed" };
   }
@@ -99,7 +121,16 @@ export function hasNativeLoginPlugin(provider: SocialProvider): boolean {
  * 숨는다). 브라우저·옛 앱 셸은 웹 OAuth 로 모두 된다.
  */
 export function canSignInWith(provider: SocialProvider): boolean {
-  return !isBundledApp() || hasNativeLoginPlugin(provider);
+  return allowsWebOAuth() || hasNativeLoginPlugin(provider);
+}
+
+/**
+ * 네이티브 로그인을 쓸 수 없을 때 웹 OAuth 로 가도 되는지. 번들 앱은 안 된다 — 제공자 화면 주소가
+ * 앱 origin 밖이라 Capacitor 가 Safari 로 열고(로그인 중 앱을 떠난다, App Store 심사 4), 돌아올 주소도
+ * 서버라 앱으로 돌아오지 못한다. 그때는 로그인 실패로 안내한다.
+ */
+export function allowsWebOAuth(): boolean {
+  return !isBundledApp();
 }
 
 /** 이 기기의 네이티브 카카오·Apple 로그인. 쓸 수 없으면 null. */
