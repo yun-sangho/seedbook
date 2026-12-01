@@ -97,7 +97,7 @@ export function isRebalancingCompleted(session: RebalancingSession): boolean {
   return session.completedAt !== null;
 }
 
-/** 매매를 다 하지 않고 끝낸(종료한) 리밸런싱. */
+/** 매매를 다 하지 않고 끝낸(중단한) 리밸런싱. */
 export function isRebalancingStopped(session: RebalancingSession): boolean {
   return isRebalancingCompleted(session) && session.tasks.some((t) => !isFilled(t));
 }

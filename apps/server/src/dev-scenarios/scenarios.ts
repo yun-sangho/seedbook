@@ -572,7 +572,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
     name: "rebalancing",
     label: "리밸런싱 진행 중",
     description:
-      "기준을 벗어난 계좌의 리밸런싱을 이틀 전에 시작했다: 매도 1건 체결, 매수 1건 주문, 매수 1건 대기. 화면 설정(정렬)도 바꿔 두었다.",
+      "기준을 벗어난 계좌의 리밸런싱을 이틀 전에 시작했다: 매도 1건 체결, 매수 1건 주문, 매수 1건 대기. 완료 기록 3개 (계좌에 반영해 완료·남은 매매를 두고 종료·지운 계좌). 화면 설정(정렬)도 바꿔 두었다.",
     consented: true,
     profile: { nickname: "균형", avatar: avatar("pot", 2, "mint") },
     storage: "cloud",
@@ -633,6 +633,88 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
               : {}),
           };
         }),
+      });
+      // 완료 기록 — 계좌에 반영해 끝낸 것, 남은 매매를 두고 종료한 것, 지금은 지운 계좌의 것.
+      const pastTask = (
+        ticker: string,
+        action: "buy" | "sell",
+        amount: number,
+        status: "filled" | "pending",
+        at: string
+      ) => {
+        const stock = b.ctx.stock(ticker);
+        const quantity = Math.floor(amount / stock.close);
+        return {
+          allocationId: allocationIds[ticker] as string,
+          market: stock.market,
+          ticker: stock.ticker,
+          name: stock.name,
+          action,
+          amount,
+          price: stock.close,
+          quantity,
+          priceAsOf: at,
+          priceKind: "close" as const,
+          status,
+          ...(status === "filled"
+            ? { filledQuantity: quantity, filledAmount: quantity * stock.close }
+            : {}),
+        };
+      };
+      const doneAt = iso(daysAgo(now, 31));
+      const doneTasks = [
+        pastTask("379800", "sell", 1_500_000, "filled", iso(daysAgo(now, 33))),
+        pastTask("305080", "buy", 900_000, "filled", iso(daysAgo(now, 33))),
+        pastTask("0072R0", "buy", 600_000, "filled", iso(daysAgo(now, 33))),
+      ];
+      addRebalancing(b, "done", {
+        portfolioId,
+        portfolioName,
+        account: { id: accountId, name: accountName },
+        startedAt: iso(daysAgo(now, 33)),
+        completedAt: doneAt,
+        result: {
+          holdings: BALANCED.map((a) => {
+            const task = doneTasks.find((t) => t.ticker === a.ticker);
+            const change = task ? (task.action === "buy" ? task.quantity : -task.quantity) : 0;
+            return {
+              market: b.ctx.stock(a.ticker).market,
+              ticker: a.ticker,
+              name: b.ctx.stock(a.ticker).name,
+              quantity: Math.floor((total * a.targetPercent) / 100 / b.ctx.stock(a.ticker).close),
+              change,
+              percent: a.targetPercent - 0.4,
+              targetPercent: a.targetPercent,
+            };
+          }),
+          cash: 120_000,
+          cashBefore: 100_000,
+          cashPercent: 0.6,
+        },
+        tasks: doneTasks,
+      });
+      addRebalancing(b, "stopped", {
+        portfolioId,
+        portfolioName,
+        account: { id: accountId, name: accountName },
+        startedAt: iso(daysAgo(now, 80)),
+        completedAt: iso(daysAgo(now, 76)),
+        tasks: [
+          pastTask("379800", "sell", 800_000, "filled", iso(daysAgo(now, 80))),
+          pastTask("0072R0", "buy", 700_000, "pending", iso(daysAgo(now, 80))),
+        ],
+      });
+      addRebalancing(b, "deleted-account", {
+        portfolioId,
+        portfolioName,
+        // 지금은 지운 계좌 — 기록에는 시작할 때의 이름이 남는다.
+        account: { id: b.id("account:deleted"), name: "옛 일반 계좌" },
+        startedAt: iso(daysAgo(now, 150)),
+        completedAt: iso(daysAgo(now, 149)),
+        tasks: [
+          pastTask("305080", "sell", 500_000, "filled", iso(daysAgo(now, 150))),
+          pastTask("379800", "buy", 500_000, "filled", iso(daysAgo(now, 150))),
+        ],
       });
       b.add(settings, {
         fields: {

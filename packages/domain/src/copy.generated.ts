@@ -565,9 +565,9 @@ registerBundledCopy("ko", {
   rebalancing_complete_stop_notice: "남은 매매 {count}건은 하지 않은 것으로 기록되고, 계좌에도 반영되지 않아요.",
   rebalancing_complete_stop_ordered: "주문 중인 {count}건은 증권사 앱에서 따로 취소해 주세요.",
   rebalancing_complete_stop_partial: "부분 체결된 {count}건은 체결된 수량만 반영돼요.",
-  rebalancing_complete_submit: "{apply, select, apply {계좌에 반영하고 } record {기록만 남기고 } other {}}{kind, select, stop {종료하기} other {완료하기}}",
+  rebalancing_complete_submit: "{apply, select, apply {계좌에 반영하고 } record {기록만 남기고 } other {}}{kind, select, stop {중단하기} other {완료하기}}",
   rebalancing_complete_title: "리밸런싱을 완료할까요?",
-  rebalancing_complete_title_stop: "리밸런싱을 종료할까요?",
+  rebalancing_complete_title_stop: "리밸런싱을 중단할까요?",
   rebalancing_date_month_day: "{month}월 {day}일",
   rebalancing_date_with_year: "{year}년 {month}월 {day}일",
   rebalancing_detail_no_portfolio_action: "포트폴리오로 이동",
@@ -577,11 +577,10 @@ registerBundledCopy("ko", {
   rebalancing_detail_no_targets_title: "목표 비중이 없어요",
   rebalancing_detail_not_found_action: "리밸런싱 목록으로",
   rebalancing_detail_not_found_title: "계좌를 찾을 수 없어요",
-  rebalancing_home_badge_completed: "완료",
   rebalancing_home_badge_ready: "완료하기",
-  rebalancing_home_badge_stopped: "종료",
+  rebalancing_home_badge_stopped: "중단",
   rebalancing_home_completed_empty: "아직 완료한 리밸런싱이 없어요. 매매를 모두 마치고 완료하면 여기에 기록돼요.",
-  rebalancing_home_completed_summary: "{date} {status, select, stopped {종료} other {완료}} · 매도 {sells} · 매수 {buys}",
+  rebalancing_home_completed_month: "{year}년 {month}월",
   rebalancing_home_empty_description: "계좌를 골라 목표 비중과의 차이를 계산하고, 사고팔 종목을 매매 목록으로 만들어 하나씩 처리하세요.",
   rebalancing_home_empty_title: "진행 중인 리밸런싱이 없어요",
   rebalancing_home_in_progress_empty: "진행 중인 리밸런싱이 없어요.",
@@ -647,7 +646,7 @@ registerBundledCopy("ko", {
   rebalancing_session_sort_name_desc: "이름 내림차순",
   rebalancing_session_sort_title: "매매 정렬",
   rebalancing_session_stop_remaining: "남은 {count}건은 하지 않고 끝내기",
-  rebalancing_session_stopped_notice: "매매 {count}건을 하지 않고 종료했어요. 리밸런싱 기록에 남았습니다.",
+  rebalancing_session_stopped_notice: "매매 {count}건을 하지 않고 중단했어요. 리밸런싱 기록에 남았습니다.",
   rebalancing_session_title_fallback: "리밸런싱",
   rebalancing_start_agree_all: "모두 동의",
   rebalancing_start_agree_fees: "수수료·세금 때문에 실제 거래 가능 금액이 달라질 수 있어요.",
@@ -703,7 +702,7 @@ registerBundledCopy("ko", {
   rebalancing_trade_change_record: "기록 바꾸기",
   rebalancing_trade_edit_order: "주문 고치기",
   rebalancing_trade_edit_record: "기록 고치기",
-  rebalancing_trade_ended_description: "완료하거나 종료한 리밸런싱의 매매는 고칠 수 없어요.",
+  rebalancing_trade_ended_description: "완료하거나 중단한 리밸런싱의 매매는 고칠 수 없어요.",
   rebalancing_trade_ended_title: "끝난 리밸런싱이에요",
   rebalancing_trade_fill_hint: "남은 주문 {remaining}주",
   rebalancing_trade_fill_hint_partial: "남은 주문 {remaining}주 중 일부 · 나머지 {rest}주는 주문한 채로 남아요",
@@ -2690,13 +2689,13 @@ export const m = {
   /** 부분 체결된 {count}건은 체결된 수량만 반영돼요. */
   rebalancing_complete_stop_partial: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("rebalancing_complete_stop_partial", inputs, options),
-  /** {apply, select, apply {계좌에 반영하고 } record {기록만 남기고 } other {}}{kind, select, stop {종료하기} other {완료하기}} */
+  /** {apply, select, apply {계좌에 반영하고 } record {기록만 남기고 } other {}}{kind, select, stop {중단하기} other {완료하기}} */
   rebalancing_complete_submit: (inputs: { apply: string; kind: string }, options?: CopyOptions): string =>
     copyText("rebalancing_complete_submit", inputs, options),
   /** 리밸런싱을 완료할까요? */
   rebalancing_complete_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_complete_title", inputs, options),
-  /** 리밸런싱을 종료할까요? */
+  /** 리밸런싱을 중단할까요? */
   rebalancing_complete_title_stop: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_complete_title_stop", inputs, options),
   /** {month}월 {day}일 */
@@ -2726,21 +2725,18 @@ export const m = {
   /** 계좌를 찾을 수 없어요 */
   rebalancing_detail_not_found_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_detail_not_found_title", inputs, options),
-  /** 완료 */
-  rebalancing_home_badge_completed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("rebalancing_home_badge_completed", inputs, options),
   /** 완료하기 */
   rebalancing_home_badge_ready: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_home_badge_ready", inputs, options),
-  /** 종료 */
+  /** 중단 */
   rebalancing_home_badge_stopped: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_home_badge_stopped", inputs, options),
   /** 아직 완료한 리밸런싱이 없어요. 매매를 모두 마치고 완료하면 여기에 기록돼요. */
   rebalancing_home_completed_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_home_completed_empty", inputs, options),
-  /** {date} {status, select, stopped {종료} other {완료}} · 매도 {sells} · 매수 {buys} */
-  rebalancing_home_completed_summary: (inputs: { date: CopyValue; status: string; sells: CopyValue; buys: CopyValue }, options?: CopyOptions): string =>
-    copyText("rebalancing_home_completed_summary", inputs, options),
+  /** {year}년 {month}월 */
+  rebalancing_home_completed_month: (inputs: { year: CopyValue; month: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_home_completed_month", inputs, options),
   /** 계좌를 골라 목표 비중과의 차이를 계산하고, 사고팔 종목을 매매 목록으로 만들어 하나씩 처리하세요. */
   rebalancing_home_empty_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_home_empty_description", inputs, options),
@@ -2936,7 +2932,7 @@ export const m = {
   /** 남은 {count}건은 하지 않고 끝내기 */
   rebalancing_session_stop_remaining: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("rebalancing_session_stop_remaining", inputs, options),
-  /** 매매 {count}건을 하지 않고 종료했어요. 리밸런싱 기록에 남았습니다. */
+  /** 매매 {count}건을 하지 않고 중단했어요. 리밸런싱 기록에 남았습니다. */
   rebalancing_session_stopped_notice: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("rebalancing_session_stopped_notice", inputs, options),
   /** 리밸런싱 */
@@ -3104,7 +3100,7 @@ export const m = {
   /** 기록 고치기 */
   rebalancing_trade_edit_record: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_trade_edit_record", inputs, options),
-  /** 완료하거나 종료한 리밸런싱의 매매는 고칠 수 없어요. */
+  /** 완료하거나 중단한 리밸런싱의 매매는 고칠 수 없어요. */
   rebalancing_trade_ended_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_trade_ended_description", inputs, options),
   /** 끝난 리밸런싱이에요 */
