@@ -461,7 +461,5 @@
       "updatedAt": "2026-11-11T00:00:00.000Z"
     }
   ],
-  "rebalancingSessions": [],
-  "exportedAt": "2026-11-11T00:00:00.000Z",
-  "version": "2.0"
+  "rebalancingSessions": []
 }

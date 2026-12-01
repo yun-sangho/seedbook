@@ -14,7 +14,12 @@ import { sessionAccount } from "@mobile/features/rebalancing/utils/rebalancing-s
 import { type LegalDocumentId, legalDocumentTitle } from "@mobile/lib/legal-documents";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { m } from "@seedbook/domain/copy";
-import { type StaticActivityComponentType, useFlow, useStepFlow } from "@stackflow/react";
+import {
+  type StaticActivityComponentType,
+  useActivity,
+  useFlow,
+  useStepFlow,
+} from "@stackflow/react";
 import { InvestmentMobile } from "../accounts/_components/investment-mobile";
 import { AccountDetailMobile } from "../accounts/[id]/_components/account-detail-mobile";
 import { HomeMobile } from "../home/_components/home-mobile";
@@ -296,12 +301,13 @@ export function ThemeActivity() {
   );
 }
 
-/** 설정 → 백업. */
+/** 설정 → 백업. 다른 앱에서 연 백업 파일은 맨 위 화면만 받는다 (`BackupFileOpenRunner`). */
 export function DataBackupActivity() {
   useCopyVersion();
+  const { isTop } = useActivity();
   return (
     <DetailScreen title={m.settings_menu_backup_title()}>
-      <DataBackupMobile />
+      <DataBackupMobile takesOpenedFile={isTop} />
     </DetailScreen>
   );
 }

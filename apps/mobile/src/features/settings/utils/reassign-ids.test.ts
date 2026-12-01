@@ -3,15 +3,12 @@ import { resolve } from "node:path";
 import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
 import { rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
 import { describe, expect, it } from "vitest";
-import { type BackupSections, parseBackup } from "./data-backup";
-import { reassignIds } from "./reassign-ids";
+import { type BackupSections, reassignIds } from "./reassign-ids";
 
-/** 옛 백업 2.0 파일 (예전 dev 시드 픽스처 — 계좌·포트폴리오·연결이 섞여 있다). */
-const fixture = JSON.parse(
-  readFileSync(resolve(__dirname, "legacy-backup.fixture.json"), "utf8")
-) as unknown;
-const parsed = parseBackup(fixture);
-const data = parsed.ok ? parsed.data : {};
+/** store 모양 구역 (예전 dev 시드 픽스처 — 계좌·포트폴리오·연결이 섞여 있다). */
+const data = JSON.parse(
+  readFileSync(resolve(__dirname, "backup-sections.fixture.json"), "utf8")
+) as BackupSections;
 const portfolios = data.portfolios ?? [];
 
 describe("reassignIds", () => {
