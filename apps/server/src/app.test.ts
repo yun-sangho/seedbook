@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { MAX_PUSH_BYTES } from "@seedbook/domain";
 import { describe, expect, it, vi } from "vitest";
 
 // better-auth 를 실제로 띄우지 않는다 — `/api/auth/*` 가 auth.handler 로 가는지만 본다.
@@ -114,5 +115,76 @@ describe("CORS", () => {
       headers: { origin: "https://evil.example" },
     });
     expect(response.headers.get("access-control-allow-origin")).toBeNull();
+  });
+});
+
+describe("request body limits", () => {
+  const MB = 1024 * 1024;
+  const body = (bytes: number) => "x".repeat(bytes);
+  /** 길이를 알리지 않고 나눠 보내는 body (`transfer-encoding: chunked` 와 같다). */
+  const streamed = (bytes: number) =>
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        const chunk = new Uint8Array(64 * 1024).fill(120);
+        for (let sent = 0; sent < bytes; sent += chunk.length) {
+          controller.enqueue(chunk.subarray(0, Math.min(chunk.length, bytes - sent)));
+        }
+        controller.close();
+      },
+    });
+  const post = (path: string, init: { body: BodyInit; headers?: Record<string, string> }) =>
+    app.request(path, { method: "POST", duplex: "half", ...init } as RequestInit);
+
+  it("answers 413 to an unauthenticated route over 1MB before reading it", async () => {
+    const response = await post("/api/app-bundle/reports", {
+      body: body(MB + 1),
+      headers: { "content-type": "application/json", "content-length": String(MB + 1) },
+    });
+    expect(response.status).toBe(413);
+    expect(await response.json()).toEqual({ error: "payload too large" });
+  });
+
+  it("answers 413 to a streamed body over 1MB without a content-length", async () => {
+    const response = await post("/api/app-bundle/reports", { body: streamed(MB + 1) });
+    expect(response.status).toBe(413);
+  });
+
+  it("keeps big bodies off better-auth", async () => {
+    authHandler.mockClear();
+    const response = await post("/api/auth/sign-in/social", { body: streamed(2 * MB) });
+    expect(response.status).toBe(413);
+    expect(authHandler).not.toHaveBeenCalled();
+  });
+
+  it("passes a body under the limit to the route as it came", async () => {
+    const response = await post("/api/app-bundle/reports", {
+      body: JSON.stringify({ bundleId: "nope" }),
+      headers: { "content-type": "application/json" },
+    });
+    expect(response.status).toBe(400);
+  });
+
+  it("limits sync push to MAX_PUSH_BYTES", async () => {
+    const over = await post("/api/sync/v2/push", { body: streamed(MAX_PUSH_BYTES + 1) });
+    expect(over.status).toBe(413);
+    // 상한 안이면 라우트가 받는다 (헤더가 없어 라우트가 거절한다).
+    const atLimit = await post("/api/sync/v2/push", { body: streamed(MAX_PUSH_BYTES) });
+    expect(atLimit.status).not.toBe(413);
+  });
+
+  it("lets the operator bundle upload go past 1MB up to the bundle size", async () => {
+    const bundle = await post("/api/app-bundle/admin/bundles", { body: streamed(2 * MB) });
+    expect(bundle.status).not.toBe(413);
+    const tooBig = await post("/api/app-bundle/admin/bundles", { body: streamed(9 * MB) });
+    expect(tooBig.status).toBe(413);
+  });
+
+  it("keeps CORS headers on a 413 so the native app can read it", async () => {
+    const response = await post("/api/app-bundle/reports", {
+      body: streamed(MB + 1),
+      headers: { origin: "capacitor://localhost" },
+    });
+    expect(response.status).toBe(413);
+    expect(response.headers.get("access-control-allow-origin")).toBe("capacitor://localhost");
   });
 });
