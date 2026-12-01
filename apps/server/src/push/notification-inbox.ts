@@ -13,7 +13,7 @@ import {
 import { and, count, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 
 /**
- * 알림함 (`/api/me/notifications`). 보낸 푸시 기록(`push_notification_log`)을 읽는다 — stock-crawler 가 보낼 때
+ * 알림함 (`/api/me/notifications`). 보낸 푸시 기록(`push_notification_log`)을 읽는다 — 서버 스케줄러가 보낼 때
  * 알림 하나마다 문구·열 화면을 남긴다 (`sendDailyNotifications`). 문구가 없는 행(알림함 전에 보낸 것)은 뺀다.
  */
 

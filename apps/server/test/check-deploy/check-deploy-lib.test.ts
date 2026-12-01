@@ -163,28 +163,33 @@ describe("matchesPath", () => {
 });
 
 describe("expectedWorkflows", () => {
-  it("expects only the web deploy for web changes", () => {
-    expect(expectedWorkflows(["apps/web/app/page.tsx"])).toEqual(["deploy-web.yml"]);
+  it("expects only the web deploy for server changes (the web image runs apps/server)", () => {
+    expect(expectedWorkflows(["apps/server/src/web.ts"])).toEqual(["deploy-web.yml"]);
+    expect(expectedWorkflows(["apps/server/Dockerfile"])).toEqual(["deploy-web.yml"]);
   });
 
-  it("expects only the crawler deploy for migrations", () => {
+  it("expects the web deploy for site pages", () => {
+    expect(expectedWorkflows(["apps/site/src/home-page.tsx"])).toEqual(["deploy-web.yml"]);
+  });
+
+  it("expects the web deploy for migrations (the server applies them before listening)", () => {
     expect(expectedWorkflows(["packages/database/migrations/0042_x.sql"])).toEqual([
-      "deploy-crawler.yml",
+      "deploy-web.yml",
     ]);
   });
 
-  it("expects both for shared database source", () => {
-    expect(expectedWorkflows(["packages/database/src/schema.ts"])).toEqual([
-      "deploy-web.yml",
-      "deploy-crawler.yml",
-    ]);
+  it("expects the web deploy for shared database source and the compose file", () => {
+    expect(expectedWorkflows(["packages/database/src/schema.ts"])).toEqual(["deploy-web.yml"]);
+    expect(expectedWorkflows(["docker-compose.yml"])).toEqual(["deploy-web.yml"]);
   });
 
-  it("expects both when the compose file changes", () => {
-    expect(expectedWorkflows(["docker-compose.yml"])).toEqual([
-      "deploy-web.yml",
-      "deploy-crawler.yml",
-    ]);
+  it("expects nothing for dev-only database scripts", () => {
+    expect(
+      expectedWorkflows([
+        "packages/database/scripts/migrate.ts",
+        "packages/database/scripts/seed.ts",
+      ])
+    ).toEqual([]);
   });
 
   it("expects nothing for docs and dev-only seed data", () => {

@@ -1,5 +1,9 @@
 name: ${COMPOSE_PROJECT_NAME:-seedbook-dev}
 
+# dev 인프라는 postgres 하나다. 앱·서버·사이트는 호스트에서 `pnpm dev` 로 띄운다 (Docker for Mac 의 bind mount 는
+# HMR 이 변경을 자주 놓친다). 종목·종가 수집은 서버 스케줄러가 하는데 dev 에서는 꺼져 있다 — 손으로 돌린다:
+#   pnpm job daily-close        (슬롯 DB, 장 마감 작업: 종목 목록·종가·계좌 기록·알림)
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -8,8 +12,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-seedbook}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-seedbook}
       POSTGRES_DB: ${POSTGRES_DB:-seedbook}
-    # 호스트 pnpm dev 가 DB 에 닿을 수 있도록 5432 노출. 컨테이너 web/crawler 는 여전히
-    # service name 'postgres' 로 접속한다.
+    # 호스트 pnpm dev 가 DB 에 닿을 수 있도록 5432 노출.
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -19,30 +22,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
-
-  stock-crawler:
-    build:
-      context: .
-      dockerfile: apps/stock-crawler/Dockerfile
-      target: development
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-seedbook}:${POSTGRES_PASSWORD:-seedbook}@postgres:5432/${POSTGRES_DB:-seedbook}
-      CRON_MORNING: ${CRON_MORNING:-0 6 * * 1-5}
-      CRON_AFTERNOON: ${CRON_AFTERNOON:-30 16 * * 1-5}
-      RUN_NOW: ${RUN_NOW:-true}
-      NODE_ENV: development
-    volumes:
-      - ./apps/stock-crawler/src:/app/apps/stock-crawler/src
-      - ./packages/database/src:/app/packages/database/src
-      - ./packages/database/migrations:/app/packages/database/migrations
-      - ./packages/database/seed-data:/app/packages/database/seed-data
-      - ./packages/database/scripts:/app/packages/database/scripts
-      # database src·scripts 가 import 하는 공용 모듈. 이미지에 구운 것이 낡지 않게 같이 마운트한다.
-      - ./packages/domain/src:/app/packages/domain/src
 
 volumes:
   postgres_data_dev:

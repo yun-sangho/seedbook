@@ -114,7 +114,7 @@ async function assertDevServer(baseUrl) {
 /** 카카오 네이티브 앱 키: 환경변수, 없으면 로컬 환경 파일 (dev 서버가 같은 키로 ID 토큰을 확인한다). */
 function kakaoNativeAppKey() {
   if (env.KAKAO_NATIVE_APP_KEY?.trim()) return env.KAKAO_NATIVE_APP_KEY.trim();
-  for (const file of ["apps/web/.env.local", ".env.local"]) {
+  for (const file of [".env.local"]) {
     const full = path.join(ROOT, file);
     if (!existsSync(full)) continue;
     const value = readEnvValue(readFileSync(full, "utf8"), "KAKAO_NATIVE_APP_KEY");

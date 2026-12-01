@@ -13,8 +13,8 @@ import { dueToday, isClock, SCHEDULER_TIMEZONE, slotKey, weekdayCron } from "./s
  * - 이 프로세스 안에서는 작업을 하나씩 차례로 돌린다.
  * - `stop` 은 새 작업을 받지 않고 도는 작업을 `waitMs` 까지 기다린다. 못 끝낸 작업은 다음 시작 때 다시 돈다.
  *
- * `SCHEDULER=on` 일 때만 켠다 (`startSchedulerFromEnv`) — dev·운영 기본은 꺼짐. 운영은 아직 stock-crawler
- * 컨테이너가 같은 작업을 돌린다.
+ * `SCHEDULER=on` 일 때만 켠다 (`startSchedulerFromEnv`) — 기본은 꺼짐. 운영 compose(`docker-compose.yml`)가 켠다.
+ * dev 는 꺼 두고 손으로 돌린다 (`pnpm job <작업>` — `cli/commands.ts`). 예전 stock-crawler 컨테이너가 하던 일이다.
  */
 
 export const SHUTDOWN_WAIT_MS = 30_000;

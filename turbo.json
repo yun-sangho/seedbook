@@ -17,7 +17,7 @@
     "build": {
       "dependsOn": ["^build", "format:check"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+      "outputs": ["dist/**"]
     },
     "check-types": {
       "dependsOn": ["^check-types"]
@@ -26,7 +26,6 @@
       "cache": false,
       "persistent": true,
       "passThroughEnv": [
-        "NEXT_DEV_ALLOWED_ORIGINS",
         "SEEDBOOK_SLOT",
         "PORT",
         "API_PORT",

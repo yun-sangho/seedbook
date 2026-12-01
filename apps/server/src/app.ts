@@ -33,8 +33,7 @@ import { Hono } from "hono";
 
 /**
  * API 서버 (`/api/*`). 라우트마다 표준 `Request → Response` 함수(`routes/<경로>/route.ts`)를 두고 여기서
- * 경로에 붙인다. 지금은 Next(apps/web)의 `/api` catch-all 이 `app.fetch` 로 넘긴다 — 운영 이미지·포트는
- * 그대로다.
+ * 경로에 붙인다. 서버(`web.ts`)가 `/api/*` 를 `app.fetch` 로 넘긴다.
  */
 
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;

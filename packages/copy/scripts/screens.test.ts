@@ -83,10 +83,6 @@ describe("screen resolver (repo app code)", () => {
     expect(ids("apps/server/src/x.ts", 1)).toEqual(["server"]);
     expect(ids("apps/site/src/home-page.tsx", 1)).toEqual(["site"]);
   });
-
-  it("names the root metadata as the site", () => {
-    expect(ids("apps/web/app/layout.tsx", 1)).toEqual(["site"]);
-  });
 });
 
 describe("every catalog usage in the repo", () => {

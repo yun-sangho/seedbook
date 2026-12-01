@@ -3,10 +3,10 @@
 이 패키지에는 두 가지가 있다.
 
 1. **앱 화면** — Vite + React SPA (`src/`, `index.html`, `vite.config.ts`). 옛 Next `/m` 트리를 옮긴 것이다.
-   - 개발: 루트 `pnpm dev` 가 이 Vite dev 서버(슬롯 web 포트)와 Next(apps/web, API 포트)를 함께 띄운다.
-     Vite 가 앱 경로(`/home`·`/accounts/...` 등)는 SPA 로, 그 밖(`/api`·소개·약관·아이콘)은 Next 로 넘긴다.
+   - 개발: 루트 `pnpm dev` 가 이 Vite dev 서버(슬롯 web 포트)와 서버(apps/server Hono, API 포트)·소개 사이트를 함께
+     띄운다. Vite 가 앱 경로(`/home`·`/accounts/...` 등)는 SPA 로, 소개·약관은 사이트로, 그 밖(`/api`·아이콘)은 서버로 넘긴다.
    - 운영 웹은 앱 화면을 주지 않는다 (2026-12 모바일 웹 종료): 브라우저가 앱 경로를 열면 소개 페이지(`/`)로
-     간다 (`apps/web/proxy.ts`, `src/lib/device.ts` `decideWebRoute`). 앱 화면은 아래 네이티브 앱으로만 쓴다.
+     간다 (`apps/server/src/web.ts`, `src/lib/device.ts` `decideWebRoute`). 앱 화면은 아래 네이티브 앱으로만 쓴다.
    - 테스트: `pnpm --filter @seedbook/mobile test`.
 2. **네이티브 앱** — iOS·Android 앱은 위 앱 화면의 빌드(`dist/`)를 **바이너리에 담아** 앱 origin
    (iOS `capacitor://localhost`, Android `https://localhost`) 에서 띄우고, API 는 운영 서버
@@ -27,7 +27,7 @@ capacitor.config.ts          webDir(dist), UA 표시(SeedbookApp), dev live-relo
 ios/  android/               네이티브 프로젝트 (커밋 대상)
 ```
 
-앱 아이콘·스플래시는 웹 아이콘과 같은 원본(`apps/web/brand/mark.svg`)에서 루트 `pnpm brand:icons`
+앱 아이콘·스플래시는 웹 아이콘과 같은 원본(`apps/server/brand/mark.svg`)에서 루트 `pnpm brand:icons`
 (`scripts/generate-brand-icons.mjs`)로 만든다. 직접 고치지 말고 원본을 바꾼 뒤 다시 실행한다.
 
 앱 화면과 셸이 맞물리는 곳: `src/lib/device.ts` 의 `NATIVE_APP_UA_MARKER` 가 `appendUserAgent` 와 같아야
@@ -160,9 +160,7 @@ CAP_SERVER_URL=http://<맥 LAN IP>:4001 pnpm mobile:sync # 같은 Wi-Fi 의 실�
 `localhost` 가 아닌 http 주소(`10.0.2.2`, LAN IP)는 보안 컨텍스트가 아니라 `crypto.randomUUID` 가
 없어 계좌 추가 같은 쓰기가 실패한다. Android 는 `adb reverse` 로 localhost 를 쓰는 게 좋다.
 
-앱 dev 서버(Vite)는 모든 네트워크 주소에서 듣는다 (`vite.config.ts` `server.host`). Vite 가 넘기는 Next 페이지
-(소개·약관)의 개발용 리소스는 Next 가 localhost 가 아닌 호스트에서 막는다 — `10.0.2.2` 는
-`next.config.js` 의 `allowedDevOrigins` 에 들어 있고, 실기기는 `NEXT_DEV_ALLOWED_ORIGINS=<맥 LAN IP> pnpm dev` 로 띄운다.
+앱 dev 서버(Vite)는 모든 네트워크 주소에서 듣고 (`vite.config.ts` `server.host`), `/api` 는 서버(apps/server)로 넘긴다.
 
 Android 빌드는 **JDK 21** 이 필요하다 (Capacitor 8 / Gradle 8.14 는 JDK 25 에서 돌지 않는다):
 
@@ -341,7 +339,7 @@ main 을 받은 깨끗한 체크아웃에서 돌린다), `SEEDBOOK_API_BASE_URL`
 `GET /api/app-bundle/latest?native=<바이너리 버전>&channel=<beta|production>` 를 묻고, 받을 번들이 있으면 내려받아
 체크섬·RSA 서명(앱에 내장한 공개 키)을 확인한 뒤 **다음 실행 때** 그 번들로 뜬다 (`src/lib/native/live-update.ts`).
 새 번들이 15초 안에 `ready()` 를 못 부르면 내장 번들로 자동 롤백한다. 결과(적용·롤백·검증 실패)를 서버에 보고하고, 실패가
-쌓이면(3대 이상이면서 20% 이상) 서버가 그 번들을 내린다. 번들은 DB(`app_bundle*`)에 두고 Next 가 서빙한다
+쌓이면(3대 이상이면서 20% 이상) 서버가 그 번들을 내린다. 번들은 DB(`app_bundle*`)에 두고 서버가 준다
 (`apps/server/src/app-bundles/`).
 
 - **채널**: 올린 번들은 `beta` (Dev 앱·내부 테스터), 승격하면 `production` (승격 때 정한 비율의 기기부터). 바이너리의

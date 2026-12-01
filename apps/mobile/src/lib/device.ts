@@ -3,10 +3,10 @@
  *
  * 앱 화면(Vite SPA, SEED Design)은 네이티브 앱 번들로만 쓴다 — 앱이 주소를 정리하고(`decideAppRoute`,
  * `lib/native/bundled-app.ts`), 앱 dev 서버(vite.config.ts)가 같은 규칙으로 브라우저에 앱 화면을 준다.
- * 운영 웹 서버(`apps/web/proxy.ts`)는 앱 화면을 주지 않는다 — 브라우저가 앱 경로를 열면 소개 페이지로
+ * 운영 웹 서버(`apps/server/src/web.ts`)는 앱 화면을 주지 않는다 — 브라우저가 앱 경로를 열면 소개 페이지로
  * 보낸다 (`decideWebRoute`, 2026-12 모바일 웹 종료).
  *
- * 이 파일은 순수 함수만 둔다 — 웹 서버 proxy, 앱, 앱 dev 서버, 테스트가 함께 쓴다.
+ * 이 파일은 순수 함수만 둔다 — 운영 서버, 앱, 앱 dev 서버, 테스트가 함께 쓴다.
  */
 
 /** 옛 Next 모바일 트리 prefix. 지금은 공개 URL 로 돌려보내기만 한다 (옛 북마크). */
@@ -25,8 +25,8 @@ const LEGACY_ADMIN = "/admin";
 const LANDING = "/";
 
 /**
- * 앱 화면의 최상위 경로. 웹 서버(Next)의 소개·약관 페이지는 이 이름을 쓰지 않는다
- * (apps/web `test/app-routes.test.ts` 가 확인한다).
+ * 앱 화면의 최상위 경로. 서버가 최상위 주소로 주는 파일(`apps/server/public`)은 이 이름을 쓰지 않는다
+ * (apps/server `test/web/app-routes.test.ts` 가 확인한다, 사이트 페이지는 apps/site `pages.test.ts`).
  */
 export const APP_SECTIONS = [APP_HOME, "/accounts", "/portfolios", "/rebalancing", APP_SETTINGS];
 
@@ -114,7 +114,7 @@ function isAppPath(pathname: string): boolean {
 }
 
 /**
- * 운영 웹 서버(`apps/web/proxy.ts`)의 경로 규칙. 앱 화면은 네이티브 앱으로만 쓰므로, 브라우저(휴대폰·태블릿·
+ * 운영 웹 서버(`apps/server/src/web.ts`)의 경로 규칙. 앱 화면은 네이티브 앱으로만 쓰므로, 브라우저(휴대폰·태블릿·
  * 데스크탑·설치된 PWA·옛 셸 모두)가 앱 경로를 열면 소개 페이지로 보낸다. 옛 `/m/...` 의 사이트 페이지
  * (`/m/terms` 등)는 공개 URL 로 돌려보낸다.
  */

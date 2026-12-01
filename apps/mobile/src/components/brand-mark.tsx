@@ -11,7 +11,7 @@ const LEAF = "M0 0 C-7.5 -4 -7.5 -12.5 0 -18 C7.5 -12.5 7.5 -4 0 0Z";
 const LEAF_SHADE = "M0 0 C7.5 -4 7.5 -12.5 0 -18Z";
 
 /**
- * Seedbook 마크 (새싹을 새긴 금화). 원본은 apps/web/brand/mark.svg — 앱 아이콘·스플래시와 같은 그림이라
+ * Seedbook 마크 (새싹을 새긴 금화). 원본은 apps/server/brand/mark.svg — 앱 아이콘·스플래시와 같은 그림이라
  * 스플래시에서 로그인 화면으로 넘어가도 같은 마크가 남는다. 원본과 같은지는 `brand-mark.test.tsx` 가 본다.
  */
 export function BrandMark({ size, className }: { size: number; className?: string }) {

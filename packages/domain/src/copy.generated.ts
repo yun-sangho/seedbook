@@ -1,6 +1,6 @@
 // 생성 파일 — 고치지 않는다. 원본은 packages/copy/messages/*.json,
 // `pnpm --filter @seedbook/copy generate` 로 다시 만든다 (packages/copy/scripts/catalog.ts).
-// database(CJS)·stock-crawler 가 node 로 바로 읽는다 — import 는 같은 패키지 이름(@seedbook/domain/…)으로만.
+// database 패키지(nodenext 타입 검사)도 읽는다 — import 는 같은 패키지 이름(@seedbook/domain/…)으로만.
 
 import { type CopyOptions, type CopyValue, copyText, registerBundledCopy } from "@seedbook/domain/copy-runtime";
 

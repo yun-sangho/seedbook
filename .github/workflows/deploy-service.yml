@@ -1,14 +1,20 @@
 name: Deploy service
 
 # 서비스 하나의 이미지를 빌드·push 하고 서버에서 그 서비스만 새 태그로 바꾼다.
-# deploy-web.yml · deploy-crawler.yml 이 CI 통과 뒤 부른다 (workflow_call).
+# deploy-web.yml 이 CI 통과 뒤 부른다 (workflow_call). 서비스는 web 하나다 — 예전 stock-crawler 는 web 에 합쳤다
+# (서버 스케줄러). 서비스를 다시 나누면 그 서비스의 deploy-<서비스>.yml 이 이 워크플로를 부른다.
 on:
   workflow_call:
     inputs:
       service:
-        description: "서비스 이름 = 이미지 이름 = apps/<service>/Dockerfile (web | stock-crawler)"
+        description: "서비스 이름 = 이미지 이름 (web)"
         required: true
         type: string
+      dockerfile:
+        description: "Dockerfile 경로. 없으면 apps/<service>/Dockerfile (web 은 apps/server/Dockerfile)"
+        required: false
+        type: string
+        default: ""
 
 env:
   REGISTRY: ghcr.io
@@ -48,13 +54,13 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
-          file: apps/${{ inputs.service }}/Dockerfile
+          file: ${{ inputs.dockerfile || format('apps/{0}/Dockerfile', inputs.service) }}
           target: production
           platforms: linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # web 번들이 기기 레코드에 쓴 번들을 남긴다 (writtenBy). crawler 는 쓰지 않는다.
+          # 서버의 `/api/health` version (커밋 sha).
           build-args: |
             APP_BUILD=${{ github.sha }}
           cache-from: type=gha,scope=${{ inputs.service }}
@@ -77,7 +83,7 @@ jobs:
     steps:
       # 서버에는 git/소스 트리가 없다. runner 가 docker-compose.yml 만 sparse
       # checkout 해서 scp 로 올린다. 코드는 GHCR 이미지 안에만 존재.
-      # web·crawler 배포가 동시에 돌 수 있으니 서비스별 자리(.compose/<service>/)에 올리고,
+      # 배포가 동시에 돌 수 있으니 서비스별 자리(.compose/<service>/)에 올리고,
       # 서버의 배포 잠금 안에서 docker-compose.yml 로 옮긴다.
       - uses: actions/checkout@v4
         with:
@@ -110,7 +116,6 @@ jobs:
           SERVICE: ${{ inputs.service }}
           # 이 서비스만 새 sha, 다른 서비스는 빈 값 → 서버 .env 의 기존 태그 유지.
           WEB_IMAGE_TAG: ${{ inputs.service == 'web' && github.sha || '' }}
-          CRAWLER_IMAGE_TAG: ${{ inputs.service == 'stock-crawler' && github.sha || '' }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL }}
@@ -123,19 +128,17 @@ jobs:
           APPLE_PRIVATE_KEY_BASE64: ${{ secrets.APPLE_PRIVATE_KEY_BASE64 }}
           APPLE_APP_BUNDLE_ID: ${{ vars.APPLE_APP_BUNDLE_ID }}
           APP_BUNDLE_ADMIN_TOKEN: ${{ secrets.APP_BUNDLE_ADMIN_TOKEN }}
-          # 푸시 알림 (APNs 인증 키, stock-crawler 가 목표 도달 알림을 보낸다. 없으면 보내지 않는다).
+          # 푸시 알림 (APNs 인증 키, 서버 스케줄러의 장 마감 작업이 보낸다. 없으면 보내지 않는다).
           # 키 ID 는 Variable (APPLE_KEY_ID 와 같이), .p8 내용만 Secret.
           APNS_KEY_ID: ${{ vars.APNS_KEY_ID }}
           APNS_PRIVATE_KEY_BASE64: ${{ secrets.APNS_PRIVATE_KEY_BASE64 }}
           WEB_PORT: ${{ vars.WEB_PORT || '127.0.0.1:3001' }}
-          CRON_MORNING: ${{ vars.CRON_MORNING }}
-          CRON_AFTERNOON: ${{ vars.CRON_AFTERNOON }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: ${{ env.DEPLOY_PORT }}
-          envs: SERVICE,WEB_IMAGE_TAG,CRAWLER_IMAGE_TAG,DATABASE_URL,BETTER_AUTH_SECRET,BETTER_AUTH_URL,KAKAO_CLIENT_ID,KAKAO_CLIENT_SECRET,KAKAO_NATIVE_APP_KEY,APPLE_CLIENT_ID,APPLE_TEAM_ID,APPLE_KEY_ID,APPLE_PRIVATE_KEY_BASE64,APPLE_APP_BUNDLE_ID,APP_BUNDLE_ADMIN_TOKEN,APNS_KEY_ID,APNS_PRIVATE_KEY_BASE64,WEB_PORT,CRON_MORNING,CRON_AFTERNOON
+          envs: SERVICE,WEB_IMAGE_TAG,DATABASE_URL,BETTER_AUTH_SECRET,BETTER_AUTH_URL,KAKAO_CLIENT_ID,KAKAO_CLIENT_SECRET,KAKAO_NATIVE_APP_KEY,APPLE_CLIENT_ID,APPLE_TEAM_ID,APPLE_KEY_ID,APPLE_PRIVATE_KEY_BASE64,APPLE_APP_BUNDLE_ID,APP_BUNDLE_ADMIN_TOKEN,APNS_KEY_ID,APNS_PRIVATE_KEY_BASE64,WEB_PORT
           command_timeout: 18m
           script_stop: true
           # ${{ env.DEPLOY_PATH }} 가 ~ 로 시작할 수 있으므로 따옴표를 두르지
@@ -145,7 +148,7 @@ jobs:
             mkdir -p ${{ env.DEPLOY_PATH }}
             cd ${{ env.DEPLOY_PATH }}
 
-            # web·crawler 배포가 동시에 돌 수 있다. .env 를 읽고 다시 쓰는 동안 다른 배포가
+            # 배포가 동시에 돌 수 있다 (push 배포와 수동 재배포). .env 를 읽고 다시 쓰는 동안 다른 배포가
             # 끼어들면 그쪽의 새 태그를 옛 값으로 덮으므로, 서버에서 한 번에 하나만 진행한다.
             # flock 은 프로세스가 끝나면(SSH 끊김 포함) 잠금을 자동으로 푼다.
             exec 9>.deploy.lock
@@ -168,14 +171,13 @@ jobs:
               if [ -f .env ]; then sed -n "s/^$1=//p" .env | tail -n 1; fi
             }
             WEB_IMAGE_TAG=$(strip "$WEB_IMAGE_TAG")
-            CRAWLER_IMAGE_TAG=$(strip "$CRAWLER_IMAGE_TAG")
             WEB_IMAGE_TAG=${WEB_IMAGE_TAG:-$(prev WEB_IMAGE_TAG)}
             WEB_IMAGE_TAG=${WEB_IMAGE_TAG:-$(prev IMAGE_TAG)}
             WEB_IMAGE_TAG=${WEB_IMAGE_TAG:-latest}
-            CRAWLER_IMAGE_TAG=${CRAWLER_IMAGE_TAG:-$(prev CRAWLER_IMAGE_TAG)}
-            CRAWLER_IMAGE_TAG=${CRAWLER_IMAGE_TAG:-$(prev IMAGE_TAG)}
-            CRAWLER_IMAGE_TAG=${CRAWLER_IMAGE_TAG:-latest}
-            echo "deploy $SERVICE — web: $WEB_IMAGE_TAG / stock-crawler: $CRAWLER_IMAGE_TAG"
+            # 마지막으로 배포한 stock-crawler 이미지 태그. 서비스는 web 에 합쳐 없어졌지만, 합치기 전 커밋으로
+            # web 을 다시 배포하면(롤백) 그 커밋의 compose·워크플로가 이 값으로 옛 crawler 를 되살린다. 그래서 지우지 않고 넘긴다.
+            CRAWLER_IMAGE_TAG=$(prev CRAWLER_IMAGE_TAG)
+            echo "deploy $SERVICE — web: $WEB_IMAGE_TAG"
             DATABASE_URL=$(strip "$DATABASE_URL")
             BETTER_AUTH_SECRET=$(strip "$BETTER_AUTH_SECRET")
             BETTER_AUTH_URL=$(strip "$BETTER_AUTH_URL")
@@ -191,12 +193,10 @@ jobs:
             APNS_KEY_ID=$(strip "$APNS_KEY_ID")
             APNS_PRIVATE_KEY_BASE64=$(strip "$APNS_PRIVATE_KEY_BASE64")
             WEB_PORT=$(strip "$WEB_PORT")
-            CRON_MORNING=$(strip "$CRON_MORNING")
-            CRON_AFTERNOON=$(strip "$CRON_AFTERNOON")
-            export WEB_IMAGE_TAG CRAWLER_IMAGE_TAG DATABASE_URL BETTER_AUTH_SECRET BETTER_AUTH_URL \
+            export WEB_IMAGE_TAG DATABASE_URL BETTER_AUTH_SECRET BETTER_AUTH_URL \
               KAKAO_CLIENT_ID KAKAO_CLIENT_SECRET KAKAO_NATIVE_APP_KEY APPLE_CLIENT_ID APPLE_TEAM_ID APPLE_KEY_ID \
               APPLE_PRIVATE_KEY_BASE64 APPLE_APP_BUNDLE_ID APP_BUNDLE_ADMIN_TOKEN APNS_KEY_ID APNS_PRIVATE_KEY_BASE64 \
-              WEB_PORT CRON_MORNING CRON_AFTERNOON
+              WEB_PORT
 
             # 추가로 .env 파일에도 동일 값을 0600 권한으로 저장 — 이후 사용자가
             # SSH 로 직접 docker compose ... 명령을 실행할 때 env 가 비어있어
@@ -220,12 +220,11 @@ jobs:
               printf 'APNS_KEY_ID=%s\n' "$APNS_KEY_ID"
               printf 'APNS_PRIVATE_KEY_BASE64=%s\n' "$APNS_PRIVATE_KEY_BASE64"
               printf 'WEB_PORT=%s\n' "$WEB_PORT"
-              printf 'CRON_MORNING=%s\n' "$CRON_MORNING"
-              printf 'CRON_AFTERNOON=%s\n' "$CRON_AFTERNOON"
             } > .env
 
             # 이 서비스 이미지만 받는다. up -d 는 전체를 맞추지만 태그·설정이 그대로인
             # 다른 서비스는 재시작되지 않는다 (compose 파일이 바뀌었으면 함께 반영된다).
+            # --remove-orphans 는 compose 파일에서 뺀 서비스의 컨테이너를 지운다 (web 에 합친 stock-crawler).
             docker compose pull "$SERVICE"
             docker compose up -d --remove-orphans
             docker compose ps

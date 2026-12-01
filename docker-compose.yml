@@ -3,31 +3,19 @@ name: ${COMPOSE_PROJECT_NAME:-seedbook}
 # Production stack.
 # - Postgres는 Supabase(managed)를 쓰므로 컴포즈에 포함하지 않는다.
 # - 이미지는 GitHub Actions 가 GHCR 에 푸시하고, 서버는 pull 만 한다.
-# - 런타임 env(DATABASE_URL, BETTER_AUTH_*, KAKAO_*, WEB_IMAGE_TAG/CRAWLER_IMAGE_TAG, WEB_PORT 등)는
+# - 런타임 env(DATABASE_URL, BETTER_AUTH_*, KAKAO_*, WEB_IMAGE_TAG, WEB_PORT 등)는
 #   GitHub Secrets/Vars 에 보관해 워크플로 deploy job 이 SSH 세션에 export 한다.
 #   docker compose 는 shell env 를 우선 사용하므로 .env.local 없이 동작한다.
 # - 서버에서 수동 디버깅이 필요하면 `set -a; source <(echo "$ENV_DUMP"); set +a`
 #   같은 식으로 임시 export 하거나, .env.local 을 직접 만들어 `docker compose
 #   --env-file .env.local ...` 으로 실행하면 된다 (워크플로에는 영향 없음).
+# - 서비스는 web 하나다. 예전 stock-crawler 서비스(종목·종가 수집, 계좌 일별 기록, 푸시 알림, 마이그레이션)는
+#   web 이 한다 — 듣기 전에 마이그레이션, SCHEDULER=on 으로 평일 06:00·16:30 작업 (apps/server/src/scheduler).
+#   배포의 `up -d --remove-orphans` 가 남은 stock-crawler 컨테이너를 지운다.
+#   운영 명령(작업 수동 실행·backfill·약관 공개): docker compose exec web node apps/server/dist/cli.js <명령>
 
 services:
-  stock-crawler:
-    image: ${CRAWLER_IMAGE:-ghcr.io/yun-sangho/seedbook/stock-crawler}:${CRAWLER_IMAGE_TAG:-latest}
-    pull_policy: always
-    restart: unless-stopped
-    environment:
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set in .env.local (Supabase connection string)}
-      CRON_MORNING: ${CRON_MORNING:-0 6 * * 1-5}
-      CRON_AFTERNOON: ${CRON_AFTERNOON:-30 16 * * 1-5}
-      # 목표 도달 푸시 알림 (APNs 인증 키). 하나라도 비면 보내지 않는다 (packages/database/src/push/apns.ts).
-      APNS_KEY_ID: ${APNS_KEY_ID:-}
-      APNS_PRIVATE_KEY_BASE64: ${APNS_PRIVATE_KEY_BASE64:-}
-      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
-      NODE_ENV: production
-      # DB 풀 크기. Supabase session pooler 서버 연결 한도 15 를 web 8 + crawler 1 로 나눈다
-      # (packages/database/src/client.ts 의 postgresPoolOptions).
-      DB_POOL_MAX: "1"
-
+  # 서버 (apps/server — Hono: API·인증·소개 사이트·스케줄러, apps/server/Dockerfile). 서비스·이미지 이름은 예전(Next) 그대로 web.
   web:
     image: ${WEB_IMAGE:-ghcr.io/yun-sangho/seedbook/web}:${WEB_IMAGE_TAG:-latest}
     pull_policy: always
@@ -48,9 +36,19 @@ services:
       APPLE_APP_BUNDLE_ID: ${APPLE_APP_BUNDLE_ID:-}
       # OTA 번들 운영자 API (apps/server/src/app-bundles/admin-token.ts, .github/workflows/app-bundle.yml). 없으면 꺼짐.
       APP_BUNDLE_ADMIN_TOKEN: ${APP_BUNDLE_ADMIN_TOKEN:-}
+      # 푸시 알림 (APNs 인증 키, 장 마감 작업이 보낸다). 하나라도 비면 보내지 않는다 (packages/database/src/push/apns.ts).
+      # APPLE_TEAM_ID 는 위 Apple 로그인과 같은 값을 쓴다.
+      APNS_KEY_ID: ${APNS_KEY_ID:-}
+      APNS_PRIVATE_KEY_BASE64: ${APNS_PRIVATE_KEY_BASE64:-}
+      # 서버 스케줄러 — 평일 KST 06:00 종목 목록, 16:30 장 마감(종가·계좌 일별 기록·알림). 시간대마다 한 번 (job_run).
+      SCHEDULER: "on"
       NODE_ENV: production
-      DB_POOL_MAX: "8"
+      # DB 풀 크기 (packages/database/src/client.ts postgresPoolOptions). Supabase session pooler 서버 연결 한도 15:
+      #   web 10 (요청 + 스케줄러 — 작업 잠금 트랜잭션이 1개를 쥐고 작업이 다른 연결을 쓴다)
+      #   + 운영 명령 2 (`docker compose exec web node apps/server/dist/cli.js …`, cli.ts 가 2 로 줄인다)
+      #   + 시작 때 마이그레이션 1 (풀을 열기 전에 닫는다) + 여유 2 (psql 등).
+      # 예전 web 8 + stock-crawler 1 에서 crawler 몫과 스케줄러 잠금 1 을 web 으로 옮겼다.
+      DB_POOL_MAX: "10"
       PORT: "3001"
-      HOSTNAME: "0.0.0.0"
     ports:
       - "${WEB_PORT:-127.0.0.1:3001}:3001"

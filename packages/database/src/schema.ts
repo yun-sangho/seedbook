@@ -449,7 +449,7 @@ export const cashItem = seedbook.table(
 );
 
 /**
- * 계좌별 하루 평가 기록. stock-crawler 가 평일 오후 시세 수집 뒤 cloud 모드 사용자의 서버 계좌로
+ * 계좌별 하루 평가 기록. 서버 스케줄러(장 마감 작업)가 평일 오후 시세 수집 뒤 cloud 모드 사용자의 서버 계좌로
  * 계산해 넣는다 (`src/account-snapshots.ts`, 같은 날 다시 돌면 덮어씀). 사용자 합계는 계좌를 더해
  * 구한다. 금액은 원.
  */

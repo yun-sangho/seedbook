@@ -5,6 +5,7 @@
  * 원칙을 적용한다. 멱등 — 여러 번 돌려도 같은 결과이고, 이미 고정 이메일인 사용자의 이름은 건드리지 않는다.
  *
  *   pnpm --filter @seedbook/database db:backfill:scrub-personal-info
+ *   운영: docker compose exec web node apps/server/dist/cli.js backfill:scrub-personal-info (같은 함수, `apps/server/src/cli`)
  */
 
 import { db } from "../src/client";

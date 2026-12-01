@@ -1,6 +1,6 @@
 /**
- * 서비스 아이콘·스플래시·로고 생성기. 원본은 apps/web/brand/mark.svg (새싹을 새긴 금화) 하나이고,
- * 웹(favicon·apple-icon·사이트 로고)과 네이티브 앱(iOS AppIcon·LaunchScreen,
+ * 서비스 아이콘·스플래시·로고 생성기. 원본은 apps/server/brand/mark.svg (새싹을 새긴 금화) 하나이고,
+ * 웹(서버가 주는 favicon·apple-icon, 소개 사이트 로고)과 네이티브 앱(iOS AppIcon·LaunchScreen,
  * Android 런처·적응형·스플래시)을 모두 만든다. 마크가 바뀌면 다시 실행:
  *
  *   pnpm brand:icons
@@ -8,14 +8,13 @@
  * 개발용 앱 Seedbook Dev 의 아이콘(같은 그림 + "DEV" 표시)도 만든다 — iOS `AppIconDev` (Dev 빌드 구성),
  * Android `src/dev/res` (dev 빌드 타입).
  *
- * 같은 원본이면 같은 파일이 나온다. sharp 는 web 의 next 의존성으로 들어와 있어 그 기준으로
- * resolve 한다. (@capacitor/assets 는 쓰지 않는다 — 출력 경로·비율을 웹과 함께 맞추기 어렵고
+ * 같은 원본이면 같은 파일이 나온다. sharp 는 루트 devDependency 다. (@capacitor/assets 는 쓰지 않는다 — 출력 경로·비율을 웹과 함께 맞추기 어렵고
  * 의존성만 늘어서.)
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import {
   BRAND_BACKGROUND,
   composeSplashSvg,
@@ -25,12 +24,11 @@ import {
 } from "./brand-icons-lib.mjs";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const webDir = path.join(rootDir, "apps/web");
+const serverDir = path.join(rootDir, "apps/server");
+const siteDir = path.join(rootDir, "apps/site");
 const mobileDir = path.join(rootDir, "apps/mobile");
-const require = createRequire(path.join(webDir, "package.json"));
-const sharp = require(require.resolve("sharp", { paths: [require.resolve("next")] }));
 
-const MARK = readFileSync(path.join(webDir, "brand/mark.svg"), "utf8");
+const MARK = readFileSync(path.join(serverDir, "brand/mark.svg"), "utf8");
 
 /** 앱 아이콘 타일: 그림 반지름 ~37 (동전 반지름 32 + 두께) — 런처가 자르는 안전 원(40) 안. */
 const TILE_SCALE = 1.12;
@@ -88,9 +86,9 @@ const faviconTile = composeSvg(MARK, {
 
 // ── 웹 ─────────────────────────────────────────────────────────────────────────
 // favicon: SVG (지원 브라우저) + ICO 16·32·48 (나머지).
-write(path.join(webDir, "app/icon.svg"), faviconTile);
+write(path.join(serverDir, "public/icon.svg"), faviconTile);
 write(
-  path.join(webDir, "app/favicon.ico"),
+  path.join(serverDir, "public/favicon.ico"),
   encodeIco(
     await Promise.all(
       [16, 32, 48].map(async (size) => ({ size, png: await rasterize(faviconTile, size) }))
@@ -98,9 +96,12 @@ write(
   )
 );
 // apple-icon (소개 사이트, iOS 홈 화면·공유): 투명 영역을 검게 칠하므로 불투명, 모서리는 iOS 가 자른다.
-write(path.join(webDir, "app/apple-icon.png"), await rasterize(tile, 180, { opaque: true }));
+write(path.join(serverDir, "public/apple-icon.png"), await rasterize(tile, 180, { opaque: true }));
 // 사이트 헤더 로고: 투명 배경, 그림에 바짝 맞춘 viewBox.
-write(path.join(webDir, "public/logo.svg"), composeSvg(MARK, { scale: 1, viewBox: "14 14 72 72" }));
+write(
+  path.join(siteDir, "public/logo.svg"),
+  composeSvg(MARK, { scale: 1, viewBox: "14 14 72 72" })
+);
 
 // ── iOS 앱 ─────────────────────────────────────────────────────────────────────
 const IOS_ASSETS = path.join(mobileDir, "ios/App/App/Assets.xcassets");

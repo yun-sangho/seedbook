@@ -6,10 +6,12 @@ import { describe, expect, it } from "vitest";
  * database 패키지가 (직접이든 다른 domain 모듈을 거쳐서든) 읽는 domain 모듈은 다른 모듈을 **같은 패키지
  * 이름으로만** import 한다 (`import { … } from "@seedbook/domain/<모듈>"`, 자기 참조).
  *
- * - database 는 `tsc` (nodenext) 로 CommonJS dist 를 만들고, 그 dist 를 운영 stock-crawler 가 node 로
- *   실행한다. node 는 domain 의 `.ts` 를 타입만 지우고 바로 읽지만 확장자 없는 상대 import 는 못 푼다.
- * - nodenext 타입 검사도 domain 파일 안의 확장자 없는 상대 import 를 오류로 본다.
- * - 패키지 이름으로 가져오면 node·nodenext·Vite·Next 모두 package exports(`./*` → `./src/*.ts`)로 푼다.
+ * - database 패키지의 타입 검사(`pnpm check-types` — `tsc`, nodenext)는 domain 파일 안의 확장자 없는 상대
+ *   import 를 오류로 본다. 이 이유가 남아 있다.
+ * - (예전 이유) 운영 stock-crawler 가 database 의 CommonJS dist 를 node 로 실행했다 — node 는 확장자 없는 상대
+ *   import 를 못 푼다. stock-crawler 는 서버에 합쳤고 운영 서버는 소스를 Vite 로 묶으므로(`apps/server/dist`) 이제
+ *   database dist 를 node 로 돌리는 곳은 없다. database tsconfig 를 bundler 해석으로 바꾸면 이 테스트를 지울 수 있다.
+ * - 패키지 이름으로 가져오면 node·nodenext·Vite 모두 package exports(`./*` → `./src/*.ts`)로 푼다.
  *   문구(`copy.generated.ts` → `copy-runtime.ts`)가 이 길을 쓴다.
  *
  * 외부 패키지·node 모듈·상대 경로 import 는 쓰지 않는다. 여러 파일에 걸친 서버 전용 로직은 database 에 둔다

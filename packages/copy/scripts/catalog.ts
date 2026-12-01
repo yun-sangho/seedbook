@@ -17,7 +17,7 @@ import {
  *   언어로 보인다). `copy.<locale>.generated.ts` 로 사본을 만든다 — 그 언어를 쓰는 쪽이 import 한다.
  * - 문구 형식과 찾는 순서(서버가 내려준 지금 문구 → 사본)는 `@seedbook/domain/copy-runtime`.
  *
- * 생성 파일은 domain 에 둔다 — 앱·소개 사이트·서버(database CJS·stock-crawler)가 모두 이미 읽는 곳이다.
+ * 생성 파일은 domain 에 둔다 — 앱·소개 사이트·서버(database 패키지 포함)가 모두 이미 읽는 곳이다.
  */
 
 export const PACKAGE_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -106,7 +106,7 @@ export function baseSource(catalog: Catalog): string {
   const keys = Object.keys(catalog).sort();
   const lines = [
     ...HEADER,
-    "// database(CJS)·stock-crawler 가 node 로 바로 읽는다 — import 는 같은 패키지 이름(@seedbook/domain/…)으로만.",
+    "// database 패키지(nodenext 타입 검사)도 읽는다 — import 는 같은 패키지 이름(@seedbook/domain/…)으로만.",
     "",
     'import { type CopyOptions, type CopyValue, copyText, registerBundledCopy } from "@seedbook/domain/copy-runtime";',
     "",

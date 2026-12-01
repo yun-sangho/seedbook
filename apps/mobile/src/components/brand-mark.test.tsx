@@ -4,9 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BrandMark } from "./brand-mark";
 
-// 마크 원본은 apps/web/brand/mark.svg 하나다 (아이콘·스플래시 생성기도 이 파일을 쓴다). 앱 번들은 웹 파일을
+// 마크 원본은 apps/server/brand/mark.svg 하나다 (아이콘·스플래시 생성기도 이 파일을 쓴다). 앱 번들은 서버 파일을
 // import 하지 않으므로 컴포넌트에 같은 그림을 옮겨 두고, 어긋나지 않게 여기서 비교한다.
-const markSvg = readFileSync(resolve(__dirname, "../../../web/brand/mark.svg"), "utf8");
+const markSvg = readFileSync(resolve(__dirname, "../../../server/brand/mark.svg"), "utf8");
 
 /** 그림 요소만 (태그·속성 순서대로) 뽑아 비교한다. 주석·title·공백·속성 표기(camelCase)는 무시한다. */
 function shapes(svg: string): string[] {

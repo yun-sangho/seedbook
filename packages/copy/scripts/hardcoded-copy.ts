@@ -13,12 +13,10 @@ import { PACKAGE_ROOT, REPO_ROOT } from "./catalog";
  */
 
 /**
- * 사용자에게 보이는 문구를 찾는 곳 (레포 기준) — 앱 화면, 소개 사이트(apps/site, 웹 서버의 dev 화면·기본 제목),
- * 서버가 돌려주는 문구(API 오류 등).
+ * 사용자에게 보이는 문구를 찾는 곳 (레포 기준) — 앱 화면, 소개 사이트(apps/site), 서버가 돌려주는 문구(API 오류 등).
  */
 export const SCAN_ROOTS = [
   "apps/mobile/src",
-  "apps/web/app",
   "apps/site/src",
   "apps/server/src",
   "packages/domain/src",
@@ -29,9 +27,8 @@ const EXCLUDED = [
   /\.test\.tsx?$/,
   /\.generated\.ts$/,
   /\/testing\//,
-  // 개발용 FAB·dev 화면 (dev 빌드에서만)
+  // 개발용 FAB·dev 화면 (dev 빌드에서만, `/dev/plant-preview` 포함)
   /^apps\/mobile\/src\/components\/dev-tools\//,
-  /^apps\/web\/app\/\(site\)\/dev\//,
   // dev 사용자 시나리오 (dev·테스트 DB 에서만)
   /^apps\/server\/src\/dev-scenarios\//,
   // 날짜로 고정된 약관·개인정보처리방침 문서
