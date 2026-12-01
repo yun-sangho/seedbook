@@ -15,7 +15,6 @@ import { formatRebalancingDate } from "@mobile/features/rebalancing/utils/format
 import { summarizeRebalancingPriceAsOf } from "@mobile/features/rebalancing/utils/rebalancing-price-as-of";
 import {
   isRebalancingCompleted,
-  isRebalancingStopped,
   rebalancingProgress,
   sessionAccount,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
@@ -33,13 +32,11 @@ import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { Divider, Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
-
-/** 지워진 계좌의 점 색 — 계좌 색 데이터가 없을 때. */
-const FALLBACK_DOT_COLOR = "var(--seed-color-palette-gray-500)";
+import { CompletedRebalancingList } from "./completed-rebalancing-list";
 
 /**
  * 하단 탭 "리밸런싱": 진행 중인 리밸런싱(할 일 목록)과 완료 기록을 탭으로 나눠 보여준다.
- * "새 리밸런싱" 으로 들어가면 계좌를 골라 권장 매매를 계산하고 시작할 수 있다.
+ * 진행 중 탭의 "새 리밸런싱" 으로 들어가면 계좌를 골라 권장 매매를 계산하고 시작할 수 있다.
  */
 export function RebalancingHomeMobile() {
   useCopyVersion();
@@ -92,32 +89,33 @@ export function RebalancingHomeMobile() {
           </ChipTabsTrigger>
         </ChipTabsList>
         <ChipTabsContent value="in-progress">
-          <SessionList
+          <InProgressList
             sessions={inProgress}
             emptyText={m.rebalancing_home_in_progress_empty()}
             onOpen={(id) => push("RebalancingSession", { id })}
           />
+          {/* 새 리밸런싱은 진행 중 탭에서만 — 완료 기록은 지난 것을 보는 곳이다. */}
+          <Divider />
+          <div className="flex justify-center pt-x4">
+            <ActionButton variant="neutralWeak" size="medium" onClick={startNew}>
+              <Icon svg={<IconPlusLine />} />
+              {m.rebalancing_home_new()}
+            </ActionButton>
+          </div>
         </ChipTabsContent>
         <ChipTabsContent value="completed">
-          <SessionList
+          <CompletedRebalancingList
             sessions={completed}
             emptyText={m.rebalancing_home_completed_empty()}
             onOpen={(id) => push("RebalancingSession", { id })}
           />
         </ChipTabsContent>
       </ChipTabsRoot>
-      <Divider />
-      <div className="flex justify-center pt-x4">
-        <ActionButton variant="neutralWeak" size="medium" onClick={startNew}>
-          <Icon svg={<IconPlusLine />} />
-          {m.rebalancing_home_new()}
-        </ActionButton>
-      </div>
     </div>
   );
 }
 
-function SessionList({
+function InProgressList({
   sessions,
   emptyText,
   onOpen,
@@ -142,30 +140,19 @@ function SessionList({
 }
 
 function SessionRow({ session, onClick }: { session: RebalancingSession; onClick: () => void }) {
-  // 계좌가 남아 있으면 현재 이름·색을, 지워졌으면 시작할 때의 이름을 쓴다.
+  // 계좌가 남아 있으면 현재 이름을, 지워졌으면 시작할 때의 이름을 쓴다.
   const entry = sessionAccount(session);
   const account = useInvestmentStore((s) =>
     s.investments.find((inv) => inv.id === entry?.accountId)
   );
   const { done, total } = rebalancingProgress(session);
-  const completed = isRebalancingCompleted(session);
-  const stopped = isRebalancingStopped(session);
-  const sellCount = session.tasks.filter((t) => t.action === "sell").length;
-  const readyToComplete = !completed && total > 0 && done === total;
-  const buyCount = total - sellCount;
+  const readyToComplete = total > 0 && done === total;
 
   return (
     <ListButtonItem
       onClick={onClick}
       // 진행 막대가 행 너비를 채우도록 제목·설명을 늘린다 (SEED 목록 본문은 내용 너비로 줄어든다).
       className="[&>*]:self-stretch"
-      prefix={
-        <span
-          className="size-x3 block rounded-full"
-          style={{ backgroundColor: account?.color ?? FALLBACK_DOT_COLOR }}
-          aria-hidden
-        />
-      }
       title={
         <span className="flex items-center gap-x2">
           <span className="t5-bold min-w-0 truncate">
@@ -176,27 +163,14 @@ function SessionRow({ session, onClick }: { session: RebalancingSession; onClick
               {m.rebalancing_home_badge_ready()}
             </Badge>
           )}
-          {completed && (
-            <Badge tone={stopped ? "warning" : "positive"} variant="weak" className="shrink-0">
-              {stopped ? m.rebalancing_home_badge_stopped() : m.rebalancing_home_badge_completed()}
-            </Badge>
-          )}
         </span>
       }
       detail={
         <span className="block min-w-0">
           <span className="t3-regular text-fg-neutral-subtle block truncate tabular-nums">
-            {session.portfolioName} ·{" "}
-            {completed
-              ? m.rebalancing_home_completed_summary({
-                  date: formatRebalancingDate(session.completedAt ?? ""),
-                  status: stopped ? "stopped" : "completed",
-                  sells: sellCount,
-                  buys: buyCount,
-                })
-              : inProgressBasisLabel(session)}
+            {session.portfolioName} · {inProgressBasisLabel(session)}
           </span>
-          {!completed && <RebalancingProgressBar done={done} total={total} />}
+          <RebalancingProgressBar done={done} total={total} />
           {readyToComplete && (
             <span className="t3-medium text-fg-brand mt-x1 block">
               {m.rebalancing_home_ready_hint()}
