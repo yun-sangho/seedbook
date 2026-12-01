@@ -827,6 +827,81 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
     expect(response.headers.get("set-auth-token")).toBeTruthy();
   });
 
+  it("ignores a kakao access token sent with the id token and signs in the id token's user", async () => {
+    const ownId = randomInt(1, 2 ** 40);
+    const victimId = randomInt(1, 2 ** 40);
+    createdEmails.push(`kakao-${ownId}@users.seedbook.invalid`);
+    const victimUserId = await signInWithKakao(victimId);
+    // 남의 카카오 액세스 토큰: `/v2/user/me` 가 피해자 회원번호를 돌려준다.
+    stubKakaoServers(victimId);
+
+    const response = await auth.handler(
+      new Request(`${BASE_URL}/api/auth/sign-in/social`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: APP_ORIGIN, ...CLIENT_HEADERS },
+        body: JSON.stringify({
+          provider: "kakao",
+          idToken: {
+            token: await kakaoIdToken(ownId),
+            nonce: NONCE,
+            accessToken: "someone-elses-kakao-access-token",
+          },
+        }),
+      })
+    );
+
+    expect(response.status).toBe(200);
+    const userId = await bearerUserId(response.headers.get("set-auth-token") ?? "");
+    expect(userId).not.toBe(victimUserId);
+    expect(await userRow(userId ?? "")).toMatchObject({
+      email: `kakao-${ownId}@users.seedbook.invalid`,
+    });
+  });
+
+  it("ignores a kakao access token sent with the id token when linking kakao", async () => {
+    const ownId = randomInt(1, 2 ** 40);
+    const victimId = randomInt(1, 2 ** 40);
+    const victimUserId = await signInWithKakao(victimId);
+    const appleSub = `001234.${randomUUID().replaceAll("-", "")}.0123`;
+    createdEmails.push(`apple-${appleSub}@users.seedbook.invalid`.toLowerCase());
+    const appleSignIn = await auth.handler(
+      new Request(`${BASE_URL}/api/auth/sign-in/social`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: BASE_URL, ...CLIENT_HEADERS },
+        body: JSON.stringify({
+          provider: "apple",
+          idToken: { token: unsignedJwt({ iss: "https://appleid.apple.com", sub: appleSub }) },
+        }),
+      })
+    );
+    const appleUserId = await sessionUserId(cookiesFrom(appleSignIn));
+    stubKakaoServers(victimId);
+
+    const response = await auth.handler(
+      new Request(`${BASE_URL}/api/auth/link-social`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: BASE_URL,
+          cookie: cookiesFrom(appleSignIn),
+        },
+        body: JSON.stringify({
+          provider: "kakao",
+          idToken: {
+            token: await kakaoIdToken(ownId),
+            nonce: NONCE,
+            accessToken: "someone-elses-kakao-access-token",
+          },
+        }),
+      })
+    );
+
+    expect(response.status).toBe(200);
+    const linkedKakao = (await accountRows(appleUserId)).find((a) => a.providerId === "kakao");
+    expect(linkedKakao?.accountId).toBe(String(ownId));
+    expect((await accountRows(victimUserId)).map((a) => a.accountId)).toEqual([String(victimId)]);
+  });
+
   it("does not hand the session token to the web kakao login (callback redirect)", async () => {
     const callback = await kakaoCallbackResponse(randomInt(1, 2 ** 40));
 
