@@ -136,15 +136,37 @@ export type AppBundleReportCounts = Record<AppBundleOutcome, number>;
 
 /** 자동 중단: 실패한 기기가 이만큼 이상이고 … */
 export const HALT_MIN_FAILURES = 3;
-/** … 결과를 보고한 기기 중 실패 비율이 이만큼 이상이면 번들을 내린다. */
+/** … 결과를 보고한 기기 중 실패 비율이 이만큼 이상이고 … */
 export const HALT_FAILURE_RATIO = 0.2;
+/**
+ * … 실패 보고가 이만큼 서로 다른 네트워크에서 왔으면 번들을 내린다. 보고 API 는 인증이 없어 기기 id 를
+ * 아무렇게나 지어 보낼 수 있다 — 한 곳에서 지어낸 보고만으로 번들을 내리지 못하게 한다.
+ */
+export const HALT_MIN_FAILURE_SOURCES = 3;
+
+/** 자동 중단 판단에 쓰는 수. */
+export interface AppBundleHaltInput {
+  /** 실패(롤백·검증 실패)를 보고한 기기 수 (한 기기는 한 번). */
+  failedDevices: number;
+  /** 적용을 보고한 기기 수. */
+  appliedDevices: number;
+  /** 실패 보고가 온 네트워크 수. */
+  failureSources: number;
+}
 
 /**
  * 번들을 자동으로 내릴지. 실패 = 롤백 + 검증 실패 (내려받기 실패는 네트워크 탓일 수 있어 뺀다).
- * 기기 몇 대의 우연한 실패로 내리지 않게 최소 건수를 둔다.
+ * 기기 몇 대의 우연한 실패로 내리지 않게 최소 건수를, 지어낸 보고로 내리지 않게 최소 네트워크 수를 둔다.
  */
-export function shouldHaltBundle(counts: AppBundleReportCounts): boolean {
-  const failures = counts.rolled_back + counts.verify_failed;
-  const total = failures + counts.applied;
-  return failures >= HALT_MIN_FAILURES && failures / total >= HALT_FAILURE_RATIO;
+export function shouldHaltBundle({
+  failedDevices,
+  appliedDevices,
+  failureSources,
+}: AppBundleHaltInput): boolean {
+  const total = failedDevices + appliedDevices;
+  return (
+    failedDevices >= HALT_MIN_FAILURES &&
+    failedDevices / total >= HALT_FAILURE_RATIO &&
+    failureSources >= HALT_MIN_FAILURE_SOURCES
+  );
 }
