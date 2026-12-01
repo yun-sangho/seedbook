@@ -47,7 +47,8 @@ type IdTokenVerifier = (token: string, nonce?: string) => Promise<boolean>;
  *   로 받는다. better-auth 의 카카오 provider 는 ID 토큰 검증을 내장하지 않아 `verifyIdToken`
  *   (`lib/kakao-id-token.ts`) 을 준다 — 없으면 ID 토큰 로그인은 거절된다. 검증한 토큰의 `sub` 이
  *   카카오 회원번호(`/v2/user/me` 의 `id`)와 같아 웹으로 가입한 사람도 같은 계정으로 들어온다.
- *   앱은 카카오 액세스 토큰을 보내지 않으므로 사용자 정보는 ID 토큰에서 읽는다.
+ *   사용자 정보는 ID 토큰에서만 읽는다 — 요청에 카카오 액세스 토큰이 함께 와도 쓰지 않는다 (검증되지 않은
+ *   남의 토큰일 수 있다).
  */
 export function kakaoProviderOptions(credentials: {
   clientId: string;
@@ -68,8 +69,12 @@ export function kakaoProviderOptions(credentials: {
     ...options,
     ...(verifyIdToken ? { verifyIdToken } : { disableIdTokenSignIn: true }),
     getUserInfo: async (token: OAuth2Tokens) => {
-      if (token.accessToken || !token.idToken) return webProvider.getUserInfo(token);
-      // ID 토큰 경로: better-auth 가 `verifyIdToken` 으로 서명을 확인한 뒤에만 부른다.
+      if (!token.idToken) return webProvider.getUserInfo(token);
+      // ID 토큰 경로: better-auth 가 `verifyIdToken` 으로 서명을 확인한 뒤에만 부른다. 이 경로에서
+      // better-auth 는 요청 본문의 `idToken.accessToken` 도 함께 넘기는데, 그 토큰은 검증되지 않았다 —
+      // 남의 카카오 액세스 토큰이면 `/v2/user/me` 가 남의 회원번호를 준다. 그래서 액세스 토큰은 보지 않고
+      // 검증한 ID 토큰의 `sub` 으로만 사용자를 정한다. 웹 OAuth 콜백은 서버가 카카오 토큰 엔드포인트에서
+      // 직접 받은 토큰이라, 거기에 ID 토큰이 섞여 와도 `sub` 이 같은 회원번호다.
       // `sub` 은 회원번호 문자열이다. 웹 경로의 `id`(숫자)와 같은 계정 키(`String(id)`)가 되게 숫자로 둔다.
       const { sub } = decodeJwt(token.idToken);
       const id = typeof sub === "string" && /^\d+$/.test(sub) ? Number(sub) : Number.NaN;
