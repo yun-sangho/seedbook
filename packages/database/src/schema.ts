@@ -845,12 +845,17 @@ export const appBundleReport = seedbook.table(
     installId: text("installId").notNull(),
     outcome: text("outcome").notNull(),
     createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    // 보고가 온 네트워크 (IPv4 /24·IPv6 /48 의 HMAC, 서버 `app-bundles/report-source.ts`). IP 는 남기지
+    // 않는다. 자동 중단에 서로 다른 네트워크 수를 세고, 네트워크마다 보고 수를 제한하는 데 쓴다.
+    // 이 열 전의 행은 null.
+    source: text("source"),
   },
   (t) => [
     primaryKey({
       columns: [t.bundleId, t.installId, t.outcome],
       name: "app_bundle_report_pkey",
     }),
+    index("app_bundle_report_bundleId_source_idx").on(t.bundleId, t.source),
   ]
 );
 

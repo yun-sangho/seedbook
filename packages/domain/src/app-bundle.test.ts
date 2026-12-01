@@ -116,23 +116,21 @@ describe("rollout", () => {
 });
 
 describe("shouldHaltBundle", () => {
-  const counts = { applied: 0, rolled_back: 0, verify_failed: 0, download_failed: 0 };
+  const input = { failedDevices: 0, appliedDevices: 0, failureSources: 3 };
 
   it("halts when enough devices fail and the failure share is high", () => {
-    expect(shouldHaltBundle({ ...counts, applied: 7, rolled_back: 2, verify_failed: 1 })).toBe(
-      true
-    );
+    expect(shouldHaltBundle({ ...input, appliedDevices: 7, failedDevices: 3 })).toBe(true);
   });
 
   it("does not halt on a couple of failures", () => {
-    expect(shouldHaltBundle({ ...counts, rolled_back: 2 })).toBe(false);
+    expect(shouldHaltBundle({ ...input, failedDevices: 2 })).toBe(false);
   });
 
   it("does not halt when failures are a small share", () => {
-    expect(shouldHaltBundle({ ...counts, applied: 100, rolled_back: 3 })).toBe(false);
+    expect(shouldHaltBundle({ ...input, appliedDevices: 100, failedDevices: 3 })).toBe(false);
   });
 
-  it("does not count download failures (often just the network)", () => {
-    expect(shouldHaltBundle({ ...counts, download_failed: 10 })).toBe(false);
+  it("does not halt when the failures come from too few networks", () => {
+    expect(shouldHaltBundle({ ...input, failedDevices: 10, failureSources: 2 })).toBe(false);
   });
 });

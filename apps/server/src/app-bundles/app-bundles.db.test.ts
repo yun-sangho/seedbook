@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { schema } from "@seedbook/database";
+import type { AppBundleOutcome } from "@seedbook/domain/app-bundle";
 import { openTestDb } from "@test/db/test-db";
 import { eq, like } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -8,6 +9,8 @@ import {
   haltBundle,
   KEEP_RECENT_FILES,
   listBundles,
+  MAX_REPORTS_PER_BUNDLE,
+  MAX_REPORTS_PER_SOURCE,
   promoteBundle,
   publishBundle,
   readBundleFile,
@@ -215,8 +218,9 @@ describe("promotion", () => {
 });
 
 describe("reports from devices", () => {
-  const report = (bundleId: string, n: number, outcome: "applied" | "rolled_back") =>
-    recordBundleReport(db, { bundleId, installId: `device-${n}`, outcome }, tick());
+  /** 기기 n 은 네트워크 n 에서 보낸다 (기본). */
+  const report = (bundleId: string, n: number, outcome: AppBundleOutcome, source = `net-${n}`) =>
+    recordBundleReport(db, { bundleId, installId: `device-${n}`, outcome, source }, tick());
 
   it("counts each device once per outcome", async () => {
     const a = await publish("a");
@@ -253,12 +257,77 @@ describe("reports from devices", () => {
     expect(await report(a, 102, "rolled_back")).toBe("recorded");
   });
 
+  it("does not halt on download failures (often just the network)", async () => {
+    const a = await publish("a");
+    for (let i = 0; i < 5; i++) await report(a, i, "download_failed");
+
+    const [summary] = await listBundles(db, 1);
+
+    expect(summary?.haltedAt).toBeNull();
+  });
+
+  it("does not halt on failure reports from random device ids on one network (abuse)", async () => {
+    const a = await publish("a");
+    const attack = () =>
+      recordBundleReport(
+        db,
+        { bundleId: a, installId: randomUUID(), outcome: "rolled_back", source: "one-network" },
+        tick()
+      );
+    await attack();
+    await attack();
+
+    expect(await attack()).toBe("recorded");
+  });
+
+  it("counts a device that reports both a rollback and a verify failure once", async () => {
+    const a = await publish("a");
+    await report(a, 1, "rolled_back");
+    await report(a, 1, "verify_failed");
+
+    expect(await report(a, 2, "rolled_back")).toBe("recorded");
+  });
+
+  it("halts on real failures from several networks after an abuse attempt", async () => {
+    const a = await publish("a");
+    for (let i = 0; i < 5; i++) await report(a, 100 + i, "rolled_back", "one-network");
+    await report(a, 1, "rolled_back");
+
+    expect(await report(a, 2, "rolled_back")).toBe("halted");
+  });
+
+  it("stops storing reports from one network past its limit", async () => {
+    const a = await publish("a");
+    for (let i = 0; i < MAX_REPORTS_PER_SOURCE; i++) await report(a, i, "applied", "one-network");
+
+    const result = await report(a, 999, "applied", "one-network");
+
+    expect(result).toBe("limited");
+    const [summary] = await listBundles(db, 1);
+    expect(summary?.reports.applied).toBe(MAX_REPORTS_PER_SOURCE);
+  });
+
+  it("stops storing reports for a bundle past its limit", async () => {
+    const a = await publish("a");
+    await db.insert(schema.appBundleReport).values(
+      Array.from({ length: MAX_REPORTS_PER_BUNDLE }, (_, i) => ({
+        bundleId: a,
+        installId: `filler-${i}`,
+        outcome: "applied",
+        source: `net-${i}`,
+      }))
+    );
+
+    expect(await report(a, 1, "rolled_back", "fresh-network")).toBe("limited");
+  });
+
   it("ignores a report for an unknown bundle", async () => {
     expect(
       await recordBundleReport(db, {
         bundleId: `${prefix}-gone`,
         installId: "device-1",
         outcome: "applied",
+        source: "net-1",
       })
     ).toBe("unknown");
   });
