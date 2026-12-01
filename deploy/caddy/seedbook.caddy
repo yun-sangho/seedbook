@@ -7,13 +7,15 @@
 #   - 연결 실패(dial)는 메서드와 상관없이 다시 시도한다.
 #   - 연결은 됐는데 응답 전에 끊긴 요청은 GET 만 다시 시도한다 (lb_retry_match 기본) — POST 가 두 번 처리되지 않게.
 #     옛 서버가 내려가는 순간의 POST 는 502 를 받을 수 있다 (앱 동기화는 다시 보낸다).
-#   - 새 컨테이너가 끝내 뜨지 않으면 deploy.sh 가 이전 이미지로 되돌린다. 그 시간(최대 3분+)은 30초로 덮지 않는다.
+#   - lb_try_duration 은 10초다. 교체 구간(보통 0.2초, 롤백 1초)은 넉넉히 덮고, 서버가 정말 죽었을 때(새 컨테이너가 뜨지
+#     않음·멈춤) 요청이 오래 매달리지 않고 10초 뒤 502 로 끝나게 한다. 장 마감 작업 중 배포(stop grace 10초까지)는
+#     끝부분이 502 일 수 있다. 새 컨테이너가 끝내 뜨지 않으면 deploy.sh 가 이전 이미지로 되돌린다 (최대 3분+, 덮지 않는다).
 # health_uri(능동 헬스 체크)는 두지 않는다 — 업스트림이 하나라 내려간 것으로 표시해도 갈 곳이 없고, 다시 올라온 것을
 # 알아차리는 데 health_interval 만큼 늦어진다.
 seedbook.boogie.ing {
 	encode zstd gzip
 	reverse_proxy localhost:3001 {
-		lb_try_duration 30s
+		lb_try_duration 10s
 		lb_try_interval 250ms
 	}
 }
