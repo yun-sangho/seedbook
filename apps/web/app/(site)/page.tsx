@@ -1,14 +1,11 @@
 import { Fragment } from "react";
 import type { Metadata } from "next";
-import { cookies, headers } from "next/headers";
-import { userAgent } from "next/server";
+import { IconMobileLine } from "@karrotmarket/react-monochrome-icon";
 import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
-import { resolveDeviceKind, VIEW_OVERRIDE_COOKIE } from "@mobile/lib/device";
 import { Badge } from "@mobile/seed-design/ui/badge";
+import { Callout } from "@mobile/seed-design/ui/callout";
 import { Divider, HStack, Text } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
-import { LandingCta } from "@web/components/landing-cta";
-import { LandingMobileOnly } from "@web/components/landing-mobile-only";
 import { COMPANY } from "@web/lib/company";
 import { FooterLink } from "./_components/footer-link";
 import { LandingGarden } from "./_components/landing-garden";
@@ -173,20 +170,19 @@ function companyInfo() {
   ];
 }
 
-/** 앱 화면은 모바일 UI 뿐이라, 데스크탑에서는 로그인 대신 휴대폰 이용을 안내한다. */
-async function isDesktopVisitor(): Promise<{ desktop: boolean; host: string }> {
-  const [headerList, cookieStore] = await Promise.all([headers(), cookies()]);
-  const agent = userAgent({ headers: headerList });
-  const kind = resolveDeviceKind({
-    deviceType: agent.device.type,
-    userAgent: agent.ua,
-    override: cookieStore.get(VIEW_OVERRIDE_COOKIE)?.value,
-  });
-  return { desktop: kind === "desktop", host: headerList.get("host") ?? "seedbook.boogie.ing" };
-}
-
-function StartAction({ desktop, host }: { desktop: boolean; host: string }) {
-  return desktop ? <LandingMobileOnly host={host} /> : <LandingCta placement="hero" />;
+/**
+ * 시작 안내. 씨드북은 iPhone 앱으로만 쓴다 (2026-12 모바일 웹 종료) — 브라우저로 앱 주소를 열어도 이 페이지로
+ * 온다 (`proxy.ts`). 로그인 버튼은 두지 않는다 (웹에는 로그인한 뒤 열 화면이 없다).
+ */
+function GetTheApp() {
+  return (
+    <Callout
+      tone="neutral"
+      prefixIcon={<IconMobileLine />}
+      title={m.site_home_get_app_title()}
+      description={m.site_home_get_app_description()}
+    />
+  );
 }
 
 const SECTION = "mx-auto w-full max-w-[1104px] px-x4 md:px-x8";
@@ -312,11 +308,10 @@ function HarvestExample() {
   );
 }
 
-export default async function HomePage() {
-  const { desktop, host } = await isDesktopVisitor();
+export default function HomePage() {
   return (
     <>
-      <SiteHeader action={desktop ? undefined : <LandingCta placement="header" />} />
+      <SiteHeader />
 
       <main className="break-keep">
         {/* 1. 히어로 — 내가 정한 목표를 내 기준으로 이뤄 가는 것 */}
@@ -333,11 +328,8 @@ export default async function HomePage() {
               {m.site_home_hero_description()}
             </p>
             <div className="mt-x10">
-              <StartAction desktop={desktop} host={host} />
+              <GetTheApp />
             </div>
-            <p className="t4-regular text-fg-neutral-subtle mt-x4">
-              {m.site_home_hero_app_store_note()}
-            </p>
           </div>
           <figure>
             <LandingGarden
@@ -479,7 +471,7 @@ export default async function HomePage() {
               <br />
               {m.site_home_closing_title_line2()}
             </h2>
-            <StartAction desktop={desktop} host={host} />
+            <GetTheApp />
           </div>
         </section>
       </main>

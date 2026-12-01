@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { buildAppContentSecurityPolicy } from "./src/lib/csp.ts";
 import { devProxyRoutes, isVitePath } from "./src/lib/dev-proxy.ts";
-import { decideMobileRoute } from "./src/lib/device.ts";
+import { decideAppRoute } from "./src/lib/device.ts";
 import { iosStartupImages } from "./src/lib/ios-splash.ts";
 import { BUNDLED_APP_API_BASE_URL } from "./src/lib/native/bundled-app-api.ts";
 
@@ -14,10 +14,11 @@ import { BUNDLED_APP_API_BASE_URL } from "./src/lib/native/bundled-app-api.ts";
  *
  * - 개발: `pnpm dev` 가 이 dev 서버(슬롯 포트 `PORT`)와 Next(`API_PORT`)를 함께 띄운다
  *   (scripts/worktree.mjs). 브라우저는 이 포트 하나만 연다 — 앱 경로(`/home`·`/accounts/...` 등)는 SPA 를 주고,
- *   그 밖(`/api`, 소개 `/`, 약관, 아이콘·manifest·sw.js 등)은 Next 로 넘긴다. 같은 origin 이라 쿠키
+ *   그 밖(`/api`, 소개 `/`, 약관, 아이콘 등)은 Next 로 넘긴다. 같은 origin 이라 쿠키
  *   세션·"개발용 빠른 로그인"·카카오 로그인(BETTER_AUTH_URL = 이 포트)이 그대로 된다.
  * - 빌드: `dist/` 에 `index.html` + `_app/` (번들). 앱 경로와 겹치지 않도록 번들
- *   폴더를 `_app` 으로 둔다. 운영 웹은 이 결과를 Next 가 같이 서빙한다 (apps/web/scripts/copy-app.mjs).
+ *   폴더를 `_app` 으로 둔다. 이 결과는 네이티브 앱 번들(`cap sync`)·OTA 번들로만 나간다 — 운영 웹은 앱
+ *   화면을 주지 않는다 (2026-12 모바일 웹 종료, `src/lib/device.ts` `decideWebRoute`).
  */
 
 const ROOT = import.meta.dirname;
@@ -27,8 +28,8 @@ const APP_DIR = "_app";
 const APP_VERSION: string = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")).version;
 
 /**
- * 앱 경로를 운영과 같은 규칙(`decideMobileRoute`, 웹 서버 proxy 와 같은 함수)으로 가른다. 개발에서는
- * 어떤 브라우저든 모바일로 본다 — 데스크탑 브라우저에서도 `seedbook.view` 쿠키 없이 앱 화면이 열린다.
+ * 앱 경로를 번들 앱과 같은 규칙(`decideAppRoute`)으로 가른다. 개발에서는 어떤 브라우저든 앱 화면을 받는다
+ * — 운영 웹은 앱 화면을 주지 않지만, 개발·QA 는 브라우저로 한다.
  */
 function appRoutes(): Plugin {
   return {
@@ -49,9 +50,9 @@ function appRoutes(): Plugin {
         if (url.pathname.length > 1 && url.pathname.endsWith("/")) {
           return redirect(308, url.pathname.replace(/\/+$/, ""));
         }
-        const decision = decideMobileRoute(url.pathname, "mobile");
+        const decision = decideAppRoute(url.pathname);
         if (decision.type === "redirect") return redirect(307, decision.pathname);
-        if (decision.type === "rewrite") req.url = "/index.html";
+        if (decision.type === "app") req.url = "/index.html";
         next();
       });
     },
@@ -78,7 +79,6 @@ function appHtml({ isDev, apiBaseUrl }: { isDev: boolean; apiBaseUrl: string }):
       if (!html.includes(CHARSET_META)) throw new Error(`index.html 에 ${CHARSET_META} 가 없다`);
       const policy = buildAppContentSecurityPolicy({
         isDev,
-        meta: true,
         apiOrigins: [new URL(apiBaseUrl).origin],
       });
       const csp = `<meta http-equiv="Content-Security-Policy" content="${policy}" />`;

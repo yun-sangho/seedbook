@@ -11,7 +11,6 @@ const BUTTON_SOURCES = [
   "apps/mobile/src/features",
   "apps/mobile/src/components",
   "apps/web/app",
-  "apps/web/components",
 ];
 
 describe("ActionButton", () => {

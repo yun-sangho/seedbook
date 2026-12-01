@@ -810,9 +810,6 @@ registerBundledCopy("ko", {
   settings_menu_backup_detail: "내보내기, 가져오기",
   settings_menu_backup_title: "백업",
   settings_menu_delete_account: "탈퇴하기",
-  settings_menu_install_detail: "앱처럼 전체 화면으로 바로 열 수 있어요",
-  settings_menu_install_ios_detail: "Safari 하단 공유 버튼 → '홈 화면에 추가'를 눌러주세요",
-  settings_menu_install_title: "홈 화면에 앱 설치",
   settings_menu_legal_changes: "{date}부터 바뀌어요",
   settings_menu_login_methods_detail: "다른 로그인 수단을 같은 계정에 연결해요",
   settings_menu_login_methods_title: "로그인 수단",
@@ -870,9 +867,6 @@ registerBundledCopy("ko", {
   settings_storage_progress_prepare_download: "받을 데이터를 준비하고 있어요",
   settings_storage_progress_prepare_upload: "올릴 데이터를 준비하고 있어요",
   settings_storage_progress_upload: "자산 데이터를 올리는 중 (1/2)",
-  settings_storage_separate_native: "앱과 브라우저는 데이터가 따로 저장돼요",
-  settings_storage_separate_notice: "{notice}. 클라우드에 저장하면 어디서든 같은 데이터를 볼 수 있어요.",
-  settings_storage_separate_web: "Safari와 홈 화면 앱은 데이터가 따로 저장돼요",
   settings_storage_stop_quarantine: "일부 변경을 저장하지 못했어요",
   settings_storage_stop_server_behind: "서버 업데이트를 기다리는 중이에요",
   settings_storage_stop_unauthenticated: "다시 로그인하면 동기화가 이어져요",
@@ -933,9 +927,6 @@ registerBundledCopy("ko", {
   site_home_company_email_label: "이메일",
   site_home_company_name_label: "회사명",
   site_home_company_registration_label: "사업자등록번호",
-  site_home_cta_kakao: "카카오로 시작하기",
-  site_home_cta_my_assets: "내 자산 보기",
-  site_home_cta_pending: "잠시만요…",
   site_home_fact_device_only_description: "내 스마트폰에만 저장하면 자산 정보가 스마트폰 밖으로 나가지 않아요. 다른 기기에서도 보려면 클라우드 저장을 고르면 돼요.",
   site_home_fact_device_only_title: "자산 정보를 내 스마트폰에만 둘 수 있어요",
   site_home_fact_no_management_description: "증권사 계좌에 연결하거나 종목을 추천하지 않아요. 사고파는 건 내가 판단해서 내 증권사 앱에서 해요.",
@@ -947,6 +938,8 @@ registerBundledCopy("ko", {
   site_home_facts_title: "자산 관리를 대신하지 않고, 자산 정보를 다른 곳에 쓰지 않아요",
   site_home_footer_privacy: "개인정보처리방침",
   site_home_footer_terms: "이용약관",
+  site_home_get_app_description: "App Store 출시를 준비하고 있어요.",
+  site_home_get_app_title: "씨드북은 iPhone 앱으로 써요",
   site_home_goal_example_investment_goal: "노후 자금 3억원",
   site_home_goal_example_investment_standard: "주식 60% · 채권 40%",
   site_home_goal_example_loan_goal: "전세 대출 다 갚기",
@@ -954,7 +947,6 @@ registerBundledCopy("ko", {
   site_home_goal_example_savings_goal: "여행 자금 500만원",
   site_home_goal_example_savings_standard: "매달 50만원 모으기",
   site_home_goal_example_standard: "기준 {standard}",
-  site_home_hero_app_store_note: "App Store 앱은 출시를 준비하고 있어요. 지금은 휴대폰 브라우저에서 바로 쓸 수 있어요.",
   site_home_hero_description: "자산마다 목표와 기준을 정하면, 지금 어디쯤인지 보여 주고 이룬 목표는 쌓여 가요.",
   site_home_hero_garden_alt: "화분 세 개가 놓인 정원. 어린 묘목, 꽃이 피고 열매 맺은 나무, 막 돋은 고사리 새순이 있다",
   site_home_hero_garden_caption: "목표에 가까워질수록 식물이 자라요",
@@ -962,8 +954,6 @@ registerBundledCopy("ko", {
   site_home_hero_title_line2: "내 기준대로 이뤄 가요",
   site_home_meta_description: "투자 포트폴리오, 저축, 적금, 대출처럼 자산마다 목표와 지킬 기준을 정하고 이뤄 가요. 지금 어디쯤인지 보여 주고, 기준에서 벗어나면 알려 주고, 이룬 목표는 눈에 보이게 쌓여요. 저축·적금·대출은 준비 중이에요.",
   site_home_meta_title: "씨드북 - 내 자산의 목표를, 내 기준대로",
-  site_home_mobile_only_open_here: "이 브라우저에서 모바일 화면으로 열기",
-  site_home_mobile_only_visit: "휴대폰 브라우저에서 {host} 에 접속해 시작하세요",
   site_home_record_example_done_label: "목표 달성",
   site_home_record_example_fern_goal: "1,000만원 모으기",
   site_home_record_example_fern_source: "투자 포트폴리오 · 1년 9개월",
@@ -993,14 +983,8 @@ registerBundledCopy("ko", {
   site_home_step_record_title: "이룬 목표는 기록으로 남아요",
   site_home_steps_title: "목표를 이뤄 가는 네 걸음",
   site_legal_meta_title: "{title} - 씨드북",
-  site_manifest_shortcut_accounts: "계좌",
-  site_manifest_shortcut_portfolios: "포트폴리오",
   site_meta_app_description: "투자 계좌 · 포트폴리오 · 리밸런싱 관리 도구",
   site_meta_app_title: "씨드북 - 자산 관리",
-  site_offline_check_network: "네트워크 연결을 확인한 뒤 다시 시도해 주세요.",
-  site_offline_meta_title: "오프라인 - 씨드북",
-  site_offline_online_only: "씨드북은 온라인 환경에서만 동작해요.",
-  site_offline_title: "인터넷에 연결되어 있지 않아요",
 });
 
 /** 문구 — `m.<키>(매개변수)`. 지금 언어의 지금 문구(서버) → 사본 순으로 찾는다. */
@@ -3420,15 +3404,6 @@ export const m = {
   /** 탈퇴하기 */
   settings_menu_delete_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_menu_delete_account", inputs, options),
-  /** 앱처럼 전체 화면으로 바로 열 수 있어요 */
-  settings_menu_install_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("settings_menu_install_detail", inputs, options),
-  /** Safari 하단 공유 버튼 → '홈 화면에 추가'를 눌러주세요 */
-  settings_menu_install_ios_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("settings_menu_install_ios_detail", inputs, options),
-  /** 홈 화면에 앱 설치 */
-  settings_menu_install_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("settings_menu_install_title", inputs, options),
   /** {date}부터 바뀌어요 */
   settings_menu_legal_changes: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
     copyText("settings_menu_legal_changes", inputs, options),
@@ -3600,15 +3575,6 @@ export const m = {
   /** 자산 데이터를 올리는 중 (1/2) */
   settings_storage_progress_upload: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_storage_progress_upload", inputs, options),
-  /** 앱과 브라우저는 데이터가 따로 저장돼요 */
-  settings_storage_separate_native: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("settings_storage_separate_native", inputs, options),
-  /** {notice}. 클라우드에 저장하면 어디서든 같은 데이터를 볼 수 있어요. */
-  settings_storage_separate_notice: (inputs: { notice: CopyValue }, options?: CopyOptions): string =>
-    copyText("settings_storage_separate_notice", inputs, options),
-  /** Safari와 홈 화면 앱은 데이터가 따로 저장돼요 */
-  settings_storage_separate_web: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("settings_storage_separate_web", inputs, options),
   /** 일부 변경을 저장하지 못했어요 */
   settings_storage_stop_quarantine: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_storage_stop_quarantine", inputs, options),
@@ -3789,15 +3755,6 @@ export const m = {
   /** 사업자등록번호 */
   site_home_company_registration_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_company_registration_label", inputs, options),
-  /** 카카오로 시작하기 */
-  site_home_cta_kakao: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_cta_kakao", inputs, options),
-  /** 내 자산 보기 */
-  site_home_cta_my_assets: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_cta_my_assets", inputs, options),
-  /** 잠시만요… */
-  site_home_cta_pending: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_cta_pending", inputs, options),
   /** 내 스마트폰에만 저장하면 자산 정보가 스마트폰 밖으로 나가지 않아요. 다른 기기에서도 보려면 클라우드 저장을 고르면 돼요. */
   site_home_fact_device_only_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_fact_device_only_description", inputs, options),
@@ -3831,6 +3788,12 @@ export const m = {
   /** 이용약관 */
   site_home_footer_terms: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_footer_terms", inputs, options),
+  /** App Store 출시를 준비하고 있어요. */
+  site_home_get_app_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_get_app_description", inputs, options),
+  /** 씨드북은 iPhone 앱으로 써요 */
+  site_home_get_app_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_get_app_title", inputs, options),
   /** 노후 자금 3억원 */
   site_home_goal_example_investment_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_goal_example_investment_goal", inputs, options),
@@ -3852,9 +3815,6 @@ export const m = {
   /** 기준 {standard} */
   site_home_goal_example_standard: (inputs: { standard: CopyValue }, options?: CopyOptions): string =>
     copyText("site_home_goal_example_standard", inputs, options),
-  /** App Store 앱은 출시를 준비하고 있어요. 지금은 휴대폰 브라우저에서 바로 쓸 수 있어요. */
-  site_home_hero_app_store_note: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_hero_app_store_note", inputs, options),
   /** 자산마다 목표와 기준을 정하면, 지금 어디쯤인지 보여 주고 이룬 목표는 쌓여 가요. */
   site_home_hero_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_hero_description", inputs, options),
@@ -3876,12 +3836,6 @@ export const m = {
   /** 씨드북 - 내 자산의 목표를, 내 기준대로 */
   site_home_meta_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_meta_title", inputs, options),
-  /** 이 브라우저에서 모바일 화면으로 열기 */
-  site_home_mobile_only_open_here: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_mobile_only_open_here", inputs, options),
-  /** 휴대폰 브라우저에서 {host} 에 접속해 시작하세요 */
-  site_home_mobile_only_visit: (inputs: { host: CopyValue }, options?: CopyOptions): string =>
-    copyText("site_home_mobile_only_visit", inputs, options),
   /** 목표 달성 */
   site_home_record_example_done_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_record_example_done_label", inputs, options),
@@ -3969,30 +3923,12 @@ export const m = {
   /** {title} - 씨드북 */
   site_legal_meta_title: (inputs: { title: CopyValue }, options?: CopyOptions): string =>
     copyText("site_legal_meta_title", inputs, options),
-  /** 계좌 */
-  site_manifest_shortcut_accounts: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_manifest_shortcut_accounts", inputs, options),
-  /** 포트폴리오 */
-  site_manifest_shortcut_portfolios: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_manifest_shortcut_portfolios", inputs, options),
   /** 투자 계좌 · 포트폴리오 · 리밸런싱 관리 도구 */
   site_meta_app_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_meta_app_description", inputs, options),
   /** 씨드북 - 자산 관리 */
   site_meta_app_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_meta_app_title", inputs, options),
-  /** 네트워크 연결을 확인한 뒤 다시 시도해 주세요. */
-  site_offline_check_network: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_offline_check_network", inputs, options),
-  /** 오프라인 - 씨드북 */
-  site_offline_meta_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_offline_meta_title", inputs, options),
-  /** 씨드북은 온라인 환경에서만 동작해요. */
-  site_offline_online_only: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_offline_online_only", inputs, options),
-  /** 인터넷에 연결되어 있지 않아요 */
-  site_offline_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_offline_title", inputs, options),
 };
 
 export type CopyKey = keyof typeof m;

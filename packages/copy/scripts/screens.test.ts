@@ -84,9 +84,7 @@ describe("screen resolver (repo app code)", () => {
     expect(ids("apps/web/app/(site)/page.tsx", 1)).toEqual(["site"]);
   });
 
-  it("names the landing buttons, manifest and root metadata as the site", () => {
-    expect(ids("apps/web/components/landing-cta.tsx", 1)).toEqual(["site"]);
-    expect(ids("apps/web/app/manifest.ts", 1)).toEqual(["site"]);
+  it("names the root metadata as the site", () => {
     expect(ids("apps/web/app/layout.tsx", 1)).toEqual(["site"]);
   });
 });

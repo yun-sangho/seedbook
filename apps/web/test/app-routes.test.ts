@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { APP_SECTIONS, decideMobileRoute } from "@mobile/lib/device";
+import { APP_SECTIONS, decideWebRoute } from "@mobile/lib/device";
 import { describe, expect, it } from "vitest";
 
 const WEB_ROOT = resolve(__dirname, "..");
@@ -22,7 +22,7 @@ function publicTopLevelNames(): string[] {
 describe("app routes and the site share one domain", () => {
   const appSegments = APP_SECTIONS.map((section) => section.slice(1));
 
-  it("keeps Next pages off the app section names (the proxy would serve the app there)", () => {
+  it("keeps Next pages off the app section names (the proxy sends them to the landing page)", () => {
     expect(nextTopLevelSegments().filter((name) => appSegments.includes(name))).toEqual([]);
   });
 
@@ -31,9 +31,9 @@ describe("app routes and the site share one domain", () => {
   });
 
   it.each(nextTopLevelSegments().filter((name) => !["api", "dev"].includes(name)))(
-    "leaves the site page /%s to Next on a phone",
+    "leaves the site page /%s to Next",
     (name) => {
-      expect(decideMobileRoute(`/${name}`, "mobile")).toEqual({ type: "pass" });
+      expect(decideWebRoute(`/${name}`)).toEqual({ type: "pass" });
     }
   );
 });

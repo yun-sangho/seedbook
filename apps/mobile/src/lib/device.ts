@@ -1,27 +1,19 @@
 /**
- * 모바일 / 데스크탑 렌더링 분기 규칙.
+ * 앱 경로 규칙.
  *
- * 앱 화면은 모바일 UI (Vite SPA, SEED Design) 하나뿐이다. 모바일 UA 는 웹 서버 `apps/web/proxy.ts`
- * 에서 URL 을 유지한 채 앱 화면(`rewrite`, SPA 의 index.html)을 받고, 데스크탑은 앱 경로에 들어오면 소개 페이지(`/`)로
- * 보낸다. 태블릿도 모바일 화면을 받는다.
+ * 앱 화면(Vite SPA, SEED Design)은 네이티브 앱 번들로만 쓴다 — 앱이 주소를 정리하고(`decideAppRoute`,
+ * `lib/native/bundled-app.ts`), 앱 dev 서버(vite.config.ts)가 같은 규칙으로 브라우저에 앱 화면을 준다.
+ * 운영 웹 서버(`apps/web/proxy.ts`)는 앱 화면을 주지 않는다 — 브라우저가 앱 경로를 열면 소개 페이지로
+ * 보낸다 (`decideWebRoute`, 2026-12 모바일 웹 종료).
  *
- * 이 파일은 순수 함수만 둔다 — 웹 서버 proxy, 앱 dev 서버(vite.config.ts), 테스트가 함께 쓴다.
+ * 이 파일은 순수 함수만 둔다 — 웹 서버 proxy, 앱, 앱 dev 서버, 테스트가 함께 쓴다.
  */
-
-export type DeviceKind = "mobile" | "desktop";
-
-/**
- * 데스크탑 브라우저에서 모바일 화면을 쓰고 싶을 때 쓰는 쿠키 (`mobile`). 예전에는
- * `desktop` 으로 휴대폰에서 PC 화면을 강제할 수 있었지만, PC 앱 화면이 없어져 무시한다.
- */
-export const VIEW_OVERRIDE_COOKIE = "seedbook.view";
 
 /** 옛 Next 모바일 트리 prefix. 지금은 공개 URL 로 돌려보내기만 한다 (옛 북마크). */
-export const MOBILE_TREE_PREFIX = "/m";
+const MOBILE_TREE_PREFIX = "/m";
 
 /**
- * 앱 홈 (정원). 웹에서는 같은 도메인의 `/` 가 소개 페이지라 홈은 `/home` 이다. 번들 앱·옛 셸·설치 PWA 는
- * `/` 나 `start_url` 로 열려 여기로 온다.
+ * 앱 홈 (정원). 같은 도메인의 `/` 가 소개 페이지라 홈은 `/home` 이다. 번들 앱은 `/` 로 열려 여기로 온다.
  */
 export const APP_HOME = "/home";
 
@@ -29,7 +21,7 @@ export const APP_HOME = "/home";
 const APP_SETTINGS = "/settings";
 const LEGACY_ADMIN = "/admin";
 
-/** 데스크탑에서 앱 경로로 들어오면 보낼 소개 페이지. */
+/** 브라우저가 운영 웹에서 앱 경로로 들어오면 보낼 소개 페이지 (앱 설치 안내가 있다). */
 const LANDING = "/";
 
 /**
@@ -68,8 +60,8 @@ const APP_PAGE_PATTERNS = [
 ];
 
 /**
- * 옛 앱 경로(2026-11 까지 모든 화면이 `/assets` 아래였다). 설치 PWA 의 `start_url`, 북마크, 로그인
- * 왕복 중의 돌아올 주소, 옛 번들의 주소가 이 경로로 올 수 있어 지우지 않는다.
+ * 옛 앱 경로(2026-11 까지 모든 화면이 `/assets` 아래였다). 옛 번들의 주소·북마크가 이 경로로 올 수 있어
+ * 지우지 않는다.
  */
 const LEGACY_APP_PREFIX = "/assets";
 const LEGACY_SECTIONS: Record<string, string> = {
@@ -103,33 +95,45 @@ export function isIosAppUserAgent(userAgent: string | undefined): boolean {
   return isNativeAppUserAgent(userAgent) && !userAgent?.includes("Android");
 }
 
-export function resolveDeviceKind(input: {
-  deviceType: string | undefined;
-  userAgent?: string;
-  override?: string;
-}): DeviceKind {
-  if (input.override === "mobile") return "mobile";
-  // 네이티브 앱은 모바일 UI 만 담는다 — iPad 앱도 모바일 화면.
-  if (isNativeAppUserAgent(input.userAgent)) return "mobile";
-  return input.deviceType === "mobile" || input.deviceType === "tablet" ? "mobile" : "desktop";
-}
-
-export type MobileRouteDecision =
+export type AppRouteDecision =
   | { type: "pass" }
-  | { type: "rewrite"; pathname: string }
+  | { type: "app" }
   | { type: "redirect"; pathname: string };
+
+export type WebRouteDecision = { type: "pass" } | { type: "redirect"; pathname: string };
 
 function matchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
-export function decideMobileRoute(
+/** 앱 구역·옛 앱 경로(`/assets`·`/admin`·`/m`) 인지. 정해진 화면이 아니어도 앱 구역 아래면 앱 경로다. */
+function isAppPath(pathname: string): boolean {
+  return [...APP_SECTIONS, LEGACY_APP_PREFIX, LEGACY_ADMIN, MOBILE_TREE_PREFIX].some((prefix) =>
+    matchesPrefix(pathname, prefix)
+  );
+}
+
+/**
+ * 운영 웹 서버(`apps/web/proxy.ts`)의 경로 규칙. 앱 화면은 네이티브 앱으로만 쓰므로, 브라우저(휴대폰·태블릿·
+ * 데스크탑·설치된 PWA·옛 셸 모두)가 앱 경로를 열면 소개 페이지로 보낸다. 옛 `/m/...` 의 사이트 페이지
+ * (`/m/terms` 등)는 공개 URL 로 돌려보낸다.
+ */
+export function decideWebRoute(pathname: string): WebRouteDecision {
+  if (matchesPrefix(pathname, MOBILE_TREE_PREFIX)) {
+    const stripped = pathname.slice(MOBILE_TREE_PREFIX.length);
+    if (stripped !== "" && !isAppPath(stripped)) return { type: "redirect", pathname: stripped };
+  }
+  return isAppPath(pathname) ? { type: "redirect", pathname: LANDING } : { type: "pass" };
+}
+
+/**
+ * 앱(번들 앱·앱 dev 서버)의 경로 규칙: 앱 화면(`app`)을 그릴지, 다른 주소로 옮길지, 앱 밖(`pass`)인지.
+ */
+export function decideAppRoute(
   pathname: string,
-  kind: DeviceKind,
   options: { nativeApp?: boolean } = {}
-): MobileRouteDecision {
-  // 네이티브 앱은 설치 PWA 의 start_url 처럼 랜딩 대신 홈으로 연다. (Capacitor 의
-  // appStartPath 는 iOS 에서 원격 server.url 과 함께 쓸 수 없어 서버에서 보낸다.)
+): AppRouteDecision {
+  // 네이티브 앱은 랜딩 대신 홈으로 연다.
   if (options.nativeApp && pathname === "/") {
     return { type: "redirect", pathname: APP_HOME };
   }
@@ -141,25 +145,15 @@ export function decideMobileRoute(
   }
 
   const legacy = currentAppPath(pathname);
-  const isAppPath =
-    legacy !== null ||
-    [...APP_SECTIONS, LEGACY_ADMIN].some((prefix) => matchesPrefix(pathname, prefix));
-
-  if (kind === "desktop") {
-    return isAppPath ? { type: "redirect", pathname: LANDING } : { type: "pass" };
-  }
-
   if (legacy !== null) return { type: "redirect", pathname: legacy };
 
-  if (APP_PAGE_PATTERNS.some((pattern) => pattern.test(pathname))) {
-    return { type: "rewrite", pathname: `${MOBILE_TREE_PREFIX}${pathname}` };
-  }
+  if (APP_PAGE_PATTERNS.some((pattern) => pattern.test(pathname))) return { type: "app" };
 
   if (matchesPrefix(pathname, LEGACY_ADMIN)) {
     return { type: "redirect", pathname: APP_SETTINGS };
   }
 
-  if (isAppPath) {
+  if (isAppPath(pathname)) {
     return { type: "redirect", pathname: APP_HOME };
   }
 
