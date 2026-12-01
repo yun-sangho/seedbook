@@ -11,6 +11,8 @@ import { dueToday, isClock, SCHEDULER_TIMEZONE, slotKey, weekdayCron } from "./s
  * - 시간대마다 한 번만 (`runOnce`, `job_run`). 여러 서버가 떠 있어도 한쪽만 돈다.
  * - 시작할 때 오늘 이미 지난 시간대 중 끝나지 않은 것을 이어 돌린다 (배포 재시작으로 끊긴 수집).
  * - 이 프로세스 안에서는 작업을 하나씩 차례로 돌린다.
+ * - 실패한 시간대는 같은 날 `retryDelaysMs` 간격으로 다시 돈다 (기다리는 동안 다른 작업은 막지 않는다). 다 실패하면
+ *   그 날은 포기하고 `failed` 로 남긴다 — 서버가 다시 뜨면 그 날 안에서는 이어 돈다.
  * - `stop` 은 새 작업을 받지 않고 도는 작업을 `waitMs` 까지 기다린다. 못 끝낸 작업은 다음 시작 때 다시 돈다.
  *
  * `SCHEDULER=on` 일 때만 켠다 (`startSchedulerFromEnv`) — 기본은 꺼짐. 운영 compose(`docker-compose.yml`)가 켠다.
@@ -19,8 +21,15 @@ import { dueToday, isClock, SCHEDULER_TIMEZONE, slotKey, weekdayCron } from "./s
 
 export const SHUTDOWN_WAIT_MS = 30_000;
 
+/**
+ * 실패한 시간대를 다시 돌리기 전 기다리는 시간 — 3번, 5·15·40분. 네이버가 잠깐 흔들린 것은 5분 뒤에, 길게 멈춘 것은
+ * 한 시간 안에 다시 본다. 장 마감 작업(16:30)이 매번 끝까지 실패해도 마지막 시도가 18시 전후에 시작해 그 날 안에 끝난다
+ * (시세 수집은 연속 실패·기한으로 몇 분 안에 멈춘다).
+ */
+export const RETRY_DELAYS_MS: readonly number[] = [5 * 60_000, 15 * 60_000, 40 * 60_000];
+
 export interface SchedulerHandle {
-  /** 줄 선 작업이 모두 끝날 때 (테스트). */
+  /** 줄 선 작업과 기다리는 다시 돌기가 모두 끝날 때 (테스트). */
   idle(): Promise<void>;
   /** 새 작업을 멈추고 도는 작업을 기다린다. 제때 끝났으면 true. */
   stop(waitMs?: number): Promise<boolean>;
@@ -38,6 +47,15 @@ export interface SchedulerOptions {
   now?: () => Date;
   /** node-cron `schedule` (테스트에서 바꾼다). */
   schedule?: Schedule;
+  /** 실패한 시간대를 다시 돌리기 전 기다리는 시간들 (길이 = 다시 도는 횟수). */
+  retryDelaysMs?: readonly number[];
+}
+
+interface PendingRetry {
+  timer: ReturnType<typeof setTimeout>;
+  /** 다시 돌기를 줄에 세웠거나 `stop` 으로 버렸을 때. */
+  settled: Promise<void>;
+  settle: () => void;
 }
 
 export function startScheduler({
@@ -45,24 +63,68 @@ export function startScheduler({
   jobs = DEFAULT_JOBS,
   now = () => new Date(),
   schedule = cron.schedule,
+  retryDelaysMs = RETRY_DELAYS_MS,
 }: SchedulerOptions): SchedulerHandle {
   let queue: Promise<void> = Promise.resolve();
   let stopping = false;
+  const retries = new Set<PendingRetry>();
 
-  function enqueue(job: ScheduledJob, slot: string): void {
+  function enqueue(job: ScheduledJob, slot: string, retry = 0): void {
     queue = queue.then(async () => {
       if (stopping) return;
       const started = Date.now();
+      let failed = false;
       try {
         const outcome = await runOnce(db, { job: job.name, slot }, job.run, now);
         const meta = { outcome, seconds: ((Date.now() - started) / 1000).toFixed(1) };
-        if (outcome === "failed") logger.error(`job failed: ${job.name} ${slot}`, meta);
+        failed = outcome === "failed";
+        if (failed) logger.error(`job failed: ${job.name} ${slot}`, meta);
         else logger.info(`job ${job.name} ${slot}: ${outcome}`, meta);
       } catch (e) {
-        // job_run 을 읽고 쓰지 못했다 (DB 연결 등). 다음 시작 때 다시 돈다.
+        // job_run 을 읽고 쓰지 못했다 (DB 연결 등).
+        failed = true;
         logger.error(`job_run read/write failed: ${job.name} ${slot}`, { error: String(e) });
       }
+      if (failed) retryLater(job, slot, retry);
     });
+  }
+
+  function retryLater(job: ScheduledJob, slot: string, retry: number): void {
+    if (stopping) return;
+    const delay = retryDelaysMs[retry];
+    if (delay === undefined) {
+      logger.error(`job gave up for today after ${retry} retries: ${job.name} ${slot}`);
+      return;
+    }
+    logger.warn(
+      `job ${job.name} ${slot}: retry ${retry + 1}/${retryDelaysMs.length} in ${delay}ms`
+    );
+    let settle!: () => void;
+    const settled = new Promise<void>((resolve) => {
+      settle = resolve;
+    });
+    const pending: PendingRetry = {
+      settled,
+      settle,
+      timer: setTimeout(() => {
+        retries.delete(pending);
+        enqueue(job, slot, retry + 1);
+        settle();
+      }, delay),
+    };
+    // 기다리는 다시 돌기 때문에 프로세스가 끝나지 못하는 일이 없게 한다.
+    pending.timer.unref?.();
+    retries.add(pending);
+  }
+
+  /** 줄 선 작업과 기다리는 다시 돌기가 모두 끝날 때까지. */
+  async function idle(): Promise<void> {
+    for (;;) {
+      const current = queue;
+      await current;
+      if (retries.size === 0 && current === queue) return;
+      if (retries.size > 0) await Promise.race([...retries].map((retry) => retry.settled));
+    }
   }
 
   const tasks = jobs.map((job) =>
@@ -83,9 +145,14 @@ export function startScheduler({
   });
 
   return {
-    idle: () => queue,
+    idle,
     async stop(waitMs = SHUTDOWN_WAIT_MS) {
       stopping = true;
+      for (const retry of retries) {
+        clearTimeout(retry.timer);
+        retry.settle();
+      }
+      retries.clear();
       await Promise.all(tasks.map((task) => task.stop()));
       let timer: ReturnType<typeof setTimeout> | undefined;
       const timedOut = new Promise<false>((resolve) => {
