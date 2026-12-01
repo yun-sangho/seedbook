@@ -5,9 +5,9 @@ description: seedbook 운영 배포·인프라 상세 — Docker Compose + Caddy
 
 # 운영 배포 · 인프라
 
-루트 `CLAUDE.md` "Deployment" 의 자세한 내용이다. 마이그레이션 규칙은 `packages/database/CLAUDE.md`. 네이티브 앱 릴리스·OTA 번들은 `app-release` 스킬.
+루트 `AGENTS.md` "Deployment" 의 자세한 내용이다. 마이그레이션 규칙은 `packages/database/AGENTS.md`. 네이티브 앱 릴리스·OTA 번들은 `app-release` 스킬.
 
-> 경로 앞이 없는 `lib/…`·`features/…`·`components/…` 는 `apps/mobile/src/`, `server/…` 는 `apps/server/src/`, `app/api/…` 는 `apps/server/src/routes/` 아래다 (`apps/mobile/CLAUDE.md` "코드 구조").
+> 경로 앞이 없는 `lib/…`·`features/…`·`components/…` 는 `apps/mobile/src/`, `server/…` 는 `apps/server/src/`, `app/api/…` 는 `apps/server/src/routes/` 아래다 (`apps/mobile/AGENTS.md` "코드 구조").
 
 - 프로덕션 `docker-compose.yml` 에는 **postgres 가 포함되지 않는다.** DB는 Supabase managed Postgres. connection string은 GitHub Secret `DATABASE_URL` 로 보관 (자세한 가이드는 `.env.example` 참고).
 - **런타임 env 는 GitHub Secrets/Variables 에 보관**한다. 서버에는 `.env.local`/git checkout 둘 다 두지 않으며, `deploy` job 이 SSH 세션에 export 해 docker compose 가 shell env 로 치환하도록 한다.

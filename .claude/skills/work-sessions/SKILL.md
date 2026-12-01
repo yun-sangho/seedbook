@@ -5,9 +5,9 @@ description: seedbook 의 메인·작업 세션 작업 방식 상세 — 역할(
 
 # 작업 세션 · 머지 큐
 
-루트 `CLAUDE.md` "작업 방식" 의 나머지다. 태스크 판단 기준·`maxActive`·배포 뒤 점검 범위·머지 승인·`hwt rm` 실패 규칙은 루트에 그대로 있다. 공통 규칙은 `hwt` 스킬의 "메인 세션 작업 방식".
+루트 `AGENTS.md` "작업 방식" 의 나머지다. 태스크 판단 기준·`maxActive`·배포 뒤 점검 범위·머지 승인·`hwt rm` 실패 규칙은 루트에 그대로 있다. 공통 규칙은 `hwt` 스킬의 "메인 세션 작업 방식".
 
-> 경로 앞이 없는 `lib/…`·`features/…`·`components/…` 는 `apps/mobile/src/`, `server/…` 는 `apps/server/src/`, `app/api/…` 는 `apps/server/src/routes/` 아래다 (`apps/mobile/CLAUDE.md` "코드 구조").
+> 경로 앞이 없는 `lib/…`·`features/…`·`components/…` 는 `apps/mobile/src/`, `server/…` 는 `apps/server/src/`, `app/api/…` 는 `apps/server/src/routes/` 아래다 (`apps/mobile/AGENTS.md` "코드 구조").
 
 - **역할**: 메인 세션은 여러 개일 수 있고 각자 자기가 만든 워크트리의 주인(`owner`)이다. 메인은 파일을 직접 고치지 않고 태스크를 판단해 맡기고, 머지 큐 러너(`hwt mq run`)를 돌린다. 다른 메인의 워크트리에는 send·머지·삭제하지 않는다. 작업 세션은 자기 워크트리만 고치고, 워크트리를 만들거나 지우지 않고, 머지하지 않으며, 주인 메인에게 `hwt tell "[…] …"` 로 결정이 필요한 것만 보낸다 (진행·완료 보고 금지).
 - **작업 목록은 hwt 장부(`hwt task`)뿐이다.** 레포 안에 작업 목록 문서(tasks.md 등)를 두지 않는다.

@@ -123,13 +123,13 @@
               "level": "error",
               "options": {
                 "elements": {
-                  "select": "SEED Select·SelectBox·RadioGroup 를 쓴다 (apps/mobile/CLAUDE.md \"UI 는 SEED Design 먼저\").",
-                  "textarea": "SEED TextField 의 TextFieldTextarea 를 쓴다 (apps/mobile/CLAUDE.md \"UI 는 SEED Design 먼저\").",
-                  "dialog": "SEED AlertDialog·BottomSheet 를 쓴다 (apps/mobile/CLAUDE.md \"UI 는 SEED Design 먼저\").",
-                  "details": "SEED Accordion 을 쓴다 (apps/mobile/CLAUDE.md \"UI 는 SEED Design 먼저\").",
-                  "summary": "SEED Accordion 을 쓴다 (apps/mobile/CLAUDE.md \"UI 는 SEED Design 먼저\").",
-                  "progress": "SEED ProgressCircle 이나 SEED 토큰으로 만든 진행 막대를 쓴다 (apps/mobile/CLAUDE.md \"UI 는 SEED Design 먼저\").",
-                  "meter": "SEED ProgressCircle 이나 SEED 토큰으로 만든 막대를 쓴다 (apps/mobile/CLAUDE.md \"UI 는 SEED Design 먼저\")."
+                  "select": "SEED Select·SelectBox·RadioGroup 를 쓴다 (apps/mobile/AGENTS.md \"UI 는 SEED Design 먼저\").",
+                  "textarea": "SEED TextField 의 TextFieldTextarea 를 쓴다 (apps/mobile/AGENTS.md \"UI 는 SEED Design 먼저\").",
+                  "dialog": "SEED AlertDialog·BottomSheet 를 쓴다 (apps/mobile/AGENTS.md \"UI 는 SEED Design 먼저\").",
+                  "details": "SEED Accordion 을 쓴다 (apps/mobile/AGENTS.md \"UI 는 SEED Design 먼저\").",
+                  "summary": "SEED Accordion 을 쓴다 (apps/mobile/AGENTS.md \"UI 는 SEED Design 먼저\").",
+                  "progress": "SEED ProgressCircle 이나 SEED 토큰으로 만든 진행 막대를 쓴다 (apps/mobile/AGENTS.md \"UI 는 SEED Design 먼저\").",
+                  "meter": "SEED ProgressCircle 이나 SEED 토큰으로 만든 막대를 쓴다 (apps/mobile/AGENTS.md \"UI 는 SEED Design 먼저\")."
                 }
               }
             }

@@ -41,7 +41,7 @@ export const DEPLOY_WORKFLOWS = [
       "docker-compose.yml",
       "deploy/deploy.sh",
       ".github/workflows/deploy-web.yml",
-      // 문서(폴더별 CLAUDE.md 등)는 빼고 — 이미지에 담지 않는다 (.dockerignore `**/*.md`). 빼는 패턴은 맨 뒤에.
+      // 문서(폴더별 AGENTS.md·CLAUDE.md 등)는 빼고 — 이미지에 담지 않는다 (.dockerignore `**/*.md`). 빼는 패턴은 맨 뒤에.
       "!**/*.md",
     ],
   },

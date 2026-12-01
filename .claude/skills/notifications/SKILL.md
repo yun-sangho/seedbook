@@ -5,9 +5,9 @@ description: seedbook 알림·푸시 상세 — 알림(알림함 기록)과 푸�
 
 # 알림 · 푸시 · 공지
 
-루트 `CLAUDE.md` "Storage & sync" 의 알림 항목의 자세한 내용이다.
+루트 `AGENTS.md` "Storage & sync" 의 알림 항목의 자세한 내용이다.
 
-> 경로 앞이 없는 `lib/…`·`features/…`·`components/…` 는 `apps/mobile/src/`, `server/…` 는 `apps/server/src/`, `app/api/…` 는 `apps/server/src/routes/` 아래다 (`apps/mobile/CLAUDE.md` "코드 구조").
+> 경로 앞이 없는 `lib/…`·`features/…`·`components/…` 는 `apps/mobile/src/`, `server/…` 는 `apps/server/src/`, `app/api/…` 는 `apps/server/src/routes/` 아래다 (`apps/mobile/AGENTS.md` "코드 구조").
 
 - **알림** (`@seedbook/domain/notifications`): **알림(알림함 항목)과 푸시(전달 수단)를 나눈다** — 알림은 계정에 남는 기록, 푸시는 그중 일부를 기기로 보내는 것. 알림은 두 가지다.
   - **자산 알림** (목표 도달·비중 이탈·리밸런싱 할 일 남음): **클라우드 저장(cloud 모드) 사용자만**. 서버 스케줄러의 장 마감 작업(`daily-close`)이 평일 오후 계좌 평가 뒤 `sendDailyNotifications` (`packages/database/src/push/`) 로 **모든 cloud 사용자**를 그날 종가로 판단해 알림함 기록(`push_notification_log`, 표 이름은 예전 그대로)을 남기고, 받을 수 있는 기기가 있으면 APNs 로도 보낸다 (권한 거절·Android 라도 알림함에는 있다). 기기 로컬 예약은 없다 (예전 앱이 남긴 예약은 앱이 지운다). 판단은 앱과 같은 규칙으로 **읽기만** 한다 — 목표 도달은 성장 조건, 비중 이탈은 포트폴리오 이격 기준(`@seedbook/domain/plant-goal-check`, 대조 테스트 `test/domain-contract/plant-goal-check.test.ts`). 식물·자산 필드는 쓰지 않고, 이탈 시작일은 서버 표 `drift_notification_state` 에 따로 둔다. 같은 알림은 한 번, 사용자당 하루 1건(푸시는 묶음, 알림함은 하나씩), 21~08시 KST 에는 판단하지 않는다. 설정은 계정에 하나(`notification_setting`, `/api/me/notification-settings` — 종류별 켜기는 알림함·푸시 모두에 적용, 비중 이탈은 벗어난 날 바로 알리고 계속 벗어나면 한 번만·매일·3일마다·7일마다(`driftRepeat`), 포트폴리오별 끄기. 옛 앱이 보내는 `driftDays`·`driftBig` 은 버린다).

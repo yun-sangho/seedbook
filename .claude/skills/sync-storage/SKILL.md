@@ -1,13 +1,13 @@
 ---
 name: sync-storage
-description: seedbook 저장소·동기화 v2 구현 상세 — store 저장 → hybrid-storage → 레코드 계층(decompose/compose·normalize-envelope), cloud 모드 outbox·push/pull·패치·톰스톤·changeSeq(`reserveChangeSeqs`), 모드 전환·백업, 계정 화면 설정, 계좌 총액 일별 기록(local 기기·cloud 서버), 도메인을 동기화에 추가하는 단계, 기기 레코드 저장소(`writeRecords`·체크섬·격리·무결성·저장 틀 마이그레이션). store 저장·동기화 엔진·서버 sync·모드 전환·백업·기기 SQLite·계좌 일별 기록을 고치거나 새 레코드 타입·도메인을 동기화에 더할 때 쓴다 (지켜야 할 규칙은 `packages/domain/CLAUDE.md` "동기화 규칙").
+description: seedbook 저장소·동기화 v2 구현 상세 — store 저장 → hybrid-storage → 레코드 계층(decompose/compose·normalize-envelope), cloud 모드 outbox·push/pull·패치·톰스톤·changeSeq(`reserveChangeSeqs`), 모드 전환·백업, 계정 화면 설정, 계좌 총액 일별 기록(local 기기·cloud 서버), 도메인을 동기화에 추가하는 단계, 기기 레코드 저장소(`writeRecords`·체크섬·격리·무결성·저장 틀 마이그레이션). store 저장·동기화 엔진·서버 sync·모드 전환·백업·기기 SQLite·계좌 일별 기록을 고치거나 새 레코드 타입·도메인을 동기화에 더할 때 쓴다 (지켜야 할 규칙은 `packages/domain/AGENTS.md` "동기화 규칙").
 ---
 
 # 저장소 · 동기화 구현
 
-루트 `CLAUDE.md` "Storage & sync" 와 `apps/mobile/CLAUDE.md` "기기 저장소" 의 자세한 내용이다. 데이터 모양을 바꿀 때 지킬 규칙("동기화 규칙"·PR 체크리스트)은 `packages/domain/CLAUDE.md`, "네이티브 앱 저장소" 규칙은 `apps/mobile/CLAUDE.md` 에 있다.
+루트 `AGENTS.md` "Storage & sync" 와 `apps/mobile/AGENTS.md` "기기 저장소" 의 자세한 내용이다. 데이터 모양을 바꿀 때 지킬 규칙("동기화 규칙"·PR 체크리스트)은 `packages/domain/AGENTS.md`, "네이티브 앱 저장소" 규칙은 `apps/mobile/AGENTS.md` 에 있다.
 
-> 경로 앞이 없는 `lib/…`·`features/…`·`components/…` 는 `apps/mobile/src/`, `server/…` 는 `apps/server/src/`, `app/api/…` 는 `apps/server/src/routes/` 아래다 (`apps/mobile/CLAUDE.md` "코드 구조").
+> 경로 앞이 없는 `lib/…`·`features/…`·`components/…` 는 `apps/mobile/src/`, `server/…` 는 `apps/server/src/`, `app/api/…` 는 `apps/server/src/routes/` 아래다 (`apps/mobile/AGENTS.md` "코드 구조").
 
 ## Storage & sync (구현)
 

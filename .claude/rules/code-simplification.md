@@ -3,7 +3,7 @@
 ## Core Principles
 
 1. **Preserve Behavior Exactly** — Every input-output relationship, error behavior, and side effect must remain identical. Run tests before and after.
-2. **Follow Project Conventions** — Align with existing codebase patterns (check CLAUDE.md). Don't impose external preferences.
+2. **Follow Project Conventions** — Align with existing codebase patterns (check AGENTS.md). Don't impose external preferences.
 3. **Prefer Clarity Over Cleverness** — Explicit, readable code beats compact code requiring mental effort.
 4. **Maintain Balance** — Don't over-inline, combine unrelated logic, or optimize purely for line count.
 5. **Scope to What Changed** — Focus on recently modified code. No drive-by refactors that create diff noise.
