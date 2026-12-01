@@ -26,8 +26,29 @@ export type WebAppOptions = {
 
 const PAGE_METHODS = ["GET", "HEAD"];
 
+/**
+ * 모든 응답(`/api` 포함)에 붙이는 보안 헤더. 라우트가 이미 정한 값은 그대로 둔다 (`public/` 파일의 nosniff 등).
+ * Caddy 가 아니라 여기서 붙인다 — 운영 Caddyfile 은 손으로 반영해야 해서.
+ * CORS·frame·CORP 헤더는 건드리지 않는다 (네이티브 앱이 다른 origin 에서 `/api` 를 부른다, `lib/cors.ts`).
+ * HSTS 는 http 응답에서는 브라우저가 무시한다 (dev·Caddy 와 이 서버 사이). 서브도메인은 넣지 않는다.
+ */
+export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  "strict-transport-security": "max-age=31536000",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+};
+
 export function createWebApp({ siteDist, publicDir, api = apiApp }: WebAppOptions) {
   const web = new Hono();
+
+  web.use("*", async (c, next) => {
+    await next();
+    const missing = Object.entries(SECURITY_HEADERS).filter(([name]) => !c.res.headers.has(name));
+    if (missing.length === 0) return;
+    // fetch 결과·`Response.redirect` 처럼 헤더를 바꾸지 못하는 응답이 있다 — 새 Response 로 감싼다.
+    c.res = new Response(c.res.body, c.res);
+    for (const [name, value] of missing) c.res.headers.set(name, value);
+  });
 
   web.all("/api/*", (c) => api.fetch(c.req.raw));
 
