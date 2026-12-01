@@ -1,5 +1,5 @@
 import { db } from "@seedbook/database";
-import { canStoreAppleTokens, storeAppleRefreshToken } from "@server/lib/apple-tokens";
+import { storeAppleRefreshToken } from "@server/lib/apple-tokens";
 import { appleTokenClient } from "@server/lib/auth";
 import { resolveSessionUserId } from "@server/lib/auth-server";
 
@@ -8,8 +8,7 @@ import { resolveSessionUserId } from "@server/lib/auth-server";
  * 바꿔 그 Apple 연결에 두고, 탈퇴 때 철회한다 (`lib/apple-tokens.ts`).
  *
  * 가입 직후(약관 동의 전)에도 부르므로 동의는 보지 않고 세션만 본다.
- * 개인정보처리방침이 토큰 보관을 알리기 전(`canStoreAppleTokens`)에는 code 를 바꾸지 않고 204 로 답한다.
- * 응답: 204 둠(또는 아직 두지 않음) · 400 잘못된 요청·code · 401 세션 없음 · 404 Apple 로그인 꺼짐 · 409 이 사용자의 Apple 연결이 아님.
+ * 응답: 204 둠 · 400 잘못된 요청·code · 401 세션 없음 · 404 Apple 로그인 꺼짐 · 409 이 사용자의 Apple 연결이 아님.
  */
 
 const MAX_CODE_LENGTH = 1024;
@@ -40,8 +39,6 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof bundleId !== "string" || !appleTokenClient.clientIds.includes(bundleId)) {
     return error(400, "invalid bundleId");
   }
-
-  if (!canStoreAppleTokens(new Date())) return new Response(null, { status: 204 });
 
   const exchanged = await appleTokenClient
     .exchangeCode(authorizationCode, bundleId)

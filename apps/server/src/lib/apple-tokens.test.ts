@@ -2,13 +2,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { LEGAL_DOCUMENT_VERSIONS } from "@seedbook/domain/legal";
 import { describe, expect, it, vi } from "vitest";
 import type { AppleConfig } from "./apple-auth";
-import {
-  APPLE_REVOKE_URL,
-  APPLE_TOKEN_STORAGE_FROM,
-  APPLE_TOKEN_URL,
-  canStoreAppleTokens,
-  createAppleTokenClient,
-} from "./apple-tokens";
+import { APPLE_REVOKE_URL, APPLE_TOKEN_URL, createAppleTokenClient } from "./apple-tokens";
 
 const APP = "ing.boogie.seedbook";
 
@@ -106,17 +100,11 @@ describe("createAppleTokenClient.revoke", () => {
   });
 });
 
-describe("canStoreAppleTokens", () => {
-  it("waits for the privacy policy version that discloses the token (KST date)", () => {
-    expect(canStoreAppleTokens(new Date("2026-12-08T14:59:59.000Z"))).toBe(false);
-    expect(canStoreAppleTokens(new Date("2026-12-08T15:00:00.000Z"))).toBe(true);
-  });
+describe("the privacy policy", () => {
+  it("discloses the stored Apple refresh token in every version (storing it is not gated by date)", () => {
+    const privacy = LEGAL_DOCUMENT_VERSIONS.filter((v) => v.document === "privacy");
 
-  it("matches a privacy policy version that mentions the Apple refresh token", () => {
-    const version = LEGAL_DOCUMENT_VERSIONS.find(
-      (v) => v.document === "privacy" && v.effectiveDate === APPLE_TOKEN_STORAGE_FROM
-    );
-
-    expect(version?.body).toContain("Apple 이 발급한 갱신 토큰");
+    expect(privacy.length).toBeGreaterThan(0);
+    for (const version of privacy) expect(version.body).toContain("Apple 이 발급한 갱신 토큰");
   });
 });

@@ -58,7 +58,8 @@ import { SEED_PLAN } from "./seed-plan";
  */
 
 const { db, close } = openTestDb();
-const now = new Date("2026-11-27T03:00:00Z"); // 금요일 12:00 KST
+// 금요일 12:00 KST — 약관 첫 버전(2026-12-01) 시행 뒤
+const now = new Date("2026-12-04T03:00:00Z");
 
 const SEED_DATA = resolve(__dirname, "../../../../packages/database/seed-data");
 

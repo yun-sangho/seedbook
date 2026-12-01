@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { schema } from "@seedbook/database";
-import { LEGAL_DOCUMENT_VERSIONS, type LegalDocumentVersion } from "@seedbook/domain/legal";
+import type { LegalDocumentVersion } from "@seedbook/domain/legal";
 import { openTestDb } from "@test/db/test-db";
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
@@ -18,8 +18,17 @@ afterAll(close);
 
 // 2026-11-26 12:00 KST
 const now = new Date("2026-11-26T03:00:00Z");
-// 처음 공개한 버전들. 이후 레포에 추가된 개정과 상관없이 고정한다.
-const FIRST = LEGAL_DOCUMENT_VERSIONS.filter((v) => v.effectiveDate === "2026-11-25");
+// 첫 버전들. 레포의 문서와 상관없이 고정한다.
+const first = (document: "terms" | "privacy", title: string): LegalDocumentVersion => ({
+  document,
+  version: "2026-11-25",
+  title,
+  effectiveDate: "2026-11-25",
+  requiresConsent: true,
+  summary: null,
+  body: "## 1. 목적\n\n본문",
+});
+const FIRST = [first("terms", "이용약관"), first("privacy", "개인정보처리방침")];
 const CURRENT = { terms: "2026-11-25", privacy: "2026-11-25" };
 const revision = (
   effectiveDate: string,

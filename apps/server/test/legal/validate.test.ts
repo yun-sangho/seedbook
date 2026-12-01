@@ -24,14 +24,15 @@ describe("the versions in the repo", () => {
   });
 
   it("start with the versions users have already agreed to", () => {
-    // 배포 전 동의 기록(user_consent)이 가리키는 버전. 바뀌면 모든 사용자가 다시 동의해야 한다.
+    // 동의 기록(user_consent)이 가리키는 첫 버전. 출시 전(가입자 없음)에 옛 개정을 모두 지우고 2026-12-01
+    // 하나로 합쳤다 (`legal:prune`). 이제 바뀌면 모든 사용자가 다시 동의해야 한다.
     const first = (document: string) =>
       LEGAL_DOCUMENT_VERSIONS.filter((v) => v.document === document).sort((a, b) =>
         a.effectiveDate.localeCompare(b.effectiveDate)
       )[0];
     expect([first("terms")?.version, first("privacy")?.version]).toEqual([
-      "2026-11-25",
-      "2026-11-25",
+      "2026-12-01",
+      "2026-12-01",
     ]);
   });
 });
