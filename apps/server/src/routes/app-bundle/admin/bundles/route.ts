@@ -2,10 +2,8 @@ import { db } from "@seedbook/database";
 import { isAppBundleId } from "@seedbook/domain/app-bundle";
 import { parseAppVersion } from "@seedbook/domain/app-version";
 import { rejectNonAdmin } from "@server/app-bundles/admin-token";
-import { listBundles, publishBundle } from "@server/app-bundles/app-bundles";
+import { listBundles, MAX_BUNDLE_BYTES, publishBundle } from "@server/app-bundles/app-bundles";
 
-/** 올릴 수 있는 zip 최대 크기 (지금 번들은 약 0.5MB). */
-const MAX_BUNDLE_BYTES = 8 * 1024 * 1024;
 const HEX_SHA256 = /^[0-9a-f]{64}$/;
 const BUILD = /^[0-9a-f]{7,40}$/;
 

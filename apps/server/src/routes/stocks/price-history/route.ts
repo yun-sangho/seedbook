@@ -36,12 +36,13 @@ export async function POST(request: Request): Promise<Response> {
   const userId = await resolveUserId(request);
   if (!userId) return Response.json({ error: "unauthorized" }, { status: 401 });
 
-  let body: { items?: unknown; from?: unknown; to?: unknown };
+  let body: { items?: unknown; from?: unknown; to?: unknown } | null;
   try {
     body = await request.json();
   } catch {
     return badRequest("Invalid JSON body");
   }
+  if (typeof body !== "object" || body === null) return badRequest("Invalid JSON body");
 
   const { from, to } = body;
   if (!isDateString(from) || !isDateString(to) || from > to)
