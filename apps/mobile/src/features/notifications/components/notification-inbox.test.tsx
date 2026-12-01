@@ -27,6 +27,7 @@ const drift: InboxNotification = {
   body: "포트폴리오가 기준을 벗어난 지 7일째예요.",
   portfolioId: "p1",
   rebalancingId: null,
+  url: null,
   createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
   read: false,
 };
@@ -36,6 +37,18 @@ const goal: InboxNotification = {
   kind: "goal",
   body: "평가금액이 목표 100만원에 닿았어요.",
   read: true,
+};
+
+const notice: InboxNotification = {
+  key: "notice:n1",
+  kind: "notice",
+  title: "씨드북 새 소식",
+  body: "알림함에서 공지를 볼 수 있어요.\n저장 위치와 상관없이 보여요.",
+  portfolioId: null,
+  rebalancingId: null,
+  url: "https://seedbook.boogie.ing/terms",
+  createdAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+  read: false,
 };
 
 let inbox: { items: InboxNotification[]; unread: number };
@@ -119,11 +132,52 @@ describe("NotificationInbox", () => {
     expect(screen.getByText("아직 받은 알림이 없어요")).toBeTruthy();
   });
 
-  it("explains that alerts need cloud saving when saving only on this device", async () => {
+  it("shows notices to local-mode users with a note that asset alerts need cloud saving", async () => {
     accountStorage.setItem(STORAGE_MODE_KEY, "local");
+    inbox = { items: [notice], unread: 1 };
     await renderInbox();
 
     expect(screen.getByText(/클라우드에 저장할 때 받을 수 있어요/)).toBeTruthy();
-    expect(screen.queryByRole("list")).toBeNull();
+    const rows = screen.getAllByRole("listitem");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.textContent).toContain("공지");
+  });
+
+  it("tells local-mode users with no notices that news will gather here", async () => {
+    accountStorage.setItem(STORAGE_MODE_KEY, "local");
+    inbox = { items: [], unread: 0 };
+    await renderInbox();
+
+    expect(screen.getByText("새 소식이 있으면 여기에 모여요.")).toBeTruthy();
+  });
+
+  it("marks a notice read and opens its link in the browser instead of an app screen", async () => {
+    const openWindow = vi.fn();
+    vi.stubGlobal("open", openWindow);
+    inbox = { items: [notice], unread: 1 };
+    await renderInbox();
+
+    await act(async () => {
+      fireEvent.click(screen.getByText(notice.title));
+    });
+
+    expect(posts).toEqual([{ keys: [notice.key] }]);
+    expect(openWindow).toHaveBeenCalledWith(notice.url, "_blank", "noopener,noreferrer");
+    expect(opened).toEqual([]);
+  });
+
+  it("only marks a notice without a link read", async () => {
+    const openWindow = vi.fn();
+    vi.stubGlobal("open", openWindow);
+    inbox = { items: [{ ...notice, url: null }], unread: 1 };
+    await renderInbox();
+
+    await act(async () => {
+      fireEvent.click(screen.getByText(notice.title));
+    });
+
+    expect(posts).toEqual([{ keys: [notice.key] }]);
+    expect(openWindow).not.toHaveBeenCalled();
+    expect(opened).toEqual([]);
   });
 });

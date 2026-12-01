@@ -113,3 +113,76 @@ describe("runCli", () => {
     ]);
   });
 });
+
+describe("runCli notice:publish (checks before touching the DB)", () => {
+  const notice = (...extra: string[]) => [
+    "notice:publish",
+    "--title",
+    "씨드북 새 소식",
+    "--body",
+    "알림함에서 공지를 볼 수 있어요.",
+    ...extra,
+  ];
+
+  it("needs a title and a body", async () => {
+    const { deps } = setup();
+    expect(await runCli(["notice:publish", "--title", "제목"], deps)).toBe(2);
+  });
+
+  it("refuses text that breaks the copy rules", async () => {
+    const { deps, lines } = setup();
+    const args = ["notice:publish", "--title", "이 종목 추천", "--body", "지금 매수하세요."];
+    expect(await runCli(args, deps)).toBe(1);
+    expect(lines.at(-1)).toBe("not published: fix the errors above");
+  });
+
+  it("refuses trade words in a pushed notice but not in an inbox-only one", async () => {
+    const body = ["--body", "매수·매도 기록을 볼 수 있어요."];
+    const pushed = setup();
+    expect(
+      await runCli(["notice:publish", "--title", "새 기능", ...body, "--push"], pushed.deps)
+    ).toBe(1);
+    const inboxOnly = setup();
+    expect(
+      await runCli(["notice:publish", "--title", "새 기능", ...body, "--dry-run"], inboxOnly.deps)
+    ).toBe(0);
+  });
+
+  it("refuses a link that is not https", async () => {
+    const { deps } = setup();
+    expect(await runCli(notice("--url", "http://example.com", "--dry-run"), deps)).toBe(1);
+  });
+
+  it("refuses to push at night unless allowed", async () => {
+    const { deps, lines } = setup();
+    deps.now = () => new Date("2026-12-01T13:00:00.000Z"); // 22:00 KST
+    expect(await runCli(notice("--push", "--dry-run"), deps)).toBe(1);
+    expect(lines.at(-1)).toContain("no pushes 21~08 KST");
+    expect(await runCli(notice("--push", "--dry-run", "--allow-night"), deps)).toBe(0);
+  });
+
+  it("refuses to push without APNs keys", async () => {
+    const { deps, lines } = setup();
+    expect(await runCli(notice("--push"), { ...deps, pushSender: () => null })).toBe(1);
+    expect(lines.at(-1)).toContain("APNs keys are missing");
+  });
+
+  it("reads a typed \\n in the body as a line break (checked line by line)", async () => {
+    const { deps, lines } = setup();
+    const args = [
+      "notice:publish",
+      "--title",
+      "새 소식",
+      "--body",
+      "첫 줄이에요.\\n지금 매수하세요.",
+    ];
+    expect(await runCli(args, deps)).toBe(1);
+    expect(lines[0]).toContain("home_notice_body2");
+  });
+
+  it("checks without publishing on a dry run", async () => {
+    const { deps, lines } = setup();
+    expect(await runCli(notice("--dry-run"), deps)).toBe(0);
+    expect(lines).toEqual(["dry run: ok (inbox only)"]);
+  });
+});

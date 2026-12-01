@@ -10,12 +10,14 @@ const item = (key: string, read = false): InboxNotification => ({
   body: "본문",
   portfolioId: "p1",
   rebalancingId: null,
+  url: null,
   createdAt: "2026-11-27T07:50:00.000Z",
   read,
 });
 
 let inbox: { items: InboxNotification[]; unread: number };
 const posts: unknown[] = [];
+const gets: string[] = [];
 
 beforeEach(async () => {
   __resetAccountForTests();
@@ -23,8 +25,12 @@ beforeEach(async () => {
   useNotificationInboxStore.setState({ items: [], unread: 0, status: "idle" });
   inbox = { items: [item("a"), item("b", true)], unread: 1 };
   posts.length = 0;
+  gets.length = 0;
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-    if ((init?.method ?? "GET") === "GET") return Response.json(inbox);
+    if ((init?.method ?? "GET") === "GET") {
+      gets.push(url);
+      return Response.json(inbox);
+    }
     posts.push({ url, body: JSON.parse(String(init?.body)) });
     return Response.json({ ok: true });
   });
@@ -39,6 +45,12 @@ describe("notification inbox store", () => {
     expect(state.status).toBe("ready");
     expect(state.items.map((i) => i.key)).toEqual(["a", "b"]);
     expect(state.unread).toBe(1);
+  });
+
+  it("asks for notices too (old apps that do not ask get asset alerts only)", async () => {
+    await useNotificationInboxStore.getState().load();
+
+    expect(gets).toEqual(["/api/me/notifications?include=notice"]);
   });
 
   it("marks one alert read right away and tells the server", async () => {

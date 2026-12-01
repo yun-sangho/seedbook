@@ -51,7 +51,7 @@ import { NOTIFICATION_KINDS } from "@seedbook/domain/notifications";
  *   그 밖의 상태는 dev 시나리오(`server/dev-scenarios/`)를 서버가 매번 처음 상태로 되돌려 그 사용자로 로그인
  *   (`POST /api/auth/dev-login`, `lib/dev-login.ts`).
  * - 알림: 권한 흉내(`lib/native/dev-notifications.ts`, 바꾸면 앱을 다시 연다), 알림 안내 다시 받기
- *   (`notification-asks.ts`), 예시 알림 넣기(`POST /api/dev/notifications`). 계정이 필요한 것은 로그인했을 때만.
+ *   (`notification-asks.ts`), 예시 알림·예시 공지 넣기(`POST /api/dev/notifications`). 계정이 필요한 것은 로그인했을 때만.
  *   네이티브 앱(Seedbook Dev, iOS)에서는 이 기기의 실제 권한과 조용한 알림 받기·휴대폰 알림 설정 열기
  *   (`lib/native/notification-settings.ts`)도 보인다.
  *
@@ -376,6 +376,7 @@ function NotificationPage() {
   const permissionId = useId();
   const [askReset, setAskReset] = useState(false);
   const [samples, setSamples] = useState<"idle" | "added" | "failed">("idle");
+  const [sampleNotice, setSampleNotice] = useState<"idle" | "added" | "failed">("idle");
   // 네이티브 앱(iOS)의 실제 권한 — 브라우저·플러그인이 없는 바이너리에서는 null 이라 숨긴다.
   const [nativePermission, setNativePermission] = useState<NotificationAuthorization | null>(null);
   useEffect(() => {
@@ -397,19 +398,31 @@ function NotificationPage() {
     setAskReset(true);
   };
 
-  const addSamples = async () => {
+  // 예시 알림(자산 알림 종류마다 하나, 이 계정) 또는 예시 공지(이 dev DB 의 모든 사용자).
+  const addSample = async (
+    kind: "alerts" | "notice",
+    done: (result: "added" | "failed") => void
+  ) => {
     try {
       const response = await accountFetch("/api/dev/notifications", {
         method: "POST",
         credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(kind === "notice" ? { kind: "notice" } : {}),
       });
       if (!response.ok) throw new Error(`samples ${response.status}`);
       await useNotificationInboxStore.getState().load();
-      setSamples("added");
+      done("added");
     } catch {
-      setSamples("failed");
+      done("failed");
     }
   };
+  const sampleDetail = (state: "idle" | "added" | "failed") =>
+    state === "added"
+      ? "넣었어요"
+      : state === "failed"
+        ? "넣지 못했어요 (dev 서버·로그인 확인)"
+        : undefined;
 
   return (
     <div>
@@ -464,14 +477,13 @@ function NotificationPage() {
           />
           <ListButtonItem
             title="예시 알림 넣기"
-            detail={
-              samples === "added"
-                ? "넣었어요"
-                : samples === "failed"
-                  ? "넣지 못했어요 (dev 서버·로그인 확인)"
-                  : undefined
-            }
-            onClick={() => void addSamples()}
+            detail={sampleDetail(samples)}
+            onClick={() => void addSample("alerts", setSamples)}
+          />
+          <ListButtonItem
+            title="예시 공지 넣기"
+            detail={sampleDetail(sampleNotice)}
+            onClick={() => void addSample("notice", setSampleNotice)}
           />
         </List>
       )}

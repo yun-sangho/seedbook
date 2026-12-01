@@ -2,13 +2,13 @@
 
 import { accountFetch } from "@mobile/lib/account-storage";
 import { getDeviceStorage } from "@mobile/lib/device-storage";
-import type { ServerNotificationKind } from "@seedbook/domain/notifications";
+import type { PushDeviceKind } from "@seedbook/domain/notifications";
 import { currentDevNotificationState, setDevNotificationState } from "./dev-notifications";
 import { openNotificationSettings } from "./notification-settings";
 
 /**
- * 네이티브 앱 알림 래퍼 — 원격 푸시(`@capacitor/push-notifications`, 지금은 iOS APNs 만). 알림은 모두 서버가
- * 판단해 보낸다. 기기 로컬 알림(`@capacitor/local-notifications`)은 예전 앱이 예약해 둔 것을 지우는 데만 쓴다.
+ * 네이티브 앱 알림 래퍼 — 원격 푸시(`@capacitor/push-notifications`, 지금은 iOS APNs 만). 푸시는 모두 서버가
+ * 보낸다 (자산 알림은 장 마감 뒤 판단해서, 공지는 운영자가 낼 때). 기기 로컬 알림(`@capacitor/local-notifications`)은 예전 앱이 예약해 둔 것을 지우는 데만 쓴다.
  * 브라우저에서는 모두 "쓸 수 없음" 으로 끝난다 — 앱 dev 서버의 브라우저는 권한만 흉내 낸다 (`dev-notifications.ts`). 플러그인은 필요할 때만 불러온다. Android 원격 푸시(FCM)는
  * Firebase 계정이 생긴 뒤 — 그때까지 Android 는 알림을 받지 않는다.
  *
@@ -130,11 +130,11 @@ async function forgetPushDevice(): Promise<void> {
 }
 
 /**
- * 이 기기를 원격 푸시에 등록한다 — 이 앱이 받을 수 있는 종류(`kinds`)와 함께. `kinds` 가 비었거나(켠 알림이
- * 없음) 알림 권한이 없으면 서버의 등록을 지운다 (개인정보처리방침: 알림을 끄면 토큰을 지운다). 원격 푸시를 못 받는 플랫폼이면
+ * 이 기기를 원격 푸시에 등록한다 — 이 앱이 받을 수 있는 종류(`kinds`, 공지와 켠 자산 알림)와 함께. `kinds` 가
+ * 비었거나 알림 권한이 없으면 서버의 등록을 지운다 (개인정보처리방침: 알림을 끄면 토큰을 지운다). 원격 푸시를 못 받는 플랫폼이면
  * 아무것도 하지 않는다. 실패는 다음 실행 때 다시 한다.
  */
-export async function registerPushDevice(kinds: ServerNotificationKind[]): Promise<boolean> {
+export async function registerPushDevice(kinds: PushDeviceKind[]): Promise<boolean> {
   try {
     const plugins = await native();
     if (!plugins?.remote) return false;

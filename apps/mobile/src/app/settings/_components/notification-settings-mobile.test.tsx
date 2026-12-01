@@ -114,12 +114,13 @@ describe("NotificationSettingsMobile", () => {
     expect(screen.queryByRole("button", { name: /알림 기준/ })).toBeNull();
   });
 
-  it("dims the switches and links to the phone settings when notifications are blocked", async () => {
+  it("keeps the switches usable when notifications are blocked (they decide what the inbox keeps)", async () => {
     native.permission = "denied";
     await renderScreen();
 
-    expect(switchOf("목표에 닿았을 때")).toHaveProperty("disabled", true);
-    expect(switchOf("할 일이 남았을 때")).toHaveProperty("disabled", true);
+    expect(switchOf("목표에 닿았을 때")).toHaveProperty("disabled", false);
+    expect(switchOf("할 일이 남았을 때")).toHaveProperty("disabled", false);
+    expect(screen.getByText(/알림함에서만 볼 수 있어요/)).toBeTruthy();
 
     fireEvent.click(screen.getByText("휴대폰 설정 열기"));
     expect(native.openedSettings).toBe(1);
@@ -134,11 +135,11 @@ describe("NotificationSettingsMobile", () => {
     expect(screen.getByText(/휴대폰 설정 → 씨드북 → 알림/)).toBeTruthy();
   });
 
-  it("dims the switches outside the app", async () => {
+  it("says alerts come in the app outside the app, keeping the switches usable", async () => {
     native.permission = "unavailable";
     await renderScreen();
 
-    expect(switchOf("목표에 닿았을 때")).toHaveProperty("disabled", true);
+    expect(switchOf("목표에 닿았을 때")).toHaveProperty("disabled", false);
     expect(screen.getByText("알림은 씨드북 앱에서 받을 수 있어요.")).toBeTruthy();
   });
 
@@ -146,6 +147,24 @@ describe("NotificationSettingsMobile", () => {
     await renderScreen();
 
     expect(switchOf("목표에 닿았을 때")).toHaveProperty("disabled", false);
+    expect(screen.queryByText("휴대폰 설정 열기")).toBeNull();
+  });
+
+  it("shows local-mode users only where notices are, without asking for notification permission", async () => {
+    accountStorage.setItem(STORAGE_MODE_KEY, "local");
+    native.permission = "prompt";
+    await renderScreen();
+
+    expect(screen.getByText(/공지는 알림함에서 볼 수 있어요/)).toBeTruthy();
+    expect(screen.queryByText("알림 켜기")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it("does not show local-mode users the blocked-permission notice", async () => {
+    accountStorage.setItem(STORAGE_MODE_KEY, "local");
+    native.permission = "denied";
+    await renderScreen();
+
     expect(screen.queryByText("휴대폰 설정 열기")).toBeNull();
   });
 });

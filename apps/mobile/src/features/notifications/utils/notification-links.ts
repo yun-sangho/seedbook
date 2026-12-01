@@ -19,10 +19,12 @@ export interface NotificationTapData {
   kind?: string;
   portfolioId?: string;
   rebalancingId?: string;
+  noticeId?: string;
 }
 
 export type NotificationTarget =
   | { path: string; tab: "home" | "rebalancing" }
+  | { path: string; tab: "home"; screen: "NotificationInbox" }
   | { path: string; tab: "portfolios"; screen: "PortfolioDetail"; id: string }
   | { path: string; tab: "rebalancing"; screen: "RebalancingSession"; id: string };
 
@@ -30,14 +32,17 @@ const HOME: NotificationTarget = { path: APP_HOME, tab: "home" };
 const REBALANCING: NotificationTarget = { path: "/rebalancing", tab: "rebalancing" };
 
 /**
- * 알림 → 눌렀을 때 열 화면. 비중 이탈은 그 포트폴리오 상세, 리밸런싱은 그 리밸런싱 진행 화면, 목표 도달·여러 개를
- * 묶은 알림·모르는 값은 홈(정원). `exists` 가 그 포트폴리오·리밸런싱이 이 기기에 없다고 하면(지워짐) 홈·리밸런싱
+ * 알림 → 눌렀을 때 열 화면. 비중 이탈은 그 포트폴리오 상세, 리밸런싱은 그 리밸런싱 진행 화면, 공지는 알림함(본문
+ * 전체와 링크가 거기 있다), 목표 도달·여러 개를 묶은 알림·모르는 값은 홈(정원). `exists` 가 그 포트폴리오·리밸런싱이 이 기기에 없다고 하면(지워짐) 홈·리밸런싱
  * 탭으로.
  */
 export function notificationTarget(
   data: NotificationTapData,
   exists: { portfolio: (id: string) => boolean; rebalancing: (id: string) => boolean }
 ): NotificationTarget {
+  if (data.kind === "notice") {
+    return { path: NOTIFICATION_INBOX_PATH, tab: "home", screen: "NotificationInbox" };
+  }
   if (data.kind === "drift" && data.portfolioId) {
     const id = data.portfolioId;
     if (!exists.portfolio(id)) return HOME;

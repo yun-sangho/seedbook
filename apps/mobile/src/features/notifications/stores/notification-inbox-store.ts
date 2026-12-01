@@ -1,11 +1,15 @@
 "use client";
 
 import { accountFetch } from "@mobile/lib/account-storage";
-import { type InboxNotification, readNotificationInbox } from "@seedbook/domain/notifications";
+import {
+  INBOX_INCLUDE_NOTICES_QUERY,
+  type InboxNotification,
+  readNotificationInbox,
+} from "@seedbook/domain/notifications";
 import { create } from "zustand";
 
 /**
- * 알림함 (`GET /api/me/notifications`). 서버가 보낸 알림 기록이 원본이라 기기에 저장하지 않는다 — 알림 벨·알림함이
+ * 알림함 (`GET /api/me/notifications?include=notice`) — 자산 알림(cloud 모드)과 공지(모든 사용자). 서버 기록이 원본이라 기기에 저장하지 않는다 — 알림 벨·알림함이
  * 열릴 때 받는다. 읽음 표시는 화면에 바로 반영하고 서버에 보낸다 (실패하면 다음에 받을 때 서버 값으로 돌아온다).
  */
 interface NotificationInboxState {
@@ -41,7 +45,9 @@ export const useNotificationInboxStore = create<NotificationInboxState>()((set, 
     const before = get().status;
     if (before !== "ready") set({ status: "loading" });
     try {
-      const response = await accountFetch(INBOX_PATH, { credentials: "include" });
+      const response = await accountFetch(`${INBOX_PATH}?${INBOX_INCLUDE_NOTICES_QUERY}`, {
+        credentials: "include",
+      });
       if (!response.ok) throw new Error(`inbox ${response.status}`);
       set({ ...readNotificationInbox(await response.json()), status: "ready" });
     } catch {

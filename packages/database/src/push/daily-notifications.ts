@@ -31,23 +31,27 @@ import * as schema from "../schema";
 import type { PushSender } from "./apns";
 
 /**
- * 하루 알림 (서버 푸시) — 목표 도달·비중 이탈·리밸런싱 할 일 (`@seedbook/domain/notifications`). 서버
- * 스케줄러의 장 마감 작업이 평일 오후 시세 수집·계좌 평가 기록 뒤 부른다.
+ * 하루 자산 알림 — 목표 도달·비중 이탈·리밸런싱 할 일 (`@seedbook/domain/notifications`). 서버 스케줄러의 장 마감
+ * 작업이 평일 오후 시세 수집·계좌 평가 기록 뒤 부른다.
  *
- * - 대상은 알림을 받을 기기(`push_device.kinds` 가 비어 있지 않음)가 있는 cloud 모드 사용자뿐이다. 기기마다 등록한
- *   종류만 보낸다 — 기기 로컬 예약을 하던 옛 앱은 `goal` 만 등록해 비중·리밸런싱은 받지 않는다.
+ * - **알림과 푸시를 나눈다**: 모든 cloud 모드 사용자를 판단해 알림함에 남기고(`push_notification_log`), 그중
+ *   받을 수 있는 기기가 있으면 푸시로도 보낸다. 알림 권한을 거절했거나 Android 라 기기가 없어도 알림함에는 있다.
+ *   기기마다 등록한 종류만 보낸다 — 기기 로컬 예약을 하던 옛 앱은 `goal` 만 등록해 비중·리밸런싱은 푸시로 받지
+ *   않는다 (알림함에는 있다). 종류별 켜기(`notification_setting`)는 알림함·푸시 모두에 적용한다.
  * - 판단은 앱과 같은 규칙이다 (`@seedbook/domain/plant-goal-check`). 식물·자산 필드는 읽기만 한다. 비중 이탈
  *   시작일은 서버가 따로 기록한다 (`drift_notification_state`, 오늘 알림을 받은 사용자도 매일 갱신한다).
- * - 같은 알림은 한 번 (`push_notification_log.key`), 사용자당 하루 1건 (여러 개면 묶는다), 조용한 시간(21~08시
- *   KST)에는 보내지 않는다. 기록을 먼저 남기고 보낸다 — 실패해도 다시 보내지 않는다 (많이 보내는 것보다 낫다).
+ * - 같은 알림은 한 번 (`push_notification_log.key`), 사용자당 하루 1건 (여러 개면 푸시를 묶는다, 알림함에는
+ *   하나씩), 조용한 시간(21~08시 KST)에는 판단하지 않는다 (다음 판단 날 남긴다). 기록을 먼저 남기고 보낸다 —
+ *   실패해도 다시 보내지 않는다 (많이 보내는 것보다 낫다).
+ * - 공지(`notice`)는 여기가 아니다 — 운영 명령이 낸다 (`apps/server/src/push/notices.ts`).
  */
 
 export interface DailyNotificationsResult {
   /** 조용한 시간이라 건너뛰었다. */
   quiet: boolean;
-  /** 판단한 사용자 수. */
+  /** 판단한 사용자 수 (cloud 모드). */
   users: number;
-  /** 알림을 보낸 사용자 수. */
+  /** 알림함에 새 알림을 남긴 사용자 수. */
   notifiedUsers: number;
   /** 보낸 기기 수. */
   sent: number;
@@ -74,7 +78,8 @@ interface Pending {
 export async function sendDailyNotifications(
   db: Database,
   date: string,
-  sender: PushSender,
+  /** 푸시 발송기. null 이면(APNs 키 없음) 알림함에만 남기고 보내지 않는다. */
+  sender: PushSender | null,
   now: Date = new Date()
 ): Promise<DailyNotificationsResult> {
   const result: DailyNotificationsResult = {
@@ -86,8 +91,7 @@ export async function sendDailyNotifications(
   };
   if (isQuietHour(now)) return { ...result, quiet: true };
 
-  const devices = await selectDevices(db);
-  const userIds = [...new Set(devices.map((d) => d.userId))];
+  const [userIds, devices] = await Promise.all([selectCloudUsers(db), selectDevices(db)]);
   result.users = userIds.length;
   if (userIds.length === 0) return result;
 
@@ -184,14 +188,12 @@ export async function sendDailyNotifications(
 
   for (const [userId, candidates] of pending) {
     const userDevices = devices.filter((d) => d.userId === userId);
-    const deliverable = candidates.filter((c) => userDevices.some((d) => d.kinds.includes(c.kind)));
-    if (deliverable.length === 0) continue;
     const inserted = new Set(
       (
         await db
           .insert(log)
           .values(
-            deliverable.map((c) => ({
+            candidates.map((c) => ({
               userId,
               key: c.key,
               kind: c.kind,
@@ -203,7 +205,7 @@ export async function sendDailyNotifications(
           .returning({ key: log.key })
       ).map((row) => row.key)
     );
-    const sending = deliverable.filter((c) => inserted.has(c.key));
+    const sending = candidates.filter((c) => inserted.has(c.key));
     if (sending.length === 0) continue;
 
     for (const { driftUpdate } of sending) {
@@ -219,6 +221,7 @@ export async function sendDailyNotifications(
     }
 
     result.notifiedUsers += 1;
+    if (!sender) continue;
     for (const device of userDevices) {
       const message = notificationMessage(
         sending.filter((c) => device.kinds.includes(c.kind)).map((c) => c.item)
@@ -238,7 +241,17 @@ export async function sendDailyNotifications(
   return result;
 }
 
-/** 알림을 받을 기기가 있는 cloud 모드 사용자의 기기. */
+/** cloud 모드 사용자 — 자산 알림을 판단할 사람. */
+async function selectCloudUsers(db: Database): Promise<string[]> {
+  const pref = schema.userPreference;
+  const rows = await db
+    .select({ userId: pref.userId })
+    .from(pref)
+    .where(eq(pref.storageMode, "cloud"));
+  return rows.map((row) => row.userId);
+}
+
+/** cloud 모드 사용자의 푸시 기기 (공지만 등록한 기기는 자산 알림 종류가 없어 아무것도 받지 않는다). */
 function selectDevices(db: Database): Promise<Device[]> {
   const d = schema.pushDevice;
   const pref = schema.userPreference;

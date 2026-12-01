@@ -5,6 +5,7 @@ import {
   IconArrowUpArrowDownLine,
   IconFlagLine,
   IconGearLine,
+  IconMegaphoneLine,
   IconNeedleScaleLine,
 } from "@karrotmarket/react-monochrome-icon";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
@@ -15,20 +16,21 @@ import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { Icon, NotificationBadge } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
-import type { InboxNotification, NotificationKind } from "@seedbook/domain/notifications";
+import type { InboxKind, InboxNotification } from "@seedbook/domain/notifications";
 import { useFlow } from "@stackflow/react";
 import { useNotificationInboxStore } from "../stores/notification-inbox-store";
 import { relativeTimeLabel } from "../utils/relative-time";
 import { openNotification } from "./notification-runner";
 
-const KIND_ICONS: Record<NotificationKind, ReactNode> = {
+const KIND_ICONS: Record<InboxKind, ReactNode> = {
   goal: <IconFlagLine />,
   drift: <IconNeedleScaleLine />,
   rebalancing: <IconArrowUpArrowDownLine />,
+  notice: <IconMegaphoneLine />,
 };
 
 /** 알림 종류 이름. 그릴 때마다 읽는다 — 받은 문구로 바뀐다 (`lib/live-copy.ts`). */
-function kindLabel(kind: NotificationKind): string {
+function kindLabel(kind: InboxKind): string {
   switch (kind) {
     case "goal":
       return m.home_notifications_kind_goal();
@@ -36,13 +38,21 @@ function kindLabel(kind: NotificationKind): string {
       return m.home_notifications_kind_drift();
     case "rebalancing":
       return m.home_notifications_kind_rebalancing();
+    case "notice":
+      return m.home_notifications_kind_notice();
   }
 }
 
+/** 공지를 연다 — 링크가 있으면 브라우저로 (앱에서는 시스템 브라우저가 연다). 없으면 알림함에서 읽는 것으로 끝. */
+function openNotice(item: InboxNotification) {
+  if (item.url) window.open(item.url, "_blank", "noopener,noreferrer");
+}
+
 /**
- * 알림함 — 루트 탭 앱바의 알림 벨에서 연다. 서버가 보낸 알림을 최신순으로 보여 주고(`notification-inbox-store`),
- * 누르면 읽음으로 하고 그 알림의 화면을 연다 (푸시를 누른 것과 같은 곳, `notification-links.ts`). 앱바 오른쪽
- * 톱니바퀴는 알림 설정. 알림은 클라우드 저장에서만 받으므로 이 기기에만 저장하면 안내만 보인다.
+ * 알림함 — 루트 탭 앱바의 알림 벨에서 연다. 서버의 알림을 최신순으로 보여 주고(`notification-inbox-store`),
+ * 누르면 읽음으로 하고 그 알림의 화면을 연다 (푸시를 누른 것과 같은 곳, `notification-links.ts`). 공지는 본문을
+ * 모두 보여 주고 누르면 링크를 연다. 앱바 오른쪽 톱니바퀴는 알림 설정. 공지는 저장 위치와 상관없이 오고, 자산
+ * 알림(목표·포트폴리오·리밸런싱)은 클라우드 저장에서만 온다 — 이 기기에만 저장하면 그 안내를 위에 둔다.
  */
 export function NotificationInbox() {
   useCopyVersion();
@@ -52,9 +62,7 @@ export function NotificationInbox() {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
-    const isCloud = getStorageMode() === "cloud";
-    setCloud(isCloud);
-    if (!isCloud) return;
+    setCloud(getStorageMode() === "cloud");
     void load();
     const onVisibilityChange = () => {
       if (document.visibilityState !== "visible") return;
@@ -67,6 +75,10 @@ export function NotificationInbox() {
 
   const open = (item: InboxNotification) => {
     void markRead([item.key]);
+    if (item.kind === "notice") {
+      openNotice(item);
+      return;
+    }
     openNotification({
       kind: item.kind,
       portfolioId: item.portfolioId ?? undefined,
@@ -90,11 +102,11 @@ export function NotificationInbox() {
 
       {cloud === false && (
         <div className="px-x4 pt-x4">
-          <Callout tone="informative" description={m.home_notifications_local_notice()} />
+          <Callout tone="informative" description={m.home_notifications_local_assets_notice()} />
         </div>
       )}
 
-      {cloud && status === "error" && (
+      {cloud !== null && status === "error" && (
         <div className="flex flex-col items-center gap-x3 px-x4 pt-x10 text-center">
           <p className="t5-regular text-fg-neutral-muted">{m.home_notifications_load_failed()}</p>
           <ActionButton variant="neutralWeak" size="small" onClick={() => void load()}>
@@ -103,16 +115,18 @@ export function NotificationInbox() {
         </div>
       )}
 
-      {cloud && status === "ready" && items.length === 0 && (
+      {cloud !== null && status === "ready" && items.length === 0 && (
         <div className="flex flex-col items-center gap-x1 px-x4 pt-x10 text-center">
           <p className="t5-bold text-fg-neutral">{m.home_notifications_empty_title()}</p>
           <p className="t4-regular text-fg-neutral-muted">
-            {m.home_notifications_empty_description()}
+            {cloud
+              ? m.home_notifications_empty_description()
+              : m.home_notifications_empty_description_local()}
           </p>
         </div>
       )}
 
-      {cloud && items.length > 0 && (
+      {cloud !== null && items.length > 0 && (
         <>
           {unread > 0 && (
             <div className="flex justify-end px-x4 pt-x2">
@@ -154,7 +168,11 @@ export function NotificationInbox() {
                 }
                 detail={
                   <span className="flex flex-col gap-x1">
-                    <span className="t4-regular text-fg-neutral-muted">{item.body}</span>
+                    <span
+                      className={`t4-regular text-fg-neutral-muted ${item.kind === "notice" ? "whitespace-pre-line" : ""}`}
+                    >
+                      {item.body}
+                    </span>
                     <span className="t3-regular text-fg-neutral-subtle">
                       {kindLabel(item.kind)}
                     </span>

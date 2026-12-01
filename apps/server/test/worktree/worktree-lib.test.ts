@@ -12,6 +12,7 @@ import {
   parseWorktreeList,
   partitionListeners,
   pickSlot,
+  shellCommand,
   sitePort,
   slotDatabases,
   slotEnv,
@@ -388,5 +389,21 @@ describe("orphanSimulators", () => {
     expect(names).not.toContain("seedbook-seedbook");
     expect(names).not.toContain("seedbook-feat-live");
     expect(names).not.toContain("iPhone 17");
+  });
+});
+
+describe("shellCommand", () => {
+  it("keeps the command string and quotes each forwarded argument", () => {
+    expect(shellCommand("node cli.ts", ["notice:publish", "--title", "새 소식 알림"])).toBe(
+      "node cli.ts 'notice:publish' '--title' '새 소식 알림'"
+    );
+  });
+
+  it("escapes single quotes inside an argument", () => {
+    expect(shellCommand("echo", ["it's"])).toBe("echo 'it'\\''s'");
+  });
+
+  it("leaves the command alone when nothing is forwarded", () => {
+    expect(shellCommand("vitest run --config x.ts", [])).toBe("vitest run --config x.ts");
   });
 });

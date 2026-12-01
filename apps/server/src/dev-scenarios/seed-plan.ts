@@ -38,8 +38,15 @@ export const SEED_PLAN: Record<string, SeedPlanEntry> = {
   },
   push_notification_log: {
     by: "none",
-    reason: "보낸 푸시 기록 — 푸시를 받을 기기(push_device)가 있어야 생긴다",
+    reason:
+      "자산 알림 기록 — 장 마감 작업(`pnpm job daily-close`)이 cloud 사용자를 그날 종가로 판단해 남긴다. 예시는 개발용 FAB '알림' 의 예시 알림",
   },
+  notice: {
+    by: "none",
+    reason:
+      "운영자가 내는 공지 — 사용자와 잇지 않고(가입한 뒤 낸 것이 보인다) 시나리오를 되돌리면 새 사용자에게 안 보인다. 개발용 FAB '알림' 의 예시 공지·`pnpm server:cli notice:publish` 로 낸다",
+  },
+  notice_read: { by: "none", reason: "공지 읽음 — 알림함에서 공지를 읽을 때 생긴다" },
   notification_setting: {
     by: "scenarios",
     note: "drifting: 3일째·매주·크게 벗어나면 바로·끈 화분",

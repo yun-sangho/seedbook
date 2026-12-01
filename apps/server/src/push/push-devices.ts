@@ -1,8 +1,5 @@
 import { type Database, schema } from "@seedbook/database";
-import {
-  isServerNotificationKind,
-  type ServerNotificationKind,
-} from "@seedbook/domain/notifications";
+import { isPushDeviceKind, type PushDeviceKind } from "@seedbook/domain/notifications";
 import { and, eq, sql } from "drizzle-orm";
 
 /**
@@ -21,7 +18,7 @@ export interface PushDeviceInput {
   platform: (typeof PUSH_PLATFORMS)[number];
   appId: (typeof PUSH_APP_IDS)[number];
   environment: (typeof PUSH_ENVIRONMENTS)[number];
-  kinds: ServerNotificationKind[];
+  kinds: PushDeviceKind[];
 }
 
 const TOKEN_PATTERN = /^[A-Za-z0-9:_-]{16,512}$/;
@@ -36,7 +33,7 @@ export function parsePushDeviceInput(body: unknown): PushDeviceInput | string {
   if (!oneOf(PUSH_PLATFORMS, raw.platform)) return "invalid platform";
   if (!oneOf(PUSH_APP_IDS, raw.appId)) return "invalid appId";
   if (!oneOf(PUSH_ENVIRONMENTS, raw.environment)) return "invalid environment";
-  if (!Array.isArray(raw.kinds) || !raw.kinds.every(isServerNotificationKind)) {
+  if (!Array.isArray(raw.kinds) || !raw.kinds.every(isPushDeviceKind)) {
     return "invalid kinds";
   }
   return {
