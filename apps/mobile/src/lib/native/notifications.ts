@@ -131,7 +131,7 @@ async function forgetPushDevice(): Promise<void> {
 
 /**
  * 이 기기를 원격 푸시에 등록한다 — 이 앱이 받을 수 있는 종류(`kinds`, 공지와 켠 자산 알림)와 함께. `kinds` 가
- * 비었거나 알림 권한이 없으면 서버의 등록을 지운다 (개인정보처리방침: 알림을 끄면 토큰을 지운다). 원격 푸시를 못 받는 플랫폼이면
+ * 비었거나 알림 권한이 없으면 서버의 등록을 지운다 (개인정보처리방침: 휴대폰 알림을 끄면 토큰을 지운다). 원격 푸시를 못 받는 플랫폼이면
  * 아무것도 하지 않는다. 실패는 다음 실행 때 다시 한다.
  */
 export async function registerPushDevice(kinds: PushDeviceKind[]): Promise<boolean> {

@@ -13,9 +13,8 @@ const client = vi.hoisted(() => ({
 }));
 vi.mock("@server/lib/auth", () => ({ appleTokenClient: client }));
 
-const store = vi.hoisted(() => ({ stored: true, allowed: true }));
+const store = vi.hoisted(() => ({ stored: true }));
 vi.mock("@server/lib/apple-tokens", () => ({
-  canStoreAppleTokens: () => store.allowed,
   storeAppleRefreshToken: vi.fn(async () => store.stored),
 }));
 vi.mock("@seedbook/database", () => ({ db: {} }));
@@ -36,7 +35,6 @@ describe("POST /api/me/apple-token", () => {
   beforeEach(() => {
     session.userId = "user-1";
     store.stored = true;
-    store.allowed = true;
     client.exchangeCode.mockReset().mockResolvedValue({ refreshToken: "r", sub: "s" });
     client.revoke.mockReset().mockResolvedValue(true);
   });
@@ -68,12 +66,5 @@ describe("POST /api/me/apple-token", () => {
 
     expect((await post(valid)).status).toBe(409);
     expect(client.revoke).toHaveBeenCalledWith("r", "ing.boogie.seedbook");
-  });
-
-  it("does not exchange the code before the privacy policy discloses the token", async () => {
-    store.allowed = false;
-
-    expect((await post(valid)).status).toBe(204);
-    expect(client.exchangeCode).not.toHaveBeenCalled();
   });
 });

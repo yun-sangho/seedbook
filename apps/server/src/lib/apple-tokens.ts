@@ -1,5 +1,4 @@
 import { type Database, schema } from "@seedbook/database";
-import { kstDateString } from "@seedbook/domain/kst";
 import { type AppleConfig, appleClientSecretSource } from "@server/lib/apple-auth";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { decodeJwt } from "jose";
@@ -9,7 +8,7 @@ import { decodeJwt } from "jose";
  * 사용자 토큰을 철회한다).
  *
  * 다른 OAuth 토큰은 저장하지 않는다 (`auth-privacy.ts` `privacyDatabaseHooks`). Apple refresh token 만 철회에
- * 쓰려고 그 Apple 연결(`account` 행)에 둔다:
+ * 쓰려고 그 Apple 연결(`account` 행)에 둔다 (개인정보처리방침 첫 버전 `privacy-2026-12-01` 이 알린다):
  * 1. 네이티브 앱이 Sign in with Apple 로 로그인·연결한 뒤 authorization code 를 보낸다
  *    (`POST /api/me/apple-token`). code 는 5분 안에 한 번만 쓸 수 있다.
  * 2. 서버가 code 를 그 앱의 번들 ID(client_id)로 바꿔 refresh token 을 받고, 응답 id token 의 `sub` 이
@@ -19,16 +18,6 @@ import { decodeJwt } from "jose";
  * better-auth 가 계정 행을 다시 쓰면(연결 갱신) 훅이 토큰을 비운다 — 다음 Apple 로그인 때 다시 둔다.
  * 웹 OAuth 로 로그인했던 옛 계정·Android 처럼 code 를 보낸 적이 없는 Apple 연결은 철회할 토큰이 없다.
  */
-
-/**
- * Apple 갱신 토큰 보관을 알린 개인정보처리방침 버전의 시행일 (`privacy-2026-12-09`). 그 전에는 방침이 "로그인
- * 서비스가 발급한 토큰을 저장하지 않는다" 이므로 두지 않는다 — 시행 뒤 첫 Apple 로그인부터 둔다.
- */
-export const APPLE_TOKEN_STORAGE_FROM = "2026-12-09";
-
-export function canStoreAppleTokens(now: Date): boolean {
-  return kstDateString(now) >= APPLE_TOKEN_STORAGE_FROM;
-}
 
 export const APPLE_TOKEN_URL = "https://appleid.apple.com/auth/token";
 export const APPLE_REVOKE_URL = "https://appleid.apple.com/auth/revoke";
