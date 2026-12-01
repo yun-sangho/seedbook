@@ -18,9 +18,6 @@
  *   (local 모드는 알림함에만 쌓는다). 끌 수 없다 (알림 권한으로만).
  *
  * 설정은 계정에 하나 (`notification_setting`), 기기는 받을 수 있는 종류만 등록한다 (`push_device.kinds`).
- *
- * database 패키지가 이 파일을 import 하므로 다른 모듈은 같은 패키지 이름(`@seedbook/domain/…`, 자기 참조)으로만
- * import 한다 (`database-imports.test.ts`).
  */
 
 import { m } from "@seedbook/domain/copy.generated";
