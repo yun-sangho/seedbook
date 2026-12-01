@@ -7,13 +7,34 @@ import { type TabKey, tabParams } from "./tabs";
  * 화면들을 import 하므로, 화면에서도 쓸 수 있게 여기서는 스택을 import 하지 않는다.
  */
 let actions: StackflowActions | null = null;
+/** 스택이 뜨기 전에 온 일 (`whenStackReady`). */
+let waiting: Array<() => void> = [];
 
 export const stackControlPlugin: StackflowReactPlugin = () => ({
   key: "stack-control",
   onInit: (args) => {
     actions = args.actions;
+    const run = waiting;
+    waiting = [];
+    // 첫 화면(history sync 의 처음 주소)이 자리 잡은 뒤에.
+    if (run.length > 0) setTimeout(() => run.forEach((f) => f()), 0);
   },
 });
+
+/**
+ * 스택이 뜬 뒤에 `run` 한다 — 앱이 파일로 켜졌을 때처럼 스택(화면 묶음은 늦게 불러온다)보다 먼저 온 일. 이미 떠
+ * 있으면 바로.
+ */
+export function whenStackReady(run: () => void) {
+  if (actions) run();
+  else waiting.push(run);
+}
+
+/** 맨 위(나가는 중이 아닌) 화면의 이름. 스택이 뜨기 전이면 null. */
+export function topScreenName(): string | null {
+  const shown = actions?.getStack().activities.filter((activity) => !activity.exitedBy) ?? [];
+  return shown.at(-1)?.name ?? null;
+}
 
 /** 루트 위에 쌓인 화면 수. 나가는 중인 화면은 세지 않는다. */
 function depthAboveRoot(current: StackflowActions): number {

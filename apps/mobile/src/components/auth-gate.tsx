@@ -13,6 +13,7 @@ import { RecordSyncRunner } from "@mobile/components/record-sync-runner";
 import { StorageModeSync } from "@mobile/components/storage-mode-sync";
 import { NotificationRunner } from "@mobile/features/notifications/components/notification-runner";
 import { OnboardingGate } from "@mobile/features/onboarding/components/onboarding-gate";
+import { BackupFileOpenRunner } from "@mobile/features/settings/components/backup-file-open-runner";
 import { useSession } from "@mobile/lib/auth-client";
 import { getDeviceStorage } from "@mobile/lib/device-storage";
 import {
@@ -82,6 +83,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
           <AccountValueHistoryRunner />
           <PortfolioPlantGrowthRunner />
           <NotificationRunner />
+          <BackupFileOpenRunner />
           {children}
         </OnboardingGate>
         {/* 네이티브 앱에서 앱 잠금을 켰을 때만 그려진다. */}
