@@ -276,7 +276,9 @@ sqlite3 app.db "select id, accountName, portfolioId from investment_account;"
 **iOS 서명** — match 를 쓰지 않는다 (인증서용 git 레포·스토리지가 없다):
 
 - 배포 인증서: Apple Distribution 인증서 하나를 `.p12` 로 Secret 에 둔다. 매 실행 같은 인증서를 임시 키체인에 넣어
-  인증서가 늘지 않는다. 만료(1년)되면 새로 만들어 Secret 만 바꾼다.
+  인증서가 늘지 않는다. 원본은 1Password 항목 "Apple · Seedbook · 배포 인증서 (Apple Distribution .p12)" (로컬 릴리스와 같은
+  인증서 — 아래 "맥에서 바로 TestFlight 에 올리기") 이고 Secret 은 그 사본이다. 만료(1년)되면 새로 만들어 1Password 항목과
+  Secret 을 같이 바꾼다.
 - 프로필: App Store Connect API 키로 매 실행 받는다 (`get_provisioning_profile`, 유효한 것이 있으면 재사용, 레포에 두지 않음).
 - 쓰지 않은 방식: 자동 서명 archive 는 새 러너마다 Apple Development 인증서를 새로 만들어 한도에 걸린다. ad-hoc archive +
   클라우드 관리 인증서 export 는 Xcode 27 SDK 가 SPM 타깃의 ad-hoc 서명을 거부하고, 서명 없는 archive 는 entitlements
@@ -290,13 +292,13 @@ sqlite3 app.db "select id, accountName, portfolioId from investment_account;"
 | `ANDROID_UPLOAD_KEYSTORE_BASE64` · `_STORE_PASSWORD` · `_KEY_ALIAS` · `_KEY_PASSWORD` | Secret          | Android 업로드 키. 없으면 서명하지 않은 `.aab`                               |
 | `PLAY_SERVICE_ACCOUNT_JSON` + Variable `ANDROID_PLAY_UPLOAD=true`                     | Secret·Variable | Play 내부 테스트 업로드 (Play 계정이 생기면)                                 |
 
-배포 인증서 만들기 (한 번, 맥에서): Xcode → Settings → Accounts → 팀 → Manage Certificates → `+` → Apple Distribution.
-키체인 접근 → 내 인증서 → "Apple Distribution: …" (개인 키 포함) 을 `.p12` 로 내보내고(암호 지정) 등록한다.
+배포 인증서 만들기·교체 (맥에서): Xcode → Settings → Accounts → 팀 → Manage Certificates → `+` → Apple Distribution. 키체인
+접근 → 내 인증서 → "Apple Distribution: …" (개인 키 포함) 을 `.p12` 로 내보내고(암호 지정), base64 와 암호를 1Password 항목에
+넣은 뒤 그 항목에서 Secret 을 채운다 (값을 화면·파일에 남기지 않는다):
 
 ```bash
-base64 -i dist.p12 | gh secret set IOS_DIST_CERT_P12_BASE64
-gh secret set IOS_DIST_CERT_PASSWORD      # 프롬프트에 암호 입력
-rm dist.p12
+cd apps/mobile && op run --env-file=fastlane/release.op.env -- ruby -ropen3 -e '
+%w[IOS_DIST_CERT_P12_BASE64 IOS_DIST_CERT_PASSWORD].each { |n| Open3.capture2e("gh", "secret", "set", n, stdin_data: ENV.fetch(n)) }'
 ```
 
 App Store Connect 에는 앱(`ing.boogie.seedbook`)이 만들어져 있어야 하고, 내부 테스트 그룹은 "자동 배포" 를 켜 둔다 (워크플로는
@@ -318,26 +320,48 @@ gh secret set ANDROID_UPLOAD_STORE_PASSWORD; gh secret set ANDROID_UPLOAD_KEY_AL
 `bundle exec fastlane ios build` (서명 없이 Release archive, Apple 계정 불필요). Android 는 `pnpm sync:android` →
 `JAVA_HOME=<JDK 21> ANDROID_HOME=~/Library/Android/sdk bundle exec fastlane android build`. 결과는 `build/` (gitignore).
 
-**맥에서 바로 TestFlight 에 올리기** (GitHub macOS 러너를 못 받을 때만 — 보통은 워크플로):
+**맥에서 바로 TestFlight 에 올리기** (GitHub macOS 러너를 못 받을 때만 — 보통은 워크플로). App Store Connect API 키와
+배포 인증서는 1Password 에서 읽는다 — 1Password CLI(`brew install 1password-cli`)를 깔고 1Password 앱 → 설정 → 개발자 → "1Password CLI 와
+연동" 을 켠다 (실행할 때 Touch ID 로 승인). Xcode 에 Apple 계정을 로그인할 필요는 없다.
 
 ```bash
 cd apps/mobile && bundle install
-# App Store Connect API 키가 있으면 빌드 번호를 알아서 정한다 (beta 와 같은 규칙)
-ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_KEY_PATH=~/keys/AuthKey_….p8 pnpm release:ios-local
-# 키가 없으면 TestFlight 의 마지막 빌드 번호 + 1 이상을 직접 준다
-SEEDBOOK_BUILD_NUMBER=14 pnpm release:ios-local
+pnpm release:ios-local --no-upload   # 서명된 .ipa 까지만 (build/export-export/) — 먼저 이것으로 확인
+pnpm release:ios-local               # TestFlight 에 올린다 (빌드 번호가 하나 는다)
 ```
+
+에이전트는 레포 스킬 `ios-release-local` (`.claude/skills/ios-release-local/SKILL.md`) 의 순서를 따른다.
+
+- **키**: `fastlane/release.op.env` 에 1Password 참조(`op://<금고 ID>/<항목 ID>/<필드>`)만 둔다 — 금고 "부기클럽" 의
+  - "Apple · Seedbook · App Store Connect API 키 (fastlane)": Key ID·Issuer ID·`.p8` 첨부. GitHub Secret `APP_STORE_CONNECT_*` 와
+    같은 키 (App Manager).
+  - "Apple · Seedbook · 배포 인증서 (Apple Distribution .p12)": `.p12` base64·암호 (op run 은 텍스트만 넘긴다). 2026-12-01 에
+    API 키로 만든 인증서 (만료 2027-12-01). CI Secret `IOS_DIST_CERT_*` 도 같은 인증서다 (위 "iOS 서명").
+
+  `scripts/release-ios-local.ts` 가 op 가 있는지, 그 금고를 열 수 있는지 먼저 보고(없거나 잠겨 있으면 할 일을 알리고
+  멈춘다) `op run --env-file=fastlane/release.op.env -- bundle exec fastlane ios beta_local` 를 부른다. 값은 그 프로세스의 env 로만
+  넘어가고 op run 이 출력에 나온 값을 가린다. `.p8`·`.p12` 는 xcodebuild·키체인이 파일만 받아서 실행 동안만 사용자 임시 폴더
+  (0700)의 0600 파일로 두고 끝나면(실패해도) 지운다. 키를 바꾸면 1Password 항목과 이 파일의 참조를 같이 고친다.
+- **서명**: `beta` (CI) 와 같다 — 배포 인증서를 임시 폴더의 키체인에 넣고(끝나면 지운다), App Store 프로필은 API 키로 받고
+  (`get_provisioning_profile`), App 타깃만 수동 서명으로 archive·export 한다 (프로젝트 파일은 끝나면 되돌린다). Xcode 에 Apple
+  계정을 로그인할 필요가 없다. 배포 인증서 없이 API 키만으로 Xcode 자동 서명을 하면 archive 는 되지만 export 가 "Cloud signing
+  permission error" 로 실패한다 — 클라우드 관리 배포 인증서는 Admin 권한이 필요하다.
+- **인증서 만료·교체**: 위 "배포 인증서 만들기·교체" — 1Password 항목과 CI Secret 을 같이 바꾼다. 팀의 배포 인증서 수에는
+  한도가 있으니 쓰지 않는 것은 developer.apple.com 에서 지운다.
+- **1Password 없이** (예전 방식): `bundle exec fastlane ios beta_local` 을 바로 부르면 (`IOS_DIST_CERT_*` 가 없으니) Xcode 에
+  로그인한 팀 Apple 계정으로 자동 서명·업로드한다. 이때는 `ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_KEY_PATH=<.p8>` 를 주거나 `SEEDBOOK_BUILD_NUMBER=<TestFlight 마지막
+  빌드 번호 + 1>` 을 직접 준다. 올리지 않으려면 `upload:false`.
 
 `fastlane ios beta_local` 이 CI 와 같은 값으로 빌드한다: `SEEDBOOK_APP_BUILD` = HEAD sha (커밋 안 한 변경이 있으면 멈춘다 —
 main 을 받은 깨끗한 체크아웃에서 돌린다), `SEEDBOOK_API_BASE_URL`·`KAKAO_NATIVE_APP_KEY`·`SEEDBOOK_OTA_PUBLIC_KEY`·`APPLE_TEAM_ID`
 는 GitHub Variables(`BETTER_AUTH_URL`·`KAKAO_NATIVE_APP_KEY`·`APP_BUNDLE_PUBLIC_KEY`·`APPLE_TEAM_ID`)를 `gh variable get` 으로
-읽는다 (env 에 있으면 그 값). 그 뒤 `pnpm sync:ios` → LiveUpdate 공개 키 확인 → `xcodebuild archive -allowProvisioningUpdates`
-(Xcode 자동 서명, Xcode 에 팀 Apple 계정 로그인 필요) → `xcodebuild -exportArchive` (`method` app-store-connect,
-`destination` upload, `manageAppVersionAndBuildNumber` false — API 키가 있으면 그 키로, 없으면 Xcode 계정으로 올린다).
+읽는다 (env 에 있으면 그 값). API 키가 있으면 빌드 번호를 `beta` 와 같은 규칙(App Store Connect 마지막 업로드 + 1)으로 정한다.
+그 뒤 `pnpm sync:ios` → LiveUpdate 공개 키 확인 → `xcodebuild archive` → `xcodebuild -exportArchive` (`method`
+app-store-connect, `destination` upload — `--no-upload`·`upload:false` 면 export, `manageAppVersionAndBuildNumber` false).
 결과는 `build/` 에 남는다. 올린 번호는 다음 CI 업로드가 App Store Connect 에서 읽어 넘기니 따로 적어 둘 필요는 없다.
 
 - **Xcode 27 이상** 으로 올린다: App Store Connect 경고 90725 — 2027-04 부터 iOS 27 SDK(Xcode 27+)로 빌드한 것만 받는다.
-  `beta`·`beta_local` 은 `xcodebuild -version` 이 27 미만이면 경고하고, 2027-04-01 부터는 실패한다 (`check_xcode_for_upload`).
+  `beta`·`beta_local`(올릴 때) 은 `xcodebuild -version` 이 27 미만이면 경고하고, 2027-04-01 부터는 실패한다 (`check_xcode_for_upload`).
   Xcode 가 여러 개면 `DEVELOPER_DIR=/Applications/Xcode-27.app/Contents/Developer pnpm release:ios-local`.
 
 ## OTA 번들 (무심사 화면 업데이트)
