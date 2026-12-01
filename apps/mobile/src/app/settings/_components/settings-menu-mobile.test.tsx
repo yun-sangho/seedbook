@@ -98,9 +98,16 @@ describe("SettingsMenuMobile", () => {
     expect(screen.getByRole("button", { name: /저장 위치/ })).toHaveTextContent("클라우드에 저장");
   });
 
-  it("puts the Face ID switch (app lock and biometric login together) in the app section", () => {
+  it("puts the Face ID switch (app lock and biometric login together) in the account section, right after login options", () => {
     renderMenu();
 
-    expect(within(section("앱")).getByText("Face ID 사용")).toBeVisible();
+    const account = section("계정");
+    expect(within(section("앱")).queryByText("Face ID 사용")).toBeNull();
+    const rows = within(account)
+      .getAllByRole("listitem")
+      .map((row) => row.textContent ?? "");
+    const loginMethods = rows.findIndex((text) => text.includes("로그인 수단"));
+    expect(loginMethods).toBeGreaterThanOrEqual(0);
+    expect(rows[loginMethods + 1]).toBe("Face ID 사용");
   });
 });
