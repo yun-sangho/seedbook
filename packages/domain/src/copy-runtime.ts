@@ -8,8 +8,6 @@
  *   `{x, select, a {…} other {…}}`, 따옴표 규칙(`'{'`·`''`). 다국어의 복수형은 `Intl.PluralRules` 로 고른다.
  * - live 문구는 받을 때 검사한다 — 모르는 키, 문법 오류, 기본 문구에 없는 매개변수를 쓰는 문구는 버린다 (옛 앱이
  *   새 문구를 받아도 깨지지 않게).
- *
- * database 패키지가 (알림 문구를 거쳐) 이 파일을 읽으므로 다른 모듈을 import 하지 않는다 (`database-imports.test.ts`).
  */
 
 export const BASE_COPY_LOCALE = "ko";

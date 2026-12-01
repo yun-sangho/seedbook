@@ -106,7 +106,6 @@ export function baseSource(catalog: Catalog): string {
   const keys = Object.keys(catalog).sort();
   const lines = [
     ...HEADER,
-    "// database 패키지(nodenext 타입 검사)도 읽는다 — import 는 같은 패키지 이름(@seedbook/domain/…)으로만.",
     "",
     'import { type CopyOptions, type CopyValue, copyText, registerBundledCopy } from "@seedbook/domain/copy-runtime";',
     "",
