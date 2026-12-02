@@ -9,10 +9,8 @@ import { BACKUP_FILE_EXTENSION, BACKUP_FILE_MIME } from "@seedbook/domain/backup
  *   이 화면을 담은 번들은 두 플러그인이 든 바이너리(`apps/mobile/package.json` `version`) 이상에만 낸다.
  * - 파일로 열기: iOS 는 파일 앱·메시지·메일에서 `.seedbook` 을 누르면 앱이 `file://` 주소(앱 Inbox 사본)로,
  *   Android 는 `content://` 주소로 열린다 (`Info.plist` `CFBundleDocumentTypes`, `AndroidManifest.xml` intent-filter).
- *   `@capacitor/app` 의 `appUrlOpen`·`getLaunchUrl` 로 받는다.
+ *   앱을 연 주소는 딥링크와 같은 곳에서 받아 가른다 (`app-url-open.ts` → `lib/app-link.ts`).
  */
-
-const DUPLICATE_OPEN_MS = 3_000;
 
 type CapacitorGlobal = {
   isNativePlatform?: () => boolean;
@@ -103,42 +101,6 @@ export async function readOpenedFile(url: string): Promise<Uint8Array> {
     void Filesystem.deleteFile({ path: url }).catch(() => {});
   }
   return bytes;
-}
-
-/**
- * 앱이 백업 파일로 열리면 `handler(url)`. 앱이 그 파일로 처음 켜졌을 때(`getLaunchUrl`)와 켜져 있을 때
- * (`appUrlOpen`) 모두. 돌려준 함수로 뗀다. 플러그인이 없으면(브라우저) 아무것도 하지 않는다.
- */
-export async function onBackupFileOpen(handler: (url: string) => void): Promise<() => void> {
-  if (capacitor()?.isNativePlatform?.() !== true) return () => {};
-  const { App } = await import("@capacitor/app");
-  // 처음 켜질 때는 같은 주소가 `getLaunchUrl` 과 `appUrlOpen` 둘로 올 수 있다 — 잠깐 동안만 한 번으로 친다
-  // (iOS 는 같은 이름의 Inbox 사본을 다시 쓸 수 있어 계속 막지 않는다).
-  const recent = new Set<string>();
-  const handle = (url: string | undefined) => {
-    if (!url || !isBackupFileUrl(url) || recent.has(url)) return;
-    recent.add(url);
-    setTimeout(() => recent.delete(url), DUPLICATE_OPEN_MS);
-    handler(url);
-  };
-  const listener = await App.addListener("appUrlOpen", ({ url }) => handle(url));
-  // 앱을 켠 파일 주소는 앱을 다시 그려도(가져온 뒤 `reloadApp`, 계정 바꿈) 그대로 남는다 — 한 번만 쓴다.
-  const launchUrl = (await App.getLaunchUrl())?.url;
-  if (launchUrl && !wasLaunchUrlHandled(launchUrl)) handle(launchUrl);
-  return () => void listener.remove();
-}
-
-const LAUNCH_URL_KEY = "seedbook.backup-file.launch-url";
-
-/** 앱을 켠 파일 주소를 이 앱 실행에서 이미 썼는지 (sessionStorage — 새로고침에 남고 앱을 다시 켜면 비워진다). */
-function wasLaunchUrlHandled(url: string): boolean {
-  try {
-    if (window.sessionStorage.getItem(LAUNCH_URL_KEY) === url) return true;
-    window.sessionStorage.setItem(LAUNCH_URL_KEY, url);
-  } catch {
-    // sessionStorage 를 못 쓰면 이 페이지에서만 한 번 (`recent`).
-  }
-  return false;
 }
 
 function toBase64(bytes: Uint8Array): string {
