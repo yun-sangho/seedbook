@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// 앱 릴리스 앞 "서버 먼저" 확인 — deploy-bundle.yml publish·release-app.yml 이 빌드 전에 부른다.
+// 앱 릴리스 앞 "서버 먼저" 확인 — bundle:local publish(apps/mobile/scripts/bundle-local.ts)·release-app.yml 이
+// 빌드 전에 부른다.
 // 운영 `/api/health` 의 version(운영 서버의 커밋)이 릴리스할 커밋을 담고 있는지 GitHub compare 로 본다
 // (같은 커밋이거나 운영이 그 뒤의 main 커밋). 아니면 exit 1 — 그 번들이 부르는 API 가 운영에 없을 수 있다.
 // --skip 이면 막지 않고 경고만 남긴다. 운영에는 읽기만 한다.

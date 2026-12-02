@@ -6,7 +6,7 @@ name: CI
 #   - PR 마다 전부 (DB 통합 테스트는 DB 관련 경로가 바뀐 PR 에서만 — "DB 테스트 대상 판단")
 #   - 배포·릴리스 워크플로가 workflow_call 로 부른다:
 #     · deploy-server.yml 의 main push → `server-only: true` — 서버 이미지에 필요한 types·server job 만
-#     · deploy-server.yml·deploy-site.yml 의 수동 실행, deploy-bundle.yml·release-app.yml → 전부
+#     · deploy-server.yml·deploy-site.yml 의 수동 실행, release-app.yml → 전부
 #     (deploy-site.yml 의 main push 는 이 워크플로를 부르지 않고 배포 job 안에서 사이트 테스트만 돈다)
 on:
   pull_request:
