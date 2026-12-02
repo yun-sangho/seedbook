@@ -13,6 +13,8 @@ const ENTRY = resolve(SERVER_ROOT, "src/server.ts");
 const DEV_ROUTES = resolve(SERVER_ROOT, "src/dev-routes.ts");
 const RESTART_DELAY_MS = 100;
 const port = Number(process.env.API_PORT || process.env.PORT || 4002);
+// 기본은 이 맥에서만 듣는다. 실기기가 붙어야 할 때만 SEEDBOOK_DEV_LISTEN_HOST=0.0.0.0 (scripts/worktree-lib.mjs).
+const hostname = process.env.SEEDBOOK_DEV_LISTEN_HOST || "127.0.0.1";
 
 const loader = await createServerLoader({ watch: true });
 
@@ -25,10 +27,11 @@ async function start() {
     const { createDevApi } = await loader.ssrLoadModule(DEV_ROUTES);
     handle = await startServer({
       port,
+      hostname,
       publicDir: resolve(SERVER_ROOT, "public"),
       api: createDevApi(),
     });
-    console.log(`[server] API http://localhost:${port}`);
+    console.log(`[server] API http://${hostname}:${port}`);
   } catch (error) {
     loader.ssrFixStacktrace(error);
     console.error("[server] failed to start — fix the code and save to retry\n", error);

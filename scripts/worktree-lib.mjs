@@ -16,6 +16,11 @@ export const MAX_SLOT = 9;
 /** 슬롯 0 (메인 체크아웃). 슬롯 N 은 여기에 +10N (4011..4091) */
 export const MAIN_WEB_PORT = 4001;
 export const PG_HOST = "127.0.0.1";
+/**
+ * dev 서버(앱·서버·소개 사이트·문구 검수 앱)가 듣는 주소. 기본은 이 맥에서만 (`127.0.0.1`). 실기기처럼 다른 기기가 붙어야
+ * 할 때만 `SEEDBOOK_DEV_LISTEN_HOST=0.0.0.0 pnpm dev` 로 모든 주소를 연다.
+ */
+export const DEV_LISTEN_HOST = "127.0.0.1";
 export const PG_PORT = 5432;
 /** docker-compose.dev.yml 의 기본 계정 */
 export const DEFAULT_PG_USER = "seedbook";
@@ -137,12 +142,14 @@ export function slotEnv(slot, env) {
   const port = webPort(slot);
   /** @type {Record<string, string>} */
   // PORT 는 앱 dev 서버(Vite), API_PORT 는 서버(Hono), STUDIO_PORT 는 문구 검수 앱, SITE_PORT 는 소개 사이트가 듣는다.
+  // 넷 다 SEEDBOOK_DEV_LISTEN_HOST 주소에서 듣는다 (`DEV_LISTEN_HOST`).
   const wanted = {
     SEEDBOOK_SLOT: String(slot),
     PORT: String(port),
     API_PORT: String(apiPort(slot)),
     STUDIO_PORT: String(studioPort(slot)),
     SITE_PORT: String(sitePort(slot)),
+    SEEDBOOK_DEV_LISTEN_HOST: DEV_LISTEN_HOST,
   };
   if (slot !== 0) {
     const credentials = { user: env.POSTGRES_USER, password: env.POSTGRES_PASSWORD };

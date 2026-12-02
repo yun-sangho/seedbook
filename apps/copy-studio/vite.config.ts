@@ -27,6 +27,7 @@ export default defineConfig(() => {
       "process.env.NODE_ENV": JSON.stringify("development"),
       "import.meta.env.SEEDBOOK_APP_URL": JSON.stringify(appUrl),
     },
-    server: { port, strictPort: true, host: true },
+    // 기본은 이 맥에서만 듣는다 (SEEDBOOK_DEV_LISTEN_HOST, scripts/worktree-lib.mjs).
+    server: { port, strictPort: true, host: process.env.SEEDBOOK_DEV_LISTEN_HOST || "127.0.0.1" },
   };
 });

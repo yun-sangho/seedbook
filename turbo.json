@@ -21,6 +21,7 @@
         "API_PORT",
         "STUDIO_PORT",
         "SITE_PORT",
+        "SEEDBOOK_DEV_LISTEN_HOST",
         "DATABASE_URL",
         "APP_BUNDLE_ADMIN_TOKEN",
         "SCHEDULER",
