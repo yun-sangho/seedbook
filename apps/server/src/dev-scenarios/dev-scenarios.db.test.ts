@@ -89,13 +89,13 @@ async function seedStocks() {
         stockMarket: p.stockMarket as string,
         stockTicker: p.stockTicker as string,
         date: new Date(p.date as string),
-        open: BigInt(p.open as string),
-        high: BigInt(p.high as string),
-        low: BigInt(p.low as string),
-        close: BigInt(p.close as string),
-        volume: BigInt(p.volume as string),
-        marketCap: p.marketCap === null ? null : BigInt(p.marketCap as string),
-        change: p.change === null ? null : BigInt(p.change as string),
+        open: Number(p.open as string),
+        high: Number(p.high as string),
+        low: Number(p.low as string),
+        close: Number(p.close as string),
+        volume: Number(p.volume as string),
+        marketCap: p.marketCap === null ? null : Number(p.marketCap as string),
+        change: p.change === null ? null : Number(p.change as string),
       }))
     )
     .onConflictDoNothing();

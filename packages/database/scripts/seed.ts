@@ -88,13 +88,13 @@ async function seedStockPrices(prices: StockPriceFixture[]): Promise<void> {
       stockMarket: p.stockMarket,
       stockTicker: p.stockTicker,
       date: new Date(p.date),
-      open: BigInt(p.open),
-      high: BigInt(p.high),
-      low: BigInt(p.low),
-      close: BigInt(p.close),
-      volume: BigInt(p.volume),
-      marketCap: p.marketCap === null ? null : BigInt(p.marketCap),
-      change: p.change === null ? null : BigInt(p.change),
+      open: Number(p.open),
+      high: Number(p.high),
+      low: Number(p.low),
+      close: Number(p.close),
+      volume: Number(p.volume),
+      marketCap: p.marketCap === null ? null : Number(p.marketCap),
+      change: p.change === null ? null : Number(p.change),
     }));
     const result = await db
       .insert(schema.stockPrice)

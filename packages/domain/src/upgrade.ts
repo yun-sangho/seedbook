@@ -27,6 +27,7 @@ const UP_STEPS: Partial<Record<number, UpStep>> = {
   4: tidyV5,
   6: dropV6Rebalancings,
   7: dropV7SortKeys,
+  8: roundV8FilledAmounts,
 };
 
 /**
@@ -435,4 +436,24 @@ function dropV7SortKeys(records: UpgradeRecord[]): UpgradeRecord[] {
   const stale = (r: UpgradeRecord) => V7_UNSORTED_TYPES.has(r.type) && r.sortKey != null;
   if (!records.some(stale)) return records;
   return records.map((r) => (stale(r) ? { ...r, sortKey: null } : r));
+}
+
+// ─── 8 → 9: 주문 체결 금액은 원 정수 ──────────────────────────────────────────────
+
+const hasFraction = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) && !Number.isInteger(value);
+
+/**
+ * 주문 체결 금액(`filledAmount`)을 원 정수로 반올림한다 (v9 에서 money 가 됐다 — 정의의 normalize 와 같다). 고칠
+ * 것이 없으면 같은 배열을 돌려준다.
+ */
+function roundV8FilledAmounts(records: UpgradeRecord[]): UpgradeRecord[] {
+  const stale = (r: UpgradeRecord) =>
+    r.type === "rebalancingOrder" && hasFraction(r.values.filledAmount);
+  if (!records.some(stale)) return records;
+  return records.map((r) =>
+    stale(r)
+      ? { ...r, values: { ...r.values, filledAmount: Math.round(r.values.filledAmount as number) } }
+      : r
+  );
 }

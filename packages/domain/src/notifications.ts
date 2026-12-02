@@ -21,6 +21,7 @@
  */
 
 import { m } from "@seedbook/domain/copy.generated";
+import { UUID_PATTERN } from "./fields";
 
 export const NOTIFICATION_KINDS = ["goal", "drift", "rebalancing"] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -141,8 +142,15 @@ export function readNotificationSettings(value: unknown): NotificationSettings {
   const raw = isRecord(value) ? value : {};
   const flag = (key: "goal" | "drift" | "rebalancing") =>
     typeof raw[key] === "boolean" ? (raw[key] as boolean) : DEFAULT_NOTIFICATION_SETTINGS[key];
+  // 서버 포트폴리오 id 는 uuid 다 — 다른 값(기기 안에서만 쓰던 옛 id)은 끌 대상이 없어 버린다 (서버 칸이 uuid[]).
   const muted = Array.isArray(raw.mutedPortfolioIds)
-    ? [...new Set(raw.mutedPortfolioIds.filter(isPortfolioId))].slice(0, MAX_MUTED_PORTFOLIOS)
+    ? [
+        ...new Set(
+          raw.mutedPortfolioIds.filter(
+            (id): id is string => isPortfolioId(id) && UUID_PATTERN.test(id)
+          )
+        ),
+      ].slice(0, MAX_MUTED_PORTFOLIOS)
     : DEFAULT_NOTIFICATION_SETTINGS.mutedPortfolioIds;
   return {
     goal: flag("goal"),

@@ -16,7 +16,7 @@ afterAll(async () => {
 const DAY = "2026-11-27";
 
 async function addPrice(ticker: string, date: string, close: number) {
-  const price = BigInt(close);
+  const price = close;
   await db.insert(schema.stockPrice).values({
     stockMarket: MARKET,
     stockTicker: ticker,
@@ -25,7 +25,7 @@ async function addPrice(ticker: string, date: string, close: number) {
     high: price,
     low: price,
     close: price,
-    volume: 0n,
+    volume: 0,
   });
 }
 
@@ -72,7 +72,7 @@ async function createAccount(
       id: randomUUID(),
       accountId: id,
       label: "예수금",
-      amount: BigInt(amount),
+      amount: amount,
       userId,
       changeSeq: 1,
     });
@@ -104,9 +104,9 @@ describe("recordAccountSnapshots", () => {
 
     expect(await snapshotOf(accountId)).toMatchObject({
       userId,
-      stockValue: 3_000n,
-      cashValue: 300n,
-      totalValue: 3_300n,
+      stockValue: 3_000,
+      cashValue: 300,
+      totalValue: 3_300,
       holdingCount: 1,
       missingPriceCount: 0,
       oldestPriceDate: DAY,
@@ -123,7 +123,7 @@ describe("recordAccountSnapshots", () => {
     await recordAccountSnapshots(db, DAY);
 
     expect(await snapshotOf(accountId)).toMatchObject({
-      stockValue: 1_900n,
+      stockValue: 1_900,
       oldestPriceDate: "2026-11-26",
     });
   });
@@ -135,8 +135,8 @@ describe("recordAccountSnapshots", () => {
     await recordAccountSnapshots(db, DAY);
 
     expect(await snapshotOf(accountId)).toMatchObject({
-      stockValue: 0n,
-      totalValue: 100n,
+      stockValue: 0,
+      totalValue: 100,
       holdingCount: 1,
       missingPriceCount: 1,
       oldestPriceDate: null,
@@ -168,8 +168,8 @@ describe("recordAccountSnapshots", () => {
     await recordAccountSnapshots(db, DAY);
 
     expect(await snapshotOf(accountId)).toMatchObject({
-      stockValue: 3_000n,
-      cashValue: 0n,
+      stockValue: 3_000,
+      cashValue: 0,
       holdingCount: 1,
     });
   });
@@ -180,7 +180,7 @@ describe("recordAccountSnapshots", () => {
 
     await recordAccountSnapshots(db, DAY);
 
-    expect(await snapshotOf(accountId)).toMatchObject({ totalValue: 0n, holdingCount: 0 });
+    expect(await snapshotOf(accountId)).toMatchObject({ totalValue: 0, holdingCount: 0 });
   });
 
   it("skips deleted (tombstoned) accounts", async () => {
@@ -211,14 +211,14 @@ describe("recordAccountSnapshots", () => {
 
     await db
       .update(schema.stockPrice)
-      .set({ close: 120n })
+      .set({ close: 120 })
       .where(
         and(eq(schema.stockPrice.stockMarket, MARKET), eq(schema.stockPrice.stockTicker, "C1"))
       );
     await recordAccountSnapshots(db, DAY);
 
     expect(await snapshotsOf([accountId])).toHaveLength(1);
-    expect((await snapshotOf(accountId))?.totalValue).toBe(120n);
+    expect((await snapshotOf(accountId))?.totalValue).toBe(120);
   });
 
   it("keeps earlier days when recording a new day", async () => {
@@ -243,6 +243,6 @@ describe("recordAccountSnapshots", () => {
 
     const rows = await snapshotsOf(accountIds);
     expect(rows).toHaveLength(5);
-    expect(rows.reduce((sum, r) => sum + r.totalValue, 0n)).toBe(150n);
+    expect(rows.reduce((sum, r) => sum + r.totalValue, 0)).toBe(150);
   });
 });

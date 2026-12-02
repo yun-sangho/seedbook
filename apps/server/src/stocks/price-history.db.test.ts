@@ -11,7 +11,7 @@ const { db, close } = openTestDb();
 const MARKET = `TEST-${randomUUID().slice(0, 8)}`;
 
 async function addPrice(ticker: string, date: string, closePrice: number) {
-  const price = BigInt(closePrice);
+  const price = closePrice;
   await db.insert(schema.stockPrice).values({
     stockMarket: MARKET,
     stockTicker: ticker,
@@ -20,7 +20,7 @@ async function addPrice(ticker: string, date: string, closePrice: number) {
     high: price,
     low: price,
     close: price,
-    volume: 0n,
+    volume: 0,
   });
 }
 

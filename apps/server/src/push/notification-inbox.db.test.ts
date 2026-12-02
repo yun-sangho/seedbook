@@ -28,7 +28,7 @@ async function logged(
     createdAt: new Date(createdAt),
     title,
     body: title === null ? null : `본문 ${key}`,
-    portfolioId: "p1",
+    portfolioId: "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
     rebalancingId: null,
     readAt,
   });
@@ -49,7 +49,7 @@ describe("notification inbox (real Postgres)", () => {
           kind: "goal",
           title: "제목 new",
           body: "본문 new",
-          portfolioId: "p1",
+          portfolioId: "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
           rebalancingId: null,
           url: null,
           createdAt: "2026-11-27T07:50:00.000Z",

@@ -1,8 +1,14 @@
 /**
  * Drizzle schema. 모든 테이블은 seedbook 스키마에 위치한다.
  * Postgres 의 default 스키마(public)는 사용하지 않는다.
+ * 칸 타입은 `packages/database/AGENTS.md` "칸 타입 규칙" 을 따른다 (시각 timestamptz(3), 금액 bigint mode number …).
  */
 
+import type { DRIFT_MODES } from "@seedbook/domain/records/portfolio";
+import type {
+  REBALANCING_TASK_ACTIONS,
+  STOCK_PRICE_KINDS,
+} from "@seedbook/domain/records/rebalancing-task";
 import { relations, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -32,7 +38,7 @@ export const seedbook = pgSchema("seedbook");
  */
 function syncColumns() {
   return {
-    deletedAt: timestamp("deletedAt", { precision: 3, mode: "date" }),
+    deletedAt: timestamp("deletedAt", { withTimezone: true, precision: 3, mode: "date" }),
   };
 }
 
@@ -68,8 +74,10 @@ function childSyncColumns() {
       .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
     ...syncColumns(),
     changeSeq: changeSeqColumn(),
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
+    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" })
       .notNull()
       .defaultNow()
       .$onUpdate(() => sql`now()`),
@@ -90,10 +98,13 @@ export const stock = seedbook.table(
     // 다르다. 크롤러가 아직 채우지 않은 종목이면 null.
     securityType: text("securityType"),
     isActive: boolean("isActive").notNull().default(true),
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
+    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
       .notNull()
-      .$onUpdate(() => new Date()),
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => sql`now()`),
   },
   (t) => [
     primaryKey({ columns: [t.market, t.ticker], name: "Stock_pkey" }),
@@ -111,13 +122,13 @@ export const stockPrice = seedbook.table(
     stockTicker: text("stockTicker").notNull(),
     // KST 자정 기준 trading day. timestamptz(3).
     date: timestamp("date", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
-    open: bigint("open", { mode: "bigint" }).notNull(),
-    high: bigint("high", { mode: "bigint" }).notNull(),
-    low: bigint("low", { mode: "bigint" }).notNull(),
-    close: bigint("close", { mode: "bigint" }).notNull(),
-    volume: bigint("volume", { mode: "bigint" }).notNull(),
-    marketCap: bigint("marketCap", { mode: "bigint" }),
-    change: bigint("change", { mode: "bigint" }),
+    open: bigint("open", { mode: "number" }).notNull(),
+    high: bigint("high", { mode: "number" }).notNull(),
+    low: bigint("low", { mode: "number" }).notNull(),
+    close: bigint("close", { mode: "number" }).notNull(),
+    volume: bigint("volume", { mode: "number" }).notNull(),
+    marketCap: bigint("marketCap", { mode: "number" }),
+    change: bigint("change", { mode: "number" }),
   },
   (t) => [
     uniqueIndex("StockPrice_stockMarket_stockTicker_date_key").on(
@@ -140,7 +151,7 @@ export const stockQuote = seedbook.table(
   {
     market: text("market").notNull(),
     ticker: text("ticker").notNull(),
-    price: bigint("price", { mode: "bigint" }).notNull(),
+    price: bigint("price", { mode: "number" }).notNull(),
     /** 소스가 알려준 시장 상태 (예: OPEN, CLOSE). */
     marketStatus: text("marketStatus").notNull(),
     /** 소스가 알려준 마지막 체결 시각. */
@@ -157,16 +168,16 @@ export const user = seedbook.table("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   image: text("image"),
-  createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull(),
-  updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull(),
+  createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
+  updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
 });
 
 export const session = seedbook.table("session", {
   id: text("id").primaryKey(),
-  expiresAt: timestamp("expiresAt", { precision: 3, mode: "date" }).notNull(),
+  expiresAt: timestamp("expiresAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
   token: text("token").notNull().unique(),
-  createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull(),
-  updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull(),
+  createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
+  updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
   ipAddress: text("ipAddress"),
   userAgent: text("userAgent"),
   userId: text("userId")
@@ -184,21 +195,29 @@ export const account = seedbook.table("account", {
   accessToken: text("accessToken"),
   refreshToken: text("refreshToken"),
   idToken: text("idToken"),
-  accessTokenExpiresAt: timestamp("accessTokenExpiresAt", { precision: 3, mode: "date" }),
-  refreshTokenExpiresAt: timestamp("refreshTokenExpiresAt", { precision: 3, mode: "date" }),
+  accessTokenExpiresAt: timestamp("accessTokenExpiresAt", {
+    withTimezone: true,
+    precision: 3,
+    mode: "date",
+  }),
+  refreshTokenExpiresAt: timestamp("refreshTokenExpiresAt", {
+    withTimezone: true,
+    precision: 3,
+    mode: "date",
+  }),
   scope: text("scope"),
   password: text("password"),
-  createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull(),
-  updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull(),
+  createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
+  updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
 });
 
 export const verification = seedbook.table("verification", {
   id: text("id").primaryKey(),
   identifier: text("identifier").notNull(),
   value: text("value").notNull(),
-  expiresAt: timestamp("expiresAt", { precision: 3, mode: "date" }).notNull(),
-  createdAt: timestamp("createdAt", { precision: 3, mode: "date" }),
-  updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }),
+  expiresAt: timestamp("expiresAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
+  createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" }),
+  updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" }),
 });
 
 /**
@@ -215,8 +234,12 @@ export const deviceCredential = seedbook.table(
       .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
     tokenHash: text("tokenHash").notNull(),
     userAgent: text("userAgent"),
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull(),
-    lastUsedAt: timestamp("lastUsedAt", { precision: 3, mode: "date" }).notNull(),
+    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
+    lastUsedAt: timestamp("lastUsedAt", {
+      withTimezone: true,
+      precision: 3,
+      mode: "date",
+    }).notNull(),
   },
   (t) => [index("device_credential_userId_idx").on(t.userId)]
 );
@@ -243,8 +266,12 @@ export const pushDevice = seedbook.table(
     // APNs 환경: "production" | "sandbox" (개발용 앱).
     environment: text("environment").notNull(),
     kinds: text("kinds").array().notNull().default(sql`ARRAY[]::text[]`),
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow(),
   },
   (t) => [index("push_device_userId_idx").on(t.userId)]
 );
@@ -267,14 +294,16 @@ export const pushNotificationLog = seedbook.table(
     kind: text("kind").notNull(),
     // 보낸 KST 날짜.
     date: date("date", { mode: "string" }).notNull(),
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow(),
     // 알림함 — 이 알림만의 문구 (묶어서 보냈어도 하나씩).
     title: text("title"),
     body: text("body"),
     // 눌렀을 때 열 화면 (`@seedbook/domain/notifications` `NotificationData`).
-    portfolioId: text("portfolioId"),
-    rebalancingId: text("rebalancingId"),
-    readAt: timestamp("readAt", { precision: 3, mode: "date" }),
+    portfolioId: uuid("portfolioId"),
+    rebalancingId: uuid("rebalancingId"),
+    readAt: timestamp("readAt", { withTimezone: true, precision: 3, mode: "date" }),
   },
   (t) => [
     primaryKey({ columns: [t.userId, t.key], name: "push_notification_log_pkey" }),
@@ -299,9 +328,13 @@ export const notice = seedbook.table(
     url: text("url"),
     // 푸시로도 냈는지, 보낸 시각.
     push: boolean("push").notNull().default(false),
-    pushedAt: timestamp("pushedAt", { precision: 3, mode: "date" }),
-    publishedAt: timestamp("publishedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    pushedAt: timestamp("pushedAt", { withTimezone: true, precision: 3, mode: "date" }),
+    publishedAt: timestamp("publishedAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow(),
   },
   (t) => [index("notice_publishedAt_idx").on(t.publishedAt)]
 );
@@ -316,7 +349,7 @@ export const noticeRead = seedbook.table(
     noticeId: text("noticeId")
       .notNull()
       .references(() => notice.id, { onDelete: "cascade", onUpdate: "cascade" }),
-    readAt: timestamp("readAt", { precision: 3, mode: "date" }).notNull(),
+    readAt: timestamp("readAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.noticeId], name: "notice_read_pkey" })]
 );
@@ -335,9 +368,13 @@ export const notificationSetting = seedbook.table("notification_setting", {
   driftRepeat: text("driftRepeat").notNull().default("once"),
   rebalancing: boolean("rebalancing").notNull().default(true),
   // 비중 이탈 알림을 끈 포트폴리오 id.
-  mutedPortfolioIds: text("mutedPortfolioIds").array().notNull().default(sql`ARRAY[]::text[]`),
-  createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-  updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  mutedPortfolioIds: uuid("mutedPortfolioIds").array().notNull().default(sql`ARRAY[]::uuid[]`),
+  createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" })
+    .notNull()
+    .defaultNow(),
 });
 
 /**
@@ -351,14 +388,16 @@ export const driftNotificationState = seedbook.table(
     userId: text("userId")
       .notNull()
       .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
-    portfolioId: text("portfolioId").notNull(),
+    portfolioId: uuid("portfolioId").notNull(),
     // 이번 이탈을 시작한 KST 날짜. 기준 안이면 null.
     driftSince: date("driftSince", { mode: "string" }),
     // 마지막으로 기준 안이라고 판정한 KST 날짜.
     lastOkOn: date("lastOkOn", { mode: "string" }),
     // 이번 이탈에서 마지막으로 알린 차례 — 벗어난 지 며칠째 (`dueDriftDays`). 아직 안 알렸으면 null.
     notifiedDays: integer("notifiedDays"),
-    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.portfolioId], name: "drift_notification_state_pkey" })]
 );
@@ -376,7 +415,7 @@ export const userConsent = seedbook.table(
     // "terms" | "privacy"
     document: text("document").notNull(),
     version: text("version").notNull(),
-    agreedAt: timestamp("agreedAt", { precision: 3, mode: "date" }).notNull(),
+    agreedAt: timestamp("agreedAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.document, t.version], name: "user_consent_pkey" })]
 );
@@ -399,7 +438,11 @@ export const legalDocument = seedbook.table(
     summary: text("summary"),
     effectiveDate: date("effectiveDate", { mode: "string" }).notNull(),
     requiresConsent: boolean("requiresConsent").notNull(),
-    publishedAt: timestamp("publishedAt", { precision: 3, mode: "date" }).notNull(),
+    publishedAt: timestamp("publishedAt", {
+      withTimezone: true,
+      precision: 3,
+      mode: "date",
+    }).notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.document, t.version], name: "legal_document_pkey" }),
@@ -432,10 +475,13 @@ export const investmentAccount = seedbook.table(
     country: text("country").notNull().default("KR"),
     ...syncColumns(),
     changeSeq: changeSeqColumn(),
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
+    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
       .notNull()
-      .$onUpdate(() => new Date()),
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => sql`now()`),
   },
   (t) => [
     index("investment_account_userId_idx").on(t.userId),
@@ -472,7 +518,7 @@ export const cashItem = seedbook.table(
       .notNull()
       .references(() => investmentAccount.id, { onDelete: "cascade", onUpdate: "cascade" }),
     label: text("label").notNull(),
-    amount: bigint("amount", { mode: "bigint" }).notNull(),
+    amount: bigint("amount", { mode: "number" }).notNull(),
     ...childSyncColumns(),
   },
   (t) => [
@@ -498,17 +544,21 @@ export const investmentAccountSnapshot = seedbook.table(
     // 기록한 KST 날짜.
     date: date("date", { mode: "string" }).notNull(),
     // 보유 종목 × 그날(없으면 직전) 종가 합. 가격을 못 찾은 종목은 빠진다.
-    stockValue: bigint("stockValue", { mode: "bigint" }).notNull(),
+    stockValue: bigint("stockValue", { mode: "number" }).notNull(),
     // 현금 항목 합. 강제 매수 등으로 음수일 수 있다.
-    cashValue: bigint("cashValue", { mode: "bigint" }).notNull(),
-    totalValue: bigint("totalValue", { mode: "bigint" }).notNull(),
+    cashValue: bigint("cashValue", { mode: "number" }).notNull(),
+    totalValue: bigint("totalValue", { mode: "number" }).notNull(),
     // 종목코드가 있는 보유 종목 수와 그중 가격을 못 찾은 수.
     holdingCount: integer("holdingCount").notNull(),
     missingPriceCount: integer("missingPriceCount").notNull(),
     // 쓴 종가 중 가장 오래된 날짜. `date` 보다 이르면 일부 종목은 직전 종가로 계산했다. 종목이 없으면 null.
     oldestPriceDate: date("oldestPriceDate", { mode: "string" }),
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow(),
   },
   (t) => [
     primaryKey({ columns: [t.accountId, t.date], name: "investment_account_snapshot_pkey" }),
@@ -528,17 +578,21 @@ export const portfolio = seedbook.table(
     name: text("name").notNull(),
     color: text("color").notNull(),
     // 이격률 계산 방식: "relative" (목표 대비 비율, 기본) | "absolute" (%p 차이).
-    driftMode: text("driftMode", { enum: ["relative", "absolute"] })
+    driftMode: text("driftMode")
+      .$type<(typeof DRIFT_MODES)[number]>()
       .notNull()
       .default("relative"),
     driftThresholdPercent: doublePrecision("driftThresholdPercent").notNull().default(5),
     ...syncColumns(),
     changeSeq: changeSeqColumn(),
     sortKey: sortKeyColumn(),
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
+    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
       .notNull()
-      .$onUpdate(() => new Date()),
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => sql`now()`),
   },
   (t) => [
     index("portfolio_userId_idx").on(t.userId),
@@ -587,9 +641,9 @@ export const portfolioGoal = seedbook.table(
     // 단계 목표를 나눈 출발 금액 (원, 심을 때의 평가금액).
     startValue: bigint("startValue", { mode: "number" }),
     // 심은 시각 (목표 시작일).
-    startedAt: timestamp("startedAt", { precision: 3, mode: "date" }),
+    startedAt: timestamp("startedAt", { withTimezone: true, precision: 3, mode: "date" }),
     // 수확한 시각. null 이면 진행 중.
-    endedAt: timestamp("endedAt", { precision: 3, mode: "date" }),
+    endedAt: timestamp("endedAt", { withTimezone: true, precision: 3, mode: "date" }),
     // 식물 종류 ("tree" | "fern", 값이 늘 수 있다). null 이면 포트폴리오 id 해시로 정한다.
     plantKind: text("plantKind"),
     ...childSyncColumns(),
@@ -613,9 +667,9 @@ export const goalWish = seedbook.table(
       .references(() => portfolioGoal.id, { onDelete: "cascade", onUpdate: "cascade" }),
     text: text("text").notNull(),
     // 적은 시각 (옛 소원은 null 일 수 있다).
-    writtenAt: timestamp("writtenAt", { precision: 3, mode: "date" }),
+    writtenAt: timestamp("writtenAt", { withTimezone: true, precision: 3, mode: "date" }),
     // "했어요" 로 표시한 시각.
-    doneAt: timestamp("doneAt", { precision: 3, mode: "date" }),
+    doneAt: timestamp("doneAt", { withTimezone: true, precision: 3, mode: "date" }),
     ...childSyncColumns(),
   },
   (t) => [
@@ -642,14 +696,16 @@ export const rebalancing = seedbook.table(
     portfolioName: text("portfolioName").notNull(),
     // "in_progress" | "completed" | "stopped" (값이 늘 수 있다).
     status: text("status").notNull().default("in_progress"),
-    startedAt: timestamp("startedAt", { precision: 3, mode: "date" }).notNull(),
-    endedAt: timestamp("endedAt", { precision: 3, mode: "date" }),
+    startedAt: timestamp("startedAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
+    endedAt: timestamp("endedAt", { withTimezone: true, precision: 3, mode: "date" }),
     // 중단 이유 "user" | "account_changed" | "target_changed" (값이 늘 수 있다). 중단일 때만.
     stopReason: text("stopReason"),
     ...syncColumns(),
     changeSeq: changeSeqColumn(),
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
+    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" })
       .notNull()
       .defaultNow()
       .$onUpdate(() => sql`now()`),
@@ -673,8 +729,8 @@ export const rebalancingAccount = seedbook.table(
       .references(() => rebalancing.id, { onDelete: "cascade", onUpdate: "cascade" }),
     accountId: uuid("accountId").notNull(),
     accountName: text("accountName").notNull(),
-    startCash: bigint("startCash", { mode: "bigint" }).notNull(),
-    tradableAmount: bigint("tradableAmount", { mode: "bigint" }).notNull(),
+    startCash: bigint("startCash", { mode: "number" }).notNull(),
+    tradableAmount: bigint("tradableAmount", { mode: "number" }).notNull(),
     applied: boolean("applied").notNull().default(false),
     ...childSyncColumns(),
   },
@@ -702,12 +758,12 @@ export const rebalancingTask = seedbook.table(
     name: text("name").notNull(),
     targetPercent: doublePrecision("targetPercent").notNull(),
     startQuantity: doublePrecision("startQuantity").notNull(),
-    action: text("action", { enum: ["buy", "sell", "hold"] }).notNull(),
-    amount: bigint("amount", { mode: "bigint" }).notNull(),
+    action: text("action").$type<(typeof REBALANCING_TASK_ACTIONS)[number]>().notNull(),
+    amount: bigint("amount", { mode: "number" }).notNull(),
     price: doublePrecision("price"),
     quantity: doublePrecision("quantity"),
-    priceAsOf: timestamp("priceAsOf", { precision: 3, mode: "date" }),
-    priceKind: text("priceKind", { enum: ["realtime", "close"] }),
+    priceAsOf: timestamp("priceAsOf", { withTimezone: true, precision: 3, mode: "date" }),
+    priceKind: text("priceKind").$type<(typeof STOCK_PRICE_KINDS)[number]>(),
     resultPrice: doublePrecision("resultPrice"),
     ...childSyncColumns(),
   },
@@ -731,10 +787,10 @@ export const rebalancingOrder = seedbook.table(
     quantity: doublePrecision("quantity").notNull(),
     price: doublePrecision("price").notNull(),
     filledQuantity: doublePrecision("filledQuantity").notNull().default(0),
-    filledAmount: doublePrecision("filledAmount").notNull().default(0),
+    filledAmount: bigint("filledAmount", { mode: "number" }).notNull().default(0),
     // "open" | "filled" | "cancelled" (값이 늘 수 있다).
     status: text("status").notNull().default("open"),
-    orderedAt: timestamp("orderedAt", { precision: 3, mode: "date" }).notNull(),
+    orderedAt: timestamp("orderedAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
     ...childSyncColumns(),
   },
   (t) => [
@@ -776,14 +832,20 @@ export const userPreference = seedbook.table("user_preference", {
   // 받아 localStorage 와 동기화한다. 기본 "local" 이라 기존 행도 안전.
   storageMode: text("storageMode").notNull().default("local"),
   // 사용자가 저장소 모드를 직접 고른 시각. null 이면 로그인 뒤 저장 방식 선택 화면을 보여 준다.
-  storageModeChosenAt: timestamp("storageModeChosenAt", { precision: 3, mode: "date" }),
+  storageModeChosenAt: timestamp("storageModeChosenAt", {
+    withTimezone: true,
+    precision: 3,
+    mode: "date",
+  }),
   // 동기화 v2 공통 열 (설정은 사용자당 하나라 id 대신 userId 가 키, 목록 순서 없음).
   ...syncColumns(),
   // 저장 모드를 고를 때(`chooseStorageMode`) 번호 없이 행이 생길 수 있어 기본값 0 을 둔다 — 그 행은 설정 기본값
   // 그대로라 pull 이 건너뛰어도 된다. 저장 모드를 이 표에서 떼어 내면(P9) 다른 표처럼 기본값을 없앤다.
   changeSeq: defaultedChangeSeqColumn(),
-  createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-  updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
+  createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" })
     .notNull()
     .defaultNow()
     .$onUpdate(() => sql`now()`),
@@ -815,10 +877,12 @@ export const appBundle = seedbook.table(
     checksum: text("checksum").notNull(),
     signature: text("signature").notNull(),
     size: integer("size").notNull(),
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-    promotedAt: timestamp("promotedAt", { precision: 3, mode: "date" }),
+    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    promotedAt: timestamp("promotedAt", { withTimezone: true, precision: 3, mode: "date" }),
     rolloutPercent: integer("rolloutPercent").notNull().default(100),
-    haltedAt: timestamp("haltedAt", { precision: 3, mode: "date" }),
+    haltedAt: timestamp("haltedAt", { withTimezone: true, precision: 3, mode: "date" }),
     haltReason: text("haltReason"),
   },
   (t) => [index("app_bundle_createdAt_idx").on(t.createdAt)]
@@ -844,7 +908,9 @@ export const appBundleReport = seedbook.table(
       .references(() => appBundle.id, { onDelete: "cascade" }),
     installId: text("installId").notNull(),
     outcome: text("outcome").notNull(),
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow(),
     // 보고가 온 네트워크 (IPv4 /24·IPv6 /48 의 HMAC, 서버 `app-bundles/report-source.ts`). IP 는 남기지
     // 않는다. 자동 중단에 서로 다른 네트워크 수를 세고, 네트워크마다 보고 수를 제한하는 데 쓴다.
     // 이 열 전의 행은 null.
@@ -874,8 +940,8 @@ export const jobRun = seedbook.table(
     status: text("status").notNull(),
     // 이 시간대를 시작한 횟수 (다시 돌리면 늘어난다).
     attempts: integer("attempts").notNull().default(1),
-    startedAt: timestamp("startedAt", { precision: 3, mode: "date" }).notNull(),
-    finishedAt: timestamp("finishedAt", { precision: 3, mode: "date" }),
+    startedAt: timestamp("startedAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
+    finishedAt: timestamp("finishedAt", { withTimezone: true, precision: 3, mode: "date" }),
     error: text("error"),
   },
   (t) => [primaryKey({ columns: [t.job, t.slot], name: "job_run_pkey" })]

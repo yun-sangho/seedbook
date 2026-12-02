@@ -99,11 +99,10 @@ export const RECORD_TABLES: ReadonlyMap<string, RecordTable> = (() => {
   return tables;
 })();
 
-/** 정의의 값 → 컬럼 값. 금액은 bigint 컬럼이면 BigInt, 날짜·시각은 Date. */
+/** 정의의 값 → 컬럼 값. 날짜·시각은 Date (금액 bigint 칸은 mode number 라 그대로). */
 export function toColumnValue(field: FieldColumn, value: unknown): unknown {
   if (value === null || value === undefined) return null;
   const type = field.column.columnType;
-  if (field.spec.kind === "money" && type === "PgBigInt64") return BigInt(value as number);
   if (field.spec.kind === "date" && type === "PgDate") return new Date(`${value}T00:00:00.000Z`);
   if (field.spec.kind === "timestamp" && type === "PgTimestamp") return new Date(value as string);
   return value;
@@ -112,7 +111,6 @@ export function toColumnValue(field: FieldColumn, value: unknown): unknown {
 /** 컬럼 값 → 정의의 값 (pull 로 내보내는 모양). */
 export function fromColumnValue(field: FieldColumn, raw: unknown): unknown {
   if (raw === null || raw === undefined) return null;
-  if (typeof raw === "bigint") return Number(raw);
   if (raw instanceof Date) {
     return field.spec.kind === "date" ? raw.toISOString().slice(0, 10) : raw.toISOString();
   }

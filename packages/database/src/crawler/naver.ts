@@ -48,13 +48,13 @@ export interface StockPriceItem {
   stockMarket: string;
   stockTicker: string;
   date: Date;
-  open: bigint;
-  high: bigint;
-  low: bigint;
-  close: bigint;
-  volume: bigint;
-  marketCap: bigint | null;
-  change: bigint | null;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+  marketCap: number | null;
+  change: number | null;
 }
 
 async function fetchMarketStocks(market: "KOSPI" | "KOSDAQ"): Promise<NaverStockListItem[]> {
@@ -189,11 +189,11 @@ async function requestStockDailyPrice(ref: StockRef, date: Date): Promise<StockP
     // 저장한다. 16:30 KST 에 호출되든 새벽에 호출되든 같은 거래일이면 같은
     // instant 가 되어야 unique index 가 중복을 정상 판정한다.
     date: kstMidnight(date),
-    open: BigInt(Math.round(item.openPrice)),
-    high: BigInt(Math.round(item.highPrice)),
-    low: BigInt(Math.round(item.lowPrice)),
-    close: BigInt(Math.round(item.closePrice)),
-    volume: BigInt(Math.round(item.accumulatedTradingVolume)),
+    open: Math.round(item.openPrice),
+    high: Math.round(item.highPrice),
+    low: Math.round(item.lowPrice),
+    close: Math.round(item.closePrice),
+    volume: Math.round(item.accumulatedTradingVolume),
     marketCap: null,
     change: null,
   };

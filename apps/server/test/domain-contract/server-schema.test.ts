@@ -36,7 +36,8 @@ const COLUMN_TYPES: Record<FieldSpec["kind"], string[]> = {
   enum: ["PgText"],
   int: ["PgInteger"],
   decimal: ["PgDoublePrecision"],
-  money: ["PgBigInt64", "PgBigInt53"],
+  // 금액은 bigint mode number 하나 (정의가 safe integer number 로 정했다).
+  money: ["PgBigInt53"],
   date: ["PgDate", "PgDateString"],
   timestamp: ["PgTimestamp", "PgTimestampString"],
   uuidRef: ["PgUUID"],
@@ -129,8 +130,8 @@ describe("record definitions ↔ server schema", () => {
       // 컬럼 기본값이 있으면 정의의 생성 기본값과 같아야 한다 (서버·기기 어디서 만들어도 같은 값).
       const dbDefault = columnDefault(column);
       if (dbDefault !== undefined) expect(spec.default?.value).toEqual(dbDefault);
-      const dbEnum = (column as PgColumn & { enumValues?: string[] }).enumValues;
-      if (dbEnum?.length) expect([...dbEnum].sort()).toEqual([...(spec.values ?? [])].sort());
+      // 값 목록의 원본은 정의 하나 — 칸에 drizzle `{ enum }` 사본을 두지 않는다.
+      expect((column as PgColumn & { enumValues?: string[] }).enumValues ?? []).toEqual([]);
     });
   });
 
@@ -153,4 +154,51 @@ describe("record definitions ↔ server schema", () => {
       });
     }
   );
+});
+
+/**
+ * 칸 타입 규칙 (`packages/database/AGENTS.md` "칸 타입 규칙"). 레코드 표만이 아니라 모든 표에 건다 — 같은 뜻의
+ * 칸이 표마다 다른 타입으로 섞이지 않게.
+ */
+describe("column type rules", () => {
+  const columns = [...TABLES.entries()].flatMap(([table, t]) =>
+    getTableConfig(t).columns.map((column) => ({ name: `${table}.${column.name}`, column }))
+  );
+
+  it("stores every time as timestamptz(3) read as a Date", () => {
+    const wrong = columns
+      .filter(({ column }) => column.columnType.startsWith("PgTimestamp"))
+      .filter(({ column }) => {
+        const c = column as PgColumn & { withTimezone: boolean; precision?: number };
+        return !(c.columnType === "PgTimestamp" && c.withTimezone && c.precision === 3);
+      })
+      .map(({ name }) => name);
+    expect(wrong).toEqual([]);
+  });
+
+  it("reads every bigint as a JS number", () => {
+    const wrong = columns
+      .filter(({ column }) => column.columnType === "PgBigInt64")
+      .map(({ name }) => name);
+    expect(wrong).toEqual([]);
+  });
+
+  it("stores ids of portfolios and rebalancings outside the record tables as uuid", () => {
+    const refs = [
+      "push_notification_log.portfolioId",
+      "push_notification_log.rebalancingId",
+      "drift_notification_state.portfolioId",
+      "notification_setting.mutedPortfolioIds",
+    ];
+    const types = refs.map((ref) => {
+      const found = columns.find(({ name }) => name === ref);
+      return [ref, found ? columnType(found.column) : "missing"];
+    });
+    expect(types).toEqual([
+      ["push_notification_log.portfolioId", "PgUUID"],
+      ["push_notification_log.rebalancingId", "PgUUID"],
+      ["drift_notification_state.portfolioId", "PgUUID"],
+      ["notification_setting.mutedPortfolioIds", "PgUUID[]"],
+    ]);
+  });
 });

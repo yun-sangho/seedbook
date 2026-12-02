@@ -403,9 +403,7 @@ async function judgePortfolios(
       .filter((acc) => acc.portfolioId === portfolio.id)
       .map((acc) => ({
         holdings: holdings.filter((row) => row.accountId === acc.id),
-        cashAmounts: cashItems
-          .filter((row) => row.accountId === acc.id)
-          .map((row) => Number(row.amount)),
+        cashAmounts: cashItems.filter((row) => row.accountId === acc.id).map((row) => row.amount),
       }));
     const targets = allocations.filter((row) => row.portfolioId === portfolio.id);
     const openGoal = openGoalOf.get(portfolio.id) ?? null;

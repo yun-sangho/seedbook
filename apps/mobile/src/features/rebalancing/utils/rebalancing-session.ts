@@ -215,6 +215,11 @@ export function groupRebalancingTasks(
 // ─── 할 일 바꾸기 (주문 기록) ─────────────────────────────────────────────────────
 
 /** 새 주문 (기기가 id 를 정한다 — uuid v7). */
+/** 체결 금액 (수량 × 가격) — 주문의 `filledAmount` 는 금액이라 원 정수로 쌓는다 (v9). */
+function tradeAmount(quantity: number, price: number): number {
+  return Math.round(quantity * price);
+}
+
 function newOrder(
   quantity: number,
   price: number,
@@ -226,7 +231,7 @@ function newOrder(
     quantity,
     price,
     filledQuantity: filled ? quantity : 0,
-    filledAmount: filled ? quantity * price : 0,
+    filledAmount: filled ? tradeAmount(quantity, price) : 0,
     status: filled ? "filled" : "open",
     orderedAt: nowIso,
   };
@@ -289,7 +294,7 @@ export function toggleRebalancingTask(
         replaceOrder(orders, {
           ...open,
           filledQuantity: open.filledQuantity + rest,
-          filledAmount: open.filledAmount + rest * open.price,
+          filledAmount: open.filledAmount + tradeAmount(rest, open.price),
           status: "filled",
         })
       );
@@ -367,7 +372,7 @@ export function fillRebalancingTaskOrder(
     const open = openOrderOf(task);
     if (!open) return task;
     const filledQuantity = open.filledQuantity + quantity;
-    const filledAmount = open.filledAmount + quantity * price;
+    const filledAmount = open.filledAmount + tradeAmount(quantity, price);
     return withOrders(task, (orders) =>
       replaceOrder(orders, {
         ...open,
@@ -406,7 +411,7 @@ export function completeRebalancingTaskWith(
         quantity: executedQuantity,
         price,
         filledQuantity: executedQuantity,
-        filledAmount: executedQuantity * price,
+        filledAmount: tradeAmount(executedQuantity, price),
         status: "filled",
       })
     );

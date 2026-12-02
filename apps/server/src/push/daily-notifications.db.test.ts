@@ -31,11 +31,11 @@ await db.insert(schema.stockPrice).values({
   stockMarket: MARKET,
   stockTicker: TICKER,
   date: new Date(`${DAY}T00:00:00+09:00`),
-  open: BigInt(PRICE),
-  high: BigInt(PRICE),
-  low: BigInt(PRICE),
-  close: BigInt(PRICE),
-  volume: 0n,
+  open: PRICE,
+  high: PRICE,
+  low: PRICE,
+  close: PRICE,
+  volume: 0,
 });
 
 interface Setup {
@@ -151,7 +151,7 @@ async function setup({
     accountId,
     userId,
     label: "예수금",
-    amount: BigInt(cash),
+    amount: cash,
     changeSeq: 1,
   });
   return { userId, token, portfolioId, goalId, cashId, accountId };
@@ -323,7 +323,7 @@ describe("sendDailyNotifications: allocation drift", () => {
   it("starts over after the allocation is back in range", async () => {
     const { userId, portfolioId, cashId } = await setup(DRIFTING);
     await sendDailyNotifications(db, DAY, fakeSender().sender, AFTER_CLOSE);
-    await db.update(schema.cashItem).set({ amount: 0n }).where(eq(schema.cashItem.id, cashId));
+    await db.update(schema.cashItem).set({ amount: 0 }).where(eq(schema.cashItem.id, cashId));
     await sendDailyNotifications(db, "2026-11-30", fakeSender().sender, AFTER_CLOSE);
 
     expect(await driftState(userId, portfolioId)).toMatchObject({
@@ -382,8 +382,8 @@ async function addRebalancing(
     userId,
     accountId: randomUUID(),
     accountName: "ISA",
-    startCash: 0n,
-    tradableAmount: 0n,
+    startCash: 0,
+    tradableAmount: 0,
     changeSeq: 1,
   });
   for (const state of tasks) {
@@ -399,7 +399,7 @@ async function addRebalancing(
       targetPercent: 50,
       startQuantity: 0,
       action: state === "hold" ? "hold" : "buy",
-      amount: state === "hold" ? 0n : 1n,
+      amount: state === "hold" ? 0 : 1,
       changeSeq: 1,
     });
     if (state === "pending" || state === "hold") continue;

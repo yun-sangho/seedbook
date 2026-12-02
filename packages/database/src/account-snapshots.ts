@@ -72,7 +72,7 @@ export async function recordAccountSnapshots(
     const rows = accounts.map((account) => {
       const values = computeAccountSnapshot(
         holdings.filter((h) => h.accountId === account.id),
-        cashItems.filter((c) => c.accountId === account.id).map((c) => Number(c.amount)),
+        cashItems.filter((c) => c.accountId === account.id).map((c) => c.amount),
         prices
       );
       if (values.missingPriceCount > 0) result.accountsWithMissingPrices += 1;
@@ -80,9 +80,9 @@ export async function recordAccountSnapshots(
         accountId: account.id,
         userId: account.userId,
         date,
-        stockValue: BigInt(values.stockValue),
-        cashValue: BigInt(values.cashValue),
-        totalValue: BigInt(values.totalValue),
+        stockValue: values.stockValue,
+        cashValue: values.cashValue,
+        totalValue: values.totalValue,
         holdingCount: values.holdingCount,
         missingPriceCount: values.missingPriceCount,
         oldestPriceDate: values.oldestPriceDate,
@@ -166,7 +166,7 @@ export async function loadPrices(
   for (const key of wanted.keys()) cache.set(key, null);
   for (const row of rows) {
     cache.set(snapshotPriceKey(row.market, row.ticker), {
-      close: Number(row.close),
+      close: row.close,
       date: kstDateString(row.date),
     });
   }

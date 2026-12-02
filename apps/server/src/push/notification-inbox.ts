@@ -16,6 +16,8 @@ import {
 } from "@seedbook/domain/notifications";
 import { and, count, desc, eq, gte, inArray, isNotNull, isNull, notExists, sql } from "drizzle-orm";
 
+const NIL_UUID = "00000000-0000-0000-0000-000000000000";
+
 /**
  * 알림함 (`/api/me/notifications`). 두 곳을 합쳐 최신순으로 보여 준다:
  *
@@ -209,8 +211,9 @@ export async function addSampleNotifications(
   // copy-ignore: dev 예시 알림 데이터 (POST /api/dev/notifications)
   const sampleLabel = "예시 식물";
   const label = portfolio ? plantNotificationLabel(portfolio.name) : sampleLabel;
-  const portfolioId = portfolio?.id ?? "sample";
-  const rebalancingId = rebalancing?.id ?? "sample";
+  // 없으면 아무것도 가리키지 않는 uuid (알림 표의 화면 링크 칸이 uuid 다).
+  const portfolioId = portfolio?.id ?? NIL_UUID;
+  const rebalancingId = rebalancing?.id ?? NIL_UUID;
   const items: NotificationItem[] = [
     { kind: "goal", portfolioId, goal: { label, goalAmount: 10_000_000, growthStage: 1 } },
     {

@@ -724,3 +724,27 @@ describe("partial fills (부분 체결)", () => {
     expect(remainingOrderQuantity(task("a", true))).toBe(0);
   });
 });
+
+describe("filled amounts are whole won (rebalancingOrder.filledAmount is money)", () => {
+  const halfWonTask = () =>
+    sessionFixture({ tasks: [taskFixture({ id: "a", price: 1_000.5, quantity: 3, orders: [] })] });
+  const amountOf = (s: RebalancingSession) => s.tasks[0]?.orders[0]?.filledAmount;
+
+  it("rounds when a task is checked off at the recommended price", () => {
+    expect(amountOf(toggleRebalancingTask(halfWonTask(), "a", NOW))).toBe(3_002);
+  });
+
+  it("rounds when an open order is checked off", () => {
+    const ordered = orderRebalancingTaskWith(halfWonTask(), "a", 3, 1_000.5, NOW);
+    expect(amountOf(toggleRebalancingTask(ordered, "a", NOW))).toBe(3_002);
+  });
+
+  it("rounds each recorded fill", () => {
+    const ordered = orderRebalancingTaskWith(halfWonTask(), "a", 3, 1_000, NOW);
+    expect(amountOf(fillRebalancingTaskOrder(ordered, "a", 1, 1_000.5))).toBe(1_001);
+  });
+
+  it("rounds when a task is completed with what was traded", () => {
+    expect(amountOf(completeRebalancingTaskWith(halfWonTask(), "a", 3, 1_000.5, NOW))).toBe(3_002);
+  });
+});
