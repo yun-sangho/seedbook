@@ -189,8 +189,13 @@ describe("expectedWorkflows", () => {
     expect(expectedWorkflows(["pnpm-lock.yaml"])).toEqual(["deploy-web.yml", "deploy-site.yml"]);
   });
 
-  it("expects only the site deploy for app code (the server does not import it, the site does)", () => {
-    expect(expectedWorkflows(["apps/mobile/src/lib/storage-mode.ts"])).toEqual(["deploy-site.yml"]);
+  it("expects only the site deploy for app modules the site imports (the server does not import app code)", () => {
+    expect(expectedWorkflows(["apps/mobile/src/seed-design/ui/callout.tsx"])).toEqual([
+      "deploy-site.yml",
+    ]);
+    expect(expectedWorkflows(["apps/mobile/src/features/garden/plant-3d/rain.ts"])).toEqual([
+      "deploy-site.yml",
+    ]);
     expect(expectedWorkflows(["packages/tailwind-config/shared-styles.css"])).toEqual([
       "deploy-site.yml",
     ]);
@@ -198,6 +203,14 @@ describe("expectedWorkflows", () => {
 
   it("expects no deploy for app files neither the server nor the site uses", () => {
     expect(expectedWorkflows(["apps/mobile/index.html"])).toEqual([]);
+    expect(expectedWorkflows(["apps/mobile/src/lib/storage-mode.ts"])).toEqual([]);
+  });
+
+  it("expects no site deploy for tests of modules the site imports", () => {
+    expect(expectedWorkflows(["apps/mobile/src/features/garden/plant-3d/rain.test.ts"])).toEqual(
+      []
+    );
+    expect(expectedWorkflows(["apps/site/src/home-page.test.tsx"])).toEqual([]);
   });
 
   it("expects the web deploy for migrations (the server applies them before listening)", () => {
