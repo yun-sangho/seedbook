@@ -61,13 +61,24 @@ export function networkOf(ip: string): string | null {
   return `v6:${groups.slice(0, 3).join(":")}`;
 }
 
+function hmac(secret: string, value: string): string {
+  return createHmac("sha256", `app-bundle-report:${secret}`)
+    .update(value)
+    .digest("hex")
+    .slice(0, HASH_LENGTH);
+}
+
 /** 요청이 온 네트워크의 HMAC (16진수 16자). 주소를 모르면 {@link UNKNOWN_SOURCE}. */
 export function reportSource(request: Request, secret: string): string {
   const ip = clientIp(request);
   const network = ip ? networkOf(ip) : null;
-  if (!network) return UNKNOWN_SOURCE;
-  return createHmac("sha256", `app-bundle-report:${secret}`)
-    .update(network)
-    .digest("hex")
-    .slice(0, HASH_LENGTH);
+  return network ? hmac(secret, network) : UNKNOWN_SOURCE;
+}
+
+/**
+ * 보고에 붙은 로그인 사용자 (`app_bundle_report.reporter`). 자동 중단은 이 값이 있는 보고만, 사용자당
+ * 하나로 센다. userId 를 그대로 남기지 않는다 — 보고 표를 사용자와 잇지 않게 (네트워크와 같은 HMAC).
+ */
+export function reportReporter(userId: string, secret: string): string {
+  return hmac(secret, `user:${userId}`);
 }

@@ -915,6 +915,9 @@ export const appBundleReport = seedbook.table(
     // 않는다. 자동 중단에 서로 다른 네트워크 수를 세고, 네트워크마다 보고 수를 제한하는 데 쓴다.
     // 이 열 전의 행은 null.
     source: text("source"),
+    // 보고에 로그인 세션이 붙어 있었으면 그 사용자 (userId 의 HMAC, 서버 `app-bundles/report-source.ts`).
+    // 세션 없는 보고는 null — 기록만 하고 자동 중단 판단에는 넣지 않는다 (사용자당 하나로 센다).
+    reporter: text("reporter"),
   },
   (t) => [
     primaryKey({

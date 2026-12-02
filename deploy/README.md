@@ -4,15 +4,16 @@
 소개 사이트(apps/site)는 서버 이미지에 없다 — 호스트 Caddy 가 `/srv/seedbook-site/current/_site/` 를 정적 파일로 준다 (아래 "소개 사이트").
 서버는 시작할 때 마이그레이션(advisory lock, 실패하면 듣지 않고 exit 1) → 듣기 → 스케줄러 순서로 돈다.
 
-| 파일                                | 하는 일                                                                                                                                                                                                              |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.github/workflows/deploy-web.yml`  | main push(서버 이미지 경로) · `Run workflow`: CI → 이미지 빌드·push(`latest`·`<sha>`) → 서버에 `docker-compose.yml`·`deploy/deploy.sh` 를 올리고 `.env` 를 쓴 뒤 `deploy.sh <sha>` → 공개 `/api/health` version 확인 |
-| `.github/workflows/deploy-site.yml` | main push(사이트 경로) · `Run workflow`: CI → 사이트 빌드 → tar.gz·`deploy-site.sh` 를 `/srv/seedbook-site/.upload/` 에 올려 `deploy-site.sh <tar.gz> <sha>` → 공개 `/_site/version.json`·페이지 CSP 확인            |
-| `deploy/deploy-site.sh`             | 호스트에서 사이트 릴리스를 풀고 `current` 링크를 원자적으로 바꾼다. 최근 5개 보관, `rollback`                                                                                                                        |
-| `deploy/deploy.sh`                  | 서버에서 web 을 태그 하나로 바꾼다. healthy 가 아니면 이전 태그로 되돌린다                                                                                                                                           |
-| `docker-compose.yml`                | web 서비스 + healthcheck(`/api/health`, node fetch)                                                                                                                                                                  |
-| `deploy/caddy/seedbook.caddy`       | 운영 Caddyfile 의 seedbook 블록 예시 (손으로 반영) — 사이트 정적 파일·헤더, 나머지는 web 으로                                                                                                                        |
-| `scripts/check-deploy.mjs`          | 머지 큐 배포 확인: 배포 run 성공 + 운영 `/api/health`(web)·`/_site/version.json`(사이트) version 이 머지 커밋(또는 그 뒤 main 커밋)                                                                                  |
+| 파일                                | 하는 일                                                                                                                                                                                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `.github/workflows/deploy-web.yml`  | main push(서버 이미지 경로) · `Run workflow`: CI(push 는 서버 검사만, 수동은 전부) → 이미지 빌드·push(`latest`·`<sha>`) → 서버에 `docker-compose.yml`·`deploy/deploy.sh` 를 올리고 `.env` 를 쓴 뒤 `deploy.sh <sha>` → 공개 `/api/health` version 확인 |
+| `.github/workflows/deploy-site.yml` | main push(사이트 경로) · `Run workflow`: 검사(push 는 사이트 테스트, 수동은 CI 전부) → 사이트 빌드 → tar.gz·`deploy-site.sh` 를 `/srv/seedbook-site/.upload/` 에 올려 `deploy-site.sh <tar.gz> <sha>` → 공개 `/_site/version.json`·페이지 CSP 확인     |
+| `deploy/deploy-site.sh`             | 호스트에서 사이트 릴리스를 풀고 `current` 링크를 원자적으로 바꾼다. 최근 5개 보관, `rollback`                                                                                                                                                          |
+| `deploy/deploy.sh`                  | 서버에서 web 을 태그 하나로 바꾼다. healthy 가 아니면 이전 태그로 되돌린다                                                                                                                                                                             |
+| `docker-compose.yml`                | web 서비스 + healthcheck(`/api/health`, node fetch)                                                                                                                                                                                                    |
+| `deploy/caddy/seedbook.caddy`       | 운영 Caddyfile 의 seedbook 블록 예시 (손으로 반영) — 사이트 정적 파일·헤더, 나머지는 web 으로                                                                                                                                                          |
+| `.github/actions/deploy-ssh`        | 두 배포 워크플로가 운영 호스트에 붙는 `ssh deploy` 설정. 호스트 ed25519 키 지문이 Variable `DEPLOY_HOST_FINGERPRINT` 와 같을 때만 known_hosts 에 적는다 (다르면 연결하지 않고 실패)                                                                    |
+| `scripts/check-deploy.mjs`          | 머지 큐 배포 확인: 배포 run 성공 + 운영 `/api/health`(web)·`/_site/version.json`(사이트) version 이 머지 커밋(또는 그 뒤 main 커밋)                                                                                                                    |
 
 ## deploy.sh 흐름
 
