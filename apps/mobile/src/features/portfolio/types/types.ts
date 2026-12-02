@@ -66,7 +66,7 @@ export interface PlantProgress {
  * `features/investments` 데이터에서 산출하며, 여기서는 보관하지 않는다.
  */
 export interface PortfolioAllocation {
-  id: string; // `crypto.randomUUID()` 로 생성
+  id: string; // `uuidv7()` 로 생성 (옛 데이터는 v4)
   market: string; // "KOSPI" | "KOSDAQ"
   ticker: string;
   name: string;

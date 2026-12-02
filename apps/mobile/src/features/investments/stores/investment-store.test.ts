@@ -55,6 +55,31 @@ describe("Investment Store", () => {
     });
   });
 
+  describe("New ids", () => {
+    /** uuidv7 — 버전 칸이 7 이고 앞 48비트가 만든 시각(ms)이다. */
+    const isV7At = (id: string, at: number) =>
+      id[14] === "7" && Number.parseInt(id.replace(/-/g, "").slice(0, 12), 16) === at;
+
+    it("makes account, holding and cash ids as uuidv7 of the current time", () => {
+      const { addInvestmentWithType, addStockHolding, addCashItem } = useInvestmentStore.getState();
+
+      const accountId = addInvestmentWithType("general", {
+        holdings: [{ market: "KRX", ticker: "005930", name: "삼성전자", quantity: 1 }],
+      });
+      addStockHolding(accountId);
+      addCashItem(accountId);
+
+      const account = useInvestmentStore.getState().investments[0]!;
+      const ids = [
+        account.id,
+        ...account.holdings.map((h) => h.id),
+        ...account.cashItems.map((c) => c.id),
+      ];
+      expect(ids).toHaveLength(5);
+      expect(ids.every((id) => isV7At(id, mockDate.getTime()))).toBe(true);
+    });
+  });
+
   describe("Investment Management", () => {
     it("should add investment with kind", () => {
       const { addInvestmentWithType } = useInvestmentStore.getState();

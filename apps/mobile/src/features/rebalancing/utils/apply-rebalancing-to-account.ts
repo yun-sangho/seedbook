@@ -6,6 +6,7 @@ import type {
 } from "@mobile/features/investments/types/types";
 import { stockPriceKey } from "@mobile/features/investments/utils/use-stock-prices";
 import { sumCash } from "@mobile/features/portfolio/utils/linked-portfolio-status";
+import { uuidv7 } from "@seedbook/domain/uuid-v7";
 import type { RebalancingSession, RebalancingTask } from "../types/types";
 import {
   cashDeltaOf,
@@ -112,7 +113,7 @@ export function applyRebalancingToAccount(
       holdings = [
         ...holdings,
         {
-          id: crypto.randomUUID(),
+          id: uuidv7(),
           market: task.market,
           ticker: task.ticker,
           name: task.name,
@@ -159,7 +160,7 @@ function applyCashChange(
   const primary = cashItems.find((c) => c.label === defaultCashLabel()) ?? cashItems[0];
   if (!primary) {
     return {
-      cashItems: [{ id: crypto.randomUUID(), label: defaultCashLabel(), amount: change }],
+      cashItems: [{ id: uuidv7(), label: defaultCashLabel(), amount: change }],
       cash,
       shortfall,
     };
