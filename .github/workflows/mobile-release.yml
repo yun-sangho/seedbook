@@ -5,6 +5,8 @@ name: Mobile release
 #   - iOS: fastlane `ios beta` → TestFlight (내부 테스트). upload=false 면 서명 없이 빌드만 (`ios build`).
 #   - Android: fastlane `android build` → 업로드 키로 서명한 .aab 를 run artifact 로. Play 업로드(`android beta`)는
 #     Variable ANDROID_PLAY_UPLOAD=true 일 때만 (Google Play 계정이 생기면).
+# 스토어에 올릴 때(upload=true)는 plan 이 운영 서버가 이 커밋을 이미 담고 있는지 먼저 본다 (서버 먼저,
+# scripts/check-server-first.mjs — 급할 때 skip_server_check 로 넘기면 경고만. 태그 push 는 늘 확인한다).
 # 버전: apps/mobile/package.json `version` + 빌드 번호 + 번들의 커밋 sha. 빌드 번호의 바닥값은 run number +
 # Variable BUILD_NUMBER_OFFSET (기본 10 — 2026-12 에 맥에서 손으로 올린 빌드 3 을 넘는다, plan 이 정한다). iOS 는
 # fastlane 이 App Store Connect 의 마지막 업로드 + 1 과 큰 쪽을 쓴다 (손으로 올린 빌드와 겹치지 않게, README "릴리스").
@@ -20,6 +22,10 @@ on:
         description: 스토어에 올린다 (끄면 iOS 는 서명 없이 빌드만)
         type: boolean
         default: true
+      skip_server_check:
+        description: 운영 서버가 이 커밋을 담고 있는지 확인을 넘긴다 (급할 때만, 로그에 경고)
+        type: boolean
+        default: false
   push:
     tags: ["mobile-v*"]
 
@@ -105,6 +111,23 @@ jobs:
             echo ""
             echo "iOS 업로드는 App Store Connect 의 마지막 업로드 + 1 이 더 크면 그 번호를 쓴다 (ios job 요약)."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.plan.outputs.upload == 'true'
+        with:
+          node-version-file: .nvmrc
+
+      # 이 바이너리가 부르는 API 가 운영에 있어야 한다 (서버 먼저). 서명 없는 빌드만(upload=false)은 나가지 않으니 보지 않는다.
+      - name: 운영 서버가 이 커밋을 담고 있는지
+        if: steps.plan.outputs.upload == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVER: ${{ vars.BETTER_AUTH_URL || 'https://seedbook.boogie.ing' }}
+          SKIP: ${{ inputs.skip_server_check }}
+        run: |
+          skip=()
+          if [ "$SKIP" = true ]; then skip=(--skip); fi
+          node scripts/check-server-first.mjs "$GITHUB_SHA" --server "$SERVER" "${skip[@]}"
 
   ios:
     needs: [checks, plan]

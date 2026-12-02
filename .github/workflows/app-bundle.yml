@@ -2,7 +2,8 @@ name: App bundle (OTA)
 
 # OTA 앱 번들 (무심사 화면 업데이트, apps/mobile/README.md "OTA 번들"). 사람이 손으로만 돌린다 — main 머지 때
 # 자동으로 번들을 내지 않는다.
-#   - publish: ci 통과 → Vite 빌드 → zip → 체크섬·서명(Secret APP_BUNDLE_SIGNING_KEY) → 앱 공개 키(Variable
+#   - publish: main 에서만. 운영 서버가 이 커밋을 이미 담고 있는지 확인(서버 먼저, scripts/check-server-first.mjs —
+#     급할 때 skip_server_check 로 넘기면 경고만) → ci 통과 → Vite 빌드 → zip → 체크섬·서명(Secret APP_BUNDLE_SIGNING_KEY) → 앱 공개 키(Variable
 #     APP_BUNDLE_PUBLIC_KEY)로 서명 확인 → 운영 서버에 올림 → beta 채널 (Dev 앱·내부 테스터가 받는다)
 #   - promote: beta 에서 확인한 번들을 production 채널로 (rollout_percent 만큼의 기기, 나중에 100 으로 다시 돌린다)
 #   - halt: 번들을 내린다 (쓰던 기기는 다음 확인 때 이전 번들이나 내장 번들로). 기기 실패가 쌓이면 서버가 스스로 내린다.
@@ -33,6 +34,10 @@ on:
         description: publish 때 이 번들을 받을 가장 낮은 바이너리 버전 (비우면 apps/mobile/package.json version)
         type: string
         default: ""
+      skip_server_check:
+        description: publish 때 "운영 서버가 이 커밋을 담고 있는지" 확인을 넘긴다 (급할 때만, 로그에 경고)
+        type: boolean
+        default: false
 
 concurrency:
   group: app-bundle
@@ -45,7 +50,37 @@ env:
   SERVER: ${{ vars.BETTER_AUTH_URL || 'https://seedbook.boogie.ing' }}
 
 jobs:
+  # 번들이 부르는 API 가 운영에 있어야 한다 (서버 먼저). 비싼 ci 전에 본다.
+  server-first:
+    if: inputs.action == 'publish'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: main 에서만
+        if: github.ref != 'refs/heads/main'
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          echo "::error::publish 는 main 에서만 낸다 (지금 $REF)"
+          exit 1
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: 운영 서버가 이 커밋을 담고 있는지
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SKIP: ${{ inputs.skip_server_check }}
+        run: |
+          skip=()
+          if [ "$SKIP" = true ]; then skip=(--skip); fi
+          node scripts/check-server-first.mjs "$GITHUB_SHA" --server "$SERVER" "${skip[@]}"
+
   checks:
+    needs: server-first
     if: inputs.action == 'publish'
     uses: ./.github/workflows/ci.yml
 
