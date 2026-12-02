@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { openOrder } from "../testing/fixtures";
 import type { RebalancingTask } from "../types/types";
 import { RebalancingTaskList } from "./rebalancing-task-list";
 
@@ -17,11 +18,10 @@ function task(overrides: Partial<RebalancingTask>): RebalancingTask {
     quantity: 5,
     priceAsOf: null,
     priceKind: null,
-    status: "pending",
-    orderedQuantity: null,
-    orderedPrice: null,
-    filledQuantity: null,
-    filledAmount: null,
+    targetPercent: 0,
+    startQuantity: 0,
+    resultPrice: null,
+    orders: [],
     ...overrides,
   };
 }
@@ -66,7 +66,7 @@ describe("RebalancingTaskList", () => {
     render(
       <RebalancingTaskList
         mode="progress"
-        tasks={[task({ status: "ordered", orderedQuantity: 5, orderedPrice: 20_000 })]}
+        tasks={[task({ orders: [openOrder(5, 20_000)] })]}
         onOpen={vi.fn()}
       />
     );

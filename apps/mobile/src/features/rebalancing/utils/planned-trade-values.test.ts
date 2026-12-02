@@ -25,11 +25,10 @@ function task(overrides: Partial<RebalancingTask>): RebalancingTask {
     quantity: null,
     priceAsOf: null,
     priceKind: null,
-    status: "pending",
-    orderedQuantity: null,
-    orderedPrice: null,
-    filledQuantity: null,
-    filledAmount: null,
+    targetPercent: 0,
+    startQuantity: 0,
+    resultPrice: null,
+    orders: [],
     ...overrides,
   };
 }
@@ -125,7 +124,7 @@ describe("plannedTradeValues with buildRebalancingTasks", () => {
       targetValue: 0,
       actualValue: 0,
       gapValue: 0,
-      action: "유지",
+      action: "hold",
       ...overrides,
     };
   }
@@ -133,9 +132,9 @@ describe("plannedTradeValues with buildRebalancingTasks", () => {
   it("shows the buy total that fits the cash after buys are taken down", () => {
     // 거래 가능 금액 110,000원, 두 매수 모두 반올림으로 3주(60,000원) → 합계 120,000원이라 1주 줄인다.
     const rows = [
-      row({ allocationId: "a", ticker: "A", action: "매수", gapValue: 55_000 }),
-      row({ allocationId: "b", ticker: "B", action: "매수", gapValue: 55_000 }),
-      row({ allocationId: "keep", ticker: "K", action: "유지", gapValue: 5_000 }),
+      row({ allocationId: "a", ticker: "A", action: "buy", gapValue: 55_000 }),
+      row({ allocationId: "b", ticker: "B", action: "buy", gapValue: 55_000 }),
+      row({ allocationId: "keep", ticker: "K", action: "hold", gapValue: 5_000 }),
     ];
     const summary: RebalancingSummary = {
       rows,

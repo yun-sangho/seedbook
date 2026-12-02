@@ -106,7 +106,7 @@ describe("AccountPortfolioTab", () => {
       sessions: [
         {
           id: "s1",
-          completedAt: null,
+          status: "in_progress",
           accounts: [{ accountId: "acc-1" }],
         } as unknown as RebalancingSession,
       ],

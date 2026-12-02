@@ -235,6 +235,11 @@ describe("upgradeRecords 3 → 4 (goals)", () => {
 
   it("is a no-op for records already at the current version", () => {
     const records = [portfolio({})];
+    expect(upgradeRecords(records, 7)).toBe(records);
+  });
+
+  it("is a no-op when a step has nothing to change", () => {
+    const records = [portfolio({})];
     expect(upgradeRecords(records, 5)).toBe(records);
   });
 
@@ -339,7 +344,7 @@ const v4Task = (values: Record<string, unknown> = {}): UpgradeRecord => ({
 
 describe("upgradeRecords 4 → 5", () => {
   it("turns the account type into a code and keeps the principal", () => {
-    const [account] = upgradeRecords([v4Account()], 4);
+    const [account] = upgradeRecords([v4Account()], 4, 5);
     expect(account).toEqual({
       type: "account",
       id: A,
@@ -356,7 +361,7 @@ describe("upgradeRecords 4 → 5", () => {
 
   it("maps every old account type and anything else to other", () => {
     const kinds = ["일반 투자 계좌", "ISA 계좌", "IRP 계좌", "해외 투자 계좌", "주식 계좌"].map(
-      (accountType) => upgradeRecords([v4Account({ accountType })], 4)[0]?.values.accountKind
+      (accountType) => upgradeRecords([v4Account({ accountType })], 4, 5)[0]?.values.accountKind
     );
     expect(kinds).toEqual(["general", "isa", "irp", "foreign", "other"]);
   });
@@ -368,7 +373,7 @@ describe("upgradeRecords 4 → 5", () => {
       parentId: A,
       values: { date: "2026-11-20", initialInvestment: 1, currentValue: 2 },
     };
-    expect(upgradeRecords([v4Account(), record], 4).map((r) => r.type)).toEqual(["account"]);
+    expect(upgradeRecords([v4Account(), record], 4, 5).map((r) => r.type)).toEqual(["account"]);
   });
 
   it("drops currency, memo, note and the synced drift start", () => {
@@ -417,7 +422,7 @@ describe("upgradeRecords 4 → 5", () => {
 
   it("moves the account of a rebalancing into its own child record", () => {
     const result = { holdings: [], cash: 10, cashPercent: 100, cashBefore: 0 };
-    const out = upgradeRecords([v4Rebalancing({ result })], 4);
+    const out = upgradeRecords([v4Rebalancing({ result })], 4, 5);
     expect(out).toEqual([
       {
         type: "rebalancing",
@@ -443,20 +448,20 @@ describe("upgradeRecords 4 → 5", () => {
   });
 
   it("re-keys a task by its account and gives it a code action and a status", () => {
-    const out = upgradeRecords([v4Rebalancing(), v4Task()], 4);
+    const out = upgradeRecords([v4Rebalancing(), v4Task()], 4, 5);
     const task = byType(out, "rebalancingTask")[0];
     expect(task?.id).toBe(uuidv5(R, `${A}:alloc-1`));
     expect(task?.sortKey).toBe("a1");
     expect(task?.values).toMatchObject({ accountId: A, action: "buy", status: "pending" });
     expect(task?.values).not.toHaveProperty("done");
-    expect(upgradeRecords([v4Rebalancing(), v4Task({ action: "매도" })], 4)[2]?.values.action).toBe(
-      "sell"
-    );
+    expect(
+      upgradeRecords([v4Rebalancing(), v4Task({ action: "매도" })], 4, 5)[2]?.values.action
+    ).toBe("sell");
   });
 
   it("reads the status the way the app guessed it", () => {
     const status = (values: Record<string, unknown>) =>
-      upgradeRecords([v4Rebalancing(), v4Task(values)], 4)[2]?.values;
+      upgradeRecords([v4Rebalancing(), v4Task(values)], 4, 5)[2]?.values;
     expect(status({ orderedQuantity: 1, orderedPrice: 70_000 })).toMatchObject({
       status: "ordered",
     });
@@ -484,11 +489,11 @@ describe("upgradeRecords 4 → 5", () => {
   });
 
   it("drops tasks whose rebalancing is gone", () => {
-    expect(upgradeRecords([v4Task()], 4)).toEqual([]);
+    expect(upgradeRecords([v4Task()], 4, 5)).toEqual([]);
   });
 
   it("leaves records already in the v5 shape alone (old fields may linger on a device)", () => {
-    const once = upgradeRecords([v4Account(), v4Rebalancing(), v4Task({ done: true })], 4);
+    const once = upgradeRecords([v4Account(), v4Rebalancing(), v4Task({ done: true })], 4, 5);
     // 기기는 정의 밖 필드를 남긴다 — 옛 필드가 남은 v5 레코드를 다시 올려도 같다.
     const lingering = once.map((r) =>
       r.type === "account"
@@ -499,9 +504,33 @@ describe("upgradeRecords 4 → 5", () => {
             ? { ...r, values: { ...r.values, done: false } }
             : r
     );
-    const twice = upgradeRecords(lingering, 4);
+    const twice = upgradeRecords(lingering, 4, 5);
     expect(twice.map((r) => [r.type, r.id])).toEqual(once.map((r) => [r.type, r.id]));
     expect(twice.find((r) => r.type === "account")?.values.accountKind).toBe("pension");
     expect(twice.find((r) => r.type === "rebalancingTask")?.values.status).toBe("filled");
+  });
+});
+
+describe("upgradeRecords 6 → 7", () => {
+  const v6 = (type: string, id: string, parentId: string | null): UpgradeRecord => ({
+    type,
+    id,
+    parentId,
+    values: {},
+  });
+
+  it("drops every v6 rebalancing record (they lack the start snapshot the new shape needs)", () => {
+    const records = [
+      v6("account", A, null),
+      v6("rebalancing", R, null),
+      v6("rebalancingAccount", uuidv5(R, A), R),
+      v6("rebalancingTask", uuidv5(R, `${A}:al1`), R),
+    ];
+    expect(upgradeRecords(records, 6).map((r) => r.type)).toEqual(["account"]);
+  });
+
+  it("keeps the same array when there is no rebalancing", () => {
+    const records = [v6("account", A, null)];
+    expect(upgradeRecords(records, 6)).toBe(records);
   });
 });

@@ -21,7 +21,9 @@ describe("RECORD_TABLES", () => {
       account: ["holding", "cash"],
       portfolio: ["allocation", "goal"],
       goal: ["wish"],
-      rebalancing: ["rebalancingAccount", "rebalancingTask"],
+      rebalancing: ["rebalancingAccount"],
+      rebalancingAccount: ["rebalancingTask"],
+      rebalancingTask: ["rebalancingOrder"],
     });
   });
 

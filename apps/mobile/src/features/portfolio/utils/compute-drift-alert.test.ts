@@ -13,7 +13,7 @@ function row(overrides: Partial<RebalancingGapRow>): RebalancingGapRow {
     targetValue: 0,
     actualValue: 0,
     gapValue: 0,
-    action: "유지",
+    action: "hold",
     ...overrides,
     targetPercent,
     actualPercent,

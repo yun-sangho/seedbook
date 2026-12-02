@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
-import { rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
+import { rebalancingAccountIdFor, rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
 import { describe, expect, it } from "vitest";
 import { type BackupSections, reassignIds } from "./reassign-ids";
 
@@ -68,13 +68,20 @@ describe("reassignIds", () => {
     const accountId = portfolio.accountIds[0]!;
     const allocationId = portfolio.allocations[0]!.id;
     const sessionId = "5eed0f00-0000-4000-8000-000000000001";
+    const ORDER_ID = "0195a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a2b";
     const session = {
       id: sessionId,
       portfolioId: portfolio.id,
-      accounts: [{ accountId, accountName: "", cashDelta: 0, result: null }],
+      accounts: [{ accountId, accountName: "", startCash: 0, tradableAmount: 0, applied: false }],
       tasks: [
-        { id: rebalancingTaskIdFor(sessionId, accountId, allocationId), accountId, allocationId },
+        {
+          id: rebalancingTaskIdFor(rebalancingAccountIdFor(sessionId, accountId), allocationId),
+          accountId,
+          allocationId,
+          orders: [{ id: ORDER_ID }],
+        },
       ],
+      holds: [],
     } as unknown as RebalancingSession;
 
     const result = (await reassignIds({ ...data, rebalancingSessions: [session] }, "user-a")).data;
@@ -89,11 +96,12 @@ describe("reassignIds", () => {
       allocationId: newPortfolio.allocations[0]!.id,
       // 할 일 id 는 새 리밸런싱 · 계좌 · 비중 id 로 다시 정한다.
       id: rebalancingTaskIdFor(
-        newSession.id,
-        newPortfolio.accountIds[0]!,
+        rebalancingAccountIdFor(newSession.id, newPortfolio.accountIds[0]!),
         newPortfolio.allocations[0]!.id
       ),
     });
+    // 주문 id 는 기기가 만든 uuid 라 다른 행처럼 사용자별 id 로 바꾼다.
+    expect(newSession.tasks[0]!.orders[0]!.id).not.toBe(ORDER_ID);
   });
 
   it("leaves sections that are not in the file out", async () => {

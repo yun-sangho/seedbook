@@ -28,8 +28,11 @@ import { OutsideHoldingsNotice } from "@mobile/features/rebalancing/components/o
 import { RebalancingTaskList } from "@mobile/features/rebalancing/components/rebalancing-task-list";
 import { UnpricedStocksNotice } from "@mobile/features/rebalancing/components/unpriced-stocks-notice";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
-import type { RebalancingTask } from "@mobile/features/rebalancing/types/types";
-import { buildRebalancingTasks } from "@mobile/features/rebalancing/utils/build-rebalancing-tasks";
+import type { RebalancingHold, RebalancingTask } from "@mobile/features/rebalancing/types/types";
+import {
+  buildRebalancingHolds,
+  buildRebalancingTasks,
+} from "@mobile/features/rebalancing/utils/build-rebalancing-tasks";
 import { holdingQuantityFor } from "@mobile/features/rebalancing/utils/holding-quantity";
 import { holdingsOutsidePortfolio } from "@mobile/features/rebalancing/utils/holdings-outside-portfolio";
 import {
@@ -136,8 +139,13 @@ export function AccountRebalancingMobile({
   );
   // 권장 매매 목록과 "리밸런싱 시작" 이 같은 스냅샷을 쓰도록 여기서 한 번 만든다.
   const tasks = useMemo(
-    () => buildRebalancingTasks(summary, allocationPrices, account.id),
-    [summary, allocationPrices, account.id]
+    () => buildRebalancingTasks(summary, allocationPrices, account.id, account.holdings),
+    [summary, allocationPrices, account.id, account.holdings]
+  );
+  // 사고팔 것이 없는 포트폴리오 종목도 시작 스냅샷으로 남긴다 (결과에 종목 전부를 보인다).
+  const holds = useMemo(
+    () => buildRebalancingHolds(summary, allocationPrices, account.id, account.holdings),
+    [summary, allocationPrices, account.id, account.holdings]
   );
   // 행 금액과 총 매수·총 매도는 할 일의 수량 × 시작 시점 가격 — 진행 중 화면과 같은 기준.
   const tradeValues = useMemo(() => plannedTradeValues(tasks), [tasks]);
@@ -242,6 +250,8 @@ export function AccountRebalancingMobile({
         portfolio={portfolio}
         summary={summary}
         tasks={tasks}
+        holds={holds}
+        cashBalance={cashBalance}
         unpriced={unpriced}
         hasOutsideHoldings={outsideHoldings.length > 0}
         step={step}
@@ -269,6 +279,8 @@ function StartRebalancingSection({
   portfolio,
   summary,
   tasks,
+  holds,
+  cashBalance,
   unpriced,
   hasOutsideHoldings,
   step,
@@ -277,6 +289,9 @@ function StartRebalancingSection({
   portfolio: PortfolioItem;
   summary: RebalancingSummary;
   tasks: RebalancingTask[];
+  holds: RebalancingHold[];
+  /** 시작 때 계좌 예수금 합 (원) — 시작 스냅샷. */
+  cashBalance: number;
   /** 시세를 모르는 (받는 중 포함) 종목이 있으면 막는다 — 가격 없이 할 일이 스냅샷되지 않도록. */
   unpriced: UnpricedStock[];
   /** 계좌에 포트폴리오에 없는 종목이 있으면 시작을 막는다. */
@@ -376,11 +391,13 @@ function StartRebalancingSection({
               {
                 accountId: account.id,
                 accountName: account.accountName,
-                cashDelta: summary.cashDelta,
-                result: null,
+                startCash: cashBalance,
+                tradableAmount: cashBalance + summary.cashDelta,
+                applied: false,
               },
             ],
             tasks,
+            holds,
           });
           // 현황·계산 화면은 스택에서 빼고 할 일 목록으로 바꾼다.
           pop({ animate: false });

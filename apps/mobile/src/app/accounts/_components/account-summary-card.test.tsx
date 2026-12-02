@@ -70,7 +70,7 @@ describe("AccountSummaryCard", () => {
       sessions: [
         {
           id: "s1",
-          completedAt: null,
+          status: "in_progress",
           accounts: [{ accountId: "a1" }],
         } as unknown as RebalancingSession,
       ],

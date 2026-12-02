@@ -8,10 +8,9 @@ import { stockPriceKey } from "@mobile/features/investments/utils/use-stock-pric
 import { sumCash } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import type { RebalancingSession, RebalancingTask } from "../types/types";
 import {
+  cashDeltaOf,
   executedPriceOf,
   executedQuantityOf,
-  isPartiallyFilled,
-  rebalancingTaskStatus,
   sessionAccount,
 } from "./rebalancing-session";
 
@@ -51,9 +50,9 @@ export interface CashChange {
  *   같은 종목이 여러 줄이면 매도는 앞 줄부터 차례로 뺀다. 보유보다 많이 판 기록이면
  *   실제로 있던 수량만큼만 팔고, 예수금도 그만큼만 더한다.
  *   보유하지 않던 종목을 샀으면 새 보유 종목을 만든다.
- * - 예수금은 실제 체결 가격(`executedPriceOf`, 기록 전이면 시작 시점 가격) × 수량으로 매도 금액을
+ * - 예수금은 실제 체결 가격(`executedPriceOf`, 체결 평균가) × 수량으로 매도 금액을
  *   더하고 매수 금액을 뺀다 (세금·수수료는 계산하지 않는다). 시작할 때
- *   정한 거래 가능 금액이 예수금보다 많았으면 (`cashDelta` > 0) 그만큼 새로 넣은 돈이라 더하고,
+ *   정한 거래 가능 금액이 예수금보다 많았으면 (`cashDeltaOf` > 0) 그만큼 새로 넣은 돈이라 더하고,
  *   적었으면 거래에 쓰지 않고 남겨 둔 돈이라 그대로 둔다.
  *   늘어난 돈은 첫 "예수금" 항목(없으면 첫 현금 항목, 그것도 없으면 새로 만듦)에 더하고, 줄어든 돈은
  *   그 항목부터 빼고 모자라면 나머지 항목에서 순서대로 뺀다. 모든 항목을 0 까지 쓰고도 모자라면
@@ -64,12 +63,12 @@ export function applyRebalancingToAccount(
   session: RebalancingSession
 ): AppliedRebalancing {
   let holdings = account.holdings;
-  let cashChange = Math.max(0, sessionAccount(session)?.cashDelta ?? 0);
+  let cashChange = Math.max(0, cashDeltaOf(sessionAccount(session)));
   const skipped: RebalancingTask[] = [];
   const holdingChanges: HoldingChange[] = [];
 
   for (const task of session.tasks) {
-    if (rebalancingTaskStatus(task) !== "filled" && !isPartiallyFilled(task)) continue;
+    if (executedQuantityOf(task) === null) continue;
     const tradeQuantity = executedQuantityOf(task);
     const tradePrice = executedPriceOf(task);
     if (tradeQuantity === null || tradePrice === null || tradeQuantity <= 0) {

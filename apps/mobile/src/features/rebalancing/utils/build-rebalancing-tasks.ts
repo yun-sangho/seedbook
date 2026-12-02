@@ -3,7 +3,10 @@ import {
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
 import type { RebalancingSummary } from "@mobile/features/portfolio/utils/compute-rebalancing-gap";
-import type { RebalancingTask, RebalancingTaskAction } from "../types/types";
+import type { RebalancingHold, RebalancingTask, RebalancingTaskAction } from "../types/types";
+import { holdingQuantityFor } from "./holding-quantity";
+
+type HeldStock = { market: string; ticker: string; quantity: number };
 
 /** 매도로 예수금을 먼저 만든 뒤 매수한다. */
 const ACTION_ORDER: Record<RebalancingTaskAction, number> = { sell: 0, buy: 1 };
@@ -11,7 +14,8 @@ const ACTION_ORDER: Record<RebalancingTaskAction, number> = { sell: 0, buy: 1 };
 /**
  * 리밸런싱 계산 결과(`computeRebalancingGap`)를 할 일 목록으로 스냅샷한다.
  *
- * - "유지" 행과 예수금 행은 할 일이 아니다.
+ * - 유지(`hold`) 행과 예수금 행은 할 일이 아니다 (유지 행은 `buildRebalancingHolds`).
+ * - 시작 스냅샷으로 목표 비중과 계좌의 지금 보유 수량(`holdings`)을 함께 적는다.
  * - 할 일 id 는 아직 리밸런싱이 없어 배분 id 를 임시로 쓴다. 시작할 때 스토어가 레코드 id
  *   (`rebalancingTaskIdFor`) 로 바꾼다.
  * - 매도 → 매수 순, 같은 종류 안에서는 금액이 큰 순.
@@ -22,11 +26,12 @@ const ACTION_ORDER: Record<RebalancingTaskAction, number> = { sell: 0, buy: 1 };
 export function buildRebalancingTasks(
   summary: RebalancingSummary,
   prices: Map<string, StockPricePoint>,
-  accountId: string
+  accountId: string,
+  holdings: readonly HeldStock[] = []
 ): RebalancingTask[] {
   const tasks: RebalancingTask[] = [];
   for (const row of summary.rows) {
-    if (row.action === "유지") continue; // copy-ignore: 판정 값 (`RebalancingAction`)
+    if (row.action === "hold") continue;
     const amount = Math.round(Math.abs(row.gapValue));
     const point = prices.get(stockPriceKey(row.market, row.ticker));
     const price = point?.close ?? null;
@@ -37,17 +42,16 @@ export function buildRebalancingTasks(
       market: row.market,
       ticker: row.ticker,
       name: row.name,
-      action: row.action === "매도" ? "sell" : "buy", // copy-ignore: 판정 값 (`RebalancingAction`)
+      targetPercent: row.targetPercent,
+      startQuantity: holdingQuantityFor(holdings, row),
+      action: row.action,
       amount,
       price,
       quantity: price && price > 0 ? Math.round(amount / price) : null,
       priceAsOf: point?.asOf ?? null,
       priceKind: point?.kind ?? null,
-      status: "pending",
-      orderedQuantity: null,
-      orderedPrice: null,
-      filledQuantity: null,
-      filledAmount: null,
+      resultPrice: null,
+      orders: [],
     });
   }
 
@@ -56,6 +60,37 @@ export function buildRebalancingTasks(
   // (예수금 + cashDelta). 마이너스(미수)면 매도 대금으로 먼저 메운다.
   if (!summary.cashRow) return tasks;
   return fitBuysToCash(tasks, summary.cashRow.actualValue);
+}
+
+/**
+ * 사고팔 것이 없는 포트폴리오 종목(유지 행)의 시작 스냅샷 — 결과에 포트폴리오 종목 전부를 보이려고 할 일과
+ * 함께 남긴다. id 는 할 일처럼 시작할 때 스토어가 정한다.
+ */
+export function buildRebalancingHolds(
+  summary: RebalancingSummary,
+  prices: Map<string, StockPricePoint>,
+  accountId: string,
+  holdings: readonly HeldStock[]
+): RebalancingHold[] {
+  return summary.rows
+    .filter((row) => row.action === "hold")
+    .map((row) => {
+      const point = prices.get(stockPriceKey(row.market, row.ticker));
+      return {
+        id: row.allocationId,
+        accountId,
+        allocationId: row.allocationId,
+        market: row.market,
+        ticker: row.ticker,
+        name: row.name,
+        targetPercent: row.targetPercent,
+        startQuantity: holdingQuantityFor(holdings, row),
+        price: point?.close ?? null,
+        priceAsOf: point?.asOf ?? null,
+        priceKind: point?.kind ?? null,
+        resultPrice: null,
+      };
+    });
 }
 
 /** 예상 수량 × 시작 시점 가격. 시세를 몰라 수량이 없으면 0 — 계좌 반영에서도 빠진다. */

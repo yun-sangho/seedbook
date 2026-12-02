@@ -24,7 +24,7 @@ import {
   portfolioDrift,
   reachedStageCount,
 } from "@seedbook/domain/plant-goal-check";
-import { and, countDistinct, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { loadPrices } from "../account-snapshots";
 import type { Database } from "../client";
 import * as schema from "../schema";
@@ -472,14 +472,26 @@ async function saveDriftState(
 }
 
 /**
- * 끝나지 않은 리밸런싱과 남은(체결 안 된) 할 일 수. 이름은 걸린 계좌의 이름 (여럿이면 가나다 순 첫 계좌, 지금 앱은
- * 하나만 만든다).
+ * 끝나지 않은 리밸런싱과 남은 매매 수. 남은 매매 = 사고팔 할 일(`hold` 제외) 중 체결로 끝나지 않은 것 — 할 일
+ * 상태는 저장하지 않고 주문으로 계산한다 (열린 주문이 있거나 체결된 수량이 없으면 남은 것). 이름은 걸린 계좌의
+ * 이름 (여럿이면 가나다 순 첫 계좌, 지금 앱은 하나만 만든다).
  */
 async function openRebalancings(db: Database, userIds: string[]) {
   if (userIds.length === 0) return [];
   const r = schema.rebalancing;
   const ra = schema.rebalancingAccount;
   const t = schema.rebalancingTask;
+  const o = schema.rebalancingOrder;
+  const orderState = db
+    .select({
+      taskId: o.rebalancingTaskId,
+      open: sql<boolean>`bool_or(${o.status} = 'open')`.as("open"),
+      filled: sql<number>`sum(${o.filledQuantity})`.as("filled"),
+    })
+    .from(o)
+    .where(isNull(o.deletedAt))
+    .groupBy(o.rebalancingTaskId)
+    .as("order_state");
   return db
     .select({
       id: r.id,
@@ -487,12 +499,16 @@ async function openRebalancings(db: Database, userIds: string[]) {
       accountName: sql<string | null>`min(${ra.accountName})`,
       portfolioName: r.portfolioName,
       startedAt: r.startedAt,
-      remaining: countDistinct(t.id),
+      remaining:
+        sql<number>`count(distinct ${t.id}) filter (where coalesce(${orderState.open}, false) or coalesce(${orderState.filled}, 0) <= 0)`.mapWith(
+          Number
+        ),
     })
     .from(r)
     .leftJoin(ra, and(eq(ra.rebalancingId, r.id), isNull(ra.deletedAt)))
-    .leftJoin(t, and(eq(t.rebalancingId, r.id), isNull(t.deletedAt), ne(t.status, "filled")))
-    .where(and(inArray(r.userId, userIds), isNull(r.deletedAt), isNull(r.completedAt)))
+    .leftJoin(t, and(eq(t.rebalancingAccountId, ra.id), isNull(t.deletedAt), ne(t.action, "hold")))
+    .leftJoin(orderState, eq(orderState.taskId, t.id))
+    .where(and(inArray(r.userId, userIds), isNull(r.deletedAt), eq(r.status, "in_progress")))
     .groupBy(r.id);
 }
 

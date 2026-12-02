@@ -4,8 +4,8 @@ import { DEFAULT_REBALANCE_THRESHOLD_PERCENT, MAX_TOTAL_PERCENT } from "../types
 import type { PortfolioAllocation } from "../types/types";
 import type { ActualHoldingValue } from "./compute-actual-allocation";
 
-// copy-ignore: 계산 결과의 판정 값(식별자) — 화면 문구가 아니다
-export type RebalancingAction = "매수" | "매도" | "유지";
+/** 계산 결과의 판정 값 (코드값) — 사기 / 팔기 / 그대로 두기. */
+export type RebalancingAction = "buy" | "sell" | "hold";
 
 export interface RebalancingGapRow {
   allocationId: string;
@@ -68,7 +68,7 @@ export function portfolioStockValue(
 export const CASH_ROW_ID = "cash";
 
 interface Options {
-  /** |gapPercent| 가 이 값보다 작으면 "유지" 로 판정. 기본 1% */
+  /** |gapPercent| 가 이 값보다 작으면 "hold" 로 판정. 기본 1% */
   actionThresholdPercent?: number;
   /**
    * 리밸런싱 범위(계좌)의 현재 예수금 (원). 주면 예수금도 기준 금액에 넣고 목표 0원으로
@@ -113,12 +113,12 @@ export function computeRebalancingGap(
     let action: RebalancingAction;
     if (gapValue === 0 || Math.abs(gapPercent) < threshold) {
       // newBaseValue 가 0 이면 모든 gapValue 가 0 — 액션할 것이 없음
-      action = "유지"; // copy-ignore: 판정 값
+      action = "hold";
     } else if (gapValue > 0) {
-      action = "매수"; // copy-ignore: 판정 값
+      action = "buy";
       totalBuyValue += gapValue;
     } else {
-      action = "매도"; // copy-ignore: 판정 값
+      action = "sell";
       totalSellValue += -gapValue;
     }
 
@@ -172,6 +172,6 @@ function buildCashRow(cashValue: number, baseValue: number): RebalancingGapRow {
     actualValue: cashValue,
     gapValue: -cashValue,
     // 예수금은 사고파는 대상이 아니라 매수 재원이다.
-    action: "유지", // copy-ignore: 판정 값
+    action: "hold",
   };
 }

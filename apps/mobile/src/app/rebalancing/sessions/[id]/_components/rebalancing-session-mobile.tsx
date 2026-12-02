@@ -17,8 +17,10 @@ import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalan
 import type { RebalancingTask } from "@mobile/features/rebalancing/types/types";
 import { holdingQuantityFor } from "@mobile/features/rebalancing/utils/holding-quantity";
 import { summarizeRebalancingPriceAsOf } from "@mobile/features/rebalancing/utils/rebalancing-price-as-of";
+import { sessionResult } from "@mobile/features/rebalancing/utils/rebalancing-result";
 import {
   canCompleteRebalancing,
+  cashDeltaOf,
   isRebalancingCompleted,
   isRebalancingStopped,
   rebalancingProgress,
@@ -126,7 +128,9 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
     </ActionButton>
   );
   const stopped = isRebalancingStopped(session);
-  const result = sessionAccount(session)?.result ?? null;
+  // 계좌에 반영했으면 시작 스냅샷 + 체결로 결과를 다시 계산한다.
+  // (종목 몇 개의 계산이라 따로 메모하지 않는다 — 위에서 이미 조건부로 돌아간다.)
+  const result = sessionResult(session);
 
   return (
     // 단계 화면은 한 화면에 다 들어가야 해서 아래 여백을 두지 않는다 (내비게이션이 아래에 고정된다).
@@ -176,7 +180,7 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
           {cash && view === "list" && (
             <CashOutlook
               cash={cash}
-              cashDelta={sessionAccount(session)?.cashDelta ?? 0}
+              cashDelta={cashDeltaOf(sessionAccount(session))}
               hasRemaining={remaining > 0}
             />
           )}

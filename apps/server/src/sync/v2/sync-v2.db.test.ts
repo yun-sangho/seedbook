@@ -4,10 +4,12 @@ import {
   deriveRecordId,
   type PulledRecord,
   type PullResponse,
+  rebalancingAccount,
   rebalancingTask,
   SCHEMA_VERSION,
   type SyncOp,
   type SyncOpResult,
+  uuidv7,
 } from "@seedbook/domain";
 import { openTestDb } from "@test/db/test-db";
 import { eq } from "drizzle-orm";
@@ -399,80 +401,47 @@ describe("delete wins", () => {
 
     expect(result).toEqual({ status: "rejected", code: "parent_missing" });
   });
-
-  it("tombstones rebalancing tasks with their rebalancing", async () => {
-    const userId = await createTestUser();
-    const rebalancingId = randomUUID();
-    const taskFields = {
-      accountId: "acc",
-      allocationId: "alloc-1",
-      market: "KR",
-      ticker: "005930",
-      name: "삼성전자",
-      action: "buy",
-      amount: 100_000,
-      price: 70_000,
-      quantity: 1,
-    };
-    const taskId = deriveRecordId(rebalancingTask, { parentId: rebalancingId, fields: taskFields });
-    await push(userId, [
-      {
-        type: "rebalancing",
-        id: rebalancingId,
-        op: "create",
-        fields: {
-          portfolioId: "pf",
-          portfolioName: "포트폴리오",
-          startedAt: "2026-11-28T00:00:00.000Z",
-        },
-      },
-      {
-        type: "rebalancingTask",
-        id: taskId,
-        parentId: rebalancingId,
-        op: "create",
-        fields: taskFields,
-      },
-    ]);
-
-    await push(userId, [{ type: "rebalancing", id: rebalancingId, op: "delete" }]);
-    const { records } = await pullAll(userId);
-    const [task] = await db
-      .select()
-      .from(schema.rebalancingTask)
-      .where(eq(schema.rebalancingTask.id, taskId));
-
-    expect(records).toEqual([]);
-    expect(task?.deletedAt).not.toBeNull();
-  });
 });
 
 describe("record keys", () => {
   it("accepts a rebalancing task only under its derived id and converges on it", async () => {
     const userId = await createTestUser();
     const rebalancingId = randomUUID();
+    const accountId = randomUUID();
+    const accountRowId = deriveRecordId(rebalancingAccount, {
+      parentId: rebalancingId,
+      fields: { accountId },
+    });
     const fields = {
-      accountId: "acc",
-      allocationId: "alloc-1",
+      allocationId: randomUUID(),
       market: "KR",
       ticker: "005930",
       name: "삼성전자",
+      targetPercent: 50,
+      startQuantity: 3,
       action: "buy",
       amount: 100_000,
       price: 70_000,
       quantity: 1,
     };
-    const id = deriveRecordId(rebalancingTask, { parentId: rebalancingId, fields });
+    const id = deriveRecordId(rebalancingTask, { parentId: accountRowId, fields });
     await push(userId, [
       {
         type: "rebalancing",
         id: rebalancingId,
         op: "create",
         fields: {
-          portfolioId: "pf",
+          portfolioId: randomUUID(),
           portfolioName: "포트폴리오",
           startedAt: "2026-11-28T00:00:00.000Z",
         },
+      },
+      {
+        type: "rebalancingAccount",
+        id: accountRowId,
+        parentId: rebalancingId,
+        op: "create",
+        fields: { accountId, accountName: "ISA", startCash: 0, tradableAmount: 0 },
       },
     ]);
 
@@ -480,19 +449,19 @@ describe("record keys", () => {
       {
         type: "rebalancingTask",
         id: randomUUID(),
-        parentId: rebalancingId,
+        parentId: accountRowId,
         op: "create",
         fields,
       },
-      { type: "rebalancingTask", id, parentId: rebalancingId, op: "create", fields },
+      { type: "rebalancingTask", id, parentId: accountRowId, op: "create", fields },
       {
         type: "rebalancingTask",
         id,
-        parentId: rebalancingId,
+        parentId: accountRowId,
         op: "create",
         fields: { ...fields, quantity: 2 },
       },
-      { type: "rebalancingTask", id, op: "patch", fields: { allocationId: "alloc-2" } },
+      { type: "rebalancingTask", id, op: "patch", fields: { allocationId: randomUUID() } },
     ]);
     const { records } = await pullAll(userId);
 
@@ -502,6 +471,90 @@ describe("record keys", () => {
       rejected: [{ field: "allocationId", code: "immutable" }],
     });
     expect(byId(records, id)[0]?.fields).toMatchObject({ ...fields, quantity: 2 });
+  });
+
+  it("keeps the orders of a task and tombstones them with the rebalancing", async () => {
+    const userId = await createTestUser();
+    const rebalancingId = randomUUID();
+    const accountId = randomUUID();
+    const accountRowId = deriveRecordId(rebalancingAccount, {
+      parentId: rebalancingId,
+      fields: { accountId },
+    });
+    const allocationId = randomUUID();
+    const taskId = deriveRecordId(rebalancingTask, {
+      parentId: accountRowId,
+      fields: { allocationId },
+    });
+    const orderId = uuidv7();
+    await push(userId, [
+      {
+        type: "rebalancing",
+        id: rebalancingId,
+        op: "create",
+        fields: {
+          portfolioId: randomUUID(),
+          portfolioName: "포트폴리오",
+          startedAt: "2026-11-28T00:00:00.000Z",
+        },
+      },
+      {
+        type: "rebalancingAccount",
+        id: accountRowId,
+        parentId: rebalancingId,
+        op: "create",
+        fields: { accountId, accountName: "ISA", startCash: 0, tradableAmount: 0 },
+      },
+      {
+        type: "rebalancingTask",
+        id: taskId,
+        parentId: accountRowId,
+        op: "create",
+        fields: {
+          allocationId,
+          market: "KR",
+          ticker: "005930",
+          name: "삼성전자",
+          targetPercent: 50,
+          startQuantity: 0,
+          action: "buy",
+          amount: 70_000,
+          price: 70_000,
+          quantity: 1,
+        },
+      },
+      {
+        type: "rebalancingOrder",
+        id: orderId,
+        parentId: taskId,
+        op: "create",
+        fields: { quantity: 1, price: 70_000, orderedAt: "2026-11-28T01:00:00.000Z" },
+      },
+    ]);
+    const filled = await push(userId, [
+      {
+        type: "rebalancingOrder",
+        id: orderId,
+        op: "patch",
+        fields: { filledQuantity: 1, filledAmount: 69_500, status: "filled" },
+      },
+    ]);
+    expect(filled.map((r) => r.status)).toEqual(["ok"]);
+    expect(byId((await pullAll(userId)).records, orderId)[0]?.fields).toMatchObject({
+      quantity: 1,
+      filledAmount: 69_500,
+      status: "filled",
+    });
+
+    await push(userId, [{ type: "rebalancing", id: rebalancingId, op: "delete" }]);
+    const [order] = await db
+      .select()
+      .from(schema.rebalancingOrder)
+      .where(eq(schema.rebalancingOrder.id, orderId));
+
+    // 리밸런싱을 지우면 계좌 줄 → 할 일 → 주문까지 톰스톤이 된다.
+    expect((await pullAll(userId)).records).toEqual([]);
+    expect(order?.deletedAt).not.toBeNull();
   });
 
   it("keys settings by the user and never deletes them", async () => {

@@ -4,7 +4,7 @@ import type {
   RebalancingSummary,
 } from "@mobile/features/portfolio/utils/compute-rebalancing-gap";
 import { describe, expect, it } from "vitest";
-import { buildRebalancingTasks } from "./build-rebalancing-tasks";
+import { buildRebalancingHolds, buildRebalancingTasks } from "./build-rebalancing-tasks";
 
 function row(overrides: Partial<RebalancingGapRow>): RebalancingGapRow {
   return {
@@ -18,7 +18,7 @@ function row(overrides: Partial<RebalancingGapRow>): RebalancingGapRow {
     targetValue: 0,
     actualValue: 0,
     gapValue: 0,
-    action: "유지",
+    action: "hold",
     ...overrides,
   };
 }
@@ -47,7 +47,7 @@ const price = (close: number): StockPricePoint => ({
 describe("buildRebalancingTasks", () => {
   it("returns no tasks when every row is 유지", () => {
     const result = buildRebalancingTasks(
-      summary([row({ action: "유지", gapValue: 1000 })]),
+      summary([row({ action: "hold", gapValue: 1000 })]),
       new Map(),
       "acc"
     );
@@ -57,7 +57,7 @@ describe("buildRebalancingTasks", () => {
 
   it("turns a buy row into an unfinished task with a positive rounded amount", () => {
     const result = buildRebalancingTasks(
-      summary([row({ allocationId: "a", action: "매수", gapValue: 1_000_000.4 })]),
+      summary([row({ allocationId: "a", action: "buy", gapValue: 1_000_000.4 })]),
       new Map(),
       "acc"
     );
@@ -70,24 +70,23 @@ describe("buildRebalancingTasks", () => {
         market: "KOSPI",
         ticker: "005930",
         name: "삼성전자",
+        targetPercent: 50,
+        startQuantity: 0,
         action: "buy",
         amount: 1_000_000,
         price: null,
         quantity: null,
         priceAsOf: null,
         priceKind: null,
-        status: "pending",
-        orderedQuantity: null,
-        orderedPrice: null,
-        filledQuantity: null,
-        filledAmount: null,
+        resultPrice: null,
+        orders: [],
       },
     ]);
   });
 
   it("stores the sell amount as a positive number", () => {
     const [task] = buildRebalancingTasks(
-      summary([row({ action: "매도", gapValue: -250_000 })]),
+      summary([row({ action: "sell", gapValue: -250_000 })]),
       new Map(),
       "acc"
     );
@@ -97,7 +96,7 @@ describe("buildRebalancingTasks", () => {
 
   it("estimates the share count from the snapshot price", () => {
     const [task] = buildRebalancingTasks(
-      summary([row({ action: "매수", gapValue: 1_000_000 })]),
+      summary([row({ action: "buy", gapValue: 1_000_000 })]),
       new Map([["KOSPI:005930", price(70_000)]]),
       "acc"
     );
@@ -107,7 +106,7 @@ describe("buildRebalancingTasks", () => {
 
   it("records when and what kind of price the task was calculated with", () => {
     const [task] = buildRebalancingTasks(
-      summary([row({ action: "매수", gapValue: 1_000_000 })]),
+      summary([row({ action: "buy", gapValue: 1_000_000 })]),
       new Map([["KOSPI:005930", price(70_000)]]),
       "acc"
     );
@@ -118,10 +117,10 @@ describe("buildRebalancingTasks", () => {
   it("lists sells before buys so cash is freed up first, larger amounts first", () => {
     const result = buildRebalancingTasks(
       summary([
-        row({ allocationId: "buy-small", action: "매수", gapValue: 100 }),
-        row({ allocationId: "sell-small", action: "매도", gapValue: -50 }),
-        row({ allocationId: "buy-big", action: "매수", gapValue: 900 }),
-        row({ allocationId: "sell-big", action: "매도", gapValue: -500 }),
+        row({ allocationId: "buy-small", action: "buy", gapValue: 100 }),
+        row({ allocationId: "sell-small", action: "sell", gapValue: -50 }),
+        row({ allocationId: "buy-big", action: "buy", gapValue: 900 }),
+        row({ allocationId: "sell-big", action: "sell", gapValue: -500 }),
       ]),
       new Map(),
       "acc"
@@ -134,9 +133,9 @@ describe("buildRebalancingTasks", () => {
     const prices = (entries: Record<string, number>) =>
       new Map(Object.entries(entries).map(([ticker, close]) => [`KOSPI:${ticker}`, price(close)]));
     const buy = (ticker: string, gapValue: number) =>
-      row({ allocationId: ticker, ticker, action: "매수", gapValue });
+      row({ allocationId: ticker, ticker, action: "buy", gapValue });
     const sell = (ticker: string, gapValue: number) =>
-      row({ allocationId: ticker, ticker, action: "매도", gapValue });
+      row({ allocationId: ticker, ticker, action: "sell", gapValue });
     const cost = (tasks: ReturnType<typeof buildRebalancingTasks>, action: "buy" | "sell") =>
       tasks
         .filter((t) => t.action === action)
@@ -307,5 +306,53 @@ describe("buildRebalancingTasks", () => {
 
       expect(tasks[0]?.quantity).toBe(3);
     });
+  });
+});
+
+describe("start snapshot", () => {
+  const holdings = [
+    { market: "KOSPI", ticker: "005930", quantity: 3 },
+    { market: "KOSPI", ticker: "005930", quantity: 2 },
+    { market: "KOSPI", ticker: "000660", quantity: 7 },
+  ];
+
+  it("keeps the target percent and the account's held quantity on each task", () => {
+    const [task] = buildRebalancingTasks(
+      summary([row({ action: "buy", targetPercent: 40, gapValue: 1_000 })]),
+      new Map(),
+      "acc",
+      holdings
+    );
+
+    expect(task).toMatchObject({ targetPercent: 40, startQuantity: 5 });
+  });
+
+  it("keeps the stocks with nothing to trade as holds, with their price and quantity", () => {
+    const holds = buildRebalancingHolds(
+      summary([
+        row({ allocationId: "keep", ticker: "000660", action: "hold", targetPercent: 30 }),
+        row({ allocationId: "buy", action: "buy", gapValue: 1_000 }),
+      ]),
+      new Map([["KOSPI:000660", price(200_000)]]),
+      "acc",
+      holdings
+    );
+
+    expect(holds).toEqual([
+      {
+        id: "keep",
+        accountId: "acc",
+        allocationId: "keep",
+        market: "KOSPI",
+        ticker: "000660",
+        name: "삼성전자",
+        targetPercent: 30,
+        startQuantity: 7,
+        price: 200_000,
+        priceAsOf: "2026-11-06T06:30:00.000Z",
+        priceKind: "close",
+        resultPrice: null,
+      },
+    ]);
   });
 });

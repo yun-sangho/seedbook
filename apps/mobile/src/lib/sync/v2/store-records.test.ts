@@ -1,6 +1,8 @@
+import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
 import {
   ACCOUNT_A,
   ACCOUNT_B,
+  ACCOUNT_ROW,
   ALLOCATION,
   GOAL,
   goalItem,
@@ -8,15 +10,17 @@ import {
   HOLDING_B,
   holdingItem,
   investmentState,
+  ORDER,
+  orderItem,
   PORTFOLIO,
   portfolioItem,
   rebalancingState,
   SESSION,
   TASK,
+  taskItem,
   WISH,
 } from "@mobile/lib/native/device-db/testing/envelope-fixtures";
 import { deriveRecordId, goal } from "@seedbook/domain";
-import { rebalancingAccountIdFor } from "@seedbook/domain/upgrade";
 import { describe, expect, it } from "vitest";
 import { applyChangesToMap, planStoreChanges, type RecordChange } from "./changes";
 import type { RecordMap } from "./records";
@@ -43,6 +47,8 @@ function save(
 }
 
 const investmentsState = investmentState;
+
+const HOLD_ALLOCATION = "99999999-9999-4999-8999-999999999999";
 
 describe("decompose / compose", () => {
   it("gives back the same investment state after saving", () => {
@@ -105,17 +111,109 @@ describe("decompose / compose", () => {
     expect(map.get(`account:${ACCOUNT_A}`)?.fields.portfolioId).toBeNull();
   });
 
-  it("keys rebalancing tasks by account and allocation", () => {
+  it("saves a rebalancing as account rows, tasks under them and orders under the tasks", () => {
     const state = rebalancingState();
     const { map } = save(REBALANCING_STORE, state);
 
+    expect(map.get(`rebalancingAccount:${ACCOUNT_ROW}`)).toMatchObject({
+      parentId: SESSION,
+      fields: { accountId: ACCOUNT_A, startCash: 50_000, tradableAmount: 60_000 },
+    });
     const task = map.get(`rebalancingTask:${TASK}`);
-    expect(task?.parentId).toBe(SESSION);
-    expect(task?.fields).toMatchObject({ accountId: ACCOUNT_A, allocationId: ALLOCATION });
-    expect(
-      map.get(`rebalancingAccount:${rebalancingAccountIdFor(SESSION, ACCOUNT_A)}`)
-    ).toBeTruthy();
+    expect(task?.parentId).toBe(ACCOUNT_ROW);
+    // 할 일에는 계좌 칸이 없다 — 계좌 줄에서 안다.
+    expect(task?.fields).toMatchObject({ allocationId: ALLOCATION, action: "buy" });
+    expect(task?.fields.accountId).toBeUndefined();
+    expect(map.get(`rebalancingOrder:${ORDER}`)).toMatchObject({
+      parentId: TASK,
+      fields: { quantity: 2, filledQuantity: 2, status: "filled" },
+    });
     expect(composeStore(REBALANCING_STORE, map)).toEqual(state);
+  });
+
+  it("saves the stocks with nothing to trade as hold tasks and gives them back as holds", () => {
+    const hold = {
+      ...taskItem(HOLD_ALLOCATION),
+      action: undefined,
+      amount: undefined,
+      quantity: undefined,
+      orders: undefined,
+    };
+    const { action: _a, amount: _m, quantity: _q, orders: _o, ...holdItem } = hold;
+    const [session] = rebalancingState().sessions;
+    const state = { sessions: [{ ...session, holds: [holdItem] }] };
+
+    const { map } = save(REBALANCING_STORE, state);
+
+    expect(map.get(`rebalancingTask:${holdItem.id}`)?.fields).toMatchObject({
+      action: "hold",
+      amount: 0,
+    });
+    expect(composeStore(REBALANCING_STORE, map)).toEqual(state);
+  });
+
+  it("saves rebalancing records without sort keys", () => {
+    const { map } = save(REBALANCING_STORE, rebalancingState());
+
+    const rebalancingKeys = [...map.values()]
+      .filter((r) => r.type.startsWith("rebalancing"))
+      .map((r) => r.sortKey);
+    expect(rebalancingKeys.length).toBeGreaterThan(0);
+    expect(rebalancingKeys.every((key) => key === null)).toBe(true);
+  });
+
+  it("gives back rebalancings latest start first and orders by order time, whatever order they were saved in", () => {
+    const [session] = rebalancingState().sessions;
+    const later = {
+      ...session,
+      id: "88888888-8888-4888-8888-888888888888",
+      startedAt: "2026-11-20T00:00:00.000Z",
+      tasks: [],
+    };
+    const second = orderItem({
+      id: "0195a1b2-0000-7000-8000-000000000002",
+      orderedAt: "2026-11-02T00:00:00.000Z",
+    });
+    const first = orderItem({
+      id: "0195a1b2-0000-7000-8000-000000000009",
+      orderedAt: "2026-11-01T00:00:00.000Z",
+    });
+    const older = { ...session, tasks: [taskItem(ALLOCATION, { orders: [second, first] })] };
+
+    const { map } = save(REBALANCING_STORE, { sessions: [older, later] });
+    const { sessions } = composeStore(REBALANCING_STORE, map) as {
+      sessions: RebalancingSession[];
+    };
+
+    expect(sessions.map((s) => s.startedAt)).toEqual([later.startedAt, older.startedAt]);
+    expect(sessions[1]?.tasks[0]?.orders.map((o) => o.id)).toEqual([first.id, second.id]);
+  });
+
+  it("gives back sell tasks before buy tasks, larger amounts first", () => {
+    const [session] = rebalancingState().sessions;
+    const tasks = [
+      taskItem("alloc-small-buy", { action: "buy", amount: 10_000 }),
+      taskItem("alloc-sell", { action: "sell", amount: 5_000 }),
+      taskItem("alloc-big-buy", { action: "buy", amount: 90_000 }),
+    ];
+
+    const { map } = save(REBALANCING_STORE, { sessions: [{ ...session, tasks }] });
+    const [composed] = (composeStore(REBALANCING_STORE, map) as { sessions: RebalancingSession[] })
+      .sessions;
+
+    expect(composed?.tasks.map((t) => t.allocationId)).toEqual([
+      "alloc-sell",
+      "alloc-big-buy",
+      "alloc-small-buy",
+    ]);
+  });
+
+  it("drops an order whose id is not a uuid", () => {
+    const [session] = rebalancingState().sessions;
+    const task = taskItem(ALLOCATION, { orders: [orderItem({ id: "local-1" })] });
+    const { map } = save(REBALANCING_STORE, { sessions: [{ ...session, tasks: [task] }] });
+
+    expect([...map.keys()].some((key) => key.startsWith("rebalancingOrder:"))).toBe(false);
   });
 
   it("gives back the same portfolio with its goals and wishes after saving", () => {

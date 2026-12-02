@@ -1,6 +1,6 @@
 import { onNotificationAskRequest } from "@mobile/features/notifications/utils/notification-asks";
 import type { NotificationKind } from "@seedbook/domain/notifications";
-import { rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
+import { rebalancingAccountIdFor, rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { RebalancingTask } from "../types/types";
 import { useRebalancingStore } from "./rebalancing-store";
@@ -20,19 +20,21 @@ function task(allocationId: string): RebalancingTask {
     quantity: 1,
     priceAsOf: null,
     priceKind: null,
-    status: "pending",
-    orderedQuantity: null,
-    orderedPrice: null,
-    filledQuantity: null,
-    filledAmount: null,
+    targetPercent: 0,
+    startQuantity: 0,
+    resultPrice: null,
+    orders: [],
   };
 }
 
 const START = {
   portfolioId: "p",
   portfolioName: "안정형",
-  accounts: [{ accountId: "acc", accountName: "연금", cashDelta: 0, result: null }],
+  accounts: [
+    { accountId: "acc", accountName: "연금", startCash: 0, tradableAmount: 0, applied: false },
+  ],
   tasks: [task("al-1"), task("al-2")],
+  holds: [{ ...task("al-3"), id: "al-3" }],
 };
 
 describe("useRebalancingStore", () => {
@@ -44,11 +46,13 @@ describe("useRebalancingStore", () => {
     const id = useRebalancingStore.getState().startRebalancing(START);
 
     const [session] = useRebalancingStore.getState().sessions;
-    expect(session).toMatchObject({ id, scope: "account", completedAt: null });
+    expect(session).toMatchObject({ id, status: "in_progress", endedAt: null, stopReason: null });
+    const row = rebalancingAccountIdFor(id, "acc");
     expect(session?.tasks.map((t) => t.id)).toEqual([
-      rebalancingTaskIdFor(id, "acc", "al-1"),
-      rebalancingTaskIdFor(id, "acc", "al-2"),
+      rebalancingTaskIdFor(row, "al-1"),
+      rebalancingTaskIdFor(row, "al-2"),
     ]);
+    expect(session?.holds.map((h) => h.id)).toEqual([rebalancingTaskIdFor(row, "al-3")]);
   });
 
   it("asks about rebalancing reminders right after starting one", () => {
@@ -59,14 +63,24 @@ describe("useRebalancingStore", () => {
     expect(asks).toEqual(["rebalancing"]);
   });
 
-  it("stores the result on the account when completing", () => {
+  it("gives the rebalancing a time-ordered uuid v7 id", () => {
     const id = useRebalancingStore.getState().startRebalancing(START);
-    const result = { holdings: [], cash: 1_000, cashPercent: 100 };
 
-    useRebalancingStore.getState().completeRebalancing(id, result);
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+
+  it("marks the account applied and keeps the result prices when completing with them", () => {
+    const id = useRebalancingStore.getState().startRebalancing(START);
+    const [started] = useRebalancingStore.getState().sessions;
+    const prices = new Map([[started?.holds[0]?.id ?? "", 1_500]]);
+
+    useRebalancingStore.getState().completeRebalancing(id, prices);
 
     const [session] = useRebalancingStore.getState().sessions;
-    expect(session?.completedAt).not.toBeNull();
-    expect(session?.accounts[0]?.result).toEqual(result);
+    // 매매가 남았으니 사용자가 남은 매매를 두고 끝낸 중단이다.
+    expect(session).toMatchObject({ status: "stopped", stopReason: "user" });
+    expect(session?.endedAt).not.toBeNull();
+    expect(session?.accounts[0]?.applied).toBe(true);
+    expect(session?.holds[0]?.resultPrice).toBe(1_500);
   });
 });

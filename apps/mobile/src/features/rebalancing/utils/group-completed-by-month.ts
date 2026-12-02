@@ -11,7 +11,7 @@ export interface CompletedMonthGroup {
 export function groupCompletedByMonth(sessions: RebalancingSession[]): CompletedMonthGroup[] {
   const groups: CompletedMonthGroup[] = [];
   for (const session of sessions) {
-    const date = new Date(session.completedAt ?? session.startedAt);
+    const date = new Date(session.endedAt ?? session.startedAt);
     const year = date.getFullYear();
     const month = date.getMonth() + 1;
     const last = groups.at(-1);

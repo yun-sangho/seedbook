@@ -1,7 +1,19 @@
 import type { InvestmentItem, StockHolding } from "@mobile/features/investments/types/types";
 import type { PortfolioAllocation } from "@mobile/features/portfolio/types/types";
 import { describe, expect, it } from "vitest";
-import { computeRebalancingResult, type QuantityChange } from "./rebalancing-result";
+import {
+  accountFixture,
+  filledOrder,
+  holdFixture,
+  sessionFixture,
+  taskFixture,
+} from "../testing/fixtures";
+import {
+  computeRebalancingResult,
+  type QuantityChange,
+  resultPricesFor,
+  sessionResult,
+} from "./rebalancing-result";
 
 function holding(ticker: string, quantity: number): StockHolding {
   return {
@@ -75,6 +87,8 @@ describe("computeRebalancingResult", () => {
         },
       ],
       cash: 1_000,
+      // 반영 전 예수금을 주지 않으면 지금 예수금과 같다고 본다.
+      cashBefore: 1_000,
       cashPercent: 10,
     });
   });
@@ -178,5 +192,86 @@ describe("computeRebalancingResult", () => {
     );
 
     expect(result).toMatchObject({ cash: 1_000, cashBefore: 7_000 });
+  });
+});
+
+describe("sessionResult", () => {
+  // 시작: A 10주·B 0주·C 4주, 예수금 10,000원. A 2주를 1,000원에 팔고 B 3주를 2,000원에 샀다.
+  const applied = sessionFixture({
+    status: "completed",
+    endedAt: "2026-11-02T00:00:00.000Z",
+    accounts: [accountFixture({ startCash: 10_000, tradableAmount: 10_000, applied: true })],
+    tasks: [
+      taskFixture({
+        id: "A",
+        action: "sell",
+        targetPercent: 50,
+        startQuantity: 10,
+        price: 1_100,
+        quantity: 2,
+        resultPrice: 1_000,
+        orders: [filledOrder(2, 1_000)],
+      }),
+      taskFixture({
+        id: "B",
+        targetPercent: 30,
+        startQuantity: 0,
+        price: 2_000,
+        quantity: 3,
+        resultPrice: 2_000,
+        orders: [filledOrder(3, 2_000)],
+      }),
+    ],
+    holds: [holdFixture({ id: "C", targetPercent: 20, startQuantity: 4, resultPrice: 500 })],
+  });
+
+  it("replays the fills on the start snapshot, in target order", () => {
+    const result = sessionResult(applied);
+
+    expect(result?.holdings.map((h) => [h.ticker, h.quantity, h.change, h.targetPercent])).toEqual([
+      ["A", 8, -2, 50],
+      ["B", 3, 3, 30],
+      ["C", 4, 0, 20],
+    ]);
+    expect(result).toMatchObject({ cash: 6_000, cashBefore: 10_000 });
+  });
+
+  it("weighs stocks plus cash with the prices kept when it was applied", () => {
+    // 8,000 + 6,000 + 2,000 + 6,000 = 22,000
+    const result = sessionResult(applied);
+
+    expect(result?.holdings[0]?.percent).toBeCloseTo((8_000 / 22_000) * 100);
+    expect(result?.holdings[2]?.percent).toBeCloseTo((2_000 / 22_000) * 100);
+    expect(result?.cashPercent).toBeCloseTo((6_000 / 22_000) * 100);
+  });
+
+  it("is null when the rebalancing was not applied to the account", () => {
+    const notApplied = { ...applied, accounts: [accountFixture({ applied: false })] };
+
+    expect(sessionResult(notApplied)).toBeNull();
+  });
+});
+
+describe("resultPricesFor", () => {
+  it("uses the fill price for trades, the start price for untraded ones and the live price for holds", () => {
+    const session = sessionFixture({
+      tasks: [
+        taskFixture({ id: "sold", ticker: "S", price: 1_100, orders: [filledOrder(2, 1_000)] }),
+        taskFixture({ id: "left", ticker: "L", price: 3_000 }),
+      ],
+      holds: [
+        holdFixture({ id: "kept", ticker: "K", price: 400 }),
+        holdFixture({ id: "unknown", ticker: "U", price: 700 }),
+      ],
+    });
+
+    const prices = resultPricesFor(session, new Map([["KOSPI:K", 500]]));
+
+    expect(Object.fromEntries(prices)).toEqual({
+      sold: 1_000,
+      left: 3_000,
+      kept: 500,
+      unknown: 700,
+    });
   });
 });

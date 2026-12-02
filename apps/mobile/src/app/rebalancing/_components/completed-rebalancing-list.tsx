@@ -80,7 +80,7 @@ function CompletedRow({ session, onClick }: { session: RebalancingSession; onCli
       }
       detail={
         <span className="block truncate tabular-nums">
-          {session.portfolioName} · {formatRebalancingDate(session.completedAt ?? "")}
+          {session.portfolioName} · {formatRebalancingDate(session.endedAt ?? "")}
         </span>
       }
       suffix={<Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />}

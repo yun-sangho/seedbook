@@ -30,10 +30,14 @@ export function validateDefinitions(records: readonly RecordDefinition[]): strin
       if (!definition.parent) errors.push(`${type}: derived 키는 부모가 있어야 한다`);
       for (const name of keyFields(definition)) {
         const keySpec = definition.fields[name]?.spec;
-        if (!keySpec || keySpec.nullable || !["text", "date", "int"].includes(keySpec.kind)) {
+        if (
+          !keySpec ||
+          keySpec.nullable ||
+          !["text", "date", "int", "uuidRef"].includes(keySpec.kind)
+        ) {
           errors.push(
             // copy-ignore: 레코드 정의 검증 오류 — 개발자만 본다
-            `${type}: 키 필드 ${name} 는 null 이 아닌 text·date·int 여야 한다`
+            `${type}: 키 필드 ${name} 는 null 이 아닌 text·date·int·uuidRef 여야 한다`
           );
         }
       }

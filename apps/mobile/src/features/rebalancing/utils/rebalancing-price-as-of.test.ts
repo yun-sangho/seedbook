@@ -16,11 +16,10 @@ function task(overrides: Partial<RebalancingTask> = {}): RebalancingTask {
     quantity: 0,
     priceAsOf: "2026-11-06T06:30:00.000Z",
     priceKind: "close",
-    status: "pending",
-    orderedQuantity: null,
-    orderedPrice: null,
-    filledQuantity: null,
-    filledAmount: null,
+    targetPercent: 0,
+    startQuantity: 0,
+    resultPrice: null,
+    orders: [],
     ...overrides,
   };
 }
