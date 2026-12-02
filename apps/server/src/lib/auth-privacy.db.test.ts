@@ -4,14 +4,16 @@ import { openTestDb } from "@test/db/test-db";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { bearer } from "better-auth/plugins";
-import { eq } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import {
   appleProviderOptions,
   kakaoProviderOptions,
+  noStoredEmail,
   privacyAccountOptions,
   privacyDatabaseHooks,
+  UNSTORED_EMAIL,
 } from "./auth-privacy";
 import { NATIVE_APP_ORIGINS } from "./cors";
 import { createKakaoIdTokenVerifier, KAKAO_ISSUER } from "./kakao-id-token";
@@ -59,7 +61,7 @@ const auth = betterAuth({
       verifyIdToken: async () => true,
     }),
   },
-  plugins: [bearer(), nativeAppAuthToken()],
+  plugins: [noStoredEmail(), bearer(), nativeAppAuthToken()],
   trustedOrigins: [...NATIVE_APP_ORIGINS],
 });
 
@@ -105,10 +107,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const createdEmails: string[] = [];
+/** 테스트가 로그인한 provider 식별 번호. 그 계정의 사용자를 지운다 (행은 cascade 로 지워진다). */
+const createdAccountIds: string[] = [];
 afterAll(async () => {
-  for (const email of createdEmails) {
-    await db.delete(schema.user).where(eq(schema.user.email, email));
+  const owners = await db
+    .select({ userId: schema.account.userId })
+    .from(schema.account)
+    .where(inArray(schema.account.accountId, createdAccountIds));
+  for (const { userId } of owners) {
+    await db.delete(schema.user).where(eq(schema.user.id, userId));
   }
   await close();
 });
@@ -132,7 +139,7 @@ async function kakaoSessionCookie(kakaoId: number): Promise<string> {
 
 /** 웹 카카오 로그인 왕복의 콜백 응답 (세션 쿠키를 거는 리다이렉트). */
 async function kakaoCallbackResponse(kakaoId: number): Promise<Response> {
-  createdEmails.push(`kakao-${kakaoId}@users.seedbook.invalid`);
+  createdAccountIds.push(String(kakaoId));
   stubKakaoServers(kakaoId);
 
   const start = await auth.handler(
@@ -161,7 +168,7 @@ function unsignedJwt(payload: Record<string, unknown>): string {
 }
 
 async function signInWithApple(sub: string): Promise<string> {
-  createdEmails.push(`apple-${sub}@users.seedbook.invalid`.toLowerCase());
+  createdAccountIds.push(String(sub));
   const response = await auth.handler(
     new Request(`${BASE_URL}/api/auth/sign-in/social`, {
       method: "POST",
@@ -200,6 +207,16 @@ async function accountRows(userId: string) {
   return db.select().from(schema.account).where(eq(schema.account.userId, userId));
 }
 
+/** (provider, 식별 번호) 계정 연결의 주인. */
+async function accountsOf(providerId: string, accountId: string | number) {
+  return db
+    .select({ userId: schema.account.userId })
+    .from(schema.account)
+    .where(
+      sql`${schema.account.providerId} = ${providerId} and ${schema.account.accountId} = ${String(accountId)}`
+    );
+}
+
 async function sessionRows(userId: string) {
   return db.select().from(schema.session).where(eq(schema.session.userId, userId));
 }
@@ -210,12 +227,30 @@ describe("kakao sign-in without personal info (better-auth + real Postgres)", ()
 
     const userId = await signInWithKakao(kakaoId);
 
-    expect(await userRow(userId)).toMatchObject({
-      email: `kakao-${kakaoId}@users.seedbook.invalid`,
-      name: "사용자",
-      image: null,
-      emailVerified: false,
-    });
+    expect(await userRow(userId)).toMatchObject({ name: "사용자", image: null });
+    const [account] = await accountRows(userId);
+    expect(account).toMatchObject({ providerId: "kakao", accountId: String(kakaoId) });
+  });
+
+  it("hands better-auth a fixed email in the session", async () => {
+    const cookie = await kakaoSessionCookie(randomInt(1, 2 ** 40));
+
+    const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
+
+    expect(session?.user.email).toBe(UNSTORED_EMAIL);
+    expect(session?.user).not.toHaveProperty("emailVerified");
+  });
+
+  it("has no email or emailVerified column on the user table", async () => {
+    const columns = await db.execute<{ column_name: string }>(sql`
+      select column_name from information_schema.columns
+      where table_schema = 'seedbook' and table_name = 'user'
+    `);
+
+    const names = [...columns].map((c) => c.column_name);
+    expect(names).toContain("name");
+    expect(names).not.toContain("email");
+    expect(names).not.toContain("emailVerified");
   });
 
   it("keeps no OAuth tokens on the account", async () => {
@@ -276,11 +311,7 @@ describe("apple sign-in without personal info (better-auth + real Postgres)", ()
 
     const userId = await signInWithApple(sub);
 
-    expect(await userRow(userId)).toMatchObject({
-      email: `apple-${sub}@users.seedbook.invalid`,
-      name: "사용자",
-      image: null,
-    });
+    expect(await userRow(userId)).toMatchObject({ name: "사용자", image: null });
     const [account] = await accountRows(userId);
     expect(account).toMatchObject({ providerId: "apple", accountId: sub, idToken: null });
   });
@@ -416,7 +447,7 @@ describe("linking another login method (better-auth + real Postgres)", () => {
 
   /** Apple 로 로그인한 세션 쿠키. */
   async function appleSessionCookie(sub: string): Promise<string> {
-    createdEmails.push(`apple-${sub}@users.seedbook.invalid`.toLowerCase());
+    createdAccountIds.push(String(sub));
     const response = await auth.handler(
       new Request(`${BASE_URL}/api/auth/sign-in/social`, {
         method: "POST",
@@ -517,11 +548,7 @@ describe("linking another login method (better-auth + real Postgres)", () => {
     const signedIn = await signInWithKakao(kakaoId);
 
     expect(signedIn).toBe(userId);
-    const kakaoEmailUsers = await db
-      .select()
-      .from(schema.user)
-      .where(eq(schema.user.email, `kakao-${kakaoId}@users.seedbook.invalid`));
-    expect(kakaoEmailUsers).toHaveLength(0);
+    expect(await accountsOf("kakao", kakaoId)).toEqual([{ userId }]);
   });
 
   it("keeps no OAuth tokens on the linked account", async () => {
@@ -540,7 +567,7 @@ describe("linking another login method (better-auth + real Postgres)", () => {
     });
   });
 
-  it("keeps the user's fixed email, nickname and avatar when linking", async () => {
+  it("keeps the user's nickname and avatar when linking", async () => {
     const sub = appleSub();
     const cookie = await appleSessionCookie(sub);
     const userId = await sessionUserId(cookie);
@@ -552,10 +579,8 @@ describe("linking another login method (better-auth + real Postgres)", () => {
     await linkKakao(cookie, randomInt(1, 2 ** 40));
 
     expect(await userRow(userId)).toMatchObject({
-      email: `apple-${sub}@users.seedbook.invalid`.toLowerCase(),
       name: "알뜰한 도토리",
       image: "seed:seed-1-sun",
-      emailVerified: false,
     });
   });
 
@@ -625,8 +650,8 @@ describe("linking another login method (better-auth + real Postgres)", () => {
     expect(await providers(userId)).toEqual(["apple"]);
   });
 
-  it("does not join an unlinked method back by its fixed email when signing in with it", async () => {
-    // Apple 로 가입 → 카카오 연결 → Apple 해제. 사용자의 고정 이메일은 여전히 apple-<sub>@… 이다.
+  it("signs an unlinked method in as another user and leaves the original user alone", async () => {
+    // Apple 로 가입 → 카카오 연결 → Apple 해제. 이메일로는 원래 사용자를 찾을 수 없다.
     const sub = appleSub();
     const cookie = await appleSessionCookie(sub);
     const userId = await sessionUserId(cookie);
@@ -645,7 +670,9 @@ describe("linking another login method (better-auth + real Postgres)", () => {
       })
     );
 
-    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(response.status).toBe(200);
+    const [appleOwner] = await accountsOf("apple", sub);
+    expect(appleOwner?.userId).not.toBe(userId);
     expect(await providers(userId)).toEqual(["kakao"]);
   });
 });
@@ -693,7 +720,7 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
 
   it("signs in with a kakao id token and hands the session token to the app", async () => {
     const kakaoId = randomInt(1, 2 ** 40);
-    createdEmails.push(`kakao-${kakaoId}@users.seedbook.invalid`);
+    createdAccountIds.push(String(kakaoId));
 
     const response = await nativeKakaoSignIn(await kakaoIdToken(kakaoId));
 
@@ -701,11 +728,8 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
     const token = response.headers.get("set-auth-token");
     expect(token).toBeTruthy();
     const userId = await bearerUserId(token ?? "");
-    expect(await userRow(userId ?? "")).toMatchObject({
-      email: `kakao-${kakaoId}@users.seedbook.invalid`,
-      name: "사용자",
-      image: null,
-    });
+    expect(await userRow(userId ?? "")).toMatchObject({ name: "사용자", image: null });
+    expect(await accountsOf("kakao", kakaoId)).toEqual([{ userId }]);
   });
 
   it("lands on the same account the web kakao login created", async () => {
@@ -720,7 +744,7 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
 
   it("keeps no kakao id token on the account", async () => {
     const kakaoId = randomInt(1, 2 ** 40);
-    createdEmails.push(`kakao-${kakaoId}@users.seedbook.invalid`);
+    createdAccountIds.push(String(kakaoId));
     const response = await nativeKakaoSignIn(await kakaoIdToken(kakaoId));
     const userId = await bearerUserId(response.headers.get("set-auth-token") ?? "");
 
@@ -737,11 +761,7 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
 
     expect(response.status).toBe(401);
     expect(response.headers.get("set-auth-token")).toBeNull();
-    const rows = await db
-      .select()
-      .from(schema.user)
-      .where(eq(schema.user.email, `kakao-${kakaoId}@users.seedbook.invalid`));
-    expect(rows).toHaveLength(0);
+    expect(await accountsOf("kakao", kakaoId)).toHaveLength(0);
   });
 
   it("rejects an id token whose nonce is not the one the app sent", async () => {
@@ -755,7 +775,7 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
 
   it("ends the bearer session on sign-out", async () => {
     const kakaoId = randomInt(1, 2 ** 40);
-    createdEmails.push(`kakao-${kakaoId}@users.seedbook.invalid`);
+    createdAccountIds.push(String(kakaoId));
     const token =
       (await nativeKakaoSignIn(await kakaoIdToken(kakaoId))).headers.get("set-auth-token") ?? "";
 
@@ -800,10 +820,7 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
   it("switches accounts: a new sign-in hands over the other user's token", async () => {
     const first = randomInt(1, 2 ** 40);
     const second = randomInt(1, 2 ** 40);
-    createdEmails.push(
-      `kakao-${first}@users.seedbook.invalid`,
-      `kakao-${second}@users.seedbook.invalid`
-    );
+    createdAccountIds.push(String(first), String(second));
     const firstToken =
       (await nativeKakaoSignIn(await kakaoIdToken(first))).headers.get("set-auth-token") ?? "";
 
@@ -816,7 +833,7 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
 
   it("hands the token to the Android app origin too", async () => {
     const kakaoId = randomInt(1, 2 ** 40);
-    createdEmails.push(`kakao-${kakaoId}@users.seedbook.invalid`);
+    createdAccountIds.push(String(kakaoId));
 
     const response = await nativeKakaoSignIn(
       await kakaoIdToken(kakaoId),
@@ -830,7 +847,7 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
   it("ignores a kakao access token sent with the id token and signs in the id token's user", async () => {
     const ownId = randomInt(1, 2 ** 40);
     const victimId = randomInt(1, 2 ** 40);
-    createdEmails.push(`kakao-${ownId}@users.seedbook.invalid`);
+    createdAccountIds.push(String(ownId));
     const victimUserId = await signInWithKakao(victimId);
     // 남의 카카오 액세스 토큰: `/v2/user/me` 가 피해자 회원번호를 돌려준다.
     stubKakaoServers(victimId);
@@ -853,9 +870,7 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
     expect(response.status).toBe(200);
     const userId = await bearerUserId(response.headers.get("set-auth-token") ?? "");
     expect(userId).not.toBe(victimUserId);
-    expect(await userRow(userId ?? "")).toMatchObject({
-      email: `kakao-${ownId}@users.seedbook.invalid`,
-    });
+    expect(await accountsOf("kakao", ownId)).toEqual([{ userId }]);
   });
 
   it("ignores a kakao access token sent with the id token when linking kakao", async () => {
@@ -863,7 +878,7 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
     const victimId = randomInt(1, 2 ** 40);
     const victimUserId = await signInWithKakao(victimId);
     const appleSub = `001234.${randomUUID().replaceAll("-", "")}.0123`;
-    createdEmails.push(`apple-${appleSub}@users.seedbook.invalid`.toLowerCase());
+    createdAccountIds.push(String(appleSub));
     const appleSignIn = await auth.handler(
       new Request(`${BASE_URL}/api/auth/sign-in/social`, {
         method: "POST",
@@ -913,7 +928,7 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
 
   it("does not hand the session token to a browser (same-origin) id token sign-in", async () => {
     const kakaoId = randomInt(1, 2 ** 40);
-    createdEmails.push(`kakao-${kakaoId}@users.seedbook.invalid`);
+    createdAccountIds.push(String(kakaoId));
 
     const response = await nativeKakaoSignIn(await kakaoIdToken(kakaoId), NONCE, BASE_URL);
 
@@ -924,7 +939,7 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
 
   it("does not hand the session token to a request without an Origin", async () => {
     const kakaoId = randomInt(1, 2 ** 40);
-    createdEmails.push(`kakao-${kakaoId}@users.seedbook.invalid`);
+    createdAccountIds.push(String(kakaoId));
 
     const response = await nativeKakaoSignIn(await kakaoIdToken(kakaoId), NONCE, null);
 
@@ -933,7 +948,7 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
 
   it("does not hand the session token to a look-alike origin", async () => {
     const kakaoId = randomInt(1, 2 ** 40);
-    createdEmails.push(`kakao-${kakaoId}@users.seedbook.invalid`);
+    createdAccountIds.push(String(kakaoId));
 
     const response = await nativeKakaoSignIn(
       await kakaoIdToken(kakaoId),
@@ -946,7 +961,7 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
 
   it("hands the token to the app for an apple id token sign-in", async () => {
     const sub = `001234.${randomUUID().replaceAll("-", "")}.0123`;
-    createdEmails.push(`apple-${sub}@users.seedbook.invalid`.toLowerCase());
+    createdAccountIds.push(String(sub));
 
     const response = await auth.handler(
       new Request(`${BASE_URL}/api/auth/sign-in/social`, {
@@ -965,7 +980,7 @@ describe("native app sign-in: kakao SDK id token + bearer session (better-auth +
 
   it("does not hand the session token to the web apple id token sign-in", async () => {
     const sub = `001234.${randomUUID().replaceAll("-", "")}.0123`;
-    createdEmails.push(`apple-${sub}@users.seedbook.invalid`.toLowerCase());
+    createdAccountIds.push(String(sub));
 
     const response = await auth.handler(
       new Request(`${BASE_URL}/api/auth/sign-in/social`, {

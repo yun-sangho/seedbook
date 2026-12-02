@@ -156,8 +156,6 @@ export const stockQuote = seedbook.table(
 export const user = seedbook.table("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: boolean("emailVerified").notNull(),
   image: text("image"),
   createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull(),
   updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull(),

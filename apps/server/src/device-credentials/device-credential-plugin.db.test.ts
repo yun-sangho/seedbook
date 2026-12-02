@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { schema } from "@seedbook/database";
+import { noStoredEmail } from "@server/lib/auth-privacy";
 import { nativeAppAuthToken } from "@server/lib/native-auth-token";
 import { openTestDb } from "@test/db/test-db";
 import { betterAuth } from "better-auth";
@@ -25,25 +26,26 @@ const auth = betterAuth({
     },
   }),
   emailAndPassword: { enabled: true },
-  plugins: [deviceCredentialPlugin({ db }), bearer(), nativeAppAuthToken()],
+  plugins: [noStoredEmail(), deviceCredentialPlugin({ db }), bearer(), nativeAppAuthToken()],
 });
 
-const createdEmails: string[] = [];
+const createdUserIds: string[] = [];
 afterAll(async () => {
-  for (const email of createdEmails) {
-    await db.delete(schema.user).where(eq(schema.user.email, email));
+  for (const id of createdUserIds) {
+    await db.delete(schema.user).where(eq(schema.user.id, id));
   }
   await close();
 });
 
 /** 새 사용자로 가입해 로그인된 쿠키를 돌려준다. */
 async function signUp(): Promise<{ cookie: string; userId: string }> {
+  // 가입만 이메일/비밀번호로 한다 (이메일은 저장되지 않아 다시 로그인할 수는 없다).
   const email = `device-${randomUUID()}@test.local`;
-  createdEmails.push(email);
   const response = await post("/sign-up/email", {
     body: { email, password: "password-1234", name: "tester" },
   });
   const body = (await response.json()) as { user: { id: string } };
+  createdUserIds.push(body.user.id);
   return { cookie: sessionCookie(response), userId: body.user.id };
 }
 

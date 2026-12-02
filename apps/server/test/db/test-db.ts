@@ -21,8 +21,6 @@ export function openTestDb() {
     await db.insert(schema.user).values({
       id,
       name: id,
-      email: `${id}@test.local`,
-      emailVerified: true,
       createdAt: now,
       updatedAt: now,
     });
