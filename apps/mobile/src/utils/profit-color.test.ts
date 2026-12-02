@@ -1,28 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  formatProfitKorean,
-  formatProfitWon,
-  getProfitColorClass,
-  getProfitPrefix,
-} from "./profit-color";
-
-describe("getProfitColorClass", () => {
-  it("should return red color class for positive values (국내 관례: 상승 빨강)", () => {
-    expect(getProfitColorClass(100)).toBe("text-fg-critical");
-    expect(getProfitColorClass(0.01)).toBe("text-fg-critical");
-    expect(getProfitColorClass(999999)).toBe("text-fg-critical");
-  });
-
-  it("should return empty string for zero", () => {
-    expect(getProfitColorClass(0)).toBe("");
-  });
-
-  it("should return blue color class for negative values (국내 관례: 하락 파랑)", () => {
-    expect(getProfitColorClass(-100)).toBe("text-fg-informative");
-    expect(getProfitColorClass(-0.01)).toBe("text-fg-informative");
-    expect(getProfitColorClass(-999999)).toBe("text-fg-informative");
-  });
-});
+import { formatProfitKorean, formatProfitWon, getProfitPrefix } from "./profit-color";
 
 describe("getProfitPrefix", () => {
   it("should return + for positive values", () => {

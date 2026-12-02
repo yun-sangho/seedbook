@@ -7,6 +7,7 @@ import {
   createKvRecordStore,
   createSqlRecordStore,
   type DeviceRecordStore,
+  type SqlSyncStateSlot,
 } from "./device-record-store";
 import { memoryKv } from "./testing";
 
@@ -30,10 +31,29 @@ const holding = (fields: Record<string, unknown> = {}): RecordChange => ({
   },
 });
 
+/** 테스트용 동기화 상태 자리 — `device_kv` 행으로 쓰고 메모리에 둔다 (`device-storage.ts` 와 같다). */
+function memorySyncSlot(): SqlSyncStateSlot {
+  let value: string | null = null;
+  return {
+    read: () => value,
+    statement: (next) =>
+      next === null
+        ? { sql: "DELETE FROM device_kv WHERE key = 'sync'" }
+        : {
+            sql: `INSERT INTO device_kv (key, value, updatedAt) VALUES ('sync', ?, '')
+                  ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+            params: [next],
+          },
+    saved: (next) => {
+      value = next;
+    },
+  };
+}
+
 async function sqlStore(): Promise<DeviceRecordStore> {
   const driver = createNodeSqliteDriver();
   await migrateDeviceDatabase(driver, DEVICE_MIGRATIONS);
-  return createSqlRecordStore(driver, "test");
+  return createSqlRecordStore(driver, "test", memorySyncSlot());
 }
 
 const stores: Array<[string, () => Promise<DeviceRecordStore>]> = [
@@ -42,6 +62,32 @@ const stores: Array<[string, () => Promise<DeviceRecordStore>]> = [
 ];
 
 describe.each(stores)("device record store: %s", (_, open) => {
+  it("saves the sync state with the records, computed from the records as saved", async () => {
+    const store = await open();
+    await store.apply([holding()], (after) => `count:${after.size}`);
+
+    expect(store.readSyncState()).toBe("count:1");
+  });
+
+  it("keeps the sync state when the update returns undefined and clears it on null", async () => {
+    const store = await open();
+    await store.apply([holding()], () => "kept");
+    await store.apply([{ ...holding(), fields: { quantity: 3 } } as RecordChange], () => undefined);
+    expect(store.readSyncState()).toBe("kept");
+
+    await store.apply([], null);
+    expect(store.readSyncState()).toBeNull();
+  });
+
+  it("shows a deleted record as gone to the sync state update", async () => {
+    const store = await open();
+    await store.apply([holding()]);
+    await store.apply([{ op: "delete", type: "holding", id: HOLDING }], (after) =>
+      String(after.has(`holding:${HOLDING}`))
+    );
+    expect(store.readSyncState()).toBe("false");
+  });
+
   it("keeps fields the app does not know when a known field is patched", async () => {
     const store = await open();
     await store.apply([holding({ avgPrice: 70_000 })]);
@@ -98,7 +144,7 @@ describe("SQLite record store", () => {
   it("writes through writeRecords, which quarantines rejected values in records_quarantine", async () => {
     const driver = createNodeSqliteDriver();
     await migrateDeviceDatabase(driver, DEVICE_MIGRATIONS);
-    const store = createSqlRecordStore(driver, "test");
+    const store = createSqlRecordStore(driver, "test", memorySyncSlot());
     await store.apply([holding()]);
 
     await store.apply([{ ...holding(), fields: { name: 42 } } as RecordChange]);
