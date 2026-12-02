@@ -37,6 +37,18 @@ runs:
         FINGERPRINT: ${{ inputs.fingerprint }}
       run: |
         set -euo pipefail
+        # Secret 입력칸에 따라온 앞뒤 공백·줄바꿈을 지운다.
+        trim() { printf '%s' "$1" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
+        HOST=$(trim "$HOST")
+        USER_NAME=$(trim "$USER_NAME")
+        PORT=$(trim "$PORT")
+        FINGERPRINT=$(trim "$FINGERPRINT")
+        for tool in ssh ssh-keyscan ssh-keygen; do
+          if ! command -v "$tool" >/dev/null; then
+            echo "::error::러너에 $tool 이 없다 (openssh-client) — deploy job 은 ubuntu-latest 에서 돈다"
+            exit 1
+          fi
+        done
         if [ -z "$FINGERPRINT" ]; then
           echo "::error::호스트 키 지문이 없다 — Variable DEPLOY_HOST_FINGERPRINT (SHA256:…) 를 넣는다"
           exit 1
@@ -48,13 +60,17 @@ runs:
         printf '%s\n' "$KEY" > "$dir/deploy_key"
 
         # 받은 키는 지문이 맞을 때만 쓴다 (받는 길이 가로채여도 지문이 다르면 여기서 멈춘다).
+        # 실패하면 ssh-keyscan 의 오류를 그대로 보인다 (호스트는 Secret 이라 로그에서 가려진다).
         scanned=""
+        errors=$(mktemp)
         for attempt in 1 2 3; do
-          scanned=$(ssh-keyscan -q -T 10 -t ed25519 -p "$PORT" "$HOST" 2>/dev/null || true)
+          scanned=$(ssh-keyscan -T 10 -t ed25519 -p "$PORT" "$HOST" 2>"$errors" | grep -v '^#' || true)
           [ -n "$scanned" ] && break
-          echo "ssh-keyscan attempt $attempt failed"
+          echo "ssh-keyscan attempt $attempt failed:"
+          sed 's/^/  /' "$errors"
           sleep 5
         done
+        rm -f "$errors"
         if [ -z "$scanned" ]; then
           echo "::error::운영 호스트의 ed25519 호스트 키를 받지 못했다"
           exit 1
