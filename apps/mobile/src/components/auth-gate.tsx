@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import { AccountValueHistoryRunner } from "@mobile/components/account-value-history-runner";
+import { AppLinkRunner } from "@mobile/components/app-link-runner";
 import { AppLoading } from "@mobile/components/app-loading";
 import { sessionStorageOrNull } from "@mobile/components/biometric-sign-in-button";
 import { ConsentGate } from "@mobile/components/consent-gate";
@@ -13,7 +14,6 @@ import { RecordSyncRunner } from "@mobile/components/record-sync-runner";
 import { StorageModeSync } from "@mobile/components/storage-mode-sync";
 import { NotificationRunner } from "@mobile/features/notifications/components/notification-runner";
 import { OnboardingGate } from "@mobile/features/onboarding/components/onboarding-gate";
-import { BackupFileOpenRunner } from "@mobile/features/settings/components/backup-file-open-runner";
 import { useSession } from "@mobile/lib/auth-client";
 import { getDeviceStorage } from "@mobile/lib/device-storage";
 import {
@@ -83,7 +83,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
           <AccountValueHistoryRunner />
           <PortfolioPlantGrowthRunner />
           <NotificationRunner />
-          <BackupFileOpenRunner />
+          <AppLinkRunner />
           {children}
         </OnboardingGate>
         {/* 네이티브 앱에서 앱 잠금을 켰을 때만 그려진다. */}

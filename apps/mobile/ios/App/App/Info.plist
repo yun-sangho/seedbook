@@ -76,6 +76,14 @@
 				<string>kakao$(KAKAO_NATIVE_APP_KEY)</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app-link</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(SEEDBOOK_URL_SCHEME)</string>
+			</array>
+		</dict>
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>

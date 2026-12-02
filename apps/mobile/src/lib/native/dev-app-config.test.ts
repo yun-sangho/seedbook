@@ -57,6 +57,14 @@ describe("iOS Seedbook Dev", () => {
     }
   });
 
+  it("registers its own URL scheme so links open the dev app, not the release app", () => {
+    expect(configs.get("Dev")).toContain('SEEDBOOK_URL_SCHEME = "seedbook-dev";');
+    for (const name of ["Debug", "Release"]) {
+      expect(configs.get(name)).toContain("SEEDBOOK_URL_SCHEME = seedbook;");
+    }
+    expect(read("ios/App/App/Info.plist")).toContain("<string>$(SEEDBOOK_URL_SCHEME)</string>");
+  });
+
   it("has no local network exception in the release Info.plist", () => {
     const plist = read("ios/App/App/Info.plist");
     expect(plist).not.toContain("NSAppTransportSecurity");
@@ -85,6 +93,18 @@ describe("Android Seedbook Dev", () => {
     );
     expect(read("android/app/src/dev/AndroidManifest.xml")).toContain(
       'android:networkSecurityConfig="@xml/network_security_config"'
+    );
+  });
+
+  it("opens seedbook:// links in the release app and seedbook-dev:// in the dev app", () => {
+    const gradle = read("android/app/build.gradle");
+    expect(gradle).toMatch(/manifestPlaceholders = \[[^\]]*appUrlScheme: "seedbook"/);
+    expect(gradle).toMatch(
+      /dev \{[\s\S]*?manifestPlaceholders \+= \[appUrlScheme: "seedbook-dev"\]/
+    );
+    expect(read("android/app/src/main/AndroidManifest.xml")).toContain(
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: Gradle manifest placeholder, not a JS template
+      '<data android:scheme="${appUrlScheme}" />'
     );
   });
 

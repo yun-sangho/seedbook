@@ -1,6 +1,7 @@
 import { id, type StackflowActions } from "@stackflow/core";
+import { makeTemplate, type Route } from "@stackflow/plugin-history-sync";
 import type { StackflowReactPlugin } from "@stackflow/react";
-import { type TabKey, tabParams } from "./tabs";
+import { type TabKey, type TabsParams, tabOf, tabParams } from "./tabs";
 
 /**
  * 화면 밖(탭바·시스템 뒤로가기·계정 전환)에서 스택을 다루는 함수들. 스택 설정(`stackflow.ts`)은
@@ -74,6 +75,63 @@ export function openScreen(
   if (!actions) return;
   switchTab(tab);
   actions.push({ activityId: id(), activityName, activityParams });
+}
+
+/** 화면 하나의 주소 규칙 (`stackflow.ts` 의 activity 설정). */
+export interface AppRoute {
+  name: string;
+  route: Route<unknown>;
+}
+
+/** 주소 규칙을 매칭 순서(history-sync `sortActivityRoutes` 와 같다 — 정적 경로가 `:param` 보다 먼저)로. */
+let routes: AppRoute[] = [];
+
+/** history-sync 의 경로 점수: 구간 수 + 정적 구간 10 · 파라미터 3 · 빈 구간 1. 높은 것부터 매칭한다. */
+function routeScore(path: string): number {
+  const segments = path.split("/");
+  return segments.reduce(
+    (score, segment) => score + (/^:[\w-]+$/.test(segment) ? 3 : segment === "" ? 1 : 10),
+    segments.length
+  );
+}
+
+/** 스택 설정이 화면 주소 규칙을 알려 준다 (`stackflow.ts` — 여기서는 스택을 import 하지 않는다). */
+export function registerAppRoutes(activities: readonly AppRoute[]) {
+  routes = [...activities].sort((a, b) => routeScore(b.route.path) - routeScore(a.route.path));
+}
+
+/**
+ * 앱 경로(딥링크 `seedbook://<경로>`, `lib/app-link.ts`)의 화면을 연다 — 그 주소로 앱을 처음 열었을 때처럼 그 화면이
+ * 깔고 앉는 화면(`defaultHistory`: 탭 목록, 상위 화면)을 아래에 두고 그 위에 쌓는다. 탭 경로면 탭만 바꾼다. 맞는
+ * 화면이 없으면 false.
+ */
+export function openAppPath(path: string): boolean {
+  if (!actions) return false;
+  for (const { name, route } of routes) {
+    const params = makeTemplate(route).parse<Record<string, string>>(path);
+    if (!params) continue;
+    if (name === "Tabs") {
+      switchTab(tabOf(params as TabsParams));
+      return true;
+    }
+    const history = route.defaultHistory?.(params, { initialContext: {} }) ?? [];
+    const [root, ...between] = Array.isArray(history) ? history : history.entries;
+    const tab = root?.activityName === "Tabs" ? tabOf(root.activityParams) : "home";
+    popToRoot(actions, { animate: false });
+    showTab(actions, tab);
+    for (const entry of between) {
+      actions.push({
+        activityId: id(),
+        activityName: entry.activityName,
+        // 화면 params 는 모두 문자열 값이다 (`TabsParams` 는 interface 라 인덱스 시그니처가 없을 뿐).
+        activityParams: entry.activityParams as Record<string, string | undefined>,
+        skipEnterActiveState: true,
+      });
+    }
+    actions.push({ activityId: id(), activityName: name, activityParams: params });
+    return true;
+  }
+  return false;
 }
 
 // 루트 화면 안에서 먼저 되돌릴 것 (정원 홈의 식물 포커스 등). 되돌렸으면 true.
