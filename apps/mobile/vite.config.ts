@@ -92,8 +92,11 @@ function appHtml({ isDev, apiBaseUrl }: { isDev: boolean; apiBaseUrl: string }):
 
 export default defineConfig(({ mode }) => {
   const port = Number(process.env.PORT ?? 4001);
-  const apiTarget = `http://localhost:${process.env.API_PORT ?? port + 1}`;
-  const siteTarget = `http://localhost:${process.env.SITE_PORT ?? port + 3}`;
+  // dev 서버 넷은 이 주소에서 듣는다 — 기본은 이 맥에서만, 실기기가 붙어야 할 때만 SEEDBOOK_DEV_LISTEN_HOST=0.0.0.0
+  // (scripts/worktree-lib.mjs). 넘기는 곳은 늘 127.0.0.1 로 닿는다.
+  const listenHost = process.env.SEEDBOOK_DEV_LISTEN_HOST || "127.0.0.1";
+  const apiTarget = `http://127.0.0.1:${process.env.API_PORT ?? port + 1}`;
+  const siteTarget = `http://127.0.0.1:${process.env.SITE_PORT ?? port + 3}`;
   const apiBaseUrl = process.env.SEEDBOOK_API_BASE_URL || BUNDLED_APP_API_BASE_URL;
   return {
     plugins: [react(), appRoutes(), appHtml({ isDev: mode !== "production", apiBaseUrl })],
@@ -121,8 +124,9 @@ export default defineConfig(({ mode }) => {
     server: {
       port,
       strictPort: true,
-      // 네이티브 셸(에뮬레이터 10.0.2.2·실기기 LAN IP)이 붙을 수 있게 모든 주소에서 듣는다.
-      host: true,
+      // 시뮬레이터(localhost)·Android 에뮬레이터(10.0.2.2 → 맥의 127.0.0.1)는 기본으로 붙는다. 실기기(LAN IP)는
+      // SEEDBOOK_DEV_LISTEN_HOST=0.0.0.0 으로 띄울 때만.
+      host: listenHost,
       // CORS 는 서버(`apps/server/src/lib/cors.ts`, 앱 origin 만 허용)가 정한다. Vite 기본 CORS 는 localhost origin 만
       // 받아 개발용 앱(Seedbook Dev, origin `capacitor://localhost`)의 `/api` preflight 를 서버에 넘기기 전에 막는다.
       cors: false,

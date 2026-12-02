@@ -130,6 +130,7 @@ describe("slotEnv", () => {
       API_PORT: "4002",
       STUDIO_PORT: "4003",
       SITE_PORT: "4004",
+      SEEDBOOK_DEV_LISTEN_HOST: "127.0.0.1",
     });
   });
 
@@ -140,6 +141,7 @@ describe("slotEnv", () => {
       API_PORT: "4022",
       STUDIO_PORT: "4023",
       SITE_PORT: "4024",
+      SEEDBOOK_DEV_LISTEN_HOST: "127.0.0.1",
       DATABASE_URL: "postgresql://seedbook:seedbook@127.0.0.1:5432/seedbook_s2",
       TEST_DATABASE_URL: "postgresql://seedbook:seedbook@127.0.0.1:5432/seedbook_s2_test",
       BETTER_AUTH_URL: "http://localhost:4021",
@@ -156,6 +158,13 @@ describe("slotEnv", () => {
     expect(env.DATABASE_URL).toBeUndefined();
     expect(env.PORT).toBeUndefined();
     expect(env.BETTER_AUTH_URL).toBe("http://localhost:4021");
+  });
+
+  it("keeps dev servers on this machine only unless SEEDBOOK_DEV_LISTEN_HOST is set", () => {
+    expect(slotEnv(1, {}).SEEDBOOK_DEV_LISTEN_HOST).toBe("127.0.0.1");
+    expect(
+      slotEnv(1, { SEEDBOOK_DEV_LISTEN_HOST: "0.0.0.0" }).SEEDBOOK_DEV_LISTEN_HOST
+    ).toBeUndefined();
   });
 
   it("uses POSTGRES_USER / POSTGRES_PASSWORD when set", () => {

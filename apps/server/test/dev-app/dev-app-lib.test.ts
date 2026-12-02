@@ -10,6 +10,7 @@ import {
   devAppApiBaseUrl,
   devAppOtaEnv,
   deviceHubCandidates,
+  devServerUnreachableHint,
   findSimulator,
   localOtaPaths,
   localPublishIds,
@@ -75,6 +76,19 @@ describe("parseWebPort", () => {
 describe("devAppApiBaseUrl", () => {
   it("points the bundle at the Mac's LAN address and the slot web port", () => {
     expect(devAppApiBaseUrl({ host: "192.168.0.12", port: 4021 })).toBe("http://192.168.0.12:4021");
+  });
+});
+
+describe("devServerUnreachableHint", () => {
+  it("asks to start pnpm dev when the simulator cannot reach localhost", () => {
+    expect(devServerUnreachableHint("localhost")).toContain("pnpm dev 를 먼저 띄운다");
+    expect(devServerUnreachableHint("localhost")).not.toContain("SEEDBOOK_DEV_LISTEN_HOST");
+  });
+
+  it("asks to open the dev server to other devices when a device uses the Mac's LAN address", () => {
+    expect(devServerUnreachableHint("192.168.0.12")).toContain(
+      "SEEDBOOK_DEV_LISTEN_HOST=0.0.0.0 pnpm dev"
+    );
   });
 });
 

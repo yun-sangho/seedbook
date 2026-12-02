@@ -39,6 +39,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { localOtaPaths } from "./dev-app-lib.mjs";
 import {
   apiPort,
+  DEV_LISTEN_HOST,
   databaseUrl,
   formatSlotFile,
   hasKakaoRedirect,
@@ -506,6 +507,10 @@ async function info() {
   console.log(`  API      http://localhost:${apiPort(slot)}  (서버: /api, web 이 넘긴다)`);
   console.log(`  site     http://localhost:${sitePort(slot)}  (소개·약관 Vite, web 이 넘긴다)`);
   console.log(`  studio   http://localhost:${studioPort(slot)}  (문구 검수 앱, dev 전용)`);
+  const listenHost = process.env.SEEDBOOK_DEV_LISTEN_HOST || DEV_LISTEN_HOST;
+  console.log(
+    `  듣는 주소 ${listenHost}${listenHost === DEV_LISTEN_HOST ? "  (이 맥에서만 — 실기기는 SEEDBOOK_DEV_LISTEN_HOST=0.0.0.0 pnpm dev)" : ""}`
+  );
   console.log(`  DB       ${db.dev}  @127.0.0.1:5432${slot === 0 ? " (.env.local)" : ""}`);
   console.log(`  test DB  ${db.test}  (pnpm --filter @seedbook/server test:db)`);
   if (slot !== 0) {

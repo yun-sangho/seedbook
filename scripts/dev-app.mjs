@@ -25,6 +25,9 @@
  *
  * 로 올린다. 기기용 번들(맥 LAN IP 로 부르는)은 SEEDBOOK_DEV_HOST=<LAN IP> 를 준다 (기본 localhost = 시뮬레이터).
  *
+ * dev 서버는 기본으로 이 맥에서만 듣는다 — 시뮬레이터는 그대로 붙고, 기기(맥 LAN IP)는
+ * `SEEDBOOK_DEV_LISTEN_HOST=0.0.0.0 pnpm dev` 로 모든 주소를 열고 띄운 dev 서버에만 붙는다.
+ *
  * 환경변수 (모두 선택): SEEDBOOK_DEV_HOST (LAN IP 대신 쓸 주소), SEEDBOOK_IOS_DEVICE (아이폰 UDID),
  * APPLE_TEAM_ID (없으면 키체인의 Apple Development 인증서에서), KAKAO_NATIVE_APP_KEY (없으면 .env.local).
  * Android 에뮬레이터는 띄우지 않는다.
@@ -48,6 +51,7 @@ import {
   devAppApiBaseUrl,
   devAppOtaEnv,
   deviceHubCandidates,
+  devServerUnreachableHint,
   findSimulator,
   localOtaPaths,
   localPublishIds,
@@ -97,7 +101,7 @@ function slotWebPort() {
   return port;
 }
 
-async function assertDevServer(baseUrl) {
+async function assertDevServer(baseUrl, host) {
   try {
     const response = await fetch(`${baseUrl}/api/app-config`, {
       signal: AbortSignal.timeout(5000),
@@ -105,9 +109,7 @@ async function assertDevServer(baseUrl) {
     if (response.ok) return;
     fail(`${baseUrl}/api/app-config 가 ${response.status} 로 답했다 — pnpm dev 로그를 본다`);
   } catch {
-    fail(
-      `${baseUrl} 에 닿지 않는다 — 이 체크아웃에서 pnpm dev 를 먼저 띄운다 (방화벽이 node 를 막지 않는지도 본다)`
-    );
+    fail(`${baseUrl} 에 닿지 않는다 — ${devServerUnreachableHint(host)}`);
   }
 }
 
@@ -331,7 +333,7 @@ async function main() {
       : pickLanAddress(networkInterfaces()));
   if (!host) fail("맥의 LAN IP 를 찾지 못했다 — Wi-Fi 에 연결하거나 SEEDBOOK_DEV_HOST 를 준다");
   const baseUrl = devAppApiBaseUrl({ host, port });
-  await assertDevServer(baseUrl);
+  await assertDevServer(baseUrl, host);
   if (platform === "ota-publish") return publishLocalBundle(baseUrl);
   log(`Seedbook Dev → ${baseUrl} (이 체크아웃의 dev 서버·슬롯 DB, OTA beta 채널)`);
 

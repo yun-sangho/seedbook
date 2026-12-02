@@ -76,6 +76,8 @@ export default defineConfig(({ mode }) => ({
   server: {
     port: Number(process.env.SITE_PORT ?? 4004),
     strictPort: true,
+    // 앱 dev 서버가 127.0.0.1 로 넘긴다 (`apps/mobile/vite.config.ts`). 기본은 이 맥에서만 듣는다.
+    host: process.env.SEEDBOOK_DEV_LISTEN_HOST || "127.0.0.1",
     // 앱 dev 서버가 넘기는 요청이라 Host 가 web 포트다.
     cors: false,
   },
