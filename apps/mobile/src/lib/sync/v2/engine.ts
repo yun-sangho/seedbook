@@ -8,7 +8,14 @@ import {
   SYNC_PROTOCOL,
 } from "@seedbook/domain";
 import type { RecordLayer } from "./record-layer";
-import { applyPulled, applyPushResults, nextPushBatch } from "./sync-state";
+import {
+  applyPulled,
+  applyPushResults,
+  blockedCount,
+  blockSent,
+  nextPushBatch,
+  unblockOutbox,
+} from "./sync-state";
 
 /**
  * 동기화 v2 엔진 (설계 §4·§5.2). 프레임워크와 무관하다 — 화면·브라우저 이벤트는 호출하는 쪽이
@@ -17,6 +24,9 @@ import { applyPulled, applyPushResults, nextPushBatch } from "./sync-state";
  * - push: outbox 를 200 ops·1MB 씩 나눠 보낸다 (부모 먼저). 결과로 섀도·격리·되돌림을 반영한다.
  * - pull: 커서부터 끝까지 받아 한 번에 반영한다. 커서가 없거나 서버가 `reset` 이면 전체를 다시 받는다.
  * - 요청 제한 시간 15초. 네트워크 오류·5xx 는 지수 backoff (1초 → 60초, 지터) 로 다시 시도한다.
+ * - 서버가 요청째 받지 않으면 (400·413·422 — 다시 보내도 같다) push 는 묶음을 반으로 나눠 다시 보내고, 혼자서도
+ *   받지 않는 op 는 보류한다 (`blocked`, 버리지 않는다). 나머지는 계속 보낸다. 보류한 op 는 다시 고치거나 앱을
+ *   다시 열 때(`start`) 또 보낸다. pull 은 커서를 받지 않으면 처음부터 받는다.
  * - 401 (로그인 필요)·426 (앱 업데이트 필요)·409 (서버가 앱보다 옛 버전) 이면 멈춘다. 편집은 계속 기기에
  *   저장되고 outbox 에 쌓인다. 앱 복귀·온라인 때 다시 확인한다.
  */
@@ -31,6 +41,8 @@ export interface SyncStatus {
   stoppedReason: StoppedReason | null;
   /** 아직 보지 않은 격리 (저장·전송하지 못한 값). */
   hasQuarantine: boolean;
+  /** 서버가 받지 않아 보내지 못하고 기기에 남겨 둔 변경 수 (보류·혼자 1MB 초과). */
+  blockedChanges: number;
 }
 
 export type SyncOutcome = "ok" | "retry" | "stopped";
@@ -63,7 +75,12 @@ const MAX_PUSH_ROUNDS = 50;
 type Response_<T> =
   | { kind: "ok"; body: T }
   | { kind: "retry" }
+  /** 요청 자체를 받지 않았다 — 같은 요청을 다시 보내도 같다. */
+  | { kind: "rejected"; status: number }
   | { kind: "stopped"; reason: StoppedReason };
+
+/** 다시 보내도 같은 결과인 응답 (요청 모양·크기 문제). */
+const PERMANENT_STATUSES = new Set([400, 413, 422]);
 
 export type SyncEngine = ReturnType<typeof createSyncEngine>;
 
@@ -97,6 +114,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
       startedAt: state.startedAt,
       stoppedReason,
       hasQuarantine: layer.hasUnseenQuarantine(),
+      blockedChanges: blockedCount(state),
     };
   }
 
@@ -120,6 +138,10 @@ export function createSyncEngine(options: SyncEngineOptions) {
       if (res.status === 401) return { kind: "stopped", reason: "unauthenticated" };
       if (res.status === 426) return { kind: "stopped", reason: "update_required" };
       if (res.status === 409) return { kind: "stopped", reason: "server_behind" };
+      if (PERMANENT_STATUSES.has(res.status)) {
+        console.warn(`[sync] ${url} ${res.status} (rejected)`);
+        return { kind: "rejected", status: res.status };
+      }
       if (!res.ok) {
         console.warn(`[sync] ${url} ${res.status}`);
         return { kind: "retry" };
@@ -134,13 +156,29 @@ export function createSyncEngine(options: SyncEngineOptions) {
   }
 
   async function push(): Promise<SyncOutcome> {
+    let maxOps = Number.POSITIVE_INFINITY;
     for (let round = 0; round < MAX_PUSH_ROUNDS; round += 1) {
-      const batch = nextPushBatch(layer.loadState());
+      const batch = nextPushBatch(layer.loadState(), maxOps);
       if (batch.length === 0) return "ok";
       const res = await request<PushResponse>(pushUrl, {
         method: "POST",
         body: JSON.stringify({ ops: batch.map((b) => b.op) }),
       });
+      if (res.kind === "rejected") {
+        if (batch.length > 1) {
+          // 어느 op 때문인지 모른다 — 반으로 나눠 다시 보낸다.
+          maxOps = Math.ceil(batch.length / 2);
+          continue;
+        }
+        // 이 op 하나를 받지 않는다 — 보류하고 나머지를 보낸다.
+        await layer.applySync((_local, state) => ({
+          state: blockSent(state, batch),
+          changes: [],
+          result: undefined,
+        }));
+        maxOps = Number.POSITIVE_INFINITY;
+        continue;
+      }
       if (res.kind !== "ok") return outcomeOf(res);
       const results = Array.isArray(res.body?.results) ? res.body.results : [];
       if (results.length === 0) return "retry";
@@ -166,6 +204,13 @@ export function createSyncEngine(options: SyncEngineOptions) {
       const params = new URLSearchParams({ limit: String(DEFAULT_PULL_LIMIT) });
       if (cursor) params.set("cursor", cursor);
       const res = await request<PullResponse>(`${pullUrl}?${params}`);
+      if (res.kind === "rejected" && cursor !== null) {
+        // 서버가 커서를 받지 않는다 — 처음부터 받는다 (전체 pull 은 기기 레코드를 지우지 않는다).
+        full = true;
+        cursor = null;
+        records.length = 0;
+        continue;
+      }
       if (res.kind !== "ok") return { kind: outcomeOf(res) as Exclude<SyncOutcome, "ok"> };
       const page = res.body;
       if (page.reset && !full) {
@@ -267,9 +312,16 @@ export function createSyncEngine(options: SyncEngineOptions) {
       const fetched = await fetchChanges(null);
       return fetched.kind === "ok" ? fetched.records : fetched.kind;
     },
-    /** 동기화를 켠다 (자동 재시도·변경 알림). */
-    start(): Promise<SyncOutcome> {
+    /** 동기화를 켠다 (자동 재시도·변경 알림). 보류한 변경도 다시 보낸다 (앱·서버가 바뀌었을 수 있다). */
+    async start(): Promise<SyncOutcome> {
       active = true;
+      if (Object.values(layer.loadState().outbox).some((entry) => entry.blocked)) {
+        await layer.applySync((_local, state) => ({
+          state: unblockOutbox(state),
+          changes: [],
+          result: undefined,
+        }));
+      }
       emit();
       return syncNow();
     },

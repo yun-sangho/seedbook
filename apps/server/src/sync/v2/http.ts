@@ -17,6 +17,8 @@ export interface SyncDeps {
   resolveUserId: (request: Request) => Promise<string | null>;
   /** 구조화 로그 한 줄. 기본은 stdout JSON. */
   log?: (entry: SyncLogEntry) => void;
+  /** DB 세대 (pull 커서의 `g`). 기본은 Postgres 가 시작한 시각 — 테스트가 DB 복원을 흉내 낼 때만 넘긴다. */
+  dbGeneration?: (db: Database) => Promise<number>;
 }
 
 export interface SyncClient {
