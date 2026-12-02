@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { activateAccount } from "@mobile/lib/account-storage";
 import { DEFAULT_ACCOUNT_PREFERENCES } from "@seedbook/domain/account-preferences";
 import { beforeEach, describe, expect, it } from "vitest";

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { openSqlJsDriver, wantsDevSqlite, wantsDevSqliteFailure } from "./sqljs-driver";
 
