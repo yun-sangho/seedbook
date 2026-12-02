@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { NOTIFICATIONS_CHANGED_EVENT } from "@mobile/features/notifications/components/notification-runner";

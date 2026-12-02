@@ -1,5 +1,3 @@
-"use client";
-
 import { accountFetch, accountStorage } from "@mobile/lib/account-storage";
 import { onBeforeFlush } from "@mobile/lib/device-storage";
 import { APP_BUILD } from "@mobile/lib/native/device-db/app-build";

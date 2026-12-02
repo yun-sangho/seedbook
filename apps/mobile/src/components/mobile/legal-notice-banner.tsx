@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { IconDocumentLine } from "@karrotmarket/react-monochrome-icon";
 import { legalActivityOf } from "@mobile/app/_stack/legal-activity";

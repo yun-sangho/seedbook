@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { IconClockLine } from "@karrotmarket/react-monochrome-icon";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";

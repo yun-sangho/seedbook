@@ -1,5 +1,3 @@
-"use client";
-
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { AppLoading } from "@mobile/components/app-loading";
 import { ConsentScreen } from "@mobile/components/consent-screen";

@@ -1,5 +1,3 @@
-"use client";
-
 import { createHybridStorage } from "@mobile/lib/hybrid-storage";
 import { getNextColor as getNextColorUtil } from "@mobile/utils/color-selection";
 import { parseNumericString } from "@mobile/utils/number-format";

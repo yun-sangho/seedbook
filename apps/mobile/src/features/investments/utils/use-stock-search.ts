@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@mobile/lib/api-client";
 import type { Stock, StockSearchResponse } from "../types/stock";

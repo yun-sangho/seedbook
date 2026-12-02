@@ -1,5 +1,3 @@
-"use client";
-
 import { markCopyValue, splitMarkedCopy } from "@mobile/lib/copy-marks";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";

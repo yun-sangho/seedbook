@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { LegalDocumentViewer } from "@mobile/components/legal-document-viewer";
 import { DeleteAccountDialog } from "@mobile/components/mobile/delete-account-dialog";

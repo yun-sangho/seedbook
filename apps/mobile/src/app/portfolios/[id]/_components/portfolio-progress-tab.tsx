@@ -1,5 +1,3 @@
-"use client";
-
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { GoalBar } from "@mobile/features/garden/components/goal-bar";
 import { plantConditionLabel, plantStageLabel } from "@mobile/features/garden/utils/garden-home";

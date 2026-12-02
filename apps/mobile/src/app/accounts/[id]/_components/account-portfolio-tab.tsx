@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { EmptyLine, TabToolbar } from "@mobile/components/mobile/detail-layout";

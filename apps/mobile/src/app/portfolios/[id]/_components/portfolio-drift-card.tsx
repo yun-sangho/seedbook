@@ -1,5 +1,3 @@
-"use client";
-
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { driftRuleExample } from "@mobile/features/portfolio/utils/drift-percent";
 import { markCopyValue, splitMarkedCopy } from "@mobile/lib/copy-marks";

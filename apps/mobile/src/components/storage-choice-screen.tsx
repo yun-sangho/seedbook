@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { reloadApp } from "@mobile/lib/device-storage";
 import { useCopyVersion } from "@mobile/lib/live-copy";

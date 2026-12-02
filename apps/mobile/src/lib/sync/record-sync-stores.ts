@@ -1,5 +1,3 @@
-"use client";
-
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";

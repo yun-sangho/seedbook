@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { reloadApp } from "@mobile/lib/device-storage";
 import {

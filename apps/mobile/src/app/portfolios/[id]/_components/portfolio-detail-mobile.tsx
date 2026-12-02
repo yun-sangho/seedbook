@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { switchTab } from "@mobile/app/_stack/stack-control";
 import { usePopThenRemove } from "@mobile/app/_stack/use-pop-then-remove";

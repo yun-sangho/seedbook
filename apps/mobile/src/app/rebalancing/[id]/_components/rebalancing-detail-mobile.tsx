@@ -1,5 +1,3 @@
-"use client";
-
 import { tabParams } from "@mobile/app/_stack/tabs";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";

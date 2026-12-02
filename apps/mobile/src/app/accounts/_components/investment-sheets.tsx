@@ -1,5 +1,3 @@
-"use client";
-
 import { useRef, useState } from "react";
 import { IconCheckmarkFatFill } from "@karrotmarket/react-monochrome-icon";
 import { formatMoneyDraft } from "@mobile/components/mobile/input-format";

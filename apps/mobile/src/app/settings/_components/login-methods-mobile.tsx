@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useState } from "react";
 import { useAppleSignInEnabled } from "@mobile/components/apple-sign-in-button";
 import { authClient } from "@mobile/lib/auth-client";

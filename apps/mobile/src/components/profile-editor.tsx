@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { IconArrowClockwiseCircularLine } from "@karrotmarket/react-monochrome-icon";
 import { CoinAvatar } from "@mobile/components/coin-avatar";

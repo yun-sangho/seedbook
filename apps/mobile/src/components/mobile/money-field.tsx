@@ -1,5 +1,3 @@
-"use client";
-
 import type React from "react";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";

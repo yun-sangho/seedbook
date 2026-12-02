@@ -1,5 +1,3 @@
-"use client";
-
 import type { StateStorage } from "zustand/middleware";
 import { accountStorage, afterAccountReady } from "./account-storage";
 import { resolveFirstOpenStorageMode } from "./first-open-storage-mode";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import type { BiometricLoginDeps } from "@mobile/lib/native/biometric-login";
 import { getBiometricLoginDeps } from "@mobile/lib/native/biometric-login-client";

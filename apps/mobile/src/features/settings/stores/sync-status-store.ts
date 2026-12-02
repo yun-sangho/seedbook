@@ -1,5 +1,3 @@
-"use client";
-
 import type { SyncStatus } from "@mobile/lib/sync/v2/engine";
 import { create } from "zustand";
 

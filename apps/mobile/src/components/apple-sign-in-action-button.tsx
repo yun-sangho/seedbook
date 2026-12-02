@@ -1,5 +1,3 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { AppleLogo, useAppleSignInEnabled } from "@mobile/components/apple-sign-in-button";
 import { useCopyVersion } from "@mobile/lib/live-copy";

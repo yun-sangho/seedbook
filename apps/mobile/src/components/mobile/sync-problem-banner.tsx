@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { IconExclamationmarkCircleLine } from "@karrotmarket/react-monochrome-icon";
 import { useSyncStatusStore } from "@mobile/features/settings/stores/sync-status-store";

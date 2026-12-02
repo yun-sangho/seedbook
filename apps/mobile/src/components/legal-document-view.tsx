@@ -1,5 +1,3 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { LegalDocumentContent } from "@mobile/components/legal-document-content";
 import { apiFetch } from "@mobile/lib/api-client";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { availableBiometryLabel, type BiometryName } from "@mobile/lib/native/biometric";
 

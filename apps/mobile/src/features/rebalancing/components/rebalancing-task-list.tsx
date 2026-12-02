@@ -1,5 +1,3 @@
-"use client";
-
 import type { RebalancingTask } from "@mobile/features/rebalancing/types/types";
 import type { RebalancingTaskSection } from "@mobile/features/rebalancing/utils/collapsed-sections";
 import {

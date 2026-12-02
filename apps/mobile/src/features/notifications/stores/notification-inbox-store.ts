@@ -1,5 +1,3 @@
-"use client";
-
 import { accountFetch } from "@mobile/lib/account-storage";
 import {
   INBOX_INCLUDE_NOTICES_QUERY,

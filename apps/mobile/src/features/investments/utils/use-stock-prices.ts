@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useMemo } from "react";
 import type { StockPriceKind } from "@seedbook/domain/v1/rebalancing-types";
 import { useStockPriceStore } from "../stores/stock-price-store";

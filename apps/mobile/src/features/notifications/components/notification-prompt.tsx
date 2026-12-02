@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 import { accountStorage } from "@mobile/lib/account-storage";
 import { useCopyVersion } from "@mobile/lib/live-copy";

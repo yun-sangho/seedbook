@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import type { InvestmentItem } from "../types/types";

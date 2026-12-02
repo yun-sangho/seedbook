@@ -1,5 +1,3 @@
-"use client";
-
 import { m } from "@seedbook/domain/copy";
 import { API_BASE_URL } from "../api-client";
 import { type BiometricVault, classifyBiometricError } from "./biometric-login";

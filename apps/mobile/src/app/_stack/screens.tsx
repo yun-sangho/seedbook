@@ -1,5 +1,3 @@
-"use client";
-
 import { Activity, type ReactNode, useEffect, useState } from "react";
 import { AppTabBar, TAB_BAR_CONTENT_INSET } from "@mobile/components/mobile/app-tab-bar";
 import { BottomActionSlotContext } from "@mobile/components/mobile/bottom-action";

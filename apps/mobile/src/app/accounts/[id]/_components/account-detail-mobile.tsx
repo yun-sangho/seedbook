@@ -1,5 +1,3 @@
-"use client";
-
 import { type CSSProperties, Fragment, useMemo, useState } from "react";
 import { IconChevronDownSmallLine, IconPlusLine } from "@karrotmarket/react-monochrome-icon";
 import { usePopThenRemove } from "@mobile/app/_stack/use-pop-then-remove";

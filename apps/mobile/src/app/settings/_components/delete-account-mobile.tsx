@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { BottomAction } from "@mobile/components/mobile/bottom-action";
 import { useSessionUser } from "@mobile/components/mobile/profile-menu";

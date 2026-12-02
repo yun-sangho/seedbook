@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 import { useSyncStatusStore } from "@mobile/features/settings/stores/sync-status-store";
 import { useSession } from "@mobile/lib/auth-client";

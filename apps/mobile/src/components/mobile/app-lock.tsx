@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IconLockLine } from "@karrotmarket/react-monochrome-icon";
 import { useBiometryLabel } from "@mobile/hooks/use-biometry-label";
