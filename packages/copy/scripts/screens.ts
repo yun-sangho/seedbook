@@ -7,7 +7,8 @@ import { dirname, join, relative, resolve } from "node:path";
  * 손으로 쓴 표 없이 코드에서 찾는다: 그 줄을 품은 맨 위 선언(함수·상수)에서 시작해, 같은 파일에서 그것을 부르는
  * 선언과 다른 파일의 import 를 거슬러 올라가 스택 화면(`activities.tsx` 의 `<이름>Activity`)에 닿으면 그 화면이다.
  * 화면 주소는 `stackflow.ts` 의 `route.path`, 하단 탭 화면은 `TAB_SCREENS` 의 키(`/settings` 등)다.
- * 앱 밖(서버·공용·소개 사이트)은 경로로 이름만 붙인다. 정규식으로 읽는 근사치라 맨 위 선언 단위로만 가른다.
+ * 공용 로직(`packages/domain/src`)은 앱이 가져다 쓰면 앱 코드처럼 거슬러 올라가고, 앱 화면에 닿지 않으면 "공용" 이다.
+ * 그 밖의 앱 밖(서버·소개 사이트)은 경로로 이름만 붙인다. 정규식으로 읽는 근사치라 맨 위 선언 단위로만 가른다.
  */
 
 export interface AppPage {
@@ -22,6 +23,8 @@ export interface AppPage {
 export interface ScreenPaths {
   /** 앱 소스 (레포 기준). */
   appSrc: string;
+  /** 앱·서버 공용 소스 (`@seedbook/domain`, 레포 기준). */
+  domainSrc: string;
   activities: string;
   stackflow: string;
   screens: string;
@@ -31,6 +34,7 @@ export interface ScreenPaths {
 
 export const APP_SCREEN_PATHS: ScreenPaths = {
   appSrc: "apps/mobile/src",
+  domainSrc: "packages/domain/src",
   activities: "apps/mobile/src/app/_stack/activities.tsx",
   stackflow: "apps/mobile/src/app/_stack/stackflow.ts",
   screens: "apps/mobile/src/app/_stack/screens.tsx",
@@ -46,15 +50,13 @@ const APP_GATE_PAGE: AppPage = {
 
 const SITE_PAGE: AppPage = { id: "site", path: "/", title: "소개 사이트" };
 const SERVER_PAGE: AppPage = { id: "server", path: null, title: "서버 (API 응답)" };
+const SHARED_PAGE: AppPage = { id: "shared", path: null, title: "공용 (서버·앱, 푸시 포함)" };
 
 /** 앱 밖 — 경로 앞부분 → 이름. 먼저 맞는 것을 쓴다. */
 const OUTSIDE_APP: readonly { prefix: string; page: AppPage }[] = [
   { prefix: "apps/site/", page: SITE_PAGE },
   { prefix: "apps/server/", page: SERVER_PAGE },
-  {
-    prefix: "packages/domain/",
-    page: { id: "shared", path: null, title: "공용 (서버·앱, 푸시 포함)" },
-  },
+  { prefix: "packages/domain/", page: SHARED_PAGE },
 ];
 
 interface Decl {
@@ -99,11 +101,15 @@ function wordRe(name: string): RegExp {
 
 export function createScreenResolver(repoRoot: string, paths: ScreenPaths = APP_SCREEN_PATHS) {
   const appRoot = join(repoRoot, paths.appSrc);
+  const domainRoot = join(repoRoot, paths.domainSrc);
   const files = new Map<string, SourceFile>();
 
   const resolveSpecifier = (from: string, specifier: string): string | null => {
     let base: string;
     if (specifier.startsWith("@mobile/")) base = join(appRoot, specifier.slice("@mobile/".length));
+    else if (specifier === "@seedbook/domain") base = join(domainRoot, "index");
+    else if (specifier.startsWith("@seedbook/domain/"))
+      base = join(domainRoot, specifier.slice("@seedbook/domain/".length));
     else if (specifier.startsWith(".")) base = resolve(dirname(from), specifier);
     else return null;
     for (const suffix of ["", ".tsx", ".ts", "/index.tsx", "/index.ts"]) {
@@ -160,7 +166,8 @@ export function createScreenResolver(repoRoot: string, paths: ScreenPaths = APP_
       return SOURCE.test(entry.name) && !SKIPPED.test(entry.name) ? [path] : [];
     });
 
-  if (fs.existsSync(appRoot)) for (const path of walk(appRoot)) files.set(path, parse(path));
+  for (const root of [appRoot, domainRoot])
+    if (fs.existsSync(root)) for (const path of walk(root)) files.set(path, parse(path));
 
   /** (파일, 내보낸 이름) → 가져다 쓰는 (파일, 지역 이름). */
   const importers = new Map<string, { file: string; local: string }[]>();
@@ -348,6 +355,10 @@ export function createScreenResolver(repoRoot: string, paths: ScreenPaths = APP_
   /** `경로:줄` (레포 기준, 줄은 1 부터) → 화면들. */
   const pagesFor = (file: string, line: number): AppPage[] => {
     if (file.startsWith(`${paths.appSrc}/`)) return pagesForAppLine(join(repoRoot, file), line - 1);
+    if (file.startsWith(`${paths.domainSrc}/`)) {
+      const pages = pagesForAppLine(join(repoRoot, file), line - 1);
+      return pages.length > 0 ? pages : [SHARED_PAGE];
+    }
     const outside = OUTSIDE_APP.find(({ prefix }) => file.startsWith(prefix));
     return outside ? [outside.page] : [];
   };
