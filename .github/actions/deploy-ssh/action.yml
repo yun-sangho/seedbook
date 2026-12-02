@@ -1,0 +1,84 @@
+name: Deploy SSH
+description: >-
+  운영 호스트에 붙는 ssh 설정 (`ssh deploy …`). 호스트 키를 고정한다 — ssh-keyscan 으로 받은 ed25519 키의
+  SHA256 지문이 fingerprint 와 같을 때만 known_hosts 에 적고, StrictHostKeyChecking=yes 로 그 키만 믿는다.
+  이 세션으로 운영 비밀값(DATABASE_URL 등)이 넘어가므로 지문이 다르면 아무것도 보내지 않고 실패한다.
+
+inputs:
+  host:
+    description: 운영 호스트 (Secret DEPLOY_HOST)
+    required: true
+  user:
+    description: 배포 사용자 (Secret DEPLOY_USER)
+    required: true
+  key:
+    description: 배포 사용자의 개인 키 (Secret DEPLOY_SSH_KEY)
+    required: true
+  port:
+    description: ssh 포트
+    required: false
+    default: "22"
+  fingerprint:
+    description: >-
+      호스트 ed25519 키 지문 `SHA256:…` (Variable DEPLOY_HOST_FINGERPRINT, 서버에서
+      `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` 의 두 번째 칸)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Pin host key and write ssh config
+      shell: bash
+      env:
+        HOST: ${{ inputs.host }}
+        USER_NAME: ${{ inputs.user }}
+        KEY: ${{ inputs.key }}
+        PORT: ${{ inputs.port }}
+        FINGERPRINT: ${{ inputs.fingerprint }}
+      run: |
+        set -euo pipefail
+        if [ -z "$FINGERPRINT" ]; then
+          echo "::error::호스트 키 지문이 없다 — Variable DEPLOY_HOST_FINGERPRINT (SHA256:…) 를 넣는다"
+          exit 1
+        fi
+        dir="$HOME/.ssh"
+        mkdir -p "$dir"
+        chmod 700 "$dir"
+        umask 077
+        printf '%s\n' "$KEY" > "$dir/deploy_key"
+
+        # 받은 키는 지문이 맞을 때만 쓴다 (받는 길이 가로채여도 지문이 다르면 여기서 멈춘다).
+        scanned=""
+        for attempt in 1 2 3; do
+          scanned=$(ssh-keyscan -q -T 10 -t ed25519 -p "$PORT" "$HOST" 2>/dev/null || true)
+          [ -n "$scanned" ] && break
+          echo "ssh-keyscan attempt $attempt failed"
+          sleep 5
+        done
+        if [ -z "$scanned" ]; then
+          echo "::error::운영 호스트의 ed25519 호스트 키를 받지 못했다"
+          exit 1
+        fi
+        actual=$(ssh-keygen -lf - <<<"$scanned" | awk '{print $2}')
+        if [ "$actual" != "$FINGERPRINT" ]; then
+          echo "::error::호스트 키 지문이 다르다 (받은 키 $actual) — 연결하지 않는다"
+          exit 1
+        fi
+        printf '%s\n' "$scanned" > "$dir/known_hosts_deploy"
+
+        {
+          echo "Host deploy"
+          echo "  HostName $HOST"
+          echo "  User $USER_NAME"
+          echo "  Port $PORT"
+          echo "  IdentityFile $dir/deploy_key"
+          echo "  IdentitiesOnly yes"
+          echo "  UserKnownHostsFile $dir/known_hosts_deploy"
+          echo "  StrictHostKeyChecking yes"
+          echo "  HostKeyAlgorithms ssh-ed25519"
+          echo "  BatchMode yes"
+          echo "  ConnectTimeout 30"
+          echo "  ServerAliveInterval 30"
+          echo "  ServerAliveCountMax 4"
+        } > "$dir/config"
+        echo "pinned host key $actual"

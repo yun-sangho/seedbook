@@ -35,6 +35,8 @@ export const DEPLOY_WORKFLOWS = [
       "docker-compose.yml",
       "deploy/deploy.sh",
       ".github/workflows/deploy-web.yml",
+      // 운영 호스트 ssh 설정 (호스트 키 고정) — 배포 job 이 쓴다.
+      ".github/actions/deploy-ssh/**",
       // 문서(폴더별 AGENTS.md·CLAUDE.md 등)는 빼고 — 이미지에 담지 않는다 (.dockerignore `**/*.md`). 빼는 패턴은 맨 뒤에.
       "!**/*.md",
     ],
@@ -59,6 +61,8 @@ export const DEPLOY_WORKFLOWS = [
       ".npmrc",
       "deploy/deploy-site.sh",
       ".github/workflows/deploy-site.yml",
+      // 운영 호스트 ssh 설정 (호스트 키 고정) — 배포 job 이 쓴다.
+      ".github/actions/deploy-ssh/**",
       "!**/*.md",
     ],
   },

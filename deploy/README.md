@@ -12,6 +12,7 @@
 | `deploy/deploy.sh`                  | 서버에서 web 을 태그 하나로 바꾼다. healthy 가 아니면 이전 태그로 되돌린다                                                                                                                                           |
 | `docker-compose.yml`                | web 서비스 + healthcheck(`/api/health`, node fetch)                                                                                                                                                                  |
 | `deploy/caddy/seedbook.caddy`       | 운영 Caddyfile 의 seedbook 블록 예시 (손으로 반영) — 사이트 정적 파일·헤더, 나머지는 web 으로                                                                                                                        |
+| `.github/actions/deploy-ssh`        | 두 배포 워크플로가 운영 호스트에 붙는 `ssh deploy` 설정. 호스트 ed25519 키 지문이 Variable `DEPLOY_HOST_FINGERPRINT` 와 같을 때만 known_hosts 에 적는다 (다르면 연결하지 않고 실패)                                  |
 | `scripts/check-deploy.mjs`          | 머지 큐 배포 확인: 배포 run 성공 + 운영 `/api/health`(web)·`/_site/version.json`(사이트) version 이 머지 커밋(또는 그 뒤 main 커밋)                                                                                  |
 
 ## deploy.sh 흐름

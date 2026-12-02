@@ -30,6 +30,7 @@ on:
       - .npmrc
       - deploy/deploy-site.sh
       - .github/workflows/deploy-site.yml
+      - .github/actions/deploy-ssh/**
       - "!**/*.md"
   workflow_dispatch:
 
@@ -80,38 +81,43 @@ jobs:
           tar -czf "$UPLOAD/site.tar.gz" -C apps/site/dist .
           cp deploy/deploy-site.sh "$UPLOAD/"
 
-      - name: Upload site
-        uses: appleboy/scp-action@917f8b81dfc1ccd331fef9e2d61bdc6c8be94634 # v0.1.7
+      # `ssh deploy` — 호스트 키를 Variable DEPLOY_HOST_FINGERPRINT 로 고정한다 (다르면 연결하지 않는다).
+      - uses: ./.github/actions/deploy-ssh
         with:
           host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
+          user: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: ${{ env.DEPLOY_PORT }}
-          source: ${{ env.UPLOAD }}/site.tar.gz,${{ env.UPLOAD }}/deploy-site.sh
-          target: ${{ env.SITE_PATH }}
+          fingerprint: ${{ vars.DEPLOY_HOST_FINGERPRINT }}
+
+      - name: Upload site
+        run: |
+          # shellcheck disable=SC2029 # 경로는 여기서 펼쳐 보낸다
+          tar -cf - -C "$UPLOAD" site.tar.gz deploy-site.sh \
+            | ssh deploy "mkdir -p '$SITE_PATH/$UPLOAD' && tar -xf - -C '$SITE_PATH/$UPLOAD'"
 
       - name: Switch site
-        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
+        timeout-minutes: 15
         env:
           DEPLOY_SHA: ${{ github.sha }}
-          UPLOAD: ${{ env.UPLOAD }}
-          SITE_PATH: ${{ env.SITE_PATH }}
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          port: ${{ env.DEPLOY_PORT }}
-          envs: DEPLOY_SHA,UPLOAD,SITE_PATH
-          command_timeout: 15m
-          script_stop: true
-          script: |
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2029 # 경로는 여기서 펼쳐 보낸다
+          {
+            for name in DEPLOY_SHA UPLOAD SITE_PATH; do
+              printf 'export %s=%q\n' "$name" "${!name-}"
+            done
+            cat <<'REMOTE'
             set -euo pipefail
             cd "$SITE_PATH"
             cp "$UPLOAD/deploy-site.sh" deploy-site.sh
             status=0
-            SITE_ROOT="$SITE_PATH" bash deploy-site.sh "$UPLOAD/site.tar.gz" "$DEPLOY_SHA" || status=$?
+            # 이 스크립트를 stdin 으로 읽고 있으니 deploy-site.sh 가 stdin 을 먹지 않게 막는다.
+            SITE_ROOT="$SITE_PATH" bash deploy-site.sh "$UPLOAD/site.tar.gz" "$DEPLOY_SHA" </dev/null || status=$?
             rm -rf "$UPLOAD"
             exit "$status"
+          REMOTE
+          } | ssh deploy "bash -s"
 
       # 공개 주소(Caddy)에서 이 커밋의 사이트가 나오는지, 페이지에 CSP 가 붙는지.
       - name: Check production site
