@@ -3,6 +3,8 @@ import type { DriftMode } from "../types/types";
 import { driftPercent } from "./drift-percent";
 import type { PortfolioStockRow } from "./portfolio-stock-rows";
 
+const nameCollator = new Intl.Collator("ko");
+
 /** 포트폴리오 현황 "종목별" 정렬. 계정 설정(`user_preference.portfolioStockSortOption`)에 저장한다. */
 export const PORTFOLIO_STOCK_SORT_OPTION_VALUES = [
   "driftDesc",
@@ -22,7 +24,7 @@ export function stockRowDrift(row: PortfolioStockRow, mode: DriftMode): number {
 }
 
 /**
- * 종목별 행을 정렬한 새 배열 (안정 정렬). 이격 큰 순은 방향(+/−)과 상관없이 |이격률| 이 큰 것부터.
+ * 종목별 행을 정렬한 새 배열 (안정 정렬). 이격 큰 순은 방향(+/−)과 상관없이 |이격률| 이 큰 것부터, 같으면 이름 순.
  * 평가액·이름 순은 보유 종목 정렬과 같은 규칙(한국어 이름 순서)을 쓴다.
  */
 export function sortPortfolioStockRows(
@@ -32,7 +34,9 @@ export function sortPortfolioStockRows(
 ): PortfolioStockRow[] {
   if (option === "driftDesc") {
     return [...rows].sort(
-      (a, b) => Math.abs(stockRowDrift(b, mode)) - Math.abs(stockRowDrift(a, mode))
+      (a, b) =>
+        Math.abs(stockRowDrift(b, mode)) - Math.abs(stockRowDrift(a, mode)) ||
+        nameCollator.compare(a.name || a.ticker, b.name || b.ticker)
     );
   }
   return sortByHoldingsOption(rows, option, (row) => ({

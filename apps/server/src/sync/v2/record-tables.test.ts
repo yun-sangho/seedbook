@@ -52,10 +52,13 @@ describe("RECORD_TABLES selection", () => {
   it("reads only the definition's fields and the common sync columns (no other columns)", () => {
     const settings = RECORD_TABLES.get("settings");
     const account = RECORD_TABLES.get("account");
+    const portfolio = RECORD_TABLES.get("portfolio");
 
     expect(Object.keys(settings?.selection ?? {})).not.toContain("storageMode");
     expect(Object.keys(account?.selection ?? {})).toEqual(
-      expect.arrayContaining(["id", "userId", "changeSeq", "deletedAt", "sortKey"])
+      expect.arrayContaining(["id", "userId", "changeSeq", "deletedAt"])
     );
+    expect(Object.keys(account?.selection ?? {})).not.toContain("sortKey");
+    expect(Object.keys(portfolio?.selection ?? {})).toContain("sortKey");
   });
 });

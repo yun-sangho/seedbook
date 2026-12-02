@@ -7,7 +7,6 @@ export const cash = defineRecord({
   table: "cash_item",
   parent: { type: "account", column: "accountId", onParentDelete: "tombstone" },
   key: { kind: "uuid" },
-  sortable: true,
   fields: {
     label: f.text(),
     amount: f.money({ normalize: ["finiteOrZero", "trunc"] }),

@@ -15,7 +15,7 @@ import {
   wish,
 } from "@seedbook/domain";
 import { rebalancingAccountIdFor, rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
-import { knownFields, type LocalRecord, type RecordMap, recordKey } from "./records";
+import { isSortable, knownFields, type LocalRecord, type RecordMap, recordKey } from "./records";
 
 /**
  * 화면 store (중첩 모양) ↔ 레코드 (설계 §5.1 decompose/compose). 필드 이름은 레코드 정의에서 읽는다 —
@@ -25,7 +25,9 @@ import { knownFields, type LocalRecord, type RecordMap, recordKey } from "./reco
  *   compose 때 계좌 레코드에서 만들고, 저장 때 계좌 레코드의 `portfolioId` 패치로 바꾼다.
  * - 정의에 없는 store 필드(포트폴리오 `createdAt`·`updatedAt`, 식물 시듦의 `driftSince`)는 레코드에
  *   함께 두고 동기화하지 않는다 — 기기 상태다 (기기마다 다를 수 있다).
- * - 목록 순서는 `sortKey` (분수 인덱스). 순서가 맞는 기존 키는 그대로 둔다 (`assignListSortKeys`).
+ * - 목록 순서 `sortKey` (분수 인덱스) 는 포트폴리오에만 있다. 순서가 맞는 기존 키는 그대로 둔다
+ *   (`assignListSortKeys`). 나머지 레코드는 키가 없어 compose 때 필드 순(`FIELD_ORDER`, 같으면 id 순)으로
+ *   되살린다 — 어느 기기에서나 같은 순서다.
  */
 
 export const INVESTMENT_STORE = "investment-storage";
@@ -137,16 +139,6 @@ class Collector {
   }
 }
 
-function childList(
-  type: string,
-  parentId: string,
-  items: Array<Item & { id: string }>,
-  current: RecordMap,
-  map: (item: Item) => Item = (item) => item
-): DesiredRecord[] {
-  return withSortKeys(unsortedList(type, parentId, items, map), current);
-}
-
 /** 순서 키가 없는 레코드 (`sortable: false` — 화면이 필드로 정렬한다). */
 function unsortedList(
   type: string,
@@ -165,23 +157,22 @@ function unsortedList(
 
 // ─── decompose ──────────────────────────────────────────────────────────────
 
-function decomposeInvestments(state: State, current: RecordMap): StorePlan | null {
+function decomposeInvestments(state: State): StorePlan | null {
   if (!Array.isArray(state.investments)) return null;
   const accounts = itemsWithId(state.investments);
   const out = new Collector();
 
-  const roots = withSortKeys(
-    accounts.map((item) => {
-      const { portfolioId: _link, ...fields } = knownFields(account.type, item);
-      return { type: account.type, id: item.id, parentId: null, sortKey: null, fields };
-    }),
-    current
+  // 계좌 연결(`portfolioId`)의 원본은 포트폴리오 store 다 — 여기서는 빼고 저장한다.
+  out.add(
+    unsortedList(account.type, null, accounts, (item) => {
+      const { portfolioId: _link, ...rest } = item;
+      return rest;
+    })
   );
-  out.add(roots);
 
   for (const item of accounts) {
-    out.add(childList(holding.type, item.id, itemsWithId(item.holdings), current));
-    out.add(childList(cash.type, item.id, itemsWithId(item.cashItems), current));
+    out.add(unsortedList(holding.type, item.id, itemsWithId(item.holdings)));
+    out.add(unsortedList(cash.type, item.id, itemsWithId(item.cashItems)));
   }
   return { records: out.records, invalid: [], links: [] };
 }
@@ -212,11 +203,11 @@ function decomposePortfolios(state: State, current: RecordMap): StorePlan | null
     )
   );
   for (const item of portfolios) {
-    out.add(childList(allocation.type, item.id, itemsWithId(item.allocations), current));
+    out.add(unsortedList(allocation.type, item.id, itemsWithId(item.allocations)));
     // 목표 (포트폴리오 하위) → 소원 (목표 하위).
     const goals = itemsWithId(item.goals);
-    out.add(childList(goal.type, item.id, goals, current));
-    for (const g of goals) out.add(childList(wish.type, g.id, itemsWithId(g.wishes), current));
+    out.add(unsortedList(goal.type, item.id, goals));
+    for (const g of goals) out.add(unsortedList(wish.type, g.id, itemsWithId(g.wishes)));
   }
 
   // 연결: 계좌 레코드의 portfolioId 를 포트폴리오 store 의 accountIds 에 맞춘다.
@@ -298,29 +289,61 @@ export function decomposeStore(
   state: State,
   current: RecordMap
 ): StorePlan | null {
-  if (key === INVESTMENT_STORE) return decomposeInvestments(state, current);
+  if (key === INVESTMENT_STORE) return decomposeInvestments(state);
   if (key === PORTFOLIO_STORE) return decomposePortfolios(state, current);
   return decomposeRebalancings(state);
 }
 
 // ─── compose ────────────────────────────────────────────────────────────────
 
+/** 바이트(코드 단위) 순 비교 — 로캘과 상관없이 어느 기기에서나 같다. */
+function compareText(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** 텍스트 칸 비교 (ISO 시각·id). 값이 없으면 빈 문자열. */
+const textOf = (value: unknown): string => (typeof value === "string" ? value : "");
+const numberOf = (value: unknown): number => (typeof value === "number" ? value : 0);
+
+const nameCollator = new Intl.Collator("ko");
+const byName =
+  (field: string) =>
+  (a: LocalRecord, b: LocalRecord): number =>
+    nameCollator.compare(textOf(a.fields[field]), textOf(b.fields[field]));
+
+/**
+ * 순서 키가 없는 타입의 기본 순서 (같으면 id 순). 화면이 따로 정렬하지 않는 목록(연결 계좌·비중 줄·종목 색 등)이
+ * 이 순서로 보인다 — 어느 기기에서 되살려도 같다.
+ */
+const FIELD_ORDER: Record<string, (a: LocalRecord, b: LocalRecord) => number> = {
+  [account.type]: byName("accountName"),
+  [holding.type]: byName("name"),
+  // 비중은 목표 비중이 큰 종목부터.
+  [allocation.type]: (a, b) =>
+    numberOf(b.fields.targetPercent) - numberOf(a.fields.targetPercent) || byName("name")(a, b),
+  [goal.type]: (a, b) => numberOf(a.fields.seq) - numberOf(b.fields.seq),
+  // 소원은 적은 순 (적은 때를 모르는 옛 줄이 먼저 — `wishesInOrder` 와 같다).
+  [wish.type]: (a, b) => compareText(textOf(a.fields.writtenAt), textOf(b.fields.writtenAt)),
+};
+
+/**
+ * 한 타입의 레코드를 목록 순서로: 정렬하는 타입(포트폴리오)은 sortKey 바이트 순(키가 없으면 뒤에), 아니면
+ * `FIELD_ORDER`, 같으면 id 순. 기기 저장·pull 순서와 상관없이 어느 기기에서나 같은 순서다 (정렬하지 않는 타입에
+ * 남은 옛 키는 보지 않는다).
+ */
 function byType(records: RecordMap, type: string): LocalRecord[] {
-  const list = [...records.values()].filter((r) => r.type === type);
-  // sortKey 바이트 순, 키가 없으면 뒤에 (들어온 순서 유지).
-  return list
-    .map((r, i) => ({ r, i }))
+  const sortable = isSortable(type);
+  const fieldOrder = FIELD_ORDER[type];
+  return [...records.values()]
+    .filter((r) => r.type === type)
     .sort((a, b) => {
-      const ka = a.r.sortKey;
-      const kb = b.r.sortKey;
-      if (ka !== kb) {
-        if (ka === null) return 1;
-        if (kb === null) return -1;
-        return ka < kb ? -1 : 1;
+      if (sortable && a.sortKey !== b.sortKey) {
+        if (a.sortKey === null) return 1;
+        if (b.sortKey === null) return -1;
+        return compareText(a.sortKey, b.sortKey);
       }
-      return a.i - b.i;
-    })
-    .map(({ r }) => r);
+      return (fieldOrder?.(a, b) ?? 0) || compareText(a.id, b.id);
+    });
 }
 
 function childrenOf(records: RecordMap, type: string): Map<string, LocalRecord[]> {
@@ -377,13 +400,11 @@ function composePortfolios(records: RecordMap): State {
       id: a.id,
       ...pickKnown(allocation.type, a),
     })),
-    goals: (goals.get(r.id) ?? [])
-      .map((g) => ({
-        id: g.id,
-        ...pickKnown(goal.type, g),
-        wishes: (wishes.get(g.id) ?? []).map((w) => ({ id: w.id, ...pickKnown(wish.type, w) })),
-      }))
-      .sort((a, b) => Number((a as Item).seq) - Number((b as Item).seq)),
+    goals: (goals.get(r.id) ?? []).map((g) => ({
+      id: g.id,
+      ...pickKnown(goal.type, g),
+      wishes: (wishes.get(g.id) ?? []).map((w) => ({ id: w.id, ...pickKnown(wish.type, w) })),
+    })),
     driftSince: isTimestamp(r.fields.driftSince) ? r.fields.driftSince : null,
     createdAt: isTimestamp(r.fields.createdAt) ? r.fields.createdAt : UNKNOWN_TIME,
     updatedAt: isTimestamp(r.fields.updatedAt) ? r.fields.updatedAt : UNKNOWN_TIME,
@@ -391,9 +412,6 @@ function composePortfolios(records: RecordMap): State {
   return { portfolios };
 }
 
-/** 텍스트 칸 비교 (ISO 시각·id). 값이 없으면 빈 문자열. */
-const textOf = (value: unknown): string => (typeof value === "string" ? value : "");
-const numberOf = (value: unknown): number => (typeof value === "number" ? value : 0);
 /** 매도로 예수금을 먼저 만든 뒤 매수한다 — 할 일을 만들 때(`buildRebalancingTasks`)와 같은 순서. */
 const ACTION_ORDER: Record<string, number> = { sell: 0, buy: 1 };
 
