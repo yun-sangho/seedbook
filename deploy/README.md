@@ -114,3 +114,45 @@ CSP(`apps/mobile/src/lib/csp.ts`)·보안 헤더(`apps/server/src/web.ts`)·페�
 ### 더 줄이려면 (지금은 하지 않음)
 
 두 색 web(`web-blue`·`web-green`, 포트 둘, Caddy 업스트림 둘)으로 새 컨테이너가 healthy 가 된 뒤 옛 것을 내리면 POST 까지 끊김이 없다. 배포 스크립트·Caddy 설정이 커지고 겹치는 동안 DB 연결이 두 배(web 10 + 10 > Supabase 15)라 `DB_POOL_MAX` 를 줄여야 한다. 배포 중 API 실패가 눈에 띄면 그때 한다.
+
+## 접근 로그 (Caddy)
+
+`deploy/caddy/seedbook.caddy` 의 `log` 가 seedbook 요청마다 JSON 한 줄을 `/var/log/caddy/seedbook-access.log` 에 남긴다. 개인정보처리방침 1조·3조(요청 기록 30일, IP·로그인 토큰 없음)를 지킨다.
+
+- 남는 것: `ts`·`request.method`·`host`·`uri`(쿼리 값은 `REDACTED`)·`proto`, `status`·`duration`(초)·`size`·`bytes_read`, `user_agent`. 5xx 는 `level: "error"`.
+- 지우는 것: `remote_ip`·`remote_port`·`client_ip`, 요청 헤더 전부(Authorization·Cookie·X-Forwarded-For…), 응답 헤더 전부(Set-Cookie·set-auth-token…), `tls`, `user_id`. 쿼리 값을 모두 가리는 이유: 카카오 로그인 콜백(`/api/auth/callback/kakao?code=…&state=…`)에 인가 코드가 실린다.
+- 빼는 요청(`log_skip`): `/api/health`·`/api/health/deep`(감시·배포 확인), `/_site/assets/*`(해시 붙은 사이트 번들).
+- 이 사이트 요청의 오류는 접근 로그 줄에 합쳐진다(`level: "error"`, 같은 필터). 단 `reverse_proxy` 핸들러 경고("aborting with incomplete response" 등)는 사이트 로거로 오지 않고 전역 로그(`/var/log/caddy/caddy.log`, 90일)로 간다 — 아래 "전역 로그 필터".
+
+### 상한 (디스크 · 기간)
+
+| 로그                                | 상한                                                                            | 최대 크기                                    |
+| ----------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------- |
+| Caddy 접근 로그                     | `roll_size 10MiB`·`roll_interval 24h`·`roll_keep 30`·`roll_keep_for 696h`(29일) | 31 × 10MiB = 310MiB (지난 파일은 gzip)       |
+| web 컨테이너 (`docker-compose.yml`) | json-file `max-size 10m`·`max-file 5`                                           | 50MiB (배포로 컨테이너를 새로 만들면 비워짐) |
+| Caddy 전역 로그 (운영 Caddyfile)    | `roll_size 50MiB`·`roll_keep_for 2160h`, `roll_keep` 기본 10                    | 11 × 50MiB = 550MiB                          |
+
+한 줄이 남는 가장 긴 시간은 `roll_interval` + `roll_keep_for` = 30일 (`caddy-config.test.ts` 가 본다). 하루 요청이 많아 10MiB 를 넘기면 하루에 여러 파일이 생기고 `roll_keep 30` 이 먼저 지운다 — 30일보다 짧게 남을 뿐 넘지 않는다. 지우기는 파일을 돌릴 때(쓰기가 있을 때) 일어난다.
+
+### 4xx · 5xx 세기 (운영, 읽기만)
+
+```bash
+ssh oracle
+sudo jq -r 'select(.status >= 400 and .status < 500) | "\(.status) \(.request.method) \(.request.uri | sub("\\?.*"; ""))"' /var/log/caddy/seedbook-access.log | sort | uniq -c | sort -rn | head -30
+# 지난 파일까지: sudo zcat -f /var/log/caddy/seedbook-access*.log* | jq …
+# 5xx·느린 요청: select(.status >= 500) / select(.duration > 1)
+```
+
+### 반영 (사용자 승인 뒤, 손으로)
+
+1. 위 "Caddy 반영" 1–3 으로 `seedbook.boogie.ing` 블록을 바꾼다 (`/var/log/caddy` 는 이미 caddy 소유).
+2. **전역 로그 필터**: 운영 Caddyfile 맨 위 전역 `log { format filter { fields { … } } }` 에 아래를 더한다. 이 사이트의 프록시 경고가 IP·X-Forwarded-For·User-Agent 를 90일 남기지 않게 한다 (Authorization·Cookie 는 Caddy 가 이미 `REDACTED` 로 쓴다). 전역 로그라 같은 호스트의 다른 사이트(teum 등) 줄에도 적용된다.
+
+   ```caddyfile
+   request>remote_ip delete
+   request>remote_port delete
+   request>client_ip delete
+   request>headers delete
+   ```
+
+3. 확인: `curl -sS https://seedbook.boogie.ing/api/legal/privacy -o /dev/null` 뒤 `sudo tail -1 /var/log/caddy/seedbook-access.log | jq .` 에 `status`·`duration`·`user_agent` 가 있고 `remote_ip`·`headers` 가 없다.
