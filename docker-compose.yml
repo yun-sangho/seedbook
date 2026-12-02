@@ -12,7 +12,8 @@ name: ${COMPOSE_PROJECT_NAME:-seedbook}
 # - 서비스는 web 하나다. 예전 stock-crawler 서비스(종목·종가 수집, 계좌 일별 기록, 푸시 알림, 마이그레이션)는
 #   web 이 한다 — 듣기 전에 마이그레이션, SCHEDULER=on 으로 평일 06:00·16:30 작업 (apps/server/src/scheduler).
 #   배포의 `up --remove-orphans` 가 남은 stock-crawler 컨테이너를 지운다.
-# - 배포는 deploy/deploy.sh: 새 태그로 `up -d --wait` → healthy·version 확인, 실패하면 이전 태그로 되돌린다.
+# - 배포는 deploy/deploy.sh: 새 이미지로 `run --rm web … cli.js migrate` (옛 컨테이너가 도는 채로) → 새 태그로 `up -d --wait`
+#   → healthy·version 확인, 실패하면 이전 태그로 되돌린다. 성공하면 최근 5개 밖의 옛 web:<sha> 이미지를 지운다.
 #   운영 명령(작업 수동 실행·backfill·약관 공개): docker compose exec web node apps/server/dist/cli.js <명령>
 
 services:
