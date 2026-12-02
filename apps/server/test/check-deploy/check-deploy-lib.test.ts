@@ -8,6 +8,7 @@ import {
   findDeployRun,
   matchesPath,
   runVerdict,
+  serverFirstVerdict,
   successorRun,
   versionIncludes,
 } from "../../../../scripts/check-deploy-lib.mjs";
@@ -272,6 +273,10 @@ describe("versionIncludes", () => {
     expect(versionIncludes(SHA, "later", "ahead")).toBe(true);
   });
 
+  it("is true when GitHub compare says the commits are identical", () => {
+    expect(versionIncludes(SHA, "c973535", "identical")).toBe(true);
+  });
+
   it("is false when production still serves an earlier commit", () => {
     expect(versionIncludes(SHA, "earlier", "behind")).toBe(false);
   });
@@ -282,5 +287,54 @@ describe("versionIncludes", () => {
 
   it("is false when the health response has no version", () => {
     expect(versionIncludes(SHA, null, null)).toBe(false);
+  });
+});
+
+describe("serverFirstVerdict", () => {
+  const base = { sha: SHA, version: SHA, compareStatus: null, skip: false };
+
+  it("passes when production serves the release commit", () => {
+    expect(serverFirstVerdict(base).level).toBe("ok");
+  });
+
+  it("passes when production serves a later main commit", () => {
+    expect(serverFirstVerdict({ ...base, version: "later", compareStatus: "ahead" }).level).toBe(
+      "ok"
+    );
+  });
+
+  it("fails when production is behind the release commit", () => {
+    const verdict = serverFirstVerdict({ ...base, version: "earlier", compareStatus: "behind" });
+    expect(verdict.level).toBe("error");
+    expect(verdict.message).toContain("deploy the server first");
+  });
+
+  it("fails when the release commit is off production's history (a branch ref)", () => {
+    expect(serverFirstVerdict({ ...base, version: "main", compareStatus: "diverged" }).level).toBe(
+      "error"
+    );
+  });
+
+  it("fails with the fetch error when /api/health could not be read", () => {
+    const verdict = serverFirstVerdict({
+      ...base,
+      version: null,
+      error: "https://example/api/health returned 502",
+    });
+    expect(verdict).toEqual({
+      level: "error",
+      message: expect.stringContaining("returned 502"),
+    });
+  });
+
+  it("only warns when skip is set", () => {
+    const verdict = serverFirstVerdict({
+      ...base,
+      version: "earlier",
+      compareStatus: "behind",
+      skip: true,
+    });
+    expect(verdict.level).toBe("warning");
+    expect(verdict.message).toContain("skip_server_check");
   });
 });
