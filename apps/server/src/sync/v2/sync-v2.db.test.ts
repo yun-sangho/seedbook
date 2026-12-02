@@ -575,19 +575,20 @@ describe("record keys", () => {
     });
   });
 
-  it("places a record without a sortKey after its siblings", async () => {
+  it("places a portfolio without a valid sortKey after its siblings", async () => {
     const userId = await createTestUser();
-    const accountId = randomUUID();
     const first = randomUUID();
     const second = randomUUID();
-    await push(userId, [
-      createAccount(accountId),
-      { ...createHolding(first, accountId), sortKey: "a5" },
-    ]);
+    const createPortfolio = (id: string, sortKey: string): SyncOp => ({
+      type: "portfolio",
+      id,
+      op: "create",
+      fields: { name: "안정형", color: "#123456" },
+      sortKey,
+    });
+    await push(userId, [createPortfolio(first, "a5")]);
 
-    const [result] = await push(userId, [
-      { ...createHolding(second, accountId), sortKey: "not~a~key" },
-    ]);
+    const [result] = await push(userId, [createPortfolio(second, "not~a~key")]);
     const { records } = await pullAll(userId);
     const secondKey = byId(records, second)[0]?.sortKey ?? "";
 
@@ -596,6 +597,17 @@ describe("record keys", () => {
       rejected: [{ field: "sortKey", code: "type" }],
     });
     expect(secondKey > "a5").toBe(true);
+  });
+
+  it("ignores a sortKey sent with a record that has no list order", async () => {
+    const userId = await createTestUser();
+    const accountId = randomUUID();
+
+    const [result] = await push(userId, [{ ...createAccount(accountId), sortKey: "a0" }]);
+    const { records } = await pullAll(userId);
+
+    expect(result?.status).toBe("ok");
+    expect(byId(records, accountId)[0]?.sortKey).toBeNull();
   });
 });
 
@@ -720,7 +732,6 @@ describe("pull cursor", () => {
       userId,
       ...accountFields(),
       changeSeq: 0,
-      sortKey: "a0",
       updatedAt: new Date(),
     });
 

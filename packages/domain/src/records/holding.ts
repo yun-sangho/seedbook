@@ -13,7 +13,6 @@ export const holding = defineRecord({
   table: "stock_holding",
   parent: { type: "account", column: "accountId", onParentDelete: "tombstone" },
   key: { kind: "uuid" },
-  sortable: true,
   fields: {
     market: f.text({ pattern: STOCK_CODE_PATTERN }),
     ticker: f.text({ pattern: STOCK_CODE_PATTERN }),

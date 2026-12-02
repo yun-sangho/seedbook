@@ -158,14 +158,26 @@ describe("sortHoldings", () => {
       expect(result.map((h) => h.id)).toEqual(["2", "1"]);
     });
 
-    it("preserves relative order among holdings that all lack prices", () => {
-      const a = makeHolding({ id: 1, ticker: "A" });
-      const b = makeHolding({ id: 2, ticker: "B" });
-      const c = makeHolding({ id: 3, ticker: "C" });
+    it("orders holdings that all lack prices by name", () => {
+      const a = makeHolding({ id: 1, ticker: "A", name: "가" });
+      const b = makeHolding({ id: 2, ticker: "B", name: "나" });
+      const c = makeHolding({ id: 3, ticker: "C", name: "다" });
       const prices: Map<string, SortPricePoint> = new Map();
 
-      const result = sortHoldings([a, b, c], prices, "priceAsc");
+      const result = sortHoldings([c, a, b], prices, "priceAsc");
       expect(result.map((h) => h.ticker)).toEqual(["A", "B", "C"]);
+    });
+
+    it("orders holdings with the same value by name", () => {
+      const a = makeHolding({ id: 1, ticker: "A", name: "가", quantity: 10 });
+      const b = makeHolding({ id: 2, ticker: "B", name: "나", quantity: 10 });
+      const prices = makePrices([
+        [a, 1000],
+        [b, 1000],
+      ]);
+
+      expect(sortHoldings([b, a], prices, "evalDesc").map((h) => h.ticker)).toEqual(["A", "B"]);
+      expect(sortHoldings([b, a], prices, "evalAsc").map((h) => h.ticker)).toEqual(["A", "B"]);
     });
   });
 

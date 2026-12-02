@@ -42,7 +42,7 @@ function syncColumns() {
  * - `changeSeq`: 사용자별 변경 번호 (`user_sync_state.seq` 로 매긴다, 설계 §4.4). pull 커서다.
  *   기본값이 없다 — 레코드 표에 쓸 때 `reserveChangeSeqs` 로 번호를 받지 않으면 insert 가 실패한다
  *   (번호가 없으면 pull 이 놓친다).
- * - `sortKey`: 목록 순서 (분수 인덱스). 정렬하는 레코드 표에만 있고, 서버가 쓰는 길은 모두 키를 넣는다.
+ * - `sortKey`: 목록 순서 (분수 인덱스). 정렬하는 레코드 표(포트폴리오)에만 있고, 서버가 쓰는 길은 모두 키를 넣는다.
  */
 function changeSeqColumn() {
   return bigint("changeSeq", { mode: "number" }).notNull();
@@ -434,7 +434,6 @@ export const investmentAccount = seedbook.table(
     country: text("country").notNull().default("KR"),
     ...syncColumns(),
     changeSeq: changeSeqColumn(),
-    sortKey: sortKeyColumn(),
     createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
       .notNull()
@@ -460,7 +459,6 @@ export const stockHolding = seedbook.table(
     name: text("name").notNull(),
     quantity: doublePrecision("quantity").notNull(),
     ...childSyncColumns(),
-    sortKey: sortKeyColumn(),
   },
   (t) => [
     index("stock_holding_accountId_idx").on(t.accountId),
@@ -478,7 +476,6 @@ export const cashItem = seedbook.table(
     label: text("label").notNull(),
     amount: bigint("amount", { mode: "bigint" }).notNull(),
     ...childSyncColumns(),
-    sortKey: sortKeyColumn(),
   },
   (t) => [
     index("cash_item_accountId_idx").on(t.accountId),
@@ -564,7 +561,6 @@ export const portfolioAllocation = seedbook.table(
     name: text("name").notNull(),
     targetPercent: doublePrecision("targetPercent").notNull(),
     ...childSyncColumns(),
-    sortKey: sortKeyColumn(),
   },
   (t) => [
     index("portfolio_allocation_portfolioId_idx").on(t.portfolioId),
@@ -599,7 +595,6 @@ export const portfolioGoal = seedbook.table(
     // 식물 종류 ("tree" | "fern", 값이 늘 수 있다). null 이면 포트폴리오 id 해시로 정한다.
     plantKind: text("plantKind"),
     ...childSyncColumns(),
-    sortKey: sortKeyColumn(),
   },
   (t) => [
     index("portfolio_goal_portfolioId_idx").on(t.portfolioId),
@@ -624,7 +619,6 @@ export const goalWish = seedbook.table(
     // "했어요" 로 표시한 시각.
     doneAt: timestamp("doneAt", { precision: 3, mode: "date" }),
     ...childSyncColumns(),
-    sortKey: sortKeyColumn(),
   },
   (t) => [
     index("goal_wish_goalId_idx").on(t.goalId),

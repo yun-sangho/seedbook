@@ -66,14 +66,6 @@ export function PortfolioAccountsTab({
               {index > 0 && <ListDivider />}
               <ListButtonItem
                 alignItems="center"
-                prefix={
-                  // seed-ignore: 사용자가 고른 계좌 색 데이터
-                  <span
-                    className="size-x3 block rounded-full"
-                    style={{ backgroundColor: inv.color }}
-                    aria-hidden
-                  />
-                }
                 title={
                   <span className="t5-bold">
                     {inv.accountName || m.portfolios_detail_accounts_unnamed()}

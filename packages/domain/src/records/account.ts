@@ -75,7 +75,6 @@ export const account = defineRecord({
   type: "account",
   table: "investment_account",
   key: { kind: "uuid" },
-  sortable: true,
   fields: {
     accountName: f.text(),
     accountKind: f.enum(ACCOUNT_KINDS, { default: "general" }),

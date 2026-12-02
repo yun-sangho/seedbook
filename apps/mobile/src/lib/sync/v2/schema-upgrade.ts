@@ -51,7 +51,8 @@ export function upgradeRecordMap(records: RecordMap, fromVersion: number): Recor
       type: u.type,
       id: u.id,
       parentId: u.parentId,
-      sortKey: u.sortKey ?? before?.sortKey ?? null,
+      // 단계가 sortKey 를 정했으면(비운 것 포함) 그 값, 아니면 원래 키를 이어받는다.
+      sortKey: u.sortKey !== undefined ? u.sortKey : (before?.sortKey ?? null),
       // 기기에는 정의 밖 필드(기기 상태·옛 필드)도 남는다 — 같은 id 면 원래 필드 위에 올린 값을 얹는다.
       fields: before ? { ...before.fields, ...u.values } : u.values,
     });

@@ -21,7 +21,8 @@ const nameCollator = new Intl.Collator("ko");
  * 목록을 `option` 에 따라 정렬한 새 배열을 반환한다 (안정 정렬).
  *
  * - 이름 순은 가격과 상관없이 이름으로만 정렬한다 (한국어 순서: 한글 가나다 → 영문).
- * - 가격·평가액 순에서 값을 모르는 항목은 방향과 상관없이 맨 뒤로 가고, 그 사이에선 원래 순서를 유지한다.
+ * - 가격·평가액 순에서 값을 모르는 항목은 방향과 상관없이 맨 뒤로 간다. 값이 같거나 둘 다 모르면 이름 순.
+ * - 그것도 같으면 원래 순서(store 를 되살린 순서 — 어느 기기에서나 같다)를 유지한다.
  */
 export function sortByHoldingsOption<T>(
   items: readonly T[],
@@ -39,13 +40,14 @@ export function sortByHoldingsOption<T>(
   const direction = option === "priceDesc" || option === "evalDesc" ? -1 : 1;
   const keyOf = (item: T) => (byPrice ? keysOf(item).price : keysOf(item).value);
 
+  const byName = (a: T, b: T) => nameCollator.compare(keysOf(a).name, keysOf(b).name);
   return [...items].sort((a, b) => {
     const av = keyOf(a);
     const bv = keyOf(b);
-    if (av == null && bv == null) return 0;
+    if (av == null && bv == null) return byName(a, b);
     if (av == null) return 1;
     if (bv == null) return -1;
-    return (av - bv) * direction;
+    return (av - bv) * direction || byName(a, b);
   });
 }
 
