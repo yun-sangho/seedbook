@@ -10,7 +10,7 @@ import {
   publishProblems,
   releaseBuildEnv,
 } from "./bundle-local-lib.ts";
-import { opVaultsOf } from "./release-ios-local-lib.ts";
+import { opVaultsOf } from "./release-local-lib.ts";
 
 /**
  * 맥에서 운영 OTA 번들을 낸다 (`pnpm --filter @seedbook/mobile bundle:local <publish|promote|halt|list>`,

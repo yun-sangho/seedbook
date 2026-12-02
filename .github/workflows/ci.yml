@@ -4,9 +4,10 @@ name: CI
 # 커밋되지 않은 파일에 기대는 커밋도 여기서 걸린다. 영역별 job 으로 나눠 나란히 돈다
 # (벽시계 시간 = 가장 긴 job 하나, postgres 는 server job 에만).
 #   - PR 마다 전부 (DB 통합 테스트는 DB 관련 경로가 바뀐 PR 에서만 — "DB 테스트 대상 판단")
-#   - 배포·릴리스 워크플로가 workflow_call 로 부른다:
+#   - 배포 워크플로가 workflow_call 로 부른다:
 #     · deploy-server.yml 의 main push → `server-only: true` — 서버 이미지에 필요한 types·server job 만
-#     · deploy-server.yml·deploy-site.yml 의 수동 실행, release-app.yml → 전부
+#     · deploy-server.yml·deploy-site.yml 의 수동 실행 → 전부
+#     (앱 스토어 릴리스·OTA 번들은 GitHub Actions 로 하지 않는다 — 맥 로컬, apps/mobile README "릴리스")
 #     (deploy-site.yml 의 main push 는 이 워크플로를 부르지 않고 배포 job 안에서 사이트 테스트만 돈다)
 on:
   pull_request:
