@@ -113,7 +113,6 @@ async function setup({
       })),
       startedAt: new Date("2026-01-01T00:00:00.000Z"),
       changeSeq: 1,
-      sortKey: "a0",
     });
   }
   await db.insert(schema.portfolioAllocation).values({
@@ -125,7 +124,6 @@ async function setup({
     name: TICKER,
     targetPercent,
     changeSeq: 1,
-    sortKey: "a0",
   });
   const accountId = randomUUID();
   await db.insert(schema.investmentAccount).values({
@@ -136,7 +134,6 @@ async function setup({
     color: "#000",
     portfolioId,
     changeSeq: 1,
-    sortKey: "a0",
   });
   await db.insert(schema.stockHolding).values({
     id: randomUUID(),
@@ -147,7 +144,6 @@ async function setup({
     name: TICKER,
     quantity,
     changeSeq: 1,
-    sortKey: "a0",
   });
   const cashId = randomUUID();
   await db.insert(schema.cashItem).values({
@@ -157,7 +153,6 @@ async function setup({
     label: "예수금",
     amount: BigInt(cash),
     changeSeq: 1,
-    sortKey: "a0",
   });
   return { userId, token, portfolioId, goalId, cashId, accountId };
 }

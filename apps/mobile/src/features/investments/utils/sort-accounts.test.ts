@@ -33,8 +33,9 @@ describe("sortAccounts", () => {
     expect(input.map((a) => a.id)).toEqual(["a", "b", "c"]);
   });
 
-  it("keeps the original order between accounts with equal valuation", () => {
-    const tied = [account("x", 100), account("y", 100), account("z", 50)];
+  it("orders accounts with equal valuation by name", () => {
+    const tied = [account("y", 100), account("x", 100), account("z", 50)];
     expect(sortAccounts(tied, "evalDesc").map((a) => a.id)).toEqual(["x", "y", "z"]);
+    expect(sortAccounts(tied, "evalAsc").map((a) => a.id)).toEqual(["z", "x", "y"]);
   });
 });

@@ -35,6 +35,15 @@ describe("sortPortfolioStockRows", () => {
     ]);
   });
 
+  it("orders rows with the same drift by name", () => {
+    const rows = [
+      row("나", { targetPercent: 10, percent: 10 }),
+      row("가", { targetPercent: 20, percent: 20 }),
+    ];
+
+    expect(keys(sortPortfolioStockRows(rows, "driftDesc", "relative"))).toEqual(["가", "나"]);
+  });
+
   it("ranks drift by %p in absolute mode", () => {
     const rows = [
       row("small-target", { targetPercent: 10, percent: 1 }), // -9%p (-90%)

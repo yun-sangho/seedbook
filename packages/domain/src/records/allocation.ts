@@ -11,7 +11,6 @@ export const allocation = defineRecord({
   table: "portfolio_allocation",
   parent: { type: "portfolio", column: "portfolioId", onParentDelete: "tombstone" },
   key: { kind: "uuid" },
-  sortable: true,
   fields: {
     market: f.text({ pattern: STOCK_CODE_PATTERN }),
     ticker: f.text({ pattern: STOCK_CODE_PATTERN }),

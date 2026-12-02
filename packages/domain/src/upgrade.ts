@@ -26,6 +26,7 @@ const UP_STEPS: Partial<Record<number, UpStep>> = {
   3: goalsFromPlants,
   4: tidyV5,
   6: dropV6Rebalancings,
+  7: dropV7SortKeys,
 };
 
 /**
@@ -419,4 +420,19 @@ const V6_REBALANCING_TYPES = new Set(["rebalancing", "rebalancingAccount", "reba
 function dropV6Rebalancings(records: UpgradeRecord[]): UpgradeRecord[] {
   if (!records.some((r) => V6_REBALANCING_TYPES.has(r.type))) return records;
   return records.filter((r) => !V6_REBALANCING_TYPES.has(r.type));
+}
+
+// ─── 7 → 8: 목록 순서는 포트폴리오만 ──────────────────────────────────────────────
+
+/** v8 에서 sortKey 를 잃은 타입 (화면이 필드로 정렬하고 같으면 id 순). */
+const V7_UNSORTED_TYPES = new Set(["account", "holding", "cash", "allocation", "goal", "wish"]);
+
+/**
+ * 그 타입의 sortKey 를 비운다 (출시 전, 2026-12 사용자 결정 — 서버도 칸을 지운다). 비울 것이 없으면 같은 배열을
+ * 돌려준다.
+ */
+function dropV7SortKeys(records: UpgradeRecord[]): UpgradeRecord[] {
+  const stale = (r: UpgradeRecord) => V7_UNSORTED_TYPES.has(r.type) && r.sortKey != null;
+  if (!records.some(stale)) return records;
+  return records.map((r) => (stale(r) ? { ...r, sortKey: null } : r));
 }

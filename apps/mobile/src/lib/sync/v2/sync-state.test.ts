@@ -79,8 +79,8 @@ describe("recordLocalChanges", () => {
     expect(state.outbox[`account:${ACCOUNT}`]).toMatchObject({
       op: "create",
       fields: accountRecord().fields,
-      sortKey: "a0",
     });
+    expect(state.outbox[`account:${ACCOUNT}`]?.sortKey).toBeUndefined();
   });
 
   it("patches only the changed field of a record the server knows", () => {
