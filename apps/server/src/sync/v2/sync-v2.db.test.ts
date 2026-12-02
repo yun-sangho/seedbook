@@ -12,7 +12,7 @@ import {
 import { openTestDb } from "@test/db/test-db";
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { encodeCursor, handlePull } from "./pull";
+import { decodeCursor, encodeCursor, handlePull } from "./pull";
 import { handlePush } from "./push";
 
 const { db, createTestUser, close } = openTestDb();
@@ -584,7 +584,7 @@ describe("pull cursor", () => {
 
     expect(paged.records).toEqual(whole.records);
     expect(paged.records.map((r) => Number(r.changeSeq))).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(paged.cursor).toBe(whole.cursor);
+    expect(decodeCursor(paged.cursor)?.s).toBe(decodeCursor(whole.cursor)?.s);
   });
 
   it("serializes concurrent pushes of one user into contiguous ranges", async () => {

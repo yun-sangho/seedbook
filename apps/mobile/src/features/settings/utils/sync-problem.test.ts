@@ -8,6 +8,7 @@ const status = (overrides: Partial<SyncStatus> = {}): SyncStatus => ({
   startedAt: "2026-11-01T00:00:00.000Z",
   stoppedReason: null,
   hasQuarantine: false,
+  blockedChanges: 0,
   ...overrides,
 });
 
