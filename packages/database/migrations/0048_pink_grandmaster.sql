@@ -1,0 +1,2 @@
+ALTER TABLE "seedbook"."device_credential" ADD COLUMN "sessionId" text;--> statement-breakpoint
+CREATE INDEX "device_credential_sessionId_idx" ON "seedbook"."device_credential" USING btree ("sessionId");

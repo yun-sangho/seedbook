@@ -76,6 +76,29 @@ async function enroll(cookie: string): Promise<{ credentialId: string; token: st
   return (await response.json()) as { credentialId: string; token: string };
 }
 
+async function credentialExists(credentialId: string): Promise<boolean> {
+  const row = await db.query.deviceCredential.findFirst({
+    where: (t, { eq }) => eq(t.id, credentialId),
+  });
+  return row !== undefined;
+}
+
+/** 같은 사용자의 다른 기기 세션 (쓰고 버린 자격 증명으로 로그인해 만든다). */
+async function otherDeviceSession(cookie: string): Promise<string> {
+  const throwaway = await enroll(cookie);
+  const response = await post("/device-credential/sign-in", { body: throwaway });
+  await db
+    .delete(schema.deviceCredential)
+    .where(eq(schema.deviceCredential.id, throwaway.credentialId));
+  return sessionCookie(response);
+}
+
+async function sessionToken(cookie: string): Promise<string> {
+  const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
+  if (!session) throw new Error("no session");
+  return session.session.token;
+}
+
 async function sessionUserId(cookie: string): Promise<string | null> {
   const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
   return session?.user.id ?? null;
@@ -211,5 +234,115 @@ describe("device credential sign-in (better-auth + real Postgres)", () => {
 
     expect(revoke.status).toBe(200);
     expect(response.status).toBe(401);
+  });
+});
+
+describe("device credentials end with the session (better-auth + real Postgres)", () => {
+  it("removes the credential enrolled in the session that signs out", async () => {
+    const { cookie } = await signUp();
+    const { credentialId } = await enroll(cookie);
+
+    const response = await post("/sign-out", { cookie });
+
+    expect(response.status).toBe(200);
+    expect(await credentialExists(credentialId)).toBe(false);
+  });
+
+  it("removes the credential when the session it signed in signs out", async () => {
+    const { cookie } = await signUp();
+    const credential = await enroll(cookie);
+    const biometricCookie = sessionCookie(
+      await post("/device-credential/sign-in", { body: credential })
+    );
+
+    await post("/sign-out", { cookie: biometricCookie });
+
+    expect(await credentialExists(credential.credentialId)).toBe(false);
+  });
+
+  it("removes the credential when the native app signs out with a bearer token", async () => {
+    const { cookie } = await signUp();
+    const credential = await enroll(cookie);
+    const signIn = await post("/device-credential/sign-in", {
+      body: credential,
+      origin: "capacitor://localhost",
+    });
+    const token = signIn.headers.get("set-auth-token") ?? "";
+
+    const response = await auth.handler(
+      new Request(`${BASE_URL}/api/auth/sign-out`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "capacitor://localhost",
+          authorization: `Bearer ${token}`,
+        },
+        body: "{}",
+      })
+    );
+
+    expect(response.status).toBe(200);
+    expect(await credentialExists(credential.credentialId)).toBe(false);
+  });
+
+  it("keeps the credential of another device when one device signs out", async () => {
+    const { cookie } = await signUp();
+    const otherCookie = await otherDeviceSession(cookie);
+    const thisDevice = await enroll(cookie);
+    const otherDevice = await enroll(otherCookie);
+
+    await post("/sign-out", { cookie });
+
+    expect(await credentialExists(thisDevice.credentialId)).toBe(false);
+    expect(await credentialExists(otherDevice.credentialId)).toBe(true);
+  });
+
+  it("removes every credential of the user when all sessions are revoked", async () => {
+    const { cookie } = await signUp();
+    const otherCookie = await otherDeviceSession(cookie);
+    const thisDevice = await enroll(cookie);
+    const otherDevice = await enroll(otherCookie);
+
+    const response = await post("/revoke-sessions", { cookie });
+
+    expect(response.status).toBe(200);
+    expect(await credentialExists(thisDevice.credentialId)).toBe(false);
+    expect(await credentialExists(otherDevice.credentialId)).toBe(false);
+  });
+
+  it("removes other devices' credentials when other sessions are revoked", async () => {
+    const { cookie } = await signUp();
+    const otherCookie = await otherDeviceSession(cookie);
+    const thisDevice = await enroll(cookie);
+    const otherDevice = await enroll(otherCookie);
+
+    await post("/revoke-other-sessions", { cookie });
+
+    expect(await credentialExists(thisDevice.credentialId)).toBe(true);
+    expect(await credentialExists(otherDevice.credentialId)).toBe(false);
+  });
+
+  it("removes the revoked session's credential", async () => {
+    const { cookie } = await signUp();
+    const otherCookie = await otherDeviceSession(cookie);
+    const otherDevice = await enroll(otherCookie);
+
+    await post("/revoke-session", { cookie, body: { token: await sessionToken(otherCookie) } });
+
+    expect(await credentialExists(otherDevice.credentialId)).toBe(false);
+  });
+
+  it("keeps the credential when its session simply expires", async () => {
+    const { cookie, userId } = await signUp();
+    const credential = await enroll(cookie);
+    await db
+      .update(schema.session)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(schema.session.userId, userId));
+
+    expect(await sessionUserId(cookie)).toBeNull();
+    const response = await post("/device-credential/sign-in", { body: credential });
+
+    expect(response.status).toBe(200);
   });
 });

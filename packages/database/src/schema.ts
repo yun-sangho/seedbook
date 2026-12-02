@@ -223,7 +223,8 @@ export const verification = seedbook.table("verification", {
 /**
  * 생체 인증 로그인 기기 자격 증명 (네이티브 앱). 앱이 Keychain/Keystore 에 생체 인증으로 잠가 둔
  * 토큰의 해시만 둔다 — 토큰 원문은 서버에 남기지 않는다. 기능을 끄거나 오래 쓰지 않으면 행을
- * 지운다 (`apps/server/src/device-credentials/`).
+ * 지운다 (`apps/server/src/device-credentials/`). `sessionId` 는 이 자격 증명을 마지막으로 쓴 세션
+ * (발급·생체 인증 로그인) — 그 세션을 로그아웃하면 지운다. 세션이 그냥 만료돼도 남아야 해서 FK 를 걸지 않는다.
  */
 export const deviceCredential = seedbook.table(
   "device_credential",
@@ -233,6 +234,7 @@ export const deviceCredential = seedbook.table(
       .notNull()
       .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
     tokenHash: text("tokenHash").notNull(),
+    sessionId: text("sessionId"),
     userAgent: text("userAgent"),
     createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
     lastUsedAt: timestamp("lastUsedAt", {
@@ -241,7 +243,10 @@ export const deviceCredential = seedbook.table(
       mode: "date",
     }).notNull(),
   },
-  (t) => [index("device_credential_userId_idx").on(t.userId)]
+  (t) => [
+    index("device_credential_userId_idx").on(t.userId),
+    index("device_credential_sessionId_idx").on(t.sessionId),
+  ]
 );
 
 /**
