@@ -1,5 +1,3 @@
-"use client";
-
 import { Fragment, useMemo } from "react";
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { switchTab } from "@mobile/app/_stack/stack-control";

@@ -1,5 +1,3 @@
-"use client";
-
 import { usePortfolioPlants } from "@mobile/features/portfolio/utils/use-portfolio-plants";
 
 /**

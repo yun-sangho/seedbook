@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useState } from "react";
 import { ConfirmDialog } from "@mobile/components/mobile/confirm-dialog";
 import { formatMoneyDraft, signMoneyDraft } from "@mobile/components/mobile/input-format";

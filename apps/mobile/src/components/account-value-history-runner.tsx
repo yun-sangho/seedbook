@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { projectHoldings } from "@mobile/features/investments/utils/account-value-history";

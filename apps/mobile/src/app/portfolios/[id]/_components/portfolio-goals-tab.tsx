@@ -1,5 +1,3 @@
-"use client";
-
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { EmptyLine } from "@mobile/components/mobile/detail-layout";
 import { goalPeriod, type SeasonGoal } from "@mobile/features/portfolio/utils/goal-seasons";

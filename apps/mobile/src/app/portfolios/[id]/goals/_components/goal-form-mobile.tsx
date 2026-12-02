@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { BottomAction } from "@mobile/components/mobile/bottom-action";
 import { formatMoneyDraft } from "@mobile/components/mobile/input-format";

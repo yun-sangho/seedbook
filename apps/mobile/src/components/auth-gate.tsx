@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode, useEffect, useState } from "react";
 import { AccountValueHistoryRunner } from "@mobile/components/account-value-history-runner";
 import { AppLinkRunner } from "@mobile/components/app-link-runner";

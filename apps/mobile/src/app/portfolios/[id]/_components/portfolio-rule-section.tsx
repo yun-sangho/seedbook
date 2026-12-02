@@ -1,5 +1,3 @@
-"use client";
-
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { describeDriftRuleShort } from "@mobile/features/portfolio/utils/drift-percent";

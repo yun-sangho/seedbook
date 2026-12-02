@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { authClient } from "@mobile/lib/auth-client";
 import { type SocialProvider, signInCallbackURL } from "@mobile/lib/last-login-method";

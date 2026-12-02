@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode, useEffect, useState } from "react";
 import { checkUpdateRequired, storeUrlFor } from "@mobile/lib/app-update";
 import { useCopyVersion } from "@mobile/lib/live-copy";

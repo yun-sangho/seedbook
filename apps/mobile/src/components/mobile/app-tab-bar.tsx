@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactElement, useEffect, useRef, useSyncExternalStore } from "react";
 import {
   IconArrowUpArrowDownFill,

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { accountStorage, getActiveAccount } from "@mobile/lib/account-storage";
 import { authClient } from "@mobile/lib/auth-client";

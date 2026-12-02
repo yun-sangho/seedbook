@@ -1,5 +1,3 @@
-"use client";
-
 import { apiFetch } from "@mobile/lib/api-client";
 import { getDeviceStorage } from "@mobile/lib/device-storage";
 import { createBiometricVault } from "./biometric";

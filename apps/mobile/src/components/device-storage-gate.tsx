@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode, useEffect, useState } from "react";
 import { type DeviceStorage, getDeviceStorage, reloadApp } from "@mobile/lib/device-storage";
 import { useCopyVersion } from "@mobile/lib/live-copy";

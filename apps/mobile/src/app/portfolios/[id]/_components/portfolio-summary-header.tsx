@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import { Plant3DView } from "@mobile/features/garden/components/plant-3d-view";

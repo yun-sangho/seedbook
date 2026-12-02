@@ -1,5 +1,3 @@
-"use client";
-
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import {
   AlertDialogAction,

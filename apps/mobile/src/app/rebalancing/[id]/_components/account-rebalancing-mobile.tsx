@@ -1,5 +1,3 @@
-"use client";
-
 import { Fragment, useMemo, useState } from "react";
 import { BottomAction } from "@mobile/components/mobile/bottom-action";
 import { MoneyField } from "@mobile/components/mobile/money-field";

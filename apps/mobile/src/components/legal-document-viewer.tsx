@@ -1,5 +1,3 @@
-"use client";
-
 import { type TouchEvent, useCallback, useEffect, useRef, useState } from "react";
 import { IconChevronLeftLine } from "@karrotmarket/react-monochrome-icon";
 import { LegalDocumentView } from "@mobile/components/legal-document-view";

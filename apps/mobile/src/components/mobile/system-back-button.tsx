@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 import { systemBack } from "@mobile/lib/native/system-back";
 

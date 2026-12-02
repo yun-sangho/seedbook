@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef } from "react";
 import { useSession } from "@mobile/lib/auth-client";
 import { fetchPreferences } from "@mobile/lib/preferences";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";

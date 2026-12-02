@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 import { accountFetch } from "@mobile/lib/account-storage";
 import { useSession } from "@mobile/lib/auth-client";

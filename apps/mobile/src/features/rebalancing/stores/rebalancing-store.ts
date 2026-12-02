@@ -1,5 +1,3 @@
-"use client";
-
 import { requestNotificationAsk } from "@mobile/features/notifications/utils/notification-asks";
 import { createHybridStorage } from "@mobile/lib/hybrid-storage";
 import { rebalancingAccountIdFor, rebalancingTaskIdFor } from "@seedbook/domain/upgrade";

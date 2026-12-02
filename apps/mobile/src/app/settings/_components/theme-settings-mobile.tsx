@@ -1,5 +1,3 @@
-"use client";
-
 import { type Theme, useTheme } from "@mobile/components/theme-provider";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { List, ListRadioItem } from "@mobile/seed-design/ui/list";

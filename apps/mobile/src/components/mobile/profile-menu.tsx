@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { BottomAction } from "@mobile/components/mobile/bottom-action";
 import { ProfileAvatarImage } from "@mobile/components/profile-avatar";

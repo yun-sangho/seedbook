@@ -1,5 +1,3 @@
-"use client";
-
 import { useRef, useState } from "react";
 import { sanitizePercentDraft } from "@mobile/components/mobile/input-format";
 import { StockSearchSheet } from "@mobile/features/investments/components/stock-search-sheet";

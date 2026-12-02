@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { accountFetch } from "@mobile/lib/account-storage";
 import { getStorageMode } from "@mobile/lib/storage-mode";

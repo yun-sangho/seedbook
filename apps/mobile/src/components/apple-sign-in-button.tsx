@@ -1,5 +1,3 @@
-"use client";
-
 import { type SVGProps, useEffect, useState } from "react";
 import { apiFetch } from "@mobile/lib/api-client";
 

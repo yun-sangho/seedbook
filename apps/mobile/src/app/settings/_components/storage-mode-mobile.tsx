@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 import { IconCheckmarkLine } from "@karrotmarket/react-monochrome-icon";
 import {

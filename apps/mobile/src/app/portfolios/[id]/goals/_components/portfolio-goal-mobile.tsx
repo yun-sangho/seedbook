@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useMemo } from "react";
 import { EmptyLine } from "@mobile/components/mobile/detail-layout";
 import { Plant3DView } from "@mobile/features/garden/components/plant-3d-view";

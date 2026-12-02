@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 import { openScreen, switchTab } from "@mobile/app/_stack/stack-control";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";

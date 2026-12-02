@@ -1,5 +1,3 @@
-"use client";
-
 import {
   type ReactNode,
   type PointerEvent as ReactPointerEvent,

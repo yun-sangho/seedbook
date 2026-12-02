@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useCopyVersion } from "@mobile/lib/live-copy";

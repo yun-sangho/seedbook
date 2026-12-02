@@ -1,5 +1,3 @@
-"use client";
-
 import { apiFetch } from "@mobile/lib/api-client";
 import { createDeviceStateStorage } from "@mobile/lib/device-storage";
 import { create } from "zustand";

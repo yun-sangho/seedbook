@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { StorageChoiceScreen } from "@mobile/components/storage-choice-screen";
 import { accountStorage } from "@mobile/lib/account-storage";

@@ -1,5 +1,3 @@
-"use client";
-
 import type { DeviceSnapshotStore, SnapshotRow } from "./integrity";
 import type { SqlDriver, SqlValue } from "./sql-driver";
 

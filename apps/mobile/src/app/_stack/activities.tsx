@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode, useCallback } from "react";
 import { LegalDocumentView } from "@mobile/components/legal-document-view";
 import { BiometricLoginOffer } from "@mobile/components/mobile/biometric-login";

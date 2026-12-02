@@ -1,5 +1,3 @@
-"use client";
-
 import { Fragment, useMemo } from "react";
 import { IconChevronRightLine, IconPlusLine } from "@karrotmarket/react-monochrome-icon";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";

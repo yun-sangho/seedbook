@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBiometricLoginDeps } from "@mobile/hooks/use-biometric-login-deps";
 import { useBiometryLabel } from "@mobile/hooks/use-biometry-label";

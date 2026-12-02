@@ -1,5 +1,3 @@
-"use client";
-
 import { lazy, Suspense } from "react";
 import type { GardenAnchor, PlantSceneMetrics, PlantSlot } from "../plant-3d/plant-renderer";
 

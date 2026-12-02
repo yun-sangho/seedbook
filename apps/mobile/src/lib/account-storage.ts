@@ -1,5 +1,3 @@
-"use client";
-
 import {
   ACCOUNT_SNAPSHOT_STORAGE_KEY,
   HOLDINGS_HISTORY_STORAGE_KEY,

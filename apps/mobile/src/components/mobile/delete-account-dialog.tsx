@@ -1,5 +1,3 @@
-"use client";
-
 import { deleteAccountCopy, useDeleteAccount } from "@mobile/hooks/use-delete-account";
 import type { DeleteAccountResult } from "@mobile/lib/delete-account";
 import { useCopyVersion } from "@mobile/lib/live-copy";

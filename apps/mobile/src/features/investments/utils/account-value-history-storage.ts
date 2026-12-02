@@ -1,5 +1,3 @@
-"use client";
-
 import { accountFetch, accountStorage } from "@mobile/lib/account-storage";
 import { snapshotPriceKey } from "@seedbook/domain/account-snapshot-values";
 import { m } from "@seedbook/domain/copy";
