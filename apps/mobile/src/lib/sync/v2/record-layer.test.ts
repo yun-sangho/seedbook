@@ -10,7 +10,12 @@ import { createNodeSqliteDriver } from "@mobile/lib/native/device-db/testing/nod
 import { SCHEMA_VERSION } from "@seedbook/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createKvRecordStore, type DeviceRecordStore } from "./device-record-store";
-import { createRecordLayer, type RecordLayer, SYNC_STATE_KEY } from "./record-layer";
+import {
+  createRecordLayer,
+  type RecordLayer,
+  SYNC_STATE_KEY,
+  UNREADABLE_SYNC_STATE_KEY,
+} from "./record-layer";
 import { recordKey } from "./records";
 import { DEVICE_SCHEMA_KEY } from "./schema-upgrade";
 import { INVESTMENT_STORE } from "./store-records";
@@ -154,6 +159,34 @@ describe("record layer — sync state saved before it moved into the record docu
     await device.layer.clearSyncState();
 
     expect(device.layer.loadState().cursor).toBeNull();
+  });
+});
+
+describe("record layer — unreadable sync state", () => {
+  /** 기기 레코드 문서의 동기화 상태를 바꿔 둔다 (저장소가 깨졌다). */
+  function breakSyncState(device: ReturnType<typeof memoryDevice>, sync: string) {
+    const doc = JSON.parse(device.kv.getItem("seedbook.records") ?? "{}");
+    device.kv.setItem("seedbook.records", JSON.stringify({ ...doc, sync }));
+  }
+
+  it("keeps the unreadable original aside and starts over in recovery", async () => {
+    const device = memoryDevice();
+    await device.layer.saveStore(INVESTMENT_STORE, envelope(investmentState(), 6));
+    breakSyncState(device, "{broken");
+
+    const state = device.layer.loadState();
+
+    expect(state).toMatchObject({ cursor: null, outbox: {}, recover: true });
+    expect(device.kv.getItem(UNREADABLE_SYNC_STATE_KEY)).toBe("{broken");
+  });
+
+  it("treats a sync state without an outbox as unreadable", async () => {
+    const device = memoryDevice();
+    await device.layer.saveStore(INVESTMENT_STORE, envelope(investmentState(), 6));
+    breakSyncState(device, JSON.stringify({ v: 2, cursor: "c1", shadow: {} }));
+
+    expect(device.layer.loadState().recover).toBe(true);
+    expect(device.kv.getItem(UNREADABLE_SYNC_STATE_KEY)).toContain('"cursor":"c1"');
   });
 });
 

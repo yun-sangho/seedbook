@@ -17,7 +17,7 @@ import { memoryDevice } from "./testing";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
-/** 가진 레코드를 pull 로 주고 push 는 모두 받아들이는 서버. */
+/** 가진 레코드를 pull 로 주고 push 는 모두 받아들이는 서버 (만든 레코드는 다음 pull 부터 준다). */
 function server(records: PulledRecord[]) {
   const pushed: SyncOp[] = [];
   const fetchFn = (async (url: string, init?: RequestInit) => {
@@ -27,6 +27,17 @@ function server(records: PulledRecord[]) {
       for (const op of ops) {
         const found = records.find((r) => r.id === op.id);
         if (found) Object.assign(found.fields, op.fields);
+        else if (op.op === "create") {
+          records.push({
+            type: op.type,
+            id: op.id,
+            parentId: op.parentId ?? null,
+            changeSeq: "9",
+            deletedAt: null,
+            sortKey: op.sortKey ?? null,
+            fields: { ...op.fields },
+          });
+        }
       }
       return json({ results: ops.map(() => ({ status: "ok", changeSeq: "9" })) });
     }
