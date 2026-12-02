@@ -68,7 +68,7 @@ describe("screen resolver (repo app code)", () => {
 
   it("names the app gates for screens drawn outside the stack (update, login)", () => {
     const update = "apps/mobile/src/components/update-gate.tsx";
-    const login = "apps/mobile/src/lib/login-flow.ts";
+    const login = "packages/domain/src/login-flow.ts";
     expect(ids(update, lineOf(update, "m.error_update_required_title()"))).toEqual(["AppGate"]);
     expect(ids(login, lineOf(login, "m.error_login_cancelled()"))).toEqual(["AppGate"]);
   });
@@ -76,6 +76,13 @@ describe("screen resolver (repo app code)", () => {
   it('follows a lazy import (`import("./x")`) to the screen that draws it (3D garden → home tab)', () => {
     const impl = "apps/mobile/src/features/garden/components/garden-canvas-impl.tsx";
     expect(ids(impl, lineOf(impl, "m.home_garden_webgl_unavailable()"))).toContain("Tabs:home");
+  });
+
+  it("follows shared logic (packages/domain) the app imports to its screen", () => {
+    const profile = "packages/domain/src/seed-identity/profile.ts";
+    expect(ids(profile, lineOf(profile, "m.settings_profile_nickname_banned()"))).toContain(
+      "Profile"
+    );
   });
 
   it("names code outside the app by where it runs", () => {

@@ -1,5 +1,5 @@
-import { ACCOUNT_HEADER } from "@mobile/lib/account-header";
 import { db } from "@seedbook/database";
+import { ACCOUNT_HEADER } from "@seedbook/domain/account-header";
 import { hasRequiredConsents } from "@server/consents/consents";
 import { getLegalVersions } from "@server/legal/legal-versions";
 import { auth } from "@server/lib/auth";

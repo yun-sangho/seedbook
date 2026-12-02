@@ -1,7 +1,7 @@
 import type { InvestmentItem, StockHolding } from "@mobile/features/investments/types/types";
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
+import type { PortfolioAllocation } from "@seedbook/domain/portfolio/types";
 import { describe, expect, it } from "vitest";
-import type { PortfolioAllocation } from "../types/types";
 import { portfolioStockRows, withAllocationIds } from "./portfolio-stock-rows";
 
 function holding(ticker: string, name: string, quantity: number): StockHolding {

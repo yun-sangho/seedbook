@@ -1,6 +1,7 @@
+import type { StorageMode } from "@seedbook/domain/storage-mode";
 import { accountFetch } from "./account-storage";
 import { downloadAllFromCloud, uploadAllToCloud } from "./storage-migration";
-import { type StorageMode, saveStorageMode } from "./storage-mode";
+import { saveStorageMode } from "./storage-mode";
 import { rehydrateAllRecordStores } from "./sync/record-sync-stores";
 
 const STORAGE_MODE_URL = "/api/me/storage-mode";

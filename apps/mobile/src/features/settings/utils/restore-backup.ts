@@ -8,7 +8,7 @@ import {
 import type { RecordChange } from "@mobile/lib/sync/v2/changes";
 import { type RecordMap, SYNCED_TYPES } from "@mobile/lib/sync/v2/records";
 import { recordTypesAt } from "@seedbook/domain";
-import { backupAccountTag } from "./backup-ids";
+import { backupAccountTag } from "@seedbook/domain/backup-ids";
 import { type BackupSections, reassignIds } from "./reassign-ids";
 
 /**

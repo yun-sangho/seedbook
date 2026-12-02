@@ -1,5 +1,4 @@
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
-import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { describeDriftRuleShort } from "@mobile/features/portfolio/utils/drift-percent";
 import type { PortfolioDriftSummary } from "@mobile/features/portfolio/utils/summarize-portfolio-drift";
 import { useCopyVersion } from "@mobile/lib/live-copy";
@@ -7,6 +6,7 @@ import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
+import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 
 /**
  * 포트폴리오 상세에서 가장 중요한 정보 — 이 포트폴리오의 리밸런싱 기준. 탭 위에 두어 어느 탭에서도 보인다.

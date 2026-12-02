@@ -16,7 +16,7 @@ import type { CashItem, InvestmentItem, StockHolding } from "../types/types";
 import { defaultAccountName } from "../utils/account-kind";
 import type { HoldingSeed } from "../utils/holding-seeds";
 
-export type { HoldingsSortOption } from "../types/holdings-sort";
+export type { HoldingsSortOption } from "@seedbook/domain/holdings-sort";
 
 /** 새 예수금 항목의 이름. 부를 때마다 읽는다 — 받은 문구로 바뀐다 (`lib/live-copy.ts`). */
 export function defaultCashLabel(): string {

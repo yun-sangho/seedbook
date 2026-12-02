@@ -1,4 +1,4 @@
-import { pickRandom } from "@mobile/lib/seed-identity/seed-avatar";
+import { pickRandom } from "@seedbook/domain/seed-identity/seed-avatar";
 
 /** 실명 대신 쓰는 닉네임: "형용사 + 씨앗/식물 명사" (예: "푸른 새싹"). */
 

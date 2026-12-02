@@ -1,6 +1,6 @@
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
-import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
+import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { GardenOverviewList } from "./garden-overview-list";

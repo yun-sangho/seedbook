@@ -1,26 +1,12 @@
 // @vitest-environment node
 
-import { HOLDINGS_SORT_OPTION_VALUES } from "@mobile/features/investments/types/holdings-sort";
 import type {
   CashItem,
   InvestmentItem,
   StockHolding,
 } from "@mobile/features/investments/types/types";
 import { normalizeInvestment } from "@mobile/features/investments/utils/normalize-investment";
-import { ACCOUNT_SORT_OPTION_VALUES } from "@mobile/features/investments/utils/sort-accounts";
-import {
-  DEFAULT_DRIFT_MODE,
-  DEFAULT_DRIFT_THRESHOLD_PERCENT,
-  MAX_PLANT_STAGE as WEB_MAX_PLANT_STAGE,
-} from "@mobile/features/portfolio/types/constants";
-import type {
-  GoalItem,
-  PortfolioAllocation,
-  PortfolioItem,
-  WishItem,
-} from "@mobile/features/portfolio/types/types";
 import { normalizePortfolio } from "@mobile/features/portfolio/utils/normalize-portfolio";
-import { PORTFOLIO_STOCK_SORT_OPTION_VALUES } from "@mobile/features/portfolio/utils/sort-portfolio-stock-rows";
 import type {
   RebalancingHold,
   RebalancingOrder,
@@ -28,15 +14,7 @@ import type {
   RebalancingSessionAccount,
   RebalancingTask,
 } from "@mobile/features/rebalancing/types/types";
-import { parseCollapsedSections } from "@mobile/features/rebalancing/utils/collapsed-sections";
 import { normalizeSession } from "@mobile/features/rebalancing/utils/normalize-session";
-import { isRebalancingTaskSort } from "@mobile/features/rebalancing/utils/sort-rebalancing-tasks";
-import {
-  type AccountPreferences,
-  DEFAULT_ACCOUNT_PREFERENCES,
-  invalidPreferenceKeys,
-  parseAccountPreferences,
-} from "@mobile/features/settings/utils/account-preferences";
 import {
   ACCOUNT_SORT_OPTIONS,
   account,
@@ -66,6 +44,30 @@ import {
   settings,
   wish,
 } from "@seedbook/domain";
+import {
+  type AccountPreferences,
+  DEFAULT_ACCOUNT_PREFERENCES,
+  invalidPreferenceKeys,
+  parseAccountPreferences,
+} from "@seedbook/domain/account-preferences";
+import { parseCollapsedSections } from "@seedbook/domain/collapsed-sections";
+import { HOLDINGS_SORT_OPTION_VALUES } from "@seedbook/domain/holdings-sort";
+import {
+  DEFAULT_DRIFT_MODE,
+  DEFAULT_DRIFT_THRESHOLD_PERCENT,
+  MAX_PLANT_STAGE as WEB_MAX_PLANT_STAGE,
+} from "@seedbook/domain/portfolio/constants";
+import type {
+  GoalItem,
+  PortfolioAllocation,
+  PortfolioItem,
+  WishItem,
+} from "@seedbook/domain/portfolio/types";
+import {
+  ACCOUNT_SORT_OPTION_VALUES,
+  isRebalancingTaskSort,
+  PORTFOLIO_STOCK_SORT_OPTION_VALUES,
+} from "@seedbook/domain/sort-options";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { PLANNED_CLIENT_FIELDS } from "./exceptions";
 

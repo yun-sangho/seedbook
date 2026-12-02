@@ -4,19 +4,19 @@ import { CoinAvatar } from "@mobile/components/coin-avatar";
 import { authClient } from "@mobile/lib/auth-client";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { coinOf, otherCoinAvatar } from "@mobile/lib/seed-identity/coin-avatar";
-import {
-  NICKNAME_MAX_LENGTH,
-  nicknameError,
-  nicknameErrorMessage,
-  normalizeNickname,
-} from "@mobile/lib/seed-identity/profile";
-import { profileImageKey } from "@mobile/lib/seed-identity/profile-image";
-import type { SeedAvatarVariant } from "@mobile/lib/seed-identity/seed-avatar";
 import { randomNickname } from "@mobile/lib/seed-identity/seed-nickname";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { PrefixIcon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
+import {
+  NICKNAME_MAX_LENGTH,
+  nicknameError,
+  nicknameErrorMessage,
+  normalizeNickname,
+} from "@seedbook/domain/seed-identity/profile";
+import { profileImageKey } from "@seedbook/domain/seed-identity/profile-image";
+import type { SeedAvatarVariant } from "@seedbook/domain/seed-identity/seed-avatar";
 
 /**
  * 프로필(동전·닉네임) 편집 상태. 저장은 `updateUser` — 서버도 같은 규칙으로 검사한다. 동전은 아바타 키로

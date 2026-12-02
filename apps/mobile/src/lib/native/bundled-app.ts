@@ -8,7 +8,7 @@
  * - dev live-reload (`CAP_SERVER_URL`) — 네이티브지만 화면을 dev 서버에서 받으므로 origin 이 서버다.
  */
 
-import { decideAppRoute } from "../device";
+import { decideAppRoute } from "@seedbook/domain/app-routes";
 
 interface CapacitorGlobal {
   isNativePlatform?: () => boolean;

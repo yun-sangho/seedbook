@@ -6,7 +6,6 @@ import {
   useNotificationSettingsStore,
 } from "@mobile/features/notifications/stores/notification-settings-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
-import { isIosAppUserAgent } from "@mobile/lib/device";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import {
   type NotificationPermission,
@@ -14,12 +13,13 @@ import {
   openAppSettings,
   requestNotificationPermission,
 } from "@mobile/lib/native/notifications";
-import { getStorageMode, type StorageMode } from "@mobile/lib/storage-mode";
+import { getStorageMode } from "@mobile/lib/storage-mode";
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem, ListSwitchItem } from "@mobile/seed-design/ui/list";
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { Switchmark } from "@mobile/seed-design/ui/switch";
 import { Icon } from "@seed-design/react";
+import { isIosAppUserAgent } from "@seedbook/domain/app-routes";
 import { m } from "@seedbook/domain/copy";
 import {
   driftRepeatLabel,
@@ -27,6 +27,7 @@ import {
   QUIET_START_HOUR,
   REBALANCING_REMINDER_DAYS,
 } from "@seedbook/domain/notifications";
+import type { StorageMode } from "@seedbook/domain/storage-mode";
 import { useFlow } from "@stackflow/react";
 
 const chevron = <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />;

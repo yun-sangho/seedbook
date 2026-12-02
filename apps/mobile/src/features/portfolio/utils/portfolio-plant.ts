@@ -1,7 +1,7 @@
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import { computeAccountValuation } from "@mobile/features/investments/utils/compute-account-valuation";
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
-import type { PlantGoal, PlantProgress, PortfolioItem } from "../types/types";
+import type { PlantGoal, PlantProgress, PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { resolvePortfolioAccounts } from "./resolve-portfolio-accounts";
 
 /**

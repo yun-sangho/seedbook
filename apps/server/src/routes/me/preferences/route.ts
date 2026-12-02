@@ -1,8 +1,8 @@
+import { db } from "@seedbook/database";
 import {
   invalidPreferenceKeys,
   parseAccountPreferences,
-} from "@mobile/features/settings/utils/account-preferences";
-import { db } from "@seedbook/database";
+} from "@seedbook/domain/account-preferences";
 import { resolveUserId } from "@server/lib/auth-server";
 import { readAccountPreferences, writeAccountPreferences } from "@server/preferences/preferences";
 

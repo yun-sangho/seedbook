@@ -4,10 +4,14 @@ import {
   type StockPricePoint,
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
+import { INITIAL_PLANT_PROGRESS } from "@seedbook/domain/portfolio/constants";
+import { withProgress } from "@seedbook/domain/portfolio/goal-progress";
+import type {
+  PlantProgress,
+  PortfolioAllocation,
+  PortfolioItem,
+} from "@seedbook/domain/portfolio/types";
 import { describe, expect, it } from "vitest";
-import { INITIAL_PLANT_PROGRESS } from "../types/constants";
-import type { PlantProgress, PortfolioAllocation, PortfolioItem } from "../types/types";
-import { withProgress } from "./goal-progress";
 import { portfolioPlantView, portfolioRebalancingState } from "./portfolio-plant-view";
 
 function holding(ticker: string, quantity: number): StockHolding {

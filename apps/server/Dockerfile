@@ -26,16 +26,14 @@ RUN pnpm install --frozen-lockfile
 FROM deps AS build
 
 COPY packages/typescript-config/ ./packages/typescript-config/
-COPY packages/tailwind-config/ ./packages/tailwind-config/
 COPY packages/database/ ./packages/database/
 COPY packages/domain/ ./packages/domain/
 # 문구 규칙 (`@seedbook/copy/rules`) — 운영 명령 `notice:publish` 가 공지 본문을 앱 문구와 같은 규칙으로 검사한다.
 COPY packages/copy/src/ ./packages/copy/src/
 # 서버 (Hono): API·인증·`public/` 파일(아이콘·sw.js)·앱 경로 redirect. 소개 사이트는 운영 Caddy 가 준다.
 COPY apps/server/ ./apps/server/
-# 앱 화면 코드 (apps/mobile/src). 서버가 `@mobile/*` 로 가져다 쓴다 — 앱 화면 자체는 서빙하지 않는다
-# (2026-12 모바일 웹 종료). 네이티브 프로젝트(android·ios)는 .dockerignore 로 뺀다.
-COPY apps/mobile/ ./apps/mobile/
+# 앱 화면 코드(apps/mobile)는 담지 않는다 — 서버는 앱 코드를 import 하지 않고(biome.json noRestrictedImports)
+# 앱 화면도 서빙하지 않는다. 앱 package.json 은 위(deps)에서 워크스페이스 설치용으로만 둔다.
 
 # 서버와 그것이 쓰는 모든 코드·의존성을 묶는다 (apps/server/dist/server.js, 운영 명령 dist/cli.js — `vite.build.config.ts`).
 RUN pnpm --filter @seedbook/server build

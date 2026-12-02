@@ -1,4 +1,4 @@
-import { decideWebRoute } from "@mobile/lib/device";
+import { decideWebRoute } from "@seedbook/domain/app-routes";
 import { app as apiApp } from "@server/app";
 import { servePublicFile } from "@server/site/public-files";
 import { Hono } from "hono";

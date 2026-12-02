@@ -1,9 +1,9 @@
+import { accountFetch } from "@mobile/lib/account-storage";
+import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import {
   type AccountPreferences,
   parseAccountPreferences,
-} from "@mobile/features/settings/utils/account-preferences";
-import { accountFetch } from "@mobile/lib/account-storage";
-import { usePreferencesStore } from "@mobile/lib/preferences-store";
+} from "@seedbook/domain/account-preferences";
 
 /**
  * 계정에 저장된 화면 설정을 서버에서 받아온다. 로그인하지 않았거나 실패하면 null —

@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { type LegalDocumentLink, LegalMarkdown } from "@mobile/components/legal-markdown";
-import type { DocumentPage } from "@mobile/lib/legal/catalog";
 import { koreanDate } from "@mobile/lib/legal-documents";
 import { Article, Text } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
+import type { DocumentPage } from "@seedbook/domain/legal/catalog";
 
 function Notice({ children }: { children: ReactNode }) {
   return (

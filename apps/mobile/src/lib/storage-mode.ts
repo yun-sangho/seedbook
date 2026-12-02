@@ -1,3 +1,4 @@
+import type { StorageMode } from "@seedbook/domain/storage-mode";
 import { accountFetch, accountStorage } from "./account-storage";
 import { flushDeviceStorage } from "./device-storage";
 
@@ -12,8 +13,6 @@ import { flushDeviceStorage } from "./device-storage";
  */
 
 export const STORAGE_MODE_KEY = "seedbook.storageMode";
-
-export type StorageMode = "local" | "cloud";
 
 /**
  * 현재 저장소 모드를 반환한다. SSR / 값 없음 / 잘못된 값은 모두 `local` 로

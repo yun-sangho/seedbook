@@ -265,9 +265,6 @@ importers:
       '@seedbook/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@seedbook/mobile':
-        specifier: workspace:*
-        version: link:../mobile
       better-auth:
         specifier: ^1.7.23
         version: 1.7.23(drizzle-orm@0.45.4)(vitest@5.1.0)
@@ -293,6 +290,9 @@ importers:
       '@seedbook/copy':
         specifier: workspace:*
         version: link:../../packages/copy
+      '@seedbook/mobile':
+        specifier: workspace:*
+        version: link:../mobile
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2

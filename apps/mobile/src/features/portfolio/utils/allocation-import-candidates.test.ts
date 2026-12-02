@@ -3,8 +3,8 @@ import {
   type StockPricePoint,
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
+import type { PortfolioAllocation, PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { describe, expect, it } from "vitest";
-import type { PortfolioAllocation, PortfolioItem } from "../types/types";
 import { candidatesFromAccount, candidatesFromPortfolio } from "./allocation-import-candidates";
 
 function holding(ticker: string, quantity: number, market = "KOSPI"): StockHolding {

@@ -1,7 +1,8 @@
+import type { StorageMode } from "@seedbook/domain/storage-mode";
 import type { StateStorage } from "zustand/middleware";
 import { accountStorage, afterAccountReady } from "./account-storage";
 import { resolveFirstOpenStorageMode } from "./first-open-storage-mode";
-import { getStorageMode, type StorageMode } from "./storage-mode";
+import { getStorageMode } from "./storage-mode";
 import { normalizePersistedEnvelope } from "./sync/normalize-envelope";
 import { getRecordLayer, initialCloudSync } from "./sync/record-sync";
 import { isRecordStoreKey, STORE_SHAPES } from "./sync/v2/store-records";

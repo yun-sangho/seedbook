@@ -3,9 +3,10 @@ import { IconExclamationmarkCircleLine } from "@karrotmarket/react-monochrome-ic
 import { useSyncStatusStore } from "@mobile/features/settings/stores/sync-status-store";
 import { syncProblem, syncProblemTitle } from "@mobile/features/settings/utils/sync-problem";
 import { useCopyVersion } from "@mobile/lib/live-copy";
-import { getStorageMode, type StorageMode } from "@mobile/lib/storage-mode";
+import { getStorageMode } from "@mobile/lib/storage-mode";
 import { ActionablePageBanner } from "@mobile/seed-design/ui/page-banner";
 import { m } from "@seedbook/domain/copy";
+import type { StorageMode } from "@seedbook/domain/storage-mode";
 import { useFlow } from "@stackflow/react";
 
 /**

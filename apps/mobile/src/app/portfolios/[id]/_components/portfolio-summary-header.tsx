@@ -4,7 +4,6 @@ import { Plant3DView } from "@mobile/features/garden/components/plant-3d-view";
 import { gardenPlantOptions } from "@mobile/features/garden/utils/garden-home";
 import type { AccountsSummary } from "@mobile/features/investments/utils/summarize-accounts";
 import { PortfolioPlantAvatar } from "@mobile/features/portfolio/components/portfolio-plant-avatar";
-import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import {
@@ -17,6 +16,7 @@ import { formatReturnRate, formatWithCommas, numberToKorean } from "@mobile/util
 import { formatProfitWon } from "@mobile/utils/profit-color";
 import { VisuallyHidden } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
+import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 
 /** 펼침 항목 하나의 값 (SEED Accordion 은 항목을 값으로 연다). */
 const PLANT_ITEM = "plant";

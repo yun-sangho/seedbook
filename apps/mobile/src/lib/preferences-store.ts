@@ -1,9 +1,9 @@
+import { createAccountStateStorage } from "@mobile/lib/account-storage";
 import {
   type AccountPreferences,
   DEFAULT_ACCOUNT_PREFERENCES,
   parseAccountPreferences,
-} from "@mobile/features/settings/utils/account-preferences";
-import { createAccountStateStorage } from "@mobile/lib/account-storage";
+} from "@seedbook/domain/account-preferences";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 

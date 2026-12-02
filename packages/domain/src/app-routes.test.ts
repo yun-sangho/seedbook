@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideAppRoute, decideWebRoute, isNativeAppUserAgent } from "./device";
+import { decideAppRoute, decideWebRoute, isNativeAppUserAgent } from "./app-routes";
 
 const IPAD_NATIVE_APP =
   "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 SeedbookApp/1";

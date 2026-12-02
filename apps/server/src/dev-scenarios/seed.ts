@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { consentDocuments } from "@mobile/lib/legal/catalog";
-import { seedAvatarKey } from "@mobile/lib/seed-identity/seed-avatar";
 import { type Database, lockChangeSeqs, schema } from "@seedbook/database";
 import { RECORDS } from "@seedbook/domain";
 import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
 import { kstDateString } from "@seedbook/domain/kst";
+import { consentDocuments } from "@seedbook/domain/legal/catalog";
 import { parseNotificationSettings } from "@seedbook/domain/notifications";
+import { seedAvatarKey } from "@seedbook/domain/seed-identity/seed-avatar";
 import { parseSnapshotPayloads } from "@seedbook/domain/v1/account-snapshot-record";
 import { saveAccountSnapshots } from "@server/account-snapshots/account-snapshot-transfer";
 import { recordConsents } from "@server/consents/consents";

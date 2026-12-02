@@ -26,7 +26,9 @@ const savedMode = async () =>
 /** 같은 기기에서 페이지를 새로 연 것처럼 모듈을 다시 불러온다. */
 async function launch(platform: "web" | "native" = "native") {
   vi.resetModules();
-  vi.doMock("./device", () => ({ isNativeAppUserAgent: () => platform === "native" }));
+  vi.doMock("@seedbook/domain/app-routes", () => ({
+    isNativeAppUserAgent: () => platform === "native",
+  }));
   vi.doMock("./native/device-db/capacitor-driver", () => ({
     openCapacitorSqlDriver: async () => slow.driver,
     openCapacitorSnapshotStore: async () => null,
@@ -46,7 +48,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.doUnmock("./device");
+  vi.doUnmock("@seedbook/domain/app-routes");
   vi.doUnmock("./native/device-db/capacitor-driver");
   vi.useRealTimers();
   vi.unstubAllGlobals();

@@ -5,8 +5,8 @@
  * better-auth 가 그 경로에 `?error=<코드>` 를 붙여 돌려보내고 로그인 화면이 안내로 바꾼다.
  */
 
-import { m } from "@seedbook/domain/copy";
-import { APP_HOME, APP_SECTIONS } from "./device";
+import { APP_HOME, APP_SECTIONS } from "./app-routes";
+import { m } from "./copy";
 
 export const DEFAULT_RETURN_PATH = APP_HOME;
 

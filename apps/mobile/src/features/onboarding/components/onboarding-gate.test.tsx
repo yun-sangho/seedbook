@@ -6,7 +6,7 @@ import {
   activateAccount,
 } from "@mobile/lib/account-storage";
 import { signUpAvatarFor } from "@mobile/lib/seed-identity/coin-avatar";
-import { seedAvatarId } from "@mobile/lib/seed-identity/seed-avatar";
+import { seedAvatarId } from "@seedbook/domain/seed-identity/seed-avatar";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ONBOARDING_PROGRESS_KEY } from "../utils/onboarding-flow";

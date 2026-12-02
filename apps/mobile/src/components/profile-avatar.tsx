@@ -1,6 +1,6 @@
 import { CoinAvatar } from "@mobile/components/coin-avatar";
 import { coinOf } from "@mobile/lib/seed-identity/coin-avatar";
-import type { SeedAvatarVariant } from "@mobile/lib/seed-identity/seed-avatar";
+import type { SeedAvatarVariant } from "@seedbook/domain/seed-identity/seed-avatar";
 import { UserRound } from "lucide-react";
 
 /**

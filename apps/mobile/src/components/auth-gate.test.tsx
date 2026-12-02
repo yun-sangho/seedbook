@@ -1,5 +1,6 @@
 import { LAST_LOGIN_METHOD_KEY } from "@mobile/lib/last-login-method";
-import { STORAGE_MODE_KEY, type StorageMode } from "@mobile/lib/storage-mode";
+import { STORAGE_MODE_KEY } from "@mobile/lib/storage-mode";
+import type { StorageMode } from "@seedbook/domain/storage-mode";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthGate } from "./auth-gate";

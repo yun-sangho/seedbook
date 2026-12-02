@@ -47,7 +47,7 @@
 
 ## Key Files
 
-- App entry + dev/build config: `apps/mobile/index.html`, `apps/mobile/src/main.tsx`, `apps/mobile/vite.config.ts`; 운영 웹·서버: `apps/server/src/web.ts`·`server.ts`·`main.ts`, `apps/server/Dockerfile`, `apps/mobile/src/lib/device.ts`
+- App entry + dev/build config: `apps/mobile/index.html`, `apps/mobile/src/main.tsx`, `apps/mobile/vite.config.ts`; 운영 웹·서버: `apps/server/src/web.ts`·`server.ts`·`main.ts`, `apps/server/Dockerfile`, 앱 경로 규칙 `packages/domain/src/app-routes.ts`
 - Number formatting: `apps/mobile/src/utils/number-format.ts`
 - Rebalancing math: `apps/mobile/src/features/portfolio/utils/compute-rebalancing-gap.ts`, `linked-portfolio-status.ts`
 - Sync client: `apps/mobile/src/lib/sync/v2/` (record layer, store ↔ records, sync state, engine, mode switch, backup), `apps/mobile/src/lib/sync/record-sync.ts`

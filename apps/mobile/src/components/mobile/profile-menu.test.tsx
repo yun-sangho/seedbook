@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { BottomActionSlotContext } from "@mobile/components/mobile/bottom-action";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
-import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
-import type { PlantStage, PortfolioItem } from "@mobile/features/portfolio/types/types";
-import { withProgress } from "@mobile/features/portfolio/utils/goal-progress";
+import { INITIAL_PLANT_PROGRESS } from "@seedbook/domain/portfolio/constants";
+import { withProgress } from "@seedbook/domain/portfolio/goal-progress";
+import type { PlantStage, PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProfileEditor } from "./profile-menu";

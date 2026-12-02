@@ -14,18 +14,18 @@ import {
 } from "@mobile/lib/last-login-method";
 import { type LegalDocumentId, legalDocuments } from "@mobile/lib/legal-documents";
 import { useCopyVersion } from "@mobile/lib/live-copy";
-import {
-  LOGIN_ERROR_PARAM,
-  loginErrorMessage,
-  loginFailedMessage,
-  resolveReturnPath,
-} from "@mobile/lib/login-flow";
 import { canSignInWith } from "@mobile/lib/native/social-login";
 import { useHideSplash } from "@mobile/lib/native/splash";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { Box } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
+import {
+  LOGIN_ERROR_PARAM,
+  loginErrorMessage,
+  loginFailedMessage,
+  resolveReturnPath,
+} from "@seedbook/domain/login-flow";
 
 // 앱 번들 빌드(vite.config.ts `define`)가 치환한다.
 const isDevEnv = process.env.NODE_ENV === "development";

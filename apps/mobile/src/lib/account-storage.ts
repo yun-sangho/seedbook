@@ -2,8 +2,8 @@ import {
   ACCOUNT_SNAPSHOT_STORAGE_KEY,
   HOLDINGS_HISTORY_STORAGE_KEY,
 } from "@mobile/features/investments/utils/account-value-history";
+import { ACCOUNT_HEADER } from "@seedbook/domain/account-header";
 import type { StateStorage } from "zustand/middleware";
-import { ACCOUNT_HEADER } from "./account-header";
 import { apiFetch } from "./api-client";
 import {
   afterDeviceStorageReady,

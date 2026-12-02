@@ -1,9 +1,9 @@
-import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { driftRuleExample } from "@mobile/features/portfolio/utils/drift-percent";
 import { markCopyValue, splitMarkedCopy } from "@mobile/lib/copy-marks";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
 import { m } from "@seedbook/domain/copy";
+import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 
 /**
  * 기준을 실제 숫자로 푼 예시 한 줄 ("비중 20% → 17%~23% 밖이면 기준 벗어남").

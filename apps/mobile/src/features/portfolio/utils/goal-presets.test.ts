@@ -1,5 +1,5 @@
+import { INITIAL_PLANT_PROGRESS } from "@seedbook/domain/portfolio/constants";
 import { describe, expect, it } from "vitest";
-import { INITIAL_PLANT_PROGRESS } from "../types/constants";
 import { amountPresetSteps, goalPresetBase, goalPresets } from "./goal-presets";
 import { nextGoalError } from "./plant-season";
 

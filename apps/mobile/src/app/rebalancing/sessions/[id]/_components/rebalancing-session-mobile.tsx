@@ -26,10 +26,7 @@ import {
   sessionAccount,
   sessionAccountId,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
-import {
-  type RebalancingTaskSort,
-  sortRebalancingTasks,
-} from "@mobile/features/rebalancing/utils/sort-rebalancing-tasks";
+import { sortRebalancingTasks } from "@mobile/features/rebalancing/utils/sort-rebalancing-tasks";
 import {
   type RebalancingCashOutlook,
   rebalancingCashOutlook,
@@ -44,6 +41,7 @@ import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { formatSignedWon, formatWithCommas, numberToKorean } from "@mobile/utils/number-format";
 import { Divider, Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
+import type { RebalancingTaskSort } from "@seedbook/domain/sort-options";
 import { useFlow } from "@stackflow/react";
 import { CompleteRebalancingSheet } from "./complete-rebalancing-sheet";
 import { RebalancingResultSection } from "./rebalancing-result-section";

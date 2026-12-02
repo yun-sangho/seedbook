@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { isNativeAppUserAgent } from "@mobile/lib/device";
 import { afterDeviceStorageReady, getDeviceStorage } from "@mobile/lib/device-storage";
 import { applySystemBarsStyle } from "@mobile/lib/native/system-bars";
+import { isNativeAppUserAgent } from "@seedbook/domain/app-routes";
 
 /**
  * 앱(SPA) 화면 모드: 시스템(기본)·라이트·다크 (설정 → 화면 모드). `<html>` 에 거는 것:

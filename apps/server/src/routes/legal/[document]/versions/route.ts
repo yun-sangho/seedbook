@@ -3,7 +3,7 @@ import { getLegalVersions } from "@server/legal/legal-versions";
 
 /**
  * 약관·개인정보처리방침의 모든 버전 원문 (본문은 작은 마크다운 그대로, 시행일·요약·재동의 여부와 함께, 순서 없음).
- * 시행 중인 버전은 받는 쪽이 오늘 날짜로 고른다 (`@mobile/lib/legal/catalog` `documentPage`) — 앱 안 문서 화면과
+ * 시행 중인 버전은 받는 쪽이 오늘 날짜로 고른다 (`@seedbook/domain/legal/catalog` `documentPage`) — 앱 안 문서 화면과
  * 소개 사이트의 `/terms`·`/privacy` 가 읽는다. 로그인이 필요 없다.
  *
  * 옛 앱은 버전 하나를 골라 주는 `/api/legal/[document]` 를 그대로 읽는다 (지우지 않는다).

@@ -1,11 +1,11 @@
+import { type Database, schema } from "@seedbook/database";
+import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
 import {
   nicknameError,
   normalizeNickname,
   profileImageError,
-} from "@mobile/lib/seed-identity/profile";
-import { parseProfileImage } from "@mobile/lib/seed-identity/profile-image";
-import { type Database, schema } from "@seedbook/database";
-import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
+} from "@seedbook/domain/seed-identity/profile";
+import { parseProfileImage } from "@seedbook/domain/seed-identity/profile-image";
 import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { APIError } from "better-auth/api";
 import type { OAuth2Tokens } from "better-auth/oauth2";
