@@ -47,8 +47,23 @@ export const DEPLOY_WORKFLOWS = [
     paths: [
       // 소개 사이트(Vite, 미리 그린 정적 파일).
       "apps/site/**",
-      // 사이트가 `@mobile/*` 로 가져다 쓰는 앱 코드·스타일, 공용 순수 로직.
-      "apps/mobile/src/**",
+      // 사이트가 `@mobile/*` 로 가져다 쓰는 앱 모듈(사이트 빌드에 들어가는 것만 — 사이트 CSS 의 Tailwind @source 와 같은 범위,
+      // site-build-paths.test.ts 가 확인)·스타일, 공용 순수 로직.
+      "apps/mobile/src/*.css",
+      "apps/mobile/src/components/legal-*",
+      "apps/mobile/src/features/garden/**",
+      "apps/mobile/src/features/investments/utils/account-value-history.ts",
+      "apps/mobile/src/lib/api-client.ts",
+      "apps/mobile/src/lib/art-colors.ts",
+      "apps/mobile/src/lib/device-storage.ts",
+      "apps/mobile/src/lib/legal-documents.ts",
+      "apps/mobile/src/lib/live-copy.ts",
+      "apps/mobile/src/lib/utils.ts",
+      "apps/mobile/src/lib/legal/**",
+      "apps/mobile/src/lib/native/**",
+      "apps/mobile/src/lib/sync/v2/records.ts",
+      "apps/mobile/src/lib/sync/v2/device-record-store.ts",
+      "apps/mobile/src/seed-design/**",
       "apps/mobile/package.json",
       "packages/tailwind-config/**",
       "packages/domain/src/**",
@@ -63,7 +78,10 @@ export const DEPLOY_WORKFLOWS = [
       ".github/workflows/deploy-site.yml",
       // 운영 호스트 ssh 설정 (호스트 키 고정) — 배포 job 이 쓴다.
       ".github/actions/deploy-ssh/**",
+      // 문서·테스트는 빌드에 들어가지 않는다.
       "!**/*.md",
+      "!**/*.test.ts",
+      "!**/*.test.tsx",
     ],
   },
 ];
@@ -91,7 +109,7 @@ export function matchesPath(file, pattern) {
  * @param {string} file
  * @param {string[]} paths
  */
-function pathsInclude(file, paths) {
+export function pathsInclude(file, paths) {
   let included = false;
   for (const pattern of paths) {
     const negated = pattern.startsWith("!");

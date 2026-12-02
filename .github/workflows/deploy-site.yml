@@ -5,9 +5,11 @@ name: Deploy site
 # 사이트가 쓰는 경로가 바뀐 main push 에만 돈다. 수동 실행(workflow_dispatch)은 고른 ref 의 사이트를 다시 올린다 (롤백).
 # paths 는 scripts/check-deploy-lib.mjs 의 DEPLOY_WORKFLOWS 와 같아야 한다 (테스트가 확인).
 #   - 소개 사이트(apps/site)
-#   - 사이트가 `@mobile/*` 로 가져다 쓰는 앱 코드·스타일(apps/mobile/src, tailwind-config)과 공용 순수 로직(packages/domain)
+#   - 사이트가 `@mobile/*` 로 가져다 쓰는 앱 모듈·스타일(apps/mobile/src 의 일부, tailwind-config)과 공용 순수 로직(packages/domain).
+#     앱 모듈은 사이트 빌드에 실제로 들어가는 것만 — 사이트 CSS 의 Tailwind @source(apps/site/src/globals.css)도 같은 범위다.
+#     사이트 빌드에 들어가는 파일 ⊂ paths·@source 는 apps/server/test/check-deploy/site-build-paths.test.ts 가 확인한다
 #   - 의존성 설치에 영향을 주는 루트 파일, 호스트 배포 스크립트(deploy/deploy-site.sh), 이 워크플로
-#   - 문서(**/*.md)는 넣지 않는다. 빼는 패턴은 목록 맨 뒤에
+#   - 문서(**/*.md)·테스트(*.test.ts(x))는 넣지 않는다 — 빌드에 들어가지 않는다. 빼는 패턴은 목록 맨 뒤에
 #
 # 흐름: 검사(수동 실행은 ci.yml 전부, push 는 사이트 테스트) → 사이트 빌드 → tar.gz 와 deploy-site.sh 를 사이트 폴더(/srv/seedbook-site)의 .upload/ 에 올려
 # `deploy-site.sh <tar.gz> <sha>` (새 릴리스 폴더에 풀고 current 링크를 원자적으로 바꾼다, 최근 5개 보관)
@@ -18,7 +20,21 @@ on:
     branches: [main]
     paths:
       - apps/site/**
-      - apps/mobile/src/**
+      - apps/mobile/src/*.css
+      - apps/mobile/src/components/legal-*
+      - apps/mobile/src/features/garden/**
+      - apps/mobile/src/features/investments/utils/account-value-history.ts
+      - apps/mobile/src/lib/api-client.ts
+      - apps/mobile/src/lib/art-colors.ts
+      - apps/mobile/src/lib/device-storage.ts
+      - apps/mobile/src/lib/legal-documents.ts
+      - apps/mobile/src/lib/live-copy.ts
+      - apps/mobile/src/lib/utils.ts
+      - apps/mobile/src/lib/legal/**
+      - apps/mobile/src/lib/native/**
+      - apps/mobile/src/lib/sync/v2/records.ts
+      - apps/mobile/src/lib/sync/v2/device-record-store.ts
+      - apps/mobile/src/seed-design/**
       - apps/mobile/package.json
       - packages/tailwind-config/**
       - packages/domain/src/**
@@ -32,6 +48,8 @@ on:
       - .github/workflows/deploy-site.yml
       - .github/actions/deploy-ssh/**
       - "!**/*.md"
+      - "!**/*.test.ts"
+      - "!**/*.test.tsx"
   workflow_dispatch:
 
 concurrency:
@@ -39,7 +57,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
   SITE_PATH: /srv/seedbook-site
 
 jobs:
