@@ -3,12 +3,10 @@ name: ${COMPOSE_PROJECT_NAME:-seedbook}
 # Production stack.
 # - Postgres는 Supabase(managed)를 쓰므로 컴포즈에 포함하지 않는다.
 # - 이미지는 GitHub Actions 가 GHCR 에 푸시하고, 서버는 pull 만 한다.
-# - 런타임 env(DATABASE_URL, BETTER_AUTH_*, KAKAO_*, WEB_IMAGE_TAG, WEB_PORT 등)는
-#   GitHub Secrets/Vars 에 보관해 워크플로 deploy job 이 SSH 세션에 export 한다.
-#   docker compose 는 shell env 를 우선 사용하므로 .env.local 없이 동작한다.
-# - 서버에서 수동 디버깅이 필요하면 `set -a; source <(echo "$ENV_DUMP"); set +a`
-#   같은 식으로 임시 export 하거나, .env.local 을 직접 만들어 `docker compose
-#   --env-file .env.local ...` 으로 실행하면 된다 (워크플로에는 영향 없음).
+# - 런타임 env(DATABASE_URL, BETTER_AUTH_*, KAKAO_*, WEB_IMAGE_TAG, WEB_PORT 등)는 GitHub Secrets/Vars 에 보관하고,
+#   배포 job 이 매 배포마다 이 파일과 같은 폴더의 .env (0600) 로 새로 쓴다. docker compose 가 그 .env 를
+#   자동으로 읽으므로 서버에서 손으로 하는 `docker compose logs|ps|exec`·`deploy.sh` 도 그대로 동작한다.
+#   배포 job 은 세션 env 를 지워 .env 값만 쓰게 한다 (compose 는 shell env 를 .env 보다 앞에 둔다).
 # - 서비스는 web 하나다. 예전 stock-crawler 서비스(종목·종가 수집, 계좌 일별 기록, 푸시 알림, 마이그레이션)는
 #   web 이 한다 — 듣기 전에 마이그레이션, SCHEDULER=on 으로 평일 06:00·16:30 작업 (apps/server/src/scheduler).
 #   배포의 `up --remove-orphans` 가 남은 stock-crawler 컨테이너를 지운다.
@@ -23,9 +21,9 @@ services:
     pull_policy: always
     restart: unless-stopped
     environment:
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set in .env.local (Supabase connection string)}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET must be set in .env.local}
-      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?BETTER_AUTH_URL must be set in .env.local (e.g. https://seedbook.boogie.ing)}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set in .env (Supabase connection string)}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET must be set in .env}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?BETTER_AUTH_URL must be set in .env (e.g. https://seedbook.boogie.ing)}
       KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
       KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:-}
       # 네이티브 앱 카카오 SDK 로그인의 ID 토큰 대상(aud) (apps/server/src/lib/kakao-id-token.ts). 없으면 앱은 웹 OAuth.
