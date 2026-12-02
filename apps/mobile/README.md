@@ -2,7 +2,7 @@
 
 이 패키지에는 두 가지가 있다.
 
-1. **앱 화면** — Vite + React SPA (`src/`, `index.html`, `vite.config.ts`). 옛 Next `/m` 트리를 옮긴 것이다.
+1. **앱 화면** — Vite + React SPA (`src/`, `index.html`, `vite.config.ts`).
    - 개발: 루트 `pnpm dev` 가 이 Vite dev 서버(슬롯 web 포트)와 서버(apps/server Hono, API 포트)·소개 사이트를 함께
      띄운다. Vite 가 앱 경로(`/home`·`/accounts/...` 등)는 SPA 로, 소개·약관은 사이트로, 그 밖(`/api`·아이콘)은 서버로 넘긴다.
    - 운영 웹은 앱 화면을 주지 않는다 (2026-12 모바일 웹 종료): 브라우저가 앱 경로를 열면 소개 페이지(`/`)로
@@ -105,7 +105,7 @@ pnpm --filter @seedbook/mobile dev:android-device   # adb 로 연결된 Android 
 `src/lib/native/dev-app-config.test.ts` 가 Dev 의 예외가 출시 구성에 새지 않고 `Info-Dev.plist` 가 `Info.plist` 와
 이름·Dev 블록 말고는 같은지 확인한다 — `Info.plist` 를 고치면 `Info-Dev.plist` 도 같이 고친다.
 
-dev 서버의 Vite 는 CORS 를 Next 에 맡긴다 (`vite.config.ts` `server.cors: false`) — Vite 기본 CORS 는 앱 origin
+dev 서버의 Vite 는 CORS 를 서버(`apps/server/src/lib/cors.ts`)에 맡긴다 (`vite.config.ts` `server.cors: false`) — Vite 기본 CORS 는 앱 origin
 (`capacitor://localhost`) 의 preflight 를 막는다.
 
 로그인:
@@ -128,7 +128,7 @@ Dev 앱은 OTA 기본 채널이 `beta` 이고, 번들을 **이 체크아웃의 d
 | -------------------------------------- | -------------------------------------- | ----------------------------------------------------------------- |
 | 로컬 서명 개인 키 `signing.pem`        | `~/.seedbook/ota-dev/` (레포 밖, 0600) | `dev:ota-publish` 가 번들을 서명                                  |
 | 로컬 공개 키 `public.pem`              | 같은 폴더                              | Dev 앱 빌드에 들어간다 (`SEEDBOOK_OTA_PUBLIC_KEY`)                |
-| 로컬 운영자 토큰 `admin-token`         | 같은 폴더 (0600)                       | `pnpm dev` 가 Next 에 `APP_BUNDLE_ADMIN_TOKEN` 으로 넣는다        |
+| 로컬 운영자 토큰 `admin-token`         | 같은 폴더 (0600)                       | `pnpm dev` 가 서버에 `APP_BUNDLE_ADMIN_TOKEN` 으로 넣는다         |
 | 운영 서명 키 / `APP_BUNDLE_PUBLIC_KEY` | 비밀번호 관리자·GitHub Secret/Variable | 운영 워크플로(`app-bundle.yml`)·출시 앱만. **로컬에 두지 않는다** |
 
 - 키 폴더는 `dev:ios-sim`·`dev:ios-device`·`dev:android-device`·`dev:ota-publish` 가 처음 돌 때 만들고, 모든 체크아웃이

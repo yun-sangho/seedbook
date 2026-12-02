@@ -16,7 +16,7 @@ export default defineConfig({
     globals: true,
     environment: "node",
     include: ["**/*.db.test.ts"],
-    exclude: ["**/node_modules/**", "**/.next/**"],
+    exclude: ["**/node_modules/**"],
     globalSetup: ["./test/db/global-setup.ts"],
     // 테스트 파일들이 같은 DB 를 쓴다 — 사용자 단위로 격리하지만 연결 수를 아끼려고 순차 실행.
     fileParallelism: false,

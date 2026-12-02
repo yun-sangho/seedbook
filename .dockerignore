@@ -1,8 +1,6 @@
 # Dependencies and build outputs should be produced inside the image,
-# not copied from the host (host artifacts may target a different OS/ABI —
-# Prisma engines in particular must be generated on the target platform).
+# not copied from the host (host artifacts may target a different OS/ABI).
 **/node_modules
-**/.next
 **/.turbo
 **/dist
 **/*.tsbuildinfo
