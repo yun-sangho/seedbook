@@ -1,9 +1,9 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { schema } from "@seedbook/database";
+import { sessionBearer } from "@server/lib/session-bearer";
 import { openTestDb } from "@test/db/test-db";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { bearer } from "better-auth/plugins";
 import { eq, inArray, sql } from "drizzle-orm";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
@@ -61,7 +61,7 @@ const auth = betterAuth({
       verifyIdToken: async () => true,
     }),
   },
-  plugins: [noStoredEmail(), bearer(), nativeAppAuthToken()],
+  plugins: [noStoredEmail(), sessionBearer(), nativeAppAuthToken()],
   trustedOrigins: [...NATIVE_APP_ORIGINS],
 });
 
