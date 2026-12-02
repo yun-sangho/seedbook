@@ -49,7 +49,7 @@ export const USAGE = `usage: cli <command> [args]
   snapshot:accounts [YYYY-MM-DD]           record account totals (investment_account_snapshot)
   notify [YYYY-MM-DD]                      send the daily push notifications (APNs keys required)
   migrate                                  apply drizzle migrations (the server also does this on start)
-  backfill:scrub-personal-info             one-off: scrub stored names, emails, tokens, session IPs
+  backfill:scrub-personal-info             one-off: scrub stored OAuth tokens, session IPs
   legal:publish [--allow-short-notice]     publish the legal document versions in the repo
   legal:prune [--apply]                    pre-launch only: list (or with --apply delete) published legal
                                            versions that differ from the repo and the consents to them

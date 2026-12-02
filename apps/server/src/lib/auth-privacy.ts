@@ -5,8 +5,8 @@ import {
 } from "@mobile/lib/seed-identity/profile";
 import { parseProfileImage } from "@mobile/lib/seed-identity/profile-image";
 import { type Database, schema } from "@seedbook/database";
-import { ANONYMOUS_USER_NAME, anonymousEmail } from "@seedbook/domain/anonymous-identity";
-import type { BetterAuthOptions } from "better-auth";
+import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
+import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { APIError } from "better-auth/api";
 import type { OAuth2Tokens } from "better-auth/oauth2";
 import { kakao } from "better-auth/social-providers";
@@ -17,8 +17,9 @@ import { decodeJwt } from "jose";
  * 로그인에서 신상 정보를 저장하지 않게 하는 better-auth 설정 (`packages/database/src/anonymous-identity.ts`).
  *
  * - 카카오·Apple 에 동의 항목(이름·이메일·사진)을 요청하지 않고 식별 번호만 쓴다.
- * - better-auth 가 요구하는 `user.email`·`user.name` 은 식별 번호로 만든 고정 값으로 채운다. 이미 가입한
- *   사람은 (provider, 식별 번호) 로 계정을 찾으므로 다시 로그인해도 같은 계정이다.
+ * - user 표에 이메일 칸이 없다 (`noStoredEmail`). better-auth 가 로그인 중에 요구하는 `email` 은 고정
+ *   값(`UNSTORED_EMAIL`)으로 채우고 저장하지 않는다. 이름은 기본 이름으로 채운다. 이미 가입한 사람은
+ *   (provider, 식별 번호) 로 계정을 찾으므로 다시 로그인해도 같은 계정이다.
  * - 재로그인이 이름·사진을 provider 프로필로 덮어쓰지 않는다 (`overrideUserInfoOnSignIn` 기본값 false).
  * - OAuth 토큰과 세션의 접속 IP·User-Agent 를 DB 에 남기지 않는다 (`privacyDatabaseHooks`).
  *   예외: 탈퇴 때 철회할 Apple refresh token 은 따로 둔다 (`lib/apple-tokens.ts`, 개인정보처리방침에 알린다).
@@ -27,14 +28,68 @@ import { decodeJwt } from "jose";
  * - 로그인 수단 연결은 사용자가 로그인한 채로 직접 할 때만 된다 (`privacyAccountOptions`).
  */
 
-/** 신상 정보 없는 사용자 필드. provider 가 준 이름·사진은 버린다. */
-export function anonymousUserFields(providerId: string, accountId: string | number) {
+/**
+ * better-auth 가 로그인·연결 중에 요구하는 이메일 자리의 값. 저장하지 않고(`noStoredEmail`) 모든 사용자가
+ * 같은 값이다. 실제로 메일을 받을 수 없는 도메인이다 (RFC 2606 `.invalid`).
+ */
+export const UNSTORED_EMAIL = "user@users.seedbook.invalid";
+
+/** 신상 정보 없는 사용자 필드. provider 가 준 이름·이메일·사진은 버린다. */
+export function anonymousUserFields() {
   return {
-    email: anonymousEmail(providerId, String(accountId)),
+    email: UNSTORED_EMAIL,
     name: ANONYMOUS_USER_NAME,
     image: undefined,
     emailVerified: false,
   };
+}
+
+/**
+ * user 표에 `email`·`emailVerified` 칸이 없게 하는 better-auth 플러그인.
+ *
+ * better-auth 는 이 두 칸을 core 스키마에 두고, 소셜 로그인·`linkSocial` 은 provider 가 준 이메일이 없으면
+ * 거절한다. 그래서 이메일은 메모리에서만 쓰고(`anonymousUserFields`) 플러그인 스키마로 core 필드 정의를
+ * 덮어써 DB 와 오가지 않게 한다.
+ * - 쓰기: `transform.input` 이 `undefined` 를 돌려주면 어댑터가 그 칸을 쓰지 않는다 (가입·수정 모두).
+ * - 읽기: `transform.output` 이 늘 고정 값을 준다 — `email` 은 `UNSTORED_EMAIL` 이라 세션의 `user.email` 을
+ *   부르는 better-auth 코드(`linkSocial` 등)가 그대로 돈다. `emailVerified` 는 `null`(인증 안 됨)이고 API
+ *   응답에는 싣지 않는다 (`returned: false`).
+ * - 칸 이름: drizzle 어댑터는 스키마에 없는 칸을 쓰거나 조회하면 오류를 내고, 시작할 때 스키마 검사도 한다.
+ *   그래서 두 필드의 `fieldName` 을 `id` 로 둔다. 새 가입 때 better-auth 가 이메일로 기존 사용자를 찾는
+ *   조회(`findUserByEmail`)는 이메일 모양의 값이 어떤 사용자 id 와도 같지 않아 늘 "없음" 이 된다 — 이메일로
+ *   계정을 잇는 일은 없다 (`privacyAccountOptions.disableImplicitLinking`). `id` 칸으로 읽은 값은 어댑터가
+ *   문자열로 바꾸므로(`null` 은 그대로) `emailVerified` 는 `false` 가 아니라 `null` 을 준다 — `"false"` 는
+ *   참으로 읽힌다.
+ * - 이메일/비밀번호 로그인은 쓰지 않는다 (이메일로 사용자를 찾을 수 없다).
+ *
+ * better-auth 어댑터 내부 동작(`transform`·플러그인 스키마 덮어쓰기)에 기대므로, better-auth 를 올리면
+ * `auth-privacy.db.test.ts` 가 가입·재로그인·연결 경로를 확인한다.
+ */
+export function noStoredEmail() {
+  return {
+    id: "no-stored-email",
+    schema: {
+      user: {
+        fields: {
+          email: {
+            type: "string",
+            required: false,
+            input: false,
+            fieldName: "id",
+            transform: { input: () => undefined, output: () => UNSTORED_EMAIL },
+          },
+          emailVerified: {
+            type: "boolean",
+            required: false,
+            input: false,
+            returned: false,
+            fieldName: "id",
+            transform: { input: () => undefined, output: () => null },
+          },
+        },
+      },
+    },
+  } satisfies BetterAuthPlugin;
 }
 
 type IdTokenVerifier = (token: string, nonce?: string) => Promise<boolean>;
@@ -61,8 +116,7 @@ export function kakaoProviderOptions(credentials: {
     // 동의 항목을 하나도 요청하지 않는다 — 카카오 회원번호만 받는다.
     disableDefaultScope: true,
     scope: [] as string[],
-    mapProfileToUser: (profile: { id: number | string }) =>
-      anonymousUserFields("kakao", profile.id),
+    mapProfileToUser: () => anonymousUserFields(),
   };
   const webProvider = kakao(options);
   return {
@@ -79,7 +133,7 @@ export function kakaoProviderOptions(credentials: {
       const { sub } = decodeJwt(token.idToken);
       const id = typeof sub === "string" && /^\d+$/.test(sub) ? Number(sub) : Number.NaN;
       if (!Number.isSafeInteger(id)) return null;
-      return { user: anonymousUserFields("kakao", id), data: { id, kakao_account: {} } };
+      return { user: anonymousUserFields(), data: { id, kakao_account: {} } };
     },
   };
 }
@@ -90,18 +144,17 @@ export function appleProviderOptions<T extends object>(credentials: T) {
     // email·name 범위를 요청하지 않는다 — id token 의 sub 만 쓴다.
     disableDefaultScope: true,
     scope: [],
-    mapProfileToUser: (profile: { sub: string }) => anonymousUserFields("apple", profile.sub),
+    mapProfileToUser: () => anonymousUserFields(),
   };
 }
 
 /**
  * better-auth 계정(로그인 수단) 설정.
  *
- * 고정 이메일은 provider·식별 번호마다 달라(`kakao-1@…`, `apple-x@…`) 같은 사람이라도 이메일로는
- * 이어지지 않는다. 그래서
+ * 이메일은 저장하지 않으므로(`noStoredEmail`) 이메일로 계정을 이을 수 없다. 그래서
  * - 로그인할 때 이메일이 같다고 계정을 묵시적으로 잇지 않는다 (`disableImplicitLinking`). 연결을
- *   해제한 수단으로 다시 로그인하면 원래 사용자의 고정 이메일과 겹쳐 `account_not_linked` 로 막힌다.
- * - 로그인한 사용자가 `linkSocial` 로 직접 잇는 것만 허용한다. 이메일이 다를 수밖에 없고
+ *   해제한 수단으로 다시 로그인하면 새 사용자가 된다.
+ * - 로그인한 사용자가 `linkSocial` 로 직접 잇는 것만 허용한다. 이메일을 비교하지 않고
  *   (`allowDifferentEmails`), provider 가 이메일 인증 여부를 주지 않으므로 우리 두 provider 를
  *   믿는다 (`trustedProviders` — 이것이 없으면 `emailVerified: false` 라 연결이 거절된다).
  * - 이미 다른 사용자에 연결된 수단은 better-auth 가 `account_already_linked_to_different_user` 로
