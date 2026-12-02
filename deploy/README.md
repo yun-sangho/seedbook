@@ -19,11 +19,13 @@
 서버의 배포 폴더(`~/seedbook`)에서 배포 잠금(`.deploy.lock`, flock) 안에서 돈다. 같은 폴더의 `.env` 가 비밀값과 지금 태그(`WEB_IMAGE_TAG`)를 갖는다.
 
 1. `docker compose pull web` (새 태그). 못 받으면 아무것도 바꾸지 않고 실패.
-2. `docker compose up -d --wait --wait-timeout 180 --remove-orphans` — 옛 컨테이너를 SIGTERM 으로 내리고 새 컨테이너가 healthy 가 될 때까지 기다린다. 서버는 마이그레이션 뒤에야 들으므로 healthy = 마이그레이션 끝 + 듣는 중. 컨테이너가 죽어 재시작 중이면 바로 실패한다.
-3. 컨테이너 안 `/api/health` 의 `version` 이 태그(sha)와 같은지.
-4. 실패하면 새 컨테이너 로그 끝 80줄을 job 출력에 남기고 `.env` 의 이전 태그로 다시 `up --wait` (자동 롤백) 한 뒤 exit 1 — 배포 job 이 실패하고 머지 큐에 `[배포 확인 실패]` 가 간다. 성공하면 `.env` 의 `WEB_IMAGE_TAG` 를 새 태그로 적는다.
+2. **교체 전 마이그레이션**: `docker compose run --rm --no-deps -T web node apps/server/dist/cli.js migrate` — 새 이미지의 일회용 컨테이너로 마이그레이션만 적용한다 (운영 명령 `migrate` 와 같다, 포트를 열지 않는다). 실패하면 아무것도 바꾸지 않고 실패 — 지금 컨테이너가 그대로 돈다 (job 출력에 마이그레이션 오류가 남는다).
+3. `docker compose up -d --wait --wait-timeout 180 --remove-orphans` — 옛 컨테이너를 SIGTERM 으로 내리고 새 컨테이너가 healthy 가 될 때까지 기다린다. 서버는 시작할 때도 마이그레이션을 적용하지만 2 에서 끝나 no-op 이다. 컨테이너가 죽어 재시작 중이면 바로 실패한다.
+4. 컨테이너 안 `/api/health` 의 `version` 이 태그(sha)와 같은지.
+5. 실패하면 새 컨테이너 로그 끝 80줄을 job 출력에 남기고 `.env` 의 이전 태그로 다시 `up --wait` (자동 롤백) 한 뒤 exit 1 — 배포 job 이 실패하고 머지 큐에 `[배포 확인 실패]` 가 간다. 성공하면 `.env` 의 `WEB_IMAGE_TAG` 를 새 태그로 적는다.
+6. 성공했을 때만 **옛 이미지 정리**: `web:<sha>` 이미지 중 만든 시각으로 최근 5개(`DEPLOY_KEEP_IMAGES`, 사이트 릴리스 보관 개수와 같다)와 지금 태그·이전 태그(롤백 대상)를 남기고 `docker image rm` 한다 (`latest` 등 sha 가 아닌 태그는 건드리지 않는다). 그 뒤 태그 없는 이미지를 `docker image prune -f`. 지우기가 실패해도 배포는 성공이다 — 출력의 `removed N old web images` 로 본다. 지운 sha 로 롤백해도 1 의 pull 이 GHCR 에서 다시 받는다.
 
-마이그레이션은 되돌리지 않는다. 스키마는 확장만이라(`packages/database/AGENTS.md` "마이그레이션 규칙") 이전 이미지가 새 스키마에서 돈다.
+마이그레이션은 되돌리지 않는다. 스키마는 확장만이라(`packages/database/AGENTS.md` "마이그레이션 규칙") 이전 이미지가 새 스키마에서 돈다. 2 부터 3 의 교체까지 **옛 컨테이너가 새 스키마로 잠깐 같이 돈다** — 확장만 지키면 문제없고, 규칙을 어긴 마이그레이션(컬럼 삭제·이름 변경)은 이때 옛 서버를 깨뜨린다. 예전(새 컨테이너가 시작하며 적용)에는 옛 컨테이너를 내린 뒤 마이그레이션이 돌아, 길면(`lb_try_duration` 10초 넘게) 그동안 502 였다.
 
 ## 롤백 · 수동 재배포
 
@@ -34,7 +36,7 @@
   cd ~/seedbook && flock .deploy.lock bash deploy.sh <이전 sha>
   ```
 
-  같은 검사(healthy·version)를 거치고, 실패하면 지금 태그로 돌아간다. 다음 main 배포가 다시 최신으로 바꾼다.
+  같은 검사(마이그레이션·healthy·version)를 거치고, 실패하면 지금 태그로 돌아간다. 다음 main 배포가 다시 최신으로 바꾼다. 옛 이미지의 마이그레이션은 이미 적용된 것뿐이라 no-op 이다. 단 `dist/cli.js` 가 없는 #213 전 이미지는 2 의 마이그레이션 단계에서 멈추니(아무것도 안 바뀜) 그런 sha 는 `Run workflow` 로 되돌린다.
 - `deploy.sh` 를 들이기 전 커밋으로 `Run workflow` 하면 그 커밋의 옛 워크플로(`deploy-service.yml`, healthcheck·롤백 없음)가 돈다. 그래도 `.env` 의 `WEB_IMAGE_TAG` 를 이어 쓰므로 다음 배포는 정상이다.
 
 ## 이름과 옛 키
