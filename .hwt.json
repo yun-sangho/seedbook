@@ -5,6 +5,16 @@
   "maxActive": 5,
   "mergeApproval": {
     "maxLines": 400,
+    "ignore": [
+      "*.test.ts",
+      "*.test.tsx",
+      "*.spec.ts",
+      "*.spec.tsx",
+      "**/__snapshots__/**",
+      "pnpm-lock.yaml",
+      "*.lock",
+      "packages/database/migrations/meta/**"
+    ],
     "paths": [
       "packages/database/migrations/**",
       "packages/database/src/**",
