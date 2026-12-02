@@ -250,8 +250,9 @@ export const deviceCredential = seedbook.table(
 );
 
 /**
- * 푸시 알림을 받을 기기 (네이티브 앱, `apps/server/src/push/`). 앱이 로그인한 세션으로 등록하고, 그 세션이
- * 끝나면(로그아웃·만료·탈퇴) 행도 지워진다. 같은 토큰을 다른 계정이 등록하면 그 계정으로 옮긴다.
+ * 푸시 알림을 받을 기기 (네이티브 앱, `apps/server/src/push/`). 앱이 로그인한 세션으로 등록하고, 그 세션
+ * 행이 지워지면(로그아웃·탈퇴) 행도 지워진다. 같은 토큰을 다른 계정이 등록하면 옛 세션이 끝났을 때(지워졌거나
+ * 만료됐을 때)만 그 계정으로 옮긴다.
  * `kinds` 는 서버가 보내는 종류 중 이 기기에서 켠 것 (`@seedbook/domain/notifications`).
  */
 export const pushDevice = seedbook.table(
