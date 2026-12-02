@@ -1,0 +1,1 @@
+ALTER TABLE "seedbook"."app_bundle_report" ADD COLUMN "reporter" text;

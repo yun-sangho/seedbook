@@ -10,6 +10,7 @@ import {
   KEEP_RECENT_FILES,
   listBundles,
   MAX_REPORTS_PER_BUNDLE,
+  MAX_REPORTS_PER_REPORTER,
   MAX_REPORTS_PER_SOURCE,
   promoteBundle,
   publishBundle,
@@ -218,9 +219,75 @@ describe("promotion", () => {
 });
 
 describe("reports from devices", () => {
-  /** 기기 n 은 네트워크 n 에서 보낸다 (기본). */
-  const report = (bundleId: string, n: number, outcome: AppBundleOutcome, source = `net-${n}`) =>
-    recordBundleReport(db, { bundleId, installId: `device-${n}`, outcome, source }, tick());
+  /** 기기 n 은 로그인한 사용자 n 이 네트워크 n 에서 보낸다 (기본). */
+  const report = (
+    bundleId: string,
+    n: number,
+    outcome: AppBundleOutcome,
+    source = `net-${n}`,
+    reporter: string | null = `user-${n}`
+  ) =>
+    recordBundleReport(
+      db,
+      { bundleId, installId: `device-${n}`, outcome, source, reporter },
+      tick()
+    );
+  /** 로그인 세션 없이 보낸 보고 (로그아웃한 기기 등). */
+  const anonymous = (bundleId: string, n: number, outcome: AppBundleOutcome) =>
+    report(bundleId, n, outcome, `net-${n}`, null);
+
+  it("does not halt on rollbacks without a session, even from several networks", async () => {
+    const a = await publish("a");
+    await promoteBundle(db, a, 100, tick());
+    await anonymous(a, 1, "rolled_back");
+    await anonymous(a, 2, "rolled_back");
+
+    expect(await anonymous(a, 3, "rolled_back")).toBe("recorded");
+    const [summary] = await listBundles(db, 1);
+    expect(summary?.haltedAt).toBeNull();
+    expect(summary?.reports.rolled_back).toBe(3);
+  });
+
+  it("counts a signed-in user once however many device ids they report from", async () => {
+    const a = await publish("a");
+    await report(a, 1, "rolled_back", "net-1", "user-x");
+    await report(a, 2, "rolled_back", "net-2", "user-x");
+
+    expect(await report(a, 3, "rolled_back", "net-3", "user-x")).toBe("recorded");
+  });
+
+  it("halts on signed-in failures even when anonymous successes outnumber them", async () => {
+    const a = await publish("a");
+    for (let i = 0; i < 20; i++) await anonymous(a, 100 + i, "applied");
+    await report(a, 1, "rolled_back");
+    await report(a, 2, "rolled_back");
+
+    expect(await report(a, 3, "rolled_back")).toBe("halted");
+  });
+
+  it("keeps taking signed-in reports after anonymous ones fill the bundle", async () => {
+    const a = await publish("a");
+    await db.insert(schema.appBundleReport).values(
+      Array.from({ length: MAX_REPORTS_PER_BUNDLE }, (_, i) => ({
+        bundleId: a,
+        installId: `filler-${i}`,
+        outcome: "rolled_back",
+        source: `net-${i}`,
+      }))
+    );
+
+    expect(await anonymous(a, 1, "rolled_back")).toBe("limited");
+    expect(await report(a, 2, "applied")).toBe("recorded");
+  });
+
+  it("stops storing reports from one signed-in user past their limit", async () => {
+    const a = await publish("a");
+    for (let i = 0; i < MAX_REPORTS_PER_REPORTER; i++) {
+      await report(a, i, "applied", `net-${i}`, "user-x");
+    }
+
+    expect(await report(a, 999, "applied", "net-999", "user-x")).toBe("limited");
+  });
 
   it("counts each device once per outcome", async () => {
     const a = await publish("a");
@@ -271,7 +338,13 @@ describe("reports from devices", () => {
     const attack = () =>
       recordBundleReport(
         db,
-        { bundleId: a, installId: randomUUID(), outcome: "rolled_back", source: "one-network" },
+        {
+          bundleId: a,
+          installId: randomUUID(),
+          outcome: "rolled_back",
+          source: "one-network",
+          reporter: `user-${randomUUID()}`,
+        },
         tick()
       );
     await attack();
@@ -318,7 +391,7 @@ describe("reports from devices", () => {
       }))
     );
 
-    expect(await report(a, 1, "rolled_back", "fresh-network")).toBe("limited");
+    expect(await anonymous(a, 1, "rolled_back")).toBe("limited");
   });
 
   it("ignores a report for an unknown bundle", async () => {
@@ -328,6 +401,7 @@ describe("reports from devices", () => {
         installId: "device-1",
         outcome: "applied",
         source: "net-1",
+        reporter: null,
       })
     ).toBe("unknown");
   });

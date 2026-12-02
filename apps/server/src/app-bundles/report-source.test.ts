@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { networkOf, reportSource, UNKNOWN_SOURCE } from "./report-source";
+import { networkOf, reportReporter, reportSource, UNKNOWN_SOURCE } from "./report-source";
 
 const from = (forwardedFor: string | null) =>
   new Request("http://localhost/api/app-bundle/reports", {
@@ -49,5 +49,19 @@ describe("reportSource", () => {
   it("puts requests without a client address in one shared source", () => {
     expect(reportSource(from(null), "s")).toBe(UNKNOWN_SOURCE);
     expect(reportSource(from("garbage"), "s")).toBe(UNKNOWN_SOURCE);
+  });
+});
+
+describe("reportReporter", () => {
+  it("gives the same user the same value", () => {
+    expect(reportReporter("user-1", "s")).toBe(reportReporter("user-1", "s"));
+  });
+
+  it("tells users apart", () => {
+    expect(reportReporter("user-1", "s")).not.toBe(reportReporter("user-2", "s"));
+  });
+
+  it("does not store the user id itself", () => {
+    expect(reportReporter("user-1", "s")).toMatch(/^[0-9a-f]{16}$/);
   });
 });

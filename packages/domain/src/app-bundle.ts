@@ -10,8 +10,8 @@ import { compareAppVersions, parseAppVersion } from "./app-version";
  * - **네이티브 호환**: 번들은 만든 코드의 앱 버전(`appVersion`)과 돌 수 있는 가장 낮은 바이너리
  *   (`minNative`) 를 갖는다. `minNative ≤ 바이너리 ≤ appVersion` 인 앱에만 준다 — 네이티브 플러그인이
  *   없는 옛 바이너리에도, 더 새 화면을 담은 새 바이너리에도 보내지 않는다.
- * - **중단**: 운영자가 내리거나, 기기가 보고한 실패(롤백·검증 실패)가 기준을 넘으면 서버가 스스로 내린다
- *   ({@link shouldHaltBundle}). 내린 번들을 쓰는 기기는 다음 확인 때 다른 번들이나 내장 번들로 돌아간다.
+ * - **중단**: 운영자가 내리거나, 로그인한 사용자의 기기가 보고한 실패(롤백·검증 실패)가 기준을 넘으면
+ *   서버가 스스로 내린다 ({@link shouldHaltBundle}). 내린 번들을 쓰는 기기는 다음 확인 때 다른 번들이나 내장 번들로 돌아간다.
  */
 
 export const APP_BUNDLE_CHANNELS = ["beta", "production"] as const;
@@ -134,39 +134,39 @@ export function isAppBundleOutcome(value: unknown): value is AppBundleOutcome {
 /** 번들 하나의 기기별 결과 수 (한 기기는 결과마다 한 번만 센다). */
 export type AppBundleReportCounts = Record<AppBundleOutcome, number>;
 
-/** 자동 중단: 실패한 기기가 이만큼 이상이고 … */
+/** 자동 중단: 실패한 사용자가 이만큼 이상이고 … */
 export const HALT_MIN_FAILURES = 3;
-/** … 결과를 보고한 기기 중 실패 비율이 이만큼 이상이고 … */
+/** … 결과를 보고한 사용자 중 실패 비율이 이만큼 이상이고 … */
 export const HALT_FAILURE_RATIO = 0.2;
 /**
- * … 실패 보고가 이만큼 서로 다른 네트워크에서 왔으면 번들을 내린다. 보고 API 는 인증이 없어 기기 id 를
- * 아무렇게나 지어 보낼 수 있다 — 한 곳에서 지어낸 보고만으로 번들을 내리지 못하게 한다.
+ * … 실패 보고가 이만큼 서로 다른 네트워크에서 왔으면 번들을 내린다. 세션 없는 보고는 판단에
+ * 넣지 않는다 (서버 `app-bundles.ts`).
  */
 export const HALT_MIN_FAILURE_SOURCES = 3;
 
-/** 자동 중단 판단에 쓰는 수. */
+/** 자동 중단 판단에 쓰는 수. 로그인 세션이 붙은 보고만 센다. */
 export interface AppBundleHaltInput {
-  /** 실패(롤백·검증 실패)를 보고한 기기 수 (한 기기는 한 번). */
-  failedDevices: number;
-  /** 적용을 보고한 기기 수. */
-  appliedDevices: number;
+  /** 실패(롤백·검증 실패)를 보고한 사용자 수 (한 사용자는 기기가 여럿이어도 한 번). */
+  failedUsers: number;
+  /** 적용을 보고한 사용자 수. */
+  appliedUsers: number;
   /** 실패 보고가 온 네트워크 수. */
   failureSources: number;
 }
 
 /**
  * 번들을 자동으로 내릴지. 실패 = 롤백 + 검증 실패 (내려받기 실패는 네트워크 탓일 수 있어 뺀다).
- * 기기 몇 대의 우연한 실패로 내리지 않게 최소 건수를, 지어낸 보고로 내리지 않게 최소 네트워크 수를 둔다.
+ * 몇 명의 우연한 실패로 내리지 않게 최소 건수를, 한 네트워크에 몰린 실패로 내리지 않게 최소 네트워크 수를 둔다.
  */
 export function shouldHaltBundle({
-  failedDevices,
-  appliedDevices,
+  failedUsers,
+  appliedUsers,
   failureSources,
 }: AppBundleHaltInput): boolean {
-  const total = failedDevices + appliedDevices;
+  const total = failedUsers + appliedUsers;
   return (
-    failedDevices >= HALT_MIN_FAILURES &&
-    failedDevices / total >= HALT_FAILURE_RATIO &&
+    failedUsers >= HALT_MIN_FAILURES &&
+    failedUsers / total >= HALT_FAILURE_RATIO &&
     failureSources >= HALT_MIN_FAILURE_SOURCES
   );
 }
