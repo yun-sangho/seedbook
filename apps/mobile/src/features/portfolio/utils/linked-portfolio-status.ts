@@ -1,6 +1,6 @@
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
-import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { accountDrift, sumCash } from "./account-drift";
 
 export type LinkedPortfolioState = "needs-rebalancing" | "ok" | "unknown";

@@ -3,7 +3,7 @@ import {
   type StockPricePoint,
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
-import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 
 export interface OutsideHolding {
   name: string;

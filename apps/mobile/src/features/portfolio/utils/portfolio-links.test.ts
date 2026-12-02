@@ -1,4 +1,4 @@
-import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { describe, expect, it } from "vitest";
 import {
   accountPortfolioMap,

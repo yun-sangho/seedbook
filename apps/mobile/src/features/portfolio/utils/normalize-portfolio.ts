@@ -1,6 +1,6 @@
+import { DEFAULT_DRIFT_MODE } from "@mobile/features/portfolio/types/constants";
+import type { DriftMode, PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { listOf, finiteNumber as num, text } from "@mobile/lib/sync/normalize-values";
-import { DEFAULT_DRIFT_MODE } from "@seedbook/domain/portfolio/constants";
-import type { DriftMode, PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { readGoals } from "./read-goals";
 
 // 방식이 없거나 모르는 값이면 기본 방식 (레코드 정의의 기본값과 같다).

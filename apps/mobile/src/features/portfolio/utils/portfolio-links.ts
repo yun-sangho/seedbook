@@ -1,4 +1,4 @@
-import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 
 /**
  * 계좌 ↔ 포트폴리오 연결 규칙: **한 계좌는 최대 하나의 포트폴리오에만 연결된다.**

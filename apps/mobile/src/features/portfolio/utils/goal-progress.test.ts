@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { INITIAL_PLANT_PROGRESS } from "./constants";
+import { INITIAL_PLANT_PROGRESS } from "../types/constants";
+import type { GoalItem, PlantProgress, PortfolioItem } from "../types/types";
 import { endOpenGoal, goalIdOf, openGoalOf, progressOf, withProgress } from "./goal-progress";
-import type { GoalItem, PlantProgress, PortfolioItem } from "./types";
 
 const P = "0b5e4e8c-5f3a-4c7e-9a51-6f0f2d1e8a11";
 const NOW = "2026-11-30T03:00:00.000Z";

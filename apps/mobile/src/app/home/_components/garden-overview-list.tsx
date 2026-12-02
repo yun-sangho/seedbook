@@ -21,6 +21,7 @@ import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import { summarizeAccounts } from "@mobile/features/investments/utils/summarize-accounts";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { useRebalancingHomeTab } from "@mobile/features/rebalancing/stores/rebalancing-home-tab-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
@@ -34,7 +35,6 @@ import { formatReturnRate, numberToKorean } from "@mobile/utils/number-format";
 import { formatProfitKorean } from "@mobile/utils/profit-color";
 import { Divider, Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
-import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { useFlow } from "@stackflow/react";
 
 /** 이름 아래 단계 + 상태 (시듦·비). 막대는 같은 상태를 다시 말하지 않는다. */

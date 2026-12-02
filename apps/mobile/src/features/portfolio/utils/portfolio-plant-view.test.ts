@@ -4,13 +4,13 @@ import {
   type StockPricePoint,
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
-import { INITIAL_PLANT_PROGRESS } from "@seedbook/domain/portfolio/constants";
-import { withProgress } from "@seedbook/domain/portfolio/goal-progress";
+import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
 import type {
   PlantProgress,
   PortfolioAllocation,
   PortfolioItem,
-} from "@seedbook/domain/portfolio/types";
+} from "@mobile/features/portfolio/types/types";
+import { withProgress } from "@mobile/features/portfolio/utils/goal-progress";
 import { describe, expect, it } from "vitest";
 import { portfolioPlantView, portfolioRebalancingState } from "./portfolio-plant-view";
 

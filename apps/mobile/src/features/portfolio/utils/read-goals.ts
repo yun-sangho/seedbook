@@ -1,5 +1,10 @@
+import type {
+  GoalItem,
+  GoalStage,
+  PlantKind,
+  WishItem,
+} from "@mobile/features/portfolio/types/types";
 import { GOAL_STAGE_COUNT } from "@seedbook/domain";
-import type { GoalItem, GoalStage, PlantKind, WishItem } from "@seedbook/domain/portfolio/types";
 
 /**
  * 저장된 목표 목록을 레코드 정의가 받는 값으로 정리한다 (저장 전·읽을 때). 알 수 없는 줄·값은 버리거나 기본값으로.

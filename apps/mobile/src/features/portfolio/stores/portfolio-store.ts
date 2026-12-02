@@ -4,28 +4,28 @@ import {
   DEFAULT_ACCOUNT_COLOR,
 } from "@mobile/features/investments/types/constants";
 import { requestNotificationAsk } from "@mobile/features/notifications/utils/notification-asks";
-import { createHybridStorage } from "@mobile/lib/hybrid-storage";
-import { getNextColor as getNextColorUtil } from "@mobile/utils/color-selection";
-import { parseNumericString } from "@mobile/utils/number-format";
-import { m } from "@seedbook/domain/copy";
 import {
   DEFAULT_DRIFT_MODE,
   DEFAULT_DRIFT_THRESHOLD_PERCENT,
-} from "@seedbook/domain/portfolio/constants";
+} from "@mobile/features/portfolio/types/constants";
+import type {
+  DriftMode,
+  PlantKind,
+  PortfolioAllocation,
+  PortfolioItem,
+} from "@mobile/features/portfolio/types/types";
 import {
   currentWishOf,
   endOpenGoal,
   openGoalOf,
   progressOf,
   withProgress,
-} from "@seedbook/domain/portfolio/goal-progress";
-import { setSeasonGoal } from "@seedbook/domain/portfolio/plant-stage-goals";
-import type {
-  DriftMode,
-  PlantKind,
-  PortfolioAllocation,
-  PortfolioItem,
-} from "@seedbook/domain/portfolio/types";
+} from "@mobile/features/portfolio/utils/goal-progress";
+import { setSeasonGoal } from "@mobile/features/portfolio/utils/plant-season";
+import { createHybridStorage } from "@mobile/lib/hybrid-storage";
+import { getNextColor as getNextColorUtil } from "@mobile/utils/color-selection";
+import { parseNumericString } from "@mobile/utils/number-format";
+import { m } from "@seedbook/domain/copy";
 import { uuidv7 } from "@seedbook/domain/uuid-v7";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
