@@ -1,21 +1,110 @@
 # Seedbook — 운영 호스트 Caddy(/etc/caddy/Caddyfile)의 seedbook.boogie.ing 블록 예시.
 # Caddyfile 은 레포 밖(서버)이라 배포가 바꾸지 않는다. 바꾸면 손으로 반영한다 (사용자 승인 뒤, deploy/README.md "Caddy").
+# apps/server/test/deploy/caddy-config.test.ts 가 이 파일의 사이트 주소·CSP·보안 헤더가 코드와 같은지 본다 —
+# CSP(apps/mobile/src/lib/csp.ts)·보안 헤더(apps/server/src/web.ts)를 바꾸면 여기와 운영 Caddyfile 도 바꾼다.
 #
-# 배포는 web 컨테이너를 하나로 바꾼다 (deploy/deploy.sh: 옛 컨테이너 SIGTERM → 새 컨테이너가 마이그레이션 뒤 듣기).
-# 그 사이(작업이 없으면 0.2~1초, 장 마감 작업 중이면 stop grace 10초까지) 127.0.0.1:3001 연결이 실패한다.
+# 누가 무엇을 주나
+#   - 소개 사이트(apps/site 빌드 결과): Caddy 가 /srv/seedbook-site/current 에서 정적 파일로 준다.
+#     배포(.github/workflows/deploy-site.yml, deploy/deploy-site.sh)가 releases/<sha>/_site/ 에 올리고 current 링크를
+#     바꾼다. 페이지 주소(/ · /terms(/<버전>) · /privacy(/<버전>))는 그 HTML, /_site/* 는 그 아래 파일.
+#     파일이 없으면(사이트를 아직 올리지 않음) 서버로 넘긴다 — 그래서 이 블록은 사이트 첫 배포 전에 반영해도 된다.
+#   - 그 밖(/api/*, 앱 경로 redirect, 아이콘·/sw.js, 끝 / 정리): web 컨테이너(127.0.0.1:3001).
+#     /api 밖에서 서버가 404 를 주면 사이트의 404 페이지로 바꾼다 (/api 의 404 는 그대로).
+#
+# 배포 중 끊김: 배포는 web 컨테이너를 하나로 바꾼다 (deploy/deploy.sh: 옛 컨테이너 SIGTERM → 새 컨테이너가 마이그레이션
+# 뒤 듣기). 그 사이(작업이 없으면 0.2~1초, 장 마감 작업 중이면 stop grace 10초까지) 127.0.0.1:3001 연결이 실패한다.
 # lb_try_duration 이 그동안 요청을 붙잡고 lb_try_interval 마다 다시 연결해 502 대신 조금 늦은 응답이 된다.
 #   - 연결 실패(dial)는 메서드와 상관없이 다시 시도한다.
 #   - 연결은 됐는데 응답 전에 끊긴 요청은 GET 만 다시 시도한다 (lb_retry_match 기본) — POST 가 두 번 처리되지 않게.
-#     옛 서버가 내려가는 순간의 POST 는 502 를 받을 수 있다 (앱 동기화는 다시 보낸다).
-#   - lb_try_duration 은 10초다. 교체 구간(보통 0.2초, 롤백 1초)은 넉넉히 덮고, 서버가 정말 죽었을 때(새 컨테이너가 뜨지
-#     않음·멈춤) 요청이 오래 매달리지 않고 10초 뒤 502 로 끝나게 한다. 장 마감 작업 중 배포(stop grace 10초까지)는
-#     끝부분이 502 일 수 있다. 새 컨테이너가 끝내 뜨지 않으면 deploy.sh 가 이전 이미지로 되돌린다 (최대 3분+, 덮지 않는다).
-# health_uri(능동 헬스 체크)는 두지 않는다 — 업스트림이 하나라 내려간 것으로 표시해도 갈 곳이 없고, 다시 올라온 것을
-# 알아차리는 데 health_interval 만큼 늦어진다.
+#   - 10초: 교체 구간(보통 0.2초, 롤백 1초)은 넉넉히 덮고, 서버가 정말 죽었을 때 요청이 오래 매달리지 않게.
+# health_uri(능동 헬스 체크)는 두지 않는다 — 업스트림이 하나라 내려간 것으로 표시해도 갈 곳이 없다.
+# 소개 사이트는 Caddy 가 직접 주므로 web 배포 중에도 끊기지 않는다.
 seedbook.boogie.ing {
 	encode zstd gzip
-	reverse_proxy localhost:3001 {
-		lb_try_duration 10s
-		lb_try_interval 250ms
+
+	root * /srv/seedbook-site/current
+
+	# 페이지 주소 → 미리 그린 HTML (apps/site/src/pages.ts sitePageFor·SITE_HTML_FILES). 약관 버전 주소는 문서의
+	# HTML 하나가 받는다 (버전은 브라우저가 고른다). 버전 모양은 parseLegalDocumentHref 와 같다.
+	map {path} {site_page} {
+		/ /_site/index.html
+		~^/terms(?:/[0-9A-Za-z][0-9A-Za-z.-]*)?$ /_site/terms.html
+		~^/privacy(?:/[0-9A-Za-z][0-9A-Za-z.-]*)?$ /_site/privacy.html
+		default ""
+	}
+
+	# 사이트 응답에 붙이는 헤더 — 서버가 주던 것과 같다 (CSP 는 apps/mobile/src/lib/csp.ts
+	# buildSiteContentSecurityPolicy, 나머지는 apps/server/src/web.ts SECURITY_HEADERS). defer: 응답을 쓸 때 덮어쓴다 —
+	# 서버로 넘어간 /_site 주소(끝 / 정리 등)에 서버의 같은 헤더가 두 번 붙지 않게.
+	@site {
+		expression `{site_page} != "" || {path}.startsWith("/_site/")`
+	}
+	header @site {
+		defer
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	# 페이지: 배포하면 새 번들 이름을 바로 가리키게 매번 확인한다.
+	@sitePage {
+		expression `{site_page} != ""`
+		file {site_page}
+	}
+	handle @sitePage {
+		header Cache-Control "no-cache"
+		rewrite * {site_page}
+		file_server
+	}
+
+	# 사이트 파일: 이름에 해시가 붙은 번들(/_site/assets/*)은 1년, 그 밖(public/ 에서 온 그림 등)은 1시간.
+	@siteFile {
+		path /_site/*
+		file
+	}
+	handle @siteFile {
+		@hashed path /_site/assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		@unhashed not path /_site/assets/*
+		header @unhashed Cache-Control "public, max-age=3600"
+		file_server
+	}
+
+	handle /api/* {
+		reverse_proxy localhost:3001 {
+			lb_try_duration 10s
+			lb_try_interval 250ms
+		}
+	}
+
+	handle {
+		reverse_proxy localhost:3001 {
+			lb_try_duration 10s
+			lb_try_interval 250ms
+			# 서버는 사이트 밖 주소에 빈 404 를 준다 — 사이트의 404 페이지로 바꾼다 (아래 handle_errors).
+			@notFound status 404
+			handle_response @notFound {
+				error 404
+			}
+		}
+	}
+
+	handle_errors 404 {
+		root * /srv/seedbook-site/current
+		@notFoundPage file /_site/404.html
+		handle @notFoundPage {
+			header {
+				Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+				Strict-Transport-Security "max-age=31536000"
+				X-Content-Type-Options "nosniff"
+				Referrer-Policy "strict-origin-when-cross-origin"
+				Cache-Control "no-cache"
+			}
+			rewrite * /_site/404.html
+			file_server {
+				status 404
+			}
+		}
 	}
 }

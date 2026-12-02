@@ -27,7 +27,7 @@ export default defineConfig({
       "@test": resolve(__dirname, "test"),
       // 앱 코드 (apps/mobile/src). 서버·대조 테스트가 같이 쓴다.
       "@mobile": resolve(__dirname, "../mobile/src"),
-      // 소개 사이트 (apps/site/src) — 서버가 사이트 빌드 결과를 줄 때 페이지 주소 규칙을 같이 쓴다.
+      // 소개 사이트 (apps/site/src) — 테스트만 쓴다 (운영 Caddy 예시 대조, `test/deploy/caddy-config.test.ts`).
       "@site": resolve(__dirname, "../site/src"),
       // tsconfig paths 와 같이 소스를 본다 — database 패키지를 빌드(dist)하지 않아도 테스트가 돈다.
       "@seedbook/database": resolve(__dirname, "../../packages/database/src"),

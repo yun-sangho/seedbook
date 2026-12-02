@@ -1,0 +1,142 @@
+name: Deploy site
+
+# 소개 사이트(apps/site — 소개 `/`·이용약관·개인정보처리방침)를 운영 호스트에 올린다. 운영 Caddy 가 정적 파일로
+# 준다 (deploy/caddy/seedbook.caddy) — 서버 이미지(deploy-web.yml)와 따로 배포된다.
+# 사이트가 쓰는 경로가 바뀐 main push 에만 돈다. 수동 실행(workflow_dispatch)은 고른 ref 의 사이트를 다시 올린다 (롤백).
+# paths 는 scripts/check-deploy-lib.mjs 의 DEPLOY_WORKFLOWS 와 같아야 한다 (테스트가 확인).
+#   - 소개 사이트(apps/site)
+#   - 사이트가 `@mobile/*` 로 가져다 쓰는 앱 코드·스타일(apps/mobile/src, tailwind-config)과 공용 순수 로직(packages/domain)
+#   - 의존성 설치에 영향을 주는 루트 파일, 호스트 배포 스크립트(deploy/deploy-site.sh), 이 워크플로
+#   - 문서(**/*.md)는 넣지 않는다. 빼는 패턴은 목록 맨 뒤에
+#
+# 흐름: CI(ci.yml) → 사이트 빌드 → tar.gz 와 deploy-site.sh 를 사이트 폴더(/srv/seedbook-site)의 .upload/ 에 올려
+# `deploy-site.sh <tar.gz> <sha>` (새 릴리스 폴더에 풀고 current 링크를 원자적으로 바꾼다, 최근 5개 보관)
+# → 공개 `/_site/version.json` 이 이 커밋인지·페이지가 CSP 를 갖는지 본다. 사이트 폴더는 처음 한 번 사람이 만든다
+# (deploy/README.md "소개 사이트").
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/site/**
+      - apps/mobile/src/**
+      - apps/mobile/package.json
+      - packages/tailwind-config/**
+      - packages/domain/src/**
+      - packages/domain/package.json
+      - packages/typescript-config/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .npmrc
+      - deploy/deploy-site.sh
+      - .github/workflows/deploy-site.yml
+      - "!**/*.md"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  SITE_PATH: /srv/seedbook-site
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-latest
+    # 배포 잠금 대기(최대 10분) + 빌드·올리기
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      DEPLOY_PORT: ${{ vars.DEPLOY_PORT || 22 }}
+      # 이 run 의 파일을 올리는 자리 (사이트 폴더 안). deploy-site.sh 가 끝나면 지운다.
+      UPLOAD: .upload/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build site
+        run: pnpm --filter @seedbook/site build
+
+      - name: Pack site
+        run: |
+          mkdir -p "$UPLOAD"
+          tar -czf "$UPLOAD/site.tar.gz" -C apps/site/dist .
+          cp deploy/deploy-site.sh "$UPLOAD/"
+
+      - name: Upload site
+        uses: appleboy/scp-action@917f8b81dfc1ccd331fef9e2d61bdc6c8be94634 # v0.1.7
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ env.DEPLOY_PORT }}
+          source: ${{ env.UPLOAD }}/site.tar.gz,${{ env.UPLOAD }}/deploy-site.sh
+          target: ${{ env.SITE_PATH }}
+
+      - name: Switch site
+        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
+          UPLOAD: ${{ env.UPLOAD }}
+          SITE_PATH: ${{ env.SITE_PATH }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ env.DEPLOY_PORT }}
+          envs: DEPLOY_SHA,UPLOAD,SITE_PATH
+          command_timeout: 15m
+          script_stop: true
+          script: |
+            set -euo pipefail
+            cd "$SITE_PATH"
+            cp "$UPLOAD/deploy-site.sh" deploy-site.sh
+            status=0
+            SITE_ROOT="$SITE_PATH" bash deploy-site.sh "$UPLOAD/site.tar.gz" "$DEPLOY_SHA" || status=$?
+            rm -rf "$UPLOAD"
+            exit "$status"
+
+      # 공개 주소(Caddy)에서 이 커밋의 사이트가 나오는지, 페이지에 CSP 가 붙는지.
+      - name: Check production site
+        env:
+          SITE_URL: ${{ vars.BETTER_AUTH_URL }}
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            version=$(curl -fsS --max-time 10 "$SITE_URL/_site/version.json" | jq -r .version || true)
+            if [ "$version" = "$DEPLOY_SHA" ]; then
+              echo "$SITE_URL/_site/version.json serves $version"
+              break
+            fi
+            echo "attempt $attempt: $SITE_URL/_site/version.json serves '${version:-?}', expected $DEPLOY_SHA"
+            if [ "$attempt" = 6 ]; then
+              echo "::error::production does not serve the site of $DEPLOY_SHA (Caddy 가 /srv/seedbook-site/current 를 주는지 — deploy/README.md)"
+              exit 1
+            fi
+            sleep 5
+          done
+          for path in / /terms /privacy; do
+            headers=$(curl -fsS --max-time 10 -o /dev/null -D - "$SITE_URL$path")
+            if ! grep -qi '^content-security-policy:' <<<"$headers"; then
+              echo "::error::$SITE_URL$path has no Content-Security-Policy header"
+              exit 1
+            fi
+          done
+          echo "site pages answer 200 with a CSP"

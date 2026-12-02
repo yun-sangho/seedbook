@@ -12,7 +12,7 @@ import { defineConfig, type Plugin } from "vite";
  *   겹치지 않는다. 페이지 주소(`/`·`/terms/...`)는 그대로.
  * - 개발: `pnpm dev` 가 이 dev 서버를 슬롯 site 포트로 띄우고, 앱 dev 서버(web 포트)가 페이지·`/_site/*` 를
  *   이리로 넘긴다 (`apps/mobile/src/lib/dev-proxy.ts`). 페이지는 요청마다 서버에서 그려 빌드와 같이 hydrate 한다.
- * - 운영: 빌드 결과 `dist/` 를 웹 서버가 준다 (`apps/server/src/site/static-site.ts`).
+ * - 운영: 빌드 결과 `dist/` 를 운영 Caddy 가 정적 파일로 준다 (`deploy/caddy/seedbook.caddy`, 배포 `deploy-site.yml`).
  */
 
 const ROOT = import.meta.dirname;

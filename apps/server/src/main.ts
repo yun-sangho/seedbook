@@ -7,7 +7,7 @@ import { startProduction } from "@server/production";
  * Caddy 가 넘긴다). dev 는 `scripts/dev-server.mjs` 가 `server.ts` 를 직접 띄운다.
  *
  * 듣기 전에 DB 마이그레이션을 적용한다 (`production.ts`). 실패하면 듣지 않고 1 로 끝난다.
- * `dist/` 는 `apps/server/` 바로 아래라 `public/`·소개 사이트 빌드·마이그레이션을 같은 상대 경로로 찾는다.
+ * `dist/` 는 `apps/server/` 바로 아래라 `public/`·마이그레이션을 같은 상대 경로로 찾는다.
  * SIGTERM·SIGINT 를 받으면 새 연결을 받지 않고, 스케줄러 작업을 기다린 뒤 DB 연결을 닫고 끝낸다.
  */
 
