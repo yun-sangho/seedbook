@@ -13,7 +13,8 @@
  *
  * 시스템 (xcrun simctl):
  *   screenshot [파일]          PNG (기본 apps/mobile/build/sim-qa/screenshots/sim-<시각>.png — 경로를 출력한다)
- *   open <주소>                simctl openurl (https·kakao<키> 스킴 등. 앱에는 자체 URL 스킴이 없다)
+ *   open <주소|/앱 경로>       simctl openurl (https·kakao<키> 스킴 등). `/accounts/a1` 은 앱 딥링크 seedbook-dev://accounts/a1
+ *                              로 열고 iOS 의 "Open in 씨드북 Dev?" 확인을 누른다
  *   push [--kind k] [--title t] [--body b] [--portfolioId id] [--rebalancingId id] | push <payload.json>
  *   privacy <grant|revoke|reset> <서비스>   카메라·사진·위치 등 (알림 권한은 simctl 로 못 준다 → ui-tap)
  *   appearance <light|dark>    화면 모드
@@ -400,7 +401,7 @@ function flagValue(args, name) {
 
 const USAGE = `usage: sim <명령>
   앱 화면: text [--all] | tap <대상> | type <대상> <글자> | wait <대상> [초] | eval <JS 식>
-  시스템:  screenshot [파일] | open <주소> | push [--kind k --title t --body b …|<payload.json>]
+  시스템:  screenshot [파일] | open <주소|/앱 경로> | push [--kind k --title t --body b …|<payload.json>]
            privacy <grant|revoke|reset> <서비스> | appearance <light|dark> | launch | terminate | rotate
   네이티브: ui [--raw] | ui-tap <이름> [--type Button] [--wait 초] | ui-tap --id <식별자> | ui-type <글자> | home`;
 
@@ -458,7 +459,18 @@ async function main() {
       } catch (error) {
         fail(error.message);
       }
-      return simctl("openurl", sessionUdid(), url);
+      const udid = sessionUdid();
+      simctl("openurl", udid, url);
+      if (!args[0].startsWith("/")) return;
+      // 앱 스킴 주소는 iOS 가 "Open in “씨드북 Dev”?" 를 묻는다 — 앱 안 경로를 열 때는 그 Open 을 누른다.
+      requireAxe();
+      const deadline = Date.now() + 5000;
+      do {
+        const tap = ["tap", "--label", "Open", "--element-type", "Button", "--udid", udid];
+        if (spawnSync("axe", tap, { stdio: "ignore" }).status === 0) return print(`열었다: ${url}`);
+        await delay(300);
+      } while (Date.now() < deadline);
+      return print(`${url} 를 보냈다 (Open 확인 창은 보이지 않았다)`);
     }
     case "push": {
       const udid = sessionUdid();

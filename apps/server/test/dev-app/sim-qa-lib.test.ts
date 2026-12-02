@@ -148,8 +148,12 @@ describe("openUrlArgument", () => {
     expect(openUrlArgument("https://seedbook.boogie.ing/")).toBe("https://seedbook.boogie.ing/");
   });
 
-  it("rejects in-app paths and scheme-less values", () => {
-    expect(() => openUrlArgument("/accounts")).toThrow(/앱 안 경로/);
+  it("opens an in-app path in Seedbook Dev through its own URL scheme", () => {
+    expect(openUrlArgument("/accounts/a1")).toBe("seedbook-dev://accounts/a1");
+    expect(openUrlArgument("/home")).toBe("seedbook-dev://home");
+  });
+
+  it("rejects scheme-less values", () => {
     expect(() => openUrlArgument("example.com")).toThrow(/스킴/);
     expect(() => openUrlArgument("")).toThrow();
   });

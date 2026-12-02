@@ -44,6 +44,15 @@
                 <data android:pathPattern=".*\\..*\\..*\\.seedbook" />
             </intent-filter>
 
+            <!-- 앱 딥링크 seedbook://<앱 경로> (Seedbook Dev 는 seedbook-dev, build.gradle appUrlScheme) — 그 화면을 연다
+                 (src/lib/app-link.ts). 앱 화면 경로만 열고 나머지는 무시한다. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${appUrlScheme}" />
+            </intent-filter>
+
         </activity>
 
         <!-- 카카오톡 로그인에서 돌아오는 주소 (kakao<네이티브 앱 키>://oauth) -->

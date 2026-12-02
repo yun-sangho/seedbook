@@ -368,6 +368,73 @@ describe("stack control", () => {
     expect(window.location.pathname).toBe("/settings/data/");
   });
 
+  it("opens an app path (a link) on top of its tab, so back goes to the tab list", async () => {
+    const { actions, control } = await open("/home");
+
+    act(() => {
+      control.openAppPath("/accounts/a1");
+    });
+    await settle();
+
+    expect(screen.queryByText("계좌 a1")).not.toBeNull();
+    expect(window.location.pathname).toBe("/accounts/a1/");
+    act(() => actions.pop());
+    await settle();
+    expect(visibleInput("accounts")).not.toBeNull();
+  });
+
+  it("opens an app path with the screens it sits on (settings → notifications → drift)", async () => {
+    const { actions, control } = await open("/accounts/a1");
+
+    act(() => {
+      control.openAppPath("/settings/notifications/drift");
+    });
+    await settle();
+
+    expect(window.location.pathname).toBe("/settings/notifications/drift/");
+    expect(screen.queryByText("계좌 a1")).toBeNull();
+    act(() => actions.pop());
+    await settle();
+    expect(screen.queryByText("알림 설정 화면")).not.toBeNull();
+  });
+
+  it("switches the tab for a tab path", async () => {
+    const { actions, control } = await open("/home");
+    act(() => actions.push("AccountDetail", { id: "a1" }));
+    await settle();
+
+    act(() => {
+      control.openAppPath("/portfolios");
+    });
+    await settle();
+
+    expect(screen.queryByText("계좌 a1")).toBeNull();
+    expect(visibleInput("portfolios")).not.toBeNull();
+    expect(window.location.pathname).toBe("/portfolios/");
+  });
+
+  it("matches a static path before a parameter (/rebalancing/new is not a rebalancing id)", async () => {
+    const { control } = await open("/home");
+
+    act(() => {
+      control.openAppPath("/rebalancing/new");
+    });
+    await settle();
+
+    expect(control.topScreenName()).toBe("RebalancingNew");
+  });
+
+  it("opens a versioned legal document", async () => {
+    const { control } = await open("/home");
+
+    act(() => {
+      control.openAppPath("/settings/terms/2026-11-01");
+    });
+    await settle();
+
+    expect(screen.queryByText("terms 문서 2026-11-01")).not.toBeNull();
+  });
+
   it("names the screen on top, not one that is leaving", async () => {
     const { actions, control } = await open("/home");
     expect(control.topScreenName()).toBe("Tabs");

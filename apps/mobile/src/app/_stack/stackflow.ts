@@ -34,7 +34,7 @@ import {
   ThemeActivity,
 } from "./activities";
 import { createAddressBarHistory } from "./address-bar-history";
-import { stackControlPlugin } from "./stack-control";
+import { registerAppRoutes, stackControlPlugin } from "./stack-control";
 import { type TabKey, type TabsParams, tabOf, tabParams, tabPath } from "./tabs";
 
 /**
@@ -231,6 +231,9 @@ const config = defineConfig({
   ],
   transitionDuration: 350,
 });
+
+// 화면 밖(딥링크)에서 앱 경로로 화면을 열 수 있게 (`openAppPath`).
+registerAppRoutes(config.activities);
 
 export const { Stack, actions } = stackflow({
   config,
