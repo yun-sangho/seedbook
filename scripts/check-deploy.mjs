@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // 머지 큐 배포 확인 — `.hwt.json` mergeQueue.verify 로 hwt 가 머지 뒤 메인 체크아웃에서 부른다.
 // 머지 커밋(첫 인자, verify 는 "$HWT_MQ_SHA" 를 넘긴다)에서 바뀐 경로로 run 이 생겨야 하는 배포
-// 워크플로(deploy-web.yml, 경로 필터라 커밋마다 다르다)를 고르고, 그 run 이 끝날 때까지 본다.
+// 워크플로(deploy-web.yml·deploy-site.yml, 경로 필터라 커밋마다 다르다)를 고르고, 그 run 이 끝날 때까지 본다.
 // 대기 중에 다음 push 로 취소된 run 은 그 뒤 run 의 결과를 따른다.
-// run 이 성공하면 운영 `/api/health` 의 version 이 머지 커밋(또는 그 뒤 main 커밋)인지 본다 — run 이 성공해도
-// 다른 배포(수동 롤백 등)가 덮었으면 실패다. 배포할 것이 없는 커밋은 사이트가 200 인지만 본다.
+// run 이 성공하면 워크플로마다 운영 버전 주소(서버 `/api/health`, 사이트 `/_site/version.json` — DEPLOY_WORKFLOWS
+// `versionPath`)의 version 이 머지 커밋(또는 그 뒤 main 커밋)인지 본다 — run 이 성공해도 다른 배포(수동 롤백 등)가
+// 덮었으면 실패다. 마지막으로 사이트(`/`)가 200 인지 본다 (배포할 것이 없는 커밋도).
 // 실패하면 실패한 job·step 을 출력하고 exit 1.
 //
 //   node scripts/check-deploy.mjs <sha>
@@ -12,6 +13,7 @@
 import { execFileSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
+  DEPLOY_WORKFLOWS,
   expectedWorkflows,
   failedStepNames,
   findDeployRun,
@@ -21,7 +23,6 @@ import {
 } from "./check-deploy-lib.mjs";
 
 const SITE_URL = "https://seedbook.boogie.ing";
-const HEALTH_URL = `${SITE_URL}/api/health`;
 const POLL_MS = 20_000;
 // run 이 아직 안 생겼을 때 기다리는 시간 (push 직후 몇 초~수십 초 걸린다)
 const MISSING_TIMEOUT_MS = 5 * 60_000;
@@ -135,15 +136,15 @@ async function siteStatus() {
   }
 }
 
-/** 운영 `/api/health` 의 version. 응답이 없거나 200 이 아니면 그 이유 */
-async function servedVersion() {
+/** 운영 버전 주소의 version. 응답이 없거나 200 이 아니면 그 이유 */
+async function servedVersion(url) {
   try {
-    const res = await fetch(HEALTH_URL, { cache: "no-store" });
-    if (res.status !== 200) return { error: `${HEALTH_URL} returned ${res.status}` };
+    const res = await fetch(url, { cache: "no-store" });
+    if (res.status !== 200) return { error: `${url} returned ${res.status}` };
     const body = await res.json();
     return { version: typeof body.version === "string" ? body.version : null };
   } catch (error) {
-    return { error: `${HEALTH_URL}: ${error}` };
+    return { error: `${url}: ${error}` };
   }
 }
 
@@ -161,13 +162,16 @@ function compareStatus(version) {
   }
 }
 
-async function checkServedVersion(deployed) {
+/** 이 워크플로가 올린 것을 운영이 주는지 (버전 주소의 version). 아니면 실패로 끝낸다. */
+async function checkServedVersion(workflow, deployed) {
+  const { versionPath } = DEPLOY_WORKFLOWS.find(({ file }) => file === workflow);
+  const url = `${SITE_URL}${versionPath}`;
   let last;
   for (let attempt = 1; attempt <= SITE_ATTEMPTS; attempt++) {
-    const { version, error } = await servedVersion();
+    const { version, error } = await servedVersion(url);
     if (version && versionIncludes(sha, version, version === sha ? null : compareStatus(version))) {
-      console.log(`deploy ok: ${deployed}; ${HEALTH_URL} version ${version}`);
-      process.exit(0);
+      console.log(`${workflow}: ${url} version ${version}`);
+      return;
     }
     last = error ?? `version ${version ?? "(none)"} does not include ${sha}`;
     if (attempt < SITE_ATTEMPTS) await sleep(SITE_RETRY_MS);
@@ -192,7 +196,7 @@ if (workflows.length > 0) {
     );
   }
   deployed = results.map((r) => `${r.workflow} ${r.run.url}`).join(", ");
-  await checkServedVersion(deployed);
+  for (const { workflow } of results) await checkServedVersion(workflow, deployed);
 }
 
 let status;

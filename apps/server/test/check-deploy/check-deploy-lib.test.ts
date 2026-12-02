@@ -175,8 +175,21 @@ describe("expectedWorkflows", () => {
     expect(expectedWorkflows(["apps/server/Dockerfile"])).toEqual(["deploy-web.yml"]);
   });
 
-  it("expects the web deploy for site pages", () => {
-    expect(expectedWorkflows(["apps/site/src/home-page.tsx"])).toEqual(["deploy-web.yml"]);
+  it("expects only the site deploy for site pages (Caddy serves the site, not the server image)", () => {
+    expect(expectedWorkflows(["apps/site/src/home-page.tsx"])).toEqual(["deploy-site.yml"]);
+    expect(expectedWorkflows(["deploy/deploy-site.sh"])).toEqual(["deploy-site.yml"]);
+  });
+
+  it("expects both deploys for app code and shared logic (the server and the site import them)", () => {
+    expect(expectedWorkflows(["apps/mobile/src/lib/device.ts"])).toEqual([
+      "deploy-web.yml",
+      "deploy-site.yml",
+    ]);
+    expect(expectedWorkflows(["pnpm-lock.yaml"])).toEqual(["deploy-web.yml", "deploy-site.yml"]);
+  });
+
+  it("expects only the web deploy for app files the site does not use", () => {
+    expect(expectedWorkflows(["apps/mobile/index.html"])).toEqual(["deploy-web.yml"]);
   });
 
   it("expects the web deploy for migrations (the server applies them before listening)", () => {
@@ -214,6 +227,13 @@ describe("expectedWorkflows", () => {
   it("expects nothing for Markdown inside deployed folders (the image leaves out **/*.md)", () => {
     expect(expectedWorkflows(["apps/server/CLAUDE.md", "apps/site/CLAUDE.md"])).toEqual([]);
     expect(expectedWorkflows(["packages/domain/src/README.md"])).toEqual([]);
+  });
+
+  it("checks each deploy at its own version address", () => {
+    expect(DEPLOY_WORKFLOWS.map(({ file, versionPath }) => [file, versionPath])).toEqual([
+      ["deploy-web.yml", "/api/health"],
+      ["deploy-site.yml", "/_site/version.json"],
+    ]);
   });
 
   it("still expects the web deploy when a Markdown file changes with code", () => {

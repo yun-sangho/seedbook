@@ -5,7 +5,7 @@ import { SHUTDOWN_WAIT_MS, startSchedulerFromEnv } from "@server/scheduler/sched
 import { createWebApp, type WebAppOptions } from "@server/web";
 
 /**
- * 서버 하나를 띄운다: 웹(`web.ts` — `/api`·소개 사이트·앱 경로 redirect)을 `@hono/node-server` 로 `port` 에서 듣고,
+ * 서버 하나를 띄운다: 웹(`web.ts` — `/api`·`public/` 파일·앱 경로 redirect)을 `@hono/node-server` 로 `port` 에서 듣고,
  * 서버 스케줄러(`scheduler/`)를 `SCHEDULER=on` 일 때만 켠다 (기본 꺼짐 — 운영 compose 가 켠다).
  * 운영은 `main.ts`, dev 는 `scripts/dev-server.mjs` 가 부른다 (dev 는 코드가 바뀌면 닫고 다시 띄운다).
  *

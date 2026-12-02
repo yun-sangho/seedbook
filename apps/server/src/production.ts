@@ -10,7 +10,7 @@ import { type ServerHandle, startServer } from "@server/server";
  * 작업을 돌리지 않게. 여러 서버가 같이 떠도 마이그레이션은 한 번만 적용된다 (`runMigrations` 의 advisory lock).
  *
  * 폴더는 `apps/server/` 를 기준으로 찾는다 — 레포와 이미지(`Dockerfile`)가 같은 자리다:
- * `public/`, `../site/dist`, `../../packages/database/migrations`.
+ * `public/`, `../../packages/database/migrations`. 소개 사이트는 운영 Caddy 가 준다 (`web.ts`).
  */
 
 export interface ProductionOptions {
@@ -39,7 +39,6 @@ export async function startProduction({
   return start({
     port: Number(env.PORT || DEFAULT_PORT),
     env,
-    siteDist: resolve(serverRoot, "../site/dist"),
     publicDir: resolve(serverRoot, "public"),
   });
 }

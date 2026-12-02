@@ -1,5 +1,5 @@
 /**
- * Content-Security-Policy. 소개 사이트는 서버가 헤더로(`buildSiteContentSecurityPolicy`), 앱 화면은 빌드가
+ * Content-Security-Policy. 소개 사이트는 운영 Caddy 가 헤더로(`buildSiteContentSecurityPolicy`), 앱 화면은 빌드가
  * `index.html` meta 로(`buildAppContentSecurityPolicy`) 건다 — 둘 다 정적 파일이라 nonce 가 없고 인라인
  * 스크립트도 두지 않는다.
  *
@@ -36,7 +36,8 @@ function serialize(directives: Directive[]): string {
 }
 
 /**
- * 소개 사이트 (apps/site — 미리 그린 정적 HTML, `apps/server/src/site/static-site.ts` 가 헤더로 건다). API 도
+ * 소개 사이트 (apps/site — 미리 그린 정적 HTML, 운영 Caddy 가 헤더로 건다: `deploy/caddy/seedbook.caddy`, 이 값과 같은지
+ * `apps/server/test/deploy/caddy-config.test.ts` 가 본다 — 바꾸면 운영 Caddyfile 도 손으로 바꾼다). API 도
  * 같은 출처.
  */
 export function buildSiteContentSecurityPolicy(): string {

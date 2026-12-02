@@ -1,4 +1,4 @@
-// 서버 코드(`src/`, `@seedbook/database`·`@mobile/*`·`@site/*` 소스)를 Vite 의 SSR 모듈 로더로 불러온다 — vitest 와
+// 서버 코드(`src/`, `@seedbook/database`·`@mobile/*` 소스)를 Vite 의 SSR 모듈 로더로 불러온다 — vitest 와
 // 같은 별칭·변환을 쓴다. tsx 로 직접 돌리면 database 패키지 소스가 CommonJS 로 읽혀 이름 있는 import 가 깨진다.
 // `run-server-script.mjs` (한 번 돌리는 스크립트)와 `dev-server.mjs` (dev 서버, 바뀌면 다시 띄운다)가 쓴다.
 import { existsSync, readFileSync } from "node:fs";
@@ -64,7 +64,6 @@ export function createServerLoader({ watch = false } = {}) {
         "@server": resolve(SERVER_ROOT, "src"),
         "@test": resolve(SERVER_ROOT, "test"),
         "@mobile": resolve(SERVER_ROOT, "../mobile/src"),
-        "@site": resolve(SERVER_ROOT, "../site/src"),
         "@seedbook/database": resolve(SERVER_ROOT, "../../packages/database/src"),
         "@seedbook/domain": resolve(SERVER_ROOT, "../../packages/domain/src"),
       },

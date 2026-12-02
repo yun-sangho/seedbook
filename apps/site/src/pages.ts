@@ -2,10 +2,10 @@ import { type LegalDocumentId, parseLegalDocumentHref } from "@mobile/lib/legal-
 
 /**
  * 소개 사이트의 페이지와 주소. 빌드가 페이지마다 HTML 하나를 미리 그리고(`scripts/prerender.ts`), 서버는 주소를
- * 보고 그 파일을 준다 (`apps/server/src/site/static-site.ts`). 약관의 버전 주소(`/terms/<버전>`)는 버전이 서버에
+ * 보고 그 파일을 준다 (운영 Caddy `deploy/caddy/seedbook.caddy` — 같은 규칙인지 `apps/server/test/deploy/caddy-config.test.ts`). 약관의 버전 주소(`/terms/<버전>`)는 버전이 서버에
  * 있으니 문서의 HTML 하나가 모두 받고, 버전은 브라우저가 고른다 (`legal-page.tsx`).
  *
- * 이 모듈은 서버도 import 하므로 화면 코드를 import 하지 않는다.
+ * 이 모듈은 서버 테스트도 import 하므로 화면 코드를 import 하지 않는다.
  */
 export type SitePage =
   | { kind: "home" }

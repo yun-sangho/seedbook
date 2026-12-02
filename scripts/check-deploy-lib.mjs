@@ -1,19 +1,20 @@
 // 머지 큐 배포 확인(scripts/check-deploy.mjs)의 순수 로직. 테스트: apps/server/test/check-deploy/
 
 /**
- * 배포 워크플로와 그 `on.push.paths`. 워크플로 파일의 paths 와 같아야 한다
- * (check-deploy-lib.test.ts 가 워크플로 파일을 읽어 비교한다). 운영 서비스는 web(서버) 하나다 — 예전
- * stock-crawler 의 수집·알림·마이그레이션은 서버가 한다 (`deploy-crawler.yml` 은 지웠다).
+ * 배포 워크플로와 그 `on.push.paths`, 배포가 끝난 뒤 운영에서 버전을 확인할 주소. 워크플로 파일의 paths 와 같아야
+ * 한다 (check-deploy-lib.test.ts 가 워크플로 파일을 읽어 비교한다).
+ * - deploy-web.yml: 서버 컨테이너 web — 예전 stock-crawler 의 수집·알림·마이그레이션도 서버가 한다.
+ * - deploy-site.yml: 소개 사이트 정적 파일 — 운영 Caddy 가 준다 (`deploy/caddy/seedbook.caddy`).
+ * `versionPath`: 운영 주소 아래에서 `{ version: <커밋 sha> }` 를 주는 곳 (scripts/check-deploy.mjs).
  */
 export const DEPLOY_WORKFLOWS = [
   {
     file: "deploy-web.yml",
+    versionPath: "/api/health",
     paths: [
-      // 서버(Hono, apps/server/Dockerfile): API·인증·소개 사이트 서빙·스케줄러. 서비스 이름은 web 그대로다.
+      // 서버(Hono, apps/server/Dockerfile): API·인증·아이콘·sw.js·앱 경로 redirect·스케줄러. 서비스 이름은 web 그대로다.
       "apps/server/**",
-      // 소개 사이트(Vite). 이미지가 빌드하고 서버가 그 정적 파일(`apps/site/dist`)을 준다.
-      "apps/site/**",
-      // 사이트·서버가 `@mobile/*` 로 가져다 쓰는 앱 코드. 네이티브 프로젝트(android·ios)는 빼고.
+      // 서버가 `@mobile/*` 로 가져다 쓰는 앱 코드. 네이티브 프로젝트(android·ios)는 빼고.
       "apps/mobile/src/**",
       "apps/mobile/public/**",
       "apps/mobile/index.html",
@@ -42,6 +43,29 @@ export const DEPLOY_WORKFLOWS = [
       "deploy/deploy.sh",
       ".github/workflows/deploy-web.yml",
       // 문서(폴더별 AGENTS.md·CLAUDE.md 등)는 빼고 — 이미지에 담지 않는다 (.dockerignore `**/*.md`). 빼는 패턴은 맨 뒤에.
+      "!**/*.md",
+    ],
+  },
+  {
+    file: "deploy-site.yml",
+    versionPath: "/_site/version.json",
+    paths: [
+      // 소개 사이트(Vite, 미리 그린 정적 파일).
+      "apps/site/**",
+      // 사이트가 `@mobile/*` 로 가져다 쓰는 앱 코드·스타일, 공용 순수 로직.
+      "apps/mobile/src/**",
+      "apps/mobile/package.json",
+      "packages/tailwind-config/**",
+      "packages/domain/src/**",
+      "packages/domain/package.json",
+      "packages/typescript-config/**",
+      // 의존성 설치에 영향을 주는 루트 파일, 호스트 배포 스크립트, 배포 워크플로.
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      ".npmrc",
+      "deploy/deploy-site.sh",
+      ".github/workflows/deploy-site.yml",
       "!**/*.md",
     ],
   },
@@ -149,7 +173,8 @@ export function failedStepNames(jobs) {
 }
 
 /**
- * 운영 `/api/health` 의 version(이미지의 커밋 sha)이 머지 커밋을 담고 있는지. 같은 sha 이거나, 머지 커밋보다
+ * 운영 버전 주소(`versionPath` — 서버 `/api/health`, 사이트 `/_site/version.json`)의 version(커밋 sha)이 머지 커밋을
+ * 담고 있는지. 같은 sha 이거나, 머지 커밋보다
  * 뒤의 main 커밋이면 된다 — 대기 중에 취소된 run 을 다음 run 이 이어받거나, 확인하는 사이 다음 배포가 끝난 경우.
  * @param {string} sha 머지 커밋
  * @param {string | null | undefined} version `/api/health` 의 version
