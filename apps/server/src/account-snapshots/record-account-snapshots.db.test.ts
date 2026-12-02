@@ -53,7 +53,6 @@ async function createAccount(
     accountKind: "general",
     color: "#000000",
     changeSeq: 1,
-    sortKey: "a0",
     deletedAt: deleted ? new Date() : null,
   });
   for (const [ticker, quantity] of holdings) {
@@ -66,7 +65,6 @@ async function createAccount(
       quantity,
       userId,
       changeSeq: 1,
-      sortKey: "a0",
     });
   }
   for (const amount of cash) {
@@ -77,7 +75,6 @@ async function createAccount(
       amount: BigInt(amount),
       userId,
       changeSeq: 1,
-      sortKey: "a0",
     });
   }
   return id;

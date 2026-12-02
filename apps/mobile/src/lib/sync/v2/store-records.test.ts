@@ -4,6 +4,7 @@ import {
   ACCOUNT_B,
   ACCOUNT_ROW,
   ALLOCATION,
+  accountItem,
   GOAL,
   goalItem,
   HOLDING_A,
@@ -51,11 +52,14 @@ const investmentsState = investmentState;
 const HOLD_ALLOCATION = "99999999-9999-4999-8999-999999999999";
 
 describe("decompose / compose", () => {
-  it("gives back the same investment state after saving", () => {
+  it("gives back the same investment state after saving, accounts and holdings in name order", () => {
     const state = investmentsState();
     const { map } = save(INVESTMENT_STORE, state);
 
-    expect(composeStore(INVESTMENT_STORE, map)).toEqual(state);
+    // 증권 계좌(A)·연금 계좌(B) → 이름 순 연금·증권, 종목 005930·000660 → 이름 순 000660·005930.
+    const [a, b] = state.investments;
+    const expected = { investments: [b, { ...a, holdings: [...(a?.holdings ?? [])].reverse() }] };
+    expect(composeStore(INVESTMENT_STORE, map)).toEqual(expected);
   });
 
   it("splits an account into account, holding and cash records", () => {
@@ -315,16 +319,88 @@ describe("planStoreChanges", () => {
     expect(changes[0]).toMatchObject({ op: "put", type: "holding", id: HOLDING_A });
   });
 
-  it("changes only the moved account's sort key when reordering", () => {
-    const { map } = save(INVESTMENT_STORE, investmentsState());
+  it("changes only the moved portfolio's sort key when reordering", () => {
+    const OTHER = "77777777-7777-4777-8777-777777777777";
+    const portfolios = () => [
+      portfolioItem(),
+      portfolioItem({ id: OTHER, name: "둘째", allocations: [], goals: [] }),
+    ];
+    const { map } = save(PORTFOLIO_STORE, { portfolios: portfolios() });
+    const reversed = portfolios().reverse();
+
+    const changes = save(PORTFOLIO_STORE, { portfolios: reversed }, map).changes;
+    expect(changes.map((c) => c.id)).toEqual([OTHER]);
+    const composed = composeStore(PORTFOLIO_STORE, applyChangesToMap(map, changes))
+      .portfolios as Array<{ id: string }>;
+    expect(composed.map((p) => p.id)).toEqual([OTHER, PORTFOLIO]);
+  });
+
+  it("saves accounts, holdings and cash without sort keys and gives them back in field order", () => {
     const state = investmentsState();
     state.investments.reverse();
 
-    const changes = save(INVESTMENT_STORE, state, map).changes;
-    expect(changes.map((c) => c.id)).toEqual([ACCOUNT_B]);
-    expect(composeStore(INVESTMENT_STORE, applyChangesToMap(map, changes)).investments).toEqual(
-      state.investments
+    const { map, changes } = save(INVESTMENT_STORE, state);
+    const composed = composeStore(INVESTMENT_STORE, map).investments as Array<{
+      accountName: string;
+    }>;
+
+    expect(changes.every((c) => c.op !== "put" || c.sortKey === null)).toBe(true);
+    expect(composed.map((a) => a.accountName)).toEqual(["연금 계좌", "증권 계좌"]);
+  });
+
+  it("orders accounts with the same name by id", () => {
+    const [first, second] = [ACCOUNT_A, ACCOUNT_B].sort();
+    const state = {
+      investments: [
+        accountItem(second as string, "같은 이름"),
+        accountItem(first as string, "같은 이름"),
+      ],
+    };
+
+    const { map } = save(INVESTMENT_STORE, state);
+    const ids = (composeStore(INVESTMENT_STORE, map).investments as Array<{ id: string }>).map(
+      (a) => a.id
     );
+    expect(ids).toEqual([first, second]);
+  });
+
+  it("ignores a sort key left on an account by an older version", () => {
+    const { map } = save(INVESTMENT_STORE, investmentsState());
+    const stale = new Map(map);
+    const record = (id: string) =>
+      map.get(`account:${id}`) as NonNullable<ReturnType<typeof map.get>>;
+    // 이름 순으로는 연금(B)·증권(A) — 옛 키는 A 를 앞에 둔다.
+    stale.set(`account:${ACCOUNT_A}`, { ...record(ACCOUNT_A), sortKey: "a0" });
+    stale.set(`account:${ACCOUNT_B}`, { ...record(ACCOUNT_B), sortKey: "a1" });
+
+    const ids = (composeStore(INVESTMENT_STORE, stale).investments as Array<{ id: string }>).map(
+      (a) => a.id
+    );
+    expect(ids).toEqual([ACCOUNT_B, ACCOUNT_A]);
+  });
+
+  it("gives back allocations with the larger target weight first", () => {
+    const allocationItem = (id: string, name: string, targetPercent: number) => ({
+      id,
+      market: "KRX",
+      ticker: id.slice(0, 6),
+      name,
+      targetPercent,
+    });
+    const small = "11111111-aaaa-4aaa-8aaa-111111111111";
+    const large = "22222222-aaaa-4aaa-8aaa-222222222222";
+    const { map } = save(PORTFOLIO_STORE, {
+      portfolios: [
+        portfolioItem({
+          allocations: [allocationItem(small, "가", 30), allocationItem(large, "나", 70)],
+        }),
+      ],
+    });
+
+    const [p] = composeStore(PORTFOLIO_STORE, map).portfolios as Array<{
+      allocations: Array<{ id: string }>;
+    }>;
+    expect(p?.allocations.map((a) => a.id)).toEqual([large, small]);
   });
 
   it("does not delete anything when the list field is missing", () => {

@@ -346,7 +346,7 @@ describe("scenario states as the app sees them", () => {
     const rates = investments.map(
       (a) => ((liveAccountValue(a, prices) - a.principal) / a.principal) * 100
     );
-    expect(rates.map((r) => Math.round(r))).toEqual([-10, -25]);
+    expect(rates.map((r) => Math.round(r)).sort((a, b) => a - b)).toEqual([-25, -10]);
     expect(accountLossRain(Math.min(...rates))).toBe(1);
   });
 
@@ -374,12 +374,13 @@ describe("scenario states as the app sees them", () => {
 
   it("dev keeps the old dev-user scenario and its value history", async () => {
     const { investments, portfolios } = await appState("dev");
+    // 계좌는 순서 키 없이 이름 순(한글 → 영문)으로 온다.
     expect(investments.map((a) => a.accountName)).toEqual([
-      "ISA 계좌",
       "연금저축 계좌",
-      "IRP 계좌",
       "일반 투자 계좌",
       "일반 투자 계좌 2",
+      "IRP 계좌",
+      "ISA 계좌",
     ]);
     expect(portfolios.map((p) => p.name)).toEqual(["안정형", "성장형", "배당형"]);
     const [{ n }] = (await db.execute(

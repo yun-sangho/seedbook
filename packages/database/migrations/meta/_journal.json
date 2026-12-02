@@ -302,6 +302,13 @@
       "when": 1796172212813,
       "tag": "0042_colossal_junta",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796174263200,
+      "tag": "0043_mixed_energizer",
+      "breakpoints": true
     }
   ]
 }

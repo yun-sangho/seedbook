@@ -235,7 +235,7 @@ describe("upgradeRecords 3 → 4 (goals)", () => {
 
   it("is a no-op for records already at the current version", () => {
     const records = [portfolio({})];
-    expect(upgradeRecords(records, 7)).toBe(records);
+    expect(upgradeRecords(records, 8)).toBe(records);
   });
 
   it("is a no-op when a step has nothing to change", () => {
@@ -532,5 +532,33 @@ describe("upgradeRecords 6 → 7", () => {
   it("keeps the same array when there is no rebalancing", () => {
     const records = [v6("account", A, null)];
     expect(upgradeRecords(records, 6)).toBe(records);
+  });
+});
+
+describe("upgradeRecords 7 → 8", () => {
+  const v7 = (type: string, sortKey: string | null): UpgradeRecord => ({
+    type,
+    id: `${type}-1`,
+    parentId: null,
+    sortKey,
+    values: {},
+  });
+
+  it("clears the sortKey of every type that lost it", () => {
+    const types = ["account", "holding", "cash", "allocation", "goal", "wish"];
+    const out = upgradeRecords(
+      types.map((type) => v7(type, "a0")),
+      7
+    );
+    expect(out.map((r) => [r.type, r.sortKey])).toEqual(types.map((type) => [type, null]));
+  });
+
+  it("keeps the portfolio sortKey", () => {
+    expect(upgradeRecords([v7("portfolio", "a0"), v7("account", "a1")], 7)[0]?.sortKey).toBe("a0");
+  });
+
+  it("keeps the same array when no sortKey is left to clear", () => {
+    const records = [v7("portfolio", "a0"), v7("account", null)];
+    expect(upgradeRecords(records, 7)).toBe(records);
   });
 });
