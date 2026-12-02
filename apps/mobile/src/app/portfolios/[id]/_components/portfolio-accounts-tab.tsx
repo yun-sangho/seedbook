@@ -1,5 +1,3 @@
-"use client";
-
 import { Fragment, useMemo, useState } from "react";
 import { IconChevronRightLine, IconPencilLine } from "@karrotmarket/react-monochrome-icon";
 import { EmptyLine } from "@mobile/components/mobile/detail-layout";

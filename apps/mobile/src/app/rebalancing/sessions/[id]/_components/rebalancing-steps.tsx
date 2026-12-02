@@ -1,5 +1,3 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { IconChevronLeftLine, IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { BottomAction } from "@mobile/components/mobile/bottom-action";

@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode, useState } from "react";
 import { ProfileFields, useProfileDraft } from "@mobile/components/profile-editor";
 import { useSession } from "@mobile/lib/auth-client";

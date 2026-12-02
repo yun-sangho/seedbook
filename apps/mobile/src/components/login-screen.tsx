@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { AppleSignInActionButton } from "@mobile/components/apple-sign-in-action-button";
 import { BiometricSignInButton } from "@mobile/components/biometric-sign-in-button";

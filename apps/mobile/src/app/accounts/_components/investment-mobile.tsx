@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { IconChevronDownSmallLine, IconPlusLine } from "@karrotmarket/react-monochrome-icon";
 import { HoldingsPriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";

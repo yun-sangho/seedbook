@@ -1,5 +1,3 @@
-"use client";
-
 import { PriceAsOfSummaryBanner, PriceBanner } from "@mobile/components/mobile/price-as-of-banner";
 import {
   describePriceAsOf,

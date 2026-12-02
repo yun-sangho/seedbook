@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import type { InvestmentItem, ValuedAccount } from "../types/types";
 import { withLiveValues } from "./live-account-value";

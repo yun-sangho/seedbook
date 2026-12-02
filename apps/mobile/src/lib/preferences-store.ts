@@ -1,5 +1,3 @@
-"use client";
-
 import {
   type AccountPreferences,
   DEFAULT_ACCOUNT_PREFERENCES,

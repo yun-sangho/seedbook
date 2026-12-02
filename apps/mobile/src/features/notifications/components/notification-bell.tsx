@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 import { IconBellLine } from "@karrotmarket/react-monochrome-icon";
 import { useCopyVersion } from "@mobile/lib/live-copy";

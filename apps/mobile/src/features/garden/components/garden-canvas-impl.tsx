@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef } from "react";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { m } from "@seedbook/domain/copy";

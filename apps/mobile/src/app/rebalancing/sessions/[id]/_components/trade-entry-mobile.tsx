@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode, useState } from "react";
 import { IconMinusLine, IconPlusLine } from "@karrotmarket/react-monochrome-icon";
 import { BottomAction } from "@mobile/components/mobile/bottom-action";

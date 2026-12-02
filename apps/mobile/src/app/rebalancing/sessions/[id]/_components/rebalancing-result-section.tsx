@@ -1,5 +1,3 @@
-"use client";
-
 import type { RebalancingResult, RebalancingTask } from "@mobile/features/rebalancing/types/types";
 import { formatQuantityChange } from "@mobile/features/rebalancing/utils/format-quantity-change";
 import { executedPriceFor } from "@mobile/features/rebalancing/utils/rebalancing-session";

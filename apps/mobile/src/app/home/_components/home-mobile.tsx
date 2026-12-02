@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { setRootBack } from "@mobile/app/_stack/stack-control";

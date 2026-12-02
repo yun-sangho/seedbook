@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { IconFaceViewfinderLine, IconFingerprintLine } from "@karrotmarket/react-monochrome-icon";
 import { useBiometricLoginDeps } from "@mobile/hooks/use-biometric-login-deps";

@@ -1,5 +1,3 @@
-"use client";
-
 import type { StateStorage } from "zustand/middleware";
 import { isNativeAppUserAgent } from "./device";
 import { APP_BUILD } from "./native/device-db/app-build";

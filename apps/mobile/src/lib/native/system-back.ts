@@ -1,5 +1,3 @@
-"use client";
-
 import { COVER_SELECTOR, isOverlayOpen } from "./overlay";
 
 /**

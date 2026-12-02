@@ -1,5 +1,3 @@
-"use client";
-
 import { accountFetch, createAccountStateStorage } from "@mobile/lib/account-storage";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,

@@ -1,5 +1,3 @@
-"use client";
-
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import type { ValuedAccount } from "@mobile/features/investments/types/types";

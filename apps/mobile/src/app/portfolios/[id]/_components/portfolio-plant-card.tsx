@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { kstDay } from "@mobile/features/garden/utils/basket";
 import type { PlantProgress } from "@mobile/features/portfolio/types/types";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";

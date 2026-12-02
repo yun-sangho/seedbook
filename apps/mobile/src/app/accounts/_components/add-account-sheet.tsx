@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { IconPlusCircleLine } from "@karrotmarket/react-monochrome-icon";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";

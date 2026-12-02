@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 import { getLiveUpdate } from "@mobile/lib/native/live-update";
 

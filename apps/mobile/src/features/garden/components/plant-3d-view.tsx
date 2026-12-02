@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { gardenLayout } from "../plant-3d/garden-layout";
 import type { PlantOptions } from "../plant-3d/plant-options";

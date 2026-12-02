@@ -1,5 +1,3 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Callout } from "@mobile/seed-design/ui/callout";

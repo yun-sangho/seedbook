@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode, useEffect, useState } from "react";
 import { AppLoading } from "@mobile/components/app-loading";
 import { ProfileSetupGate } from "@mobile/components/profile-setup-gate";

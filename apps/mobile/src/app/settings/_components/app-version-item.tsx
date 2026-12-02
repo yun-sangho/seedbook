@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 import { IconILowercaseSerifCircleLine } from "@karrotmarket/react-monochrome-icon";
 import { APP_VERSION } from "@mobile/lib/app-update";

@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode, useEffect, useSyncExternalStore } from "react";
 import { AppLoading } from "@mobile/components/app-loading";
 import {

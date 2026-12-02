@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useMemo } from "react";
 import type { StockHolding } from "@mobile/features/investments/types/types";
 import type { SecurityType } from "@mobile/features/investments/utils/krx-tick-size";

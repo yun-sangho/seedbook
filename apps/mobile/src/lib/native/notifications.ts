@@ -1,5 +1,3 @@
-"use client";
-
 import { accountFetch } from "@mobile/lib/account-storage";
 import { getDeviceStorage } from "@mobile/lib/device-storage";
 import type { PushDeviceKind } from "@seedbook/domain/notifications";
