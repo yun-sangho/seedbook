@@ -183,5 +183,29 @@ export function failedStepNames(jobs) {
 export function versionIncludes(sha, version, compareStatus) {
   if (!version) return false;
   if (version === sha) return true;
-  return compareStatus === "ahead";
+  return compareStatus === "ahead" || compareStatus === "identical";
+}
+
+/**
+ * 앱 릴리스(OTA 번들 publish·스토어 릴리스) 앞 "서버 먼저" 확인 — 운영 서버(`/api/health` 의 version)가 릴리스할
+ * 커밋을 이미 담고 있는지 (scripts/check-server-first.mjs). 담고 있지 않으면 그 번들이 부르는 API 가 운영에 없을
+ * 수 있다. `skip` 이면 막지 않고 경고만 남긴다 (급할 때 워크플로 입력 skip_server_check).
+ * @param {{ sha: string, version: string | null | undefined, compareStatus: string | null | undefined,
+ *   error?: string | null, skip: boolean }} input `error`: health 를 못 받았을 때 그 이유
+ * @returns {{ level: "ok" | "warning" | "error", message: string }}
+ */
+export function serverFirstVerdict({ sha, version, compareStatus, error, skip }) {
+  if (versionIncludes(sha, version, compareStatus)) {
+    return { level: "ok", message: `production serves ${version}, which includes ${sha}` };
+  }
+  const reason =
+    error ??
+    (version
+      ? `production serves ${version}, which does not include ${sha} (compare: ${compareStatus ?? "unknown"})`
+      : "production /api/health has no version");
+  if (skip) return { level: "warning", message: `${reason} — skipped by skip_server_check` };
+  return {
+    level: "error",
+    message: `${reason} — deploy the server first (merge to main and wait for deploy-web.yml), or rerun with skip_server_check`,
+  };
 }
