@@ -1,6 +1,7 @@
 import type { Database } from "@seedbook/database";
 import { crawlerLogger as logger } from "@seedbook/database";
 import * as cron from "node-cron";
+import { createJobAlerts, type JobAlerts, slackSenderFromEnv } from "./job-alerts";
 import { runOnce } from "./job-run";
 import { DEFAULT_JOBS, type ScheduledJob } from "./jobs";
 import { dueToday, isClock, SCHEDULER_TIMEZONE, slotKey, weekdayCron } from "./slots";
@@ -13,6 +14,8 @@ import { dueToday, isClock, SCHEDULER_TIMEZONE, slotKey, weekdayCron } from "./s
  * - 이 프로세스 안에서는 작업을 하나씩 차례로 돌린다.
  * - 실패한 시간대는 같은 날 `retryDelaysMs` 간격으로 다시 돈다 (기다리는 동안 다른 작업은 막지 않는다). 다 실패하면
  *   그 날은 포기하고 `failed` 로 남긴다 — 서버가 다시 뜨면 그 날 안에서는 이어 돈다.
+ * - 실패가 확정되면(다시 돌기까지 다 실패, 또는 작업 시각 + 3시간이 지나도 `done` 아님 — 10분마다 본다) 슬랙으로 한 번
+ *   알리고, 다시 `done` 이 되면 회복을 알린다 (`job-alerts.ts`, `SLACK_ALERT_WEBHOOK_URL`).
  * - `stop` 은 새 작업을 받지 않고 도는 작업을 `waitMs` 까지 기다린다. 못 끝낸 작업은 다음 시작 때 다시 돈다.
  *
  * `SCHEDULER=on` 일 때만 켠다 (`startSchedulerFromEnv`) — 기본은 꺼짐. 운영 compose(`docker-compose.yml`)가 켠다.
@@ -26,6 +29,9 @@ export const SHUTDOWN_WAIT_MS = 30_000;
  * 한 시간 안에 다시 본다. 장 마감 작업(16:30)이 매번 끝까지 실패해도 마지막 시도가 18시 전후에 시작해 그 날 안에 끝난다
  * (시세 수집은 연속 실패·기한으로 몇 분 안에 멈춘다).
  */
+/** 늦은 시간대(`checkOverdue`)를 보는 주기 — 평일 10분마다. */
+export const OVERDUE_CHECK_CRON = "*/10 * * * 1-5";
+
 export const RETRY_DELAYS_MS: readonly number[] = [5 * 60_000, 15 * 60_000, 40 * 60_000];
 
 export interface SchedulerHandle {
@@ -49,6 +55,8 @@ export interface SchedulerOptions {
   schedule?: Schedule;
   /** 실패한 시간대를 다시 돌리기 전 기다리는 시간들 (길이 = 다시 도는 횟수). */
   retryDelaysMs?: readonly number[];
+  /** 실패·늦음·회복 알림. 없으면 알리지 않는다. */
+  alerts?: JobAlerts | null;
 }
 
 interface PendingRetry {
@@ -64,6 +72,7 @@ export function startScheduler({
   now = () => new Date(),
   schedule = cron.schedule,
   retryDelaysMs = RETRY_DELAYS_MS,
+  alerts = null,
 }: SchedulerOptions): SchedulerHandle {
   let queue: Promise<void> = Promise.resolve();
   let stopping = false;
@@ -80,20 +89,30 @@ export function startScheduler({
         failed = outcome === "failed";
         if (failed) logger.error(`job failed: ${job.name} ${slot}`, meta);
         else logger.info(`job ${job.name} ${slot}: ${outcome}`, meta);
+        if (outcome === "done") await alerts?.succeeded(job.name, slot);
       } catch (e) {
         // job_run 을 읽고 쓰지 못했다 (DB 연결 등).
         failed = true;
         logger.error(`job_run read/write failed: ${job.name} ${slot}`, { error: String(e) });
       }
-      if (failed) retryLater(job, slot, retry);
+      if (failed) await retryLater(job, slot, retry);
     });
   }
 
-  function retryLater(job: ScheduledJob, slot: string, retry: number): void {
+  function checkOverdue(): void {
+    if (!alerts) return;
+    queue = queue.then(async () => {
+      if (stopping) return;
+      await alerts.checkOverdue(jobs, now());
+    });
+  }
+
+  async function retryLater(job: ScheduledJob, slot: string, retry: number): Promise<void> {
     if (stopping) return;
     const delay = retryDelaysMs[retry];
     if (delay === undefined) {
       logger.error(`job gave up for today after ${retry} retries: ${job.name} ${slot}`);
+      await alerts?.failed(job.name, slot);
       return;
     }
     logger.warn(
@@ -134,9 +153,20 @@ export function startScheduler({
     })
   );
 
+  if (alerts) {
+    tasks.push(
+      schedule(OVERDUE_CHECK_CRON, checkOverdue, {
+        timezone: SCHEDULER_TIMEZONE,
+        name: "overdue-check",
+      })
+    );
+  }
+
   const startedAt = now();
   const catchUp = dueToday(jobs, startedAt);
   for (const job of catchUp) enqueue(job, slotKey(startedAt, job.at));
+  // 이어 돌린 뒤에 본다 — 꺼져 있던 동안 놓친 시간대를 이어 돌려 끝냈으면 알리지 않는다.
+  checkOverdue();
 
   logger.info("scheduler started", {
     timezone: SCHEDULER_TIMEZONE,
@@ -195,5 +225,7 @@ export function startSchedulerFromEnv(
     logger.info("scheduler off (turns on only with SCHEDULER=on)");
     return null;
   }
-  return startScheduler({ db, jobs: jobsFromEnv(env) });
+  const send = slackSenderFromEnv(env);
+  if (send === null) logger.info("job alerts: SLACK_ALERT_WEBHOOK_URL unset — logging only");
+  return startScheduler({ db, jobs: jobsFromEnv(env), alerts: createJobAlerts({ db, send }) });
 }
