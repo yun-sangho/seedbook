@@ -1,7 +1,7 @@
 /**
  * HTTP 유틸 — 타임아웃 + 지수 백오프 재시도
  *
- * 외부 API (네이버/KRX) 호출 시 transient 실패로 전체 크롤링이 중단되는 것을
+ * 외부 API (네이버) 호출 시 transient 실패로 전체 크롤링이 중단되는 것을
  * 방지한다.
  *
  * - AbortController 로 timeoutMs 내 응답이 없으면 abort
