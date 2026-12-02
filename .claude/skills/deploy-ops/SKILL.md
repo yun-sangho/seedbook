@@ -1,6 +1,6 @@
 ---
 name: deploy-ops
-description: seedbook 운영 배포·인프라 상세 — Docker Compose + Caddy + Supabase, GitHub Secrets/Variables(카카오·애플·APNs·OTA 키·스케줄러 시각), `deploy-server.yml`(paths ↔ `check-deploy-lib.mjs` `DEPLOY_WORKFLOWS`)·CI(`ci.yml`) 흐름, `deploy.sh` 검사·자동 되돌림, 수동 재배포·롤백, Caddy `lb_try_duration`, web 컨테이너·Dockerfile 구성·스케줄러, 시작 시 마이그레이션 적용·DB 풀(`DB_POOL_MAX`, session pooler). 배포 워크플로·Dockerfile·compose·Caddy·운영 환경변수를 고치거나, 배포 뒤 운영을 점검·롤백하거나, 운영에서 운영 명령·backfill 을 돌릴 때 쓴다.
+description: seedbook 운영 배포·인프라 상세 — Docker Compose + Caddy + Supabase, GitHub Secrets/Variables(카카오·애플·APNs·OTA 키·스케줄러 시각), `deploy-server.yml`(paths ↔ `check-deploy-lib.mjs` `DEPLOY_WORKFLOWS`)·CI(`ci.yml`) 흐름, `deploy.sh` 검사·자동 되돌림, 수동 재배포·롤백, Caddy `lb_try_duration`·접근 로그(4xx 세기)·로그 상한, web 컨테이너·Dockerfile 구성·스케줄러, 시작 시 마이그레이션 적용·DB 풀(`DB_POOL_MAX`, session pooler). 배포 워크플로·Dockerfile·compose·Caddy·운영 환경변수를 고치거나, 배포 뒤 운영을 점검·롤백하거나, 운영에서 운영 명령·backfill 을 돌릴 때 쓴다.
 ---
 
 # 운영 배포 · 인프라
@@ -38,6 +38,13 @@ description: seedbook 운영 배포·인프라 상세 — Docker Compose + Caddy
 ```bash
 docker compose logs web --tail 100    # 서비스 로그
 ```
+
+운영 로그와 상한 (근거·표는 `deploy/README.md` "접근 로그"):
+
+- **Caddy 접근 로그** `/var/log/caddy/seedbook-access.log` (`deploy/caddy/seedbook.caddy` `log`): 요청마다 JSON 한 줄 — 시각·메서드·호스트·경로(쿼리 값은 `REDACTED`)·`status`·`duration`·`size`·`user_agent`. IP(`remote_ip`·`client_ip`)·요청/응답 헤더 전부(Authorization·Cookie·X-Forwarded-For·Set-Cookie·set-auth-token)는 지운다 — 개인정보처리방침 1조·3조(요청 기록 30일, IP·로그인 토큰 없음). 헬스체크·`/_site/assets/*` 는 남기지 않는다. 하루마다 파일을 돌리고 29일 지난 파일을 지운다(최대 310MiB). 필터·보관을 바꾸면 처리방침도 같이 본다 — `caddy-config.test.ts` 가 가림·상한·30일을 확인한다.
+- **4xx 세기**: `ssh oracle` → `sudo jq -r 'select(.status >= 400 and .status < 500) | "\(.status) \(.request.uri | sub("\\?.*"; ""))"' /var/log/caddy/seedbook-access.log | sort | uniq -c | sort -rn` (지난 파일까지는 `sudo zcat -f /var/log/caddy/seedbook-access*.log* | jq …`). 5xx 는 `.status >= 500`, 느린 요청은 `.duration > 1`.
+- **web 컨테이너 로그**: `docker-compose.yml` json-file `10m × 5` (최대 50MiB) — `compose-config.test.ts` 가 서비스마다 상한이 있는지 본다. 운영 호스트에는 Docker 기본 상한(`daemon.json`)이 없다.
+- **Caddy 전역 로그** `/var/log/caddy/caddy.log` (운영 Caddyfile 전역 옵션, 레포 밖, 같은 호스트의 다른 사이트와 같이 씀): 90일, 50MiB × 11. `reverse_proxy` 경고는 사이트 로거로 오지 않고 여기로 온다 — 전역 필터가 IP·헤더를 지워야 한다 (`deploy/README.md` "반영").
 
 `web` 서비스(`docker-compose.yml`)는 서버(apps/server, Hono)를 non-root Node 프로세스로 포트 `3001` 에서 돌린다 — `node apps/server/dist/server.js`. `apps/server/Dockerfile` 은 base → deps → build → production 이고, build 단계가 서버(`apps/server/dist/server.js`, 의존성까지 묶은 파일 하나)를 빌드한다 (소개 사이트는 빌드하지 않는다 — `apps/site/package.json` 만 lockfile 설치용으로 둔다). production 은 서버(`dist/server.js` 와 운영 명령 `dist/cli.js`)와 `apps/server/public`·`packages/database/migrations` 만 담는다 (node_modules 없음). 서버는 듣기 전에 마이그레이션을 적용하고 `SCHEDULER=on` 이면 평일 06:00 종목 목록(`stock-list`)·16:30 장 마감(`daily-close`: 종가·계좌 일별 기록·알림) 작업을 돌린다 (`apps/server/src/scheduler`, 시간대마다 한 번 — `job_run`·advisory lock. 실패하면 같은 날 5·15·40분 뒤 다시 돈다 — 시세를 10% 넘게 못 받거나 25개 잇달아 실패·20분 기한을 넘기면 실패. 예전 stock-crawler 서비스가 하던 일). 업타임 감시는 `/api/health/deep` (DB 응답·마지막 `daily-close` 완료 시각·나이, DB 가 안 되거나 끝나 있어야 할 회차(평일 16:30 + 3시간)가 안 끝났으면 503) — 배포 확인·compose healthcheck 는 `/api/health` 그대로. 앱 화면 코드(`apps/mobile`)는 이미지에 담지 않는다 (`package.json` 만 lockfile 설치용). 서버는 `HOSTNAME` 을 보지 않고 모든 주소에서 듣는다.
 
