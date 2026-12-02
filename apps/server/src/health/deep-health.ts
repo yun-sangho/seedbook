@@ -1,6 +1,7 @@
 import { type Database, db as defaultDb, schema } from "@seedbook/database";
 import { kstDateString } from "@seedbook/domain/kst";
 import { withDbTimeout } from "@server/db-timeout";
+import { OVERDUE_AFTER_MS } from "@server/scheduler/job-alerts";
 import { DEFAULT_JOBS } from "@server/scheduler/jobs";
 import { jobsFromEnv } from "@server/scheduler/scheduler";
 import { isKstWeekday } from "@server/scheduler/slots";
@@ -16,8 +17,8 @@ import { and, eq, max } from "drizzle-orm";
  * DB 가 답하지 않거나 `stale` 이면 503 — 감시 도구는 상태 코드만 봐도 된다. 오류 문구·사용자 정보는 내보내지 않는다.
  */
 
-/** 장 마감 작업이 다시 돌기(최대 ~1시간)까지 끝내는 데 넉넉한 시간. */
-export const DAILY_CLOSE_GRACE_MS = 3 * 60 * 60 * 1000;
+/** 장 마감 작업이 다시 돌기(최대 ~1시간)까지 끝내는 데 넉넉한 시간 — 슬랙 알림(`job-alerts.ts`)과 같은 기준. */
+export const DAILY_CLOSE_GRACE_MS = OVERDUE_AFTER_MS;
 const DAILY_CLOSE_JOB = "daily-close";
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -328,6 +328,89 @@ describe("stop", () => {
   });
 });
 
+describe("alerts", () => {
+  function recordingAlerts() {
+    const events: string[] = [];
+    const alerts = {
+      failed: async (job: string, slot: string) => void events.push(`failed ${job} ${slot}`),
+      succeeded: async (job: string, slot: string) => void events.push(`succeeded ${job} ${slot}`),
+      checkOverdue: async (jobs: readonly { name: string }[]) =>
+        void events.push(`overdue ${jobs.map((job) => job.name).join(",")}`),
+    };
+    return { alerts, events };
+  }
+
+  it("alerts once when a slot fails after all retries", async () => {
+    const { alerts, events } = recordingAlerts();
+    const handle = startScheduler({
+      db,
+      schedule: fakeSchedule().schedule,
+      now: () => TUESDAY_1700_KST,
+      retryDelaysMs: [1, 1],
+      alerts,
+      jobs: [
+        {
+          name: "down",
+          at: "16:30",
+          run: async () => {
+            throw new Error("naver down");
+          },
+        },
+      ],
+    });
+    await handle.idle();
+    expect(events.filter((event) => event.startsWith("failed"))).toEqual([
+      "failed down 2026-12-01 16:30",
+    ]);
+  });
+
+  it("does not alert a failure that a retry recovers, and reports the success", async () => {
+    const { alerts, events } = recordingAlerts();
+    let attempts = 0;
+    const handle = startScheduler({
+      db,
+      schedule: fakeSchedule().schedule,
+      now: () => TUESDAY_1700_KST,
+      retryDelaysMs: [1],
+      alerts,
+      jobs: [
+        {
+          name: "flaky",
+          at: "16:30",
+          run: async () => {
+            attempts += 1;
+            if (attempts === 1) throw new Error("naver down");
+          },
+        },
+      ],
+    });
+    await handle.idle();
+    expect(events.filter((event) => !event.startsWith("overdue"))).toEqual([
+      "succeeded flaky 2026-12-01 16:30",
+    ]);
+  });
+
+  it("checks for overdue slots after catching up on start and on its cron", async () => {
+    const { alerts, events } = recordingAlerts();
+    const { registered, schedule } = fakeSchedule();
+    const handle = startScheduler({
+      db,
+      schedule,
+      now: () => TUESDAY_1700_KST,
+      alerts,
+      jobs: [{ name: "daily-close", at: "16:30", run: async () => {} }],
+    });
+    await handle.idle();
+    expect(events).toEqual(["succeeded daily-close 2026-12-01 16:30", "overdue daily-close"]);
+
+    const overdueCron = registered.find((cron) => cron.expression === "*/10 * * * 1-5");
+    overdueCron?.fire();
+    await handle.idle();
+    expect(events.at(-1)).toBe("overdue daily-close");
+    expect(events).toHaveLength(3);
+  });
+});
+
 describe("startSchedulerFromEnv", () => {
   it("stays off unless SCHEDULER=on", () => {
     expect(startSchedulerFromEnv(db, {})).toBeNull();
