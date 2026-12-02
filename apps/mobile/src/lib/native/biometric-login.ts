@@ -333,6 +333,7 @@ export async function biometricProtectionEnabledFor(
 /**
  * 로그아웃할 때 이 기기의 생체 인증을 지운다 (2026-11-30 사용자 결정 — 로그아웃하면 생체 인증 기록도 버리고,
  * 카카오/Apple 로 다시 로그인한 뒤 다시 등록한다). 서버 폐기는 세션이 있어야 하니 세션을 끝내기 전에 부른다.
+ * 서버도 로그아웃한 세션에 묶인 자격 증명을 지운다 (`server/device-credentials/device-credential-plugin.ts`).
  * 앱 잠금도 끄고 (한 스위치), "나중에" 답도 지워 다음 로그인 뒤 홈에서 다시 묻는다. 서버에 닿지 않아도
  * 기기 쪽은 지운다.
  */

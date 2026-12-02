@@ -5,7 +5,12 @@ import { afterAll, describe, expect, it } from "vitest";
 import {
   createDeviceCredential,
   DEVICE_CREDENTIAL_IDLE_TTL_MS,
+  DEVICE_CREDENTIAL_MAX_AGE_MS,
+  DEVICE_CREDENTIALS_PER_USER,
+  linkDeviceCredentialSession,
   revokeDeviceCredential,
+  revokeDeviceCredentialsOfSession,
+  revokeDeviceCredentialsOfUser,
   verifyDeviceCredential,
 } from "./device-credentials";
 
@@ -30,6 +35,7 @@ describe("device credentials for biometric sign-in (real Postgres)", () => {
     const userId = await createTestUser();
     const { credentialId, token } = await createDeviceCredential(db, {
       userId,
+      sessionId: null,
       now: T0,
     });
 
@@ -42,6 +48,7 @@ describe("device credentials for biometric sign-in (real Postgres)", () => {
     const userId = await createTestUser();
     const { credentialId, token } = await createDeviceCredential(db, {
       userId,
+      sessionId: null,
       now: T0,
     });
 
@@ -52,8 +59,8 @@ describe("device credentials for biometric sign-in (real Postgres)", () => {
 
   it("issues a different token every time", async () => {
     const userId = await createTestUser();
-    const first = await createDeviceCredential(db, { userId, now: T0 });
-    const second = await createDeviceCredential(db, { userId, now: T0 });
+    const first = await createDeviceCredential(db, { userId, sessionId: null, now: T0 });
+    const second = await createDeviceCredential(db, { userId, sessionId: null, now: T0 });
 
     expect(first.token).not.toBe(second.token);
     expect(first.credentialId).not.toBe(second.credentialId);
@@ -63,6 +70,7 @@ describe("device credentials for biometric sign-in (real Postgres)", () => {
     const userId = await createTestUser();
     const { credentialId, token } = await createDeviceCredential(db, {
       userId,
+      sessionId: null,
       now: T0,
     });
 
@@ -90,6 +98,7 @@ describe("device credentials for biometric sign-in (real Postgres)", () => {
     const userId = await createTestUser();
     const { credentialId, token } = await createDeviceCredential(db, {
       userId,
+      sessionId: null,
       now: T0,
     });
 
@@ -107,6 +116,7 @@ describe("device credentials for biometric sign-in (real Postgres)", () => {
     const userId = await createTestUser();
     const { credentialId, token } = await createDeviceCredential(db, {
       userId,
+      sessionId: null,
       now: T0,
     });
     const almostIdle = DEVICE_CREDENTIAL_IDLE_TTL_MS - DAY_MS;
@@ -121,10 +131,119 @@ describe("device credentials for biometric sign-in (real Postgres)", () => {
     expect(result).toBe(userId);
   });
 
+  it("expires a credential at its maximum age even if it is used regularly", async () => {
+    const userId = await createTestUser();
+    const { credentialId, token } = await createDeviceCredential(db, {
+      userId,
+      sessionId: null,
+      now: T0,
+    });
+    for (let day = 30; day < DEVICE_CREDENTIAL_MAX_AGE_MS / DAY_MS; day += 30) {
+      expect(await verifyDeviceCredential(db, { credentialId, token, now: at(day * DAY_MS) })).toBe(
+        userId
+      );
+    }
+
+    const result = await verifyDeviceCredential(db, {
+      credentialId,
+      token,
+      now: at(DEVICE_CREDENTIAL_MAX_AGE_MS + 1),
+    });
+
+    expect(result).toBeNull();
+    expect(await credentialRow(credentialId)).toBeUndefined();
+  });
+
+  it("keeps only the most recently used credentials per user", async () => {
+    const userId = await createTestUser();
+    const issued: string[] = [];
+    for (let i = 0; i < DEVICE_CREDENTIALS_PER_USER; i++) {
+      const { credentialId } = await createDeviceCredential(db, {
+        userId,
+        sessionId: null,
+        now: at(i * DAY_MS),
+      });
+      issued.push(credentialId);
+    }
+
+    const newest = await createDeviceCredential(db, {
+      userId,
+      sessionId: null,
+      now: at(DEVICE_CREDENTIALS_PER_USER * DAY_MS),
+    });
+
+    const rows = await db
+      .select({ id: schema.deviceCredential.id })
+      .from(schema.deviceCredential)
+      .where(eq(schema.deviceCredential.userId, userId));
+    expect(rows.map((r) => r.id).sort()).toEqual([...issued.slice(1), newest.credentialId].sort());
+  });
+
+  it("does not count other users' credentials toward the limit", async () => {
+    const userId = await createTestUser();
+    const other = await createTestUser();
+    const { credentialId } = await createDeviceCredential(db, {
+      userId,
+      sessionId: null,
+      now: T0,
+    });
+    for (let i = 0; i < DEVICE_CREDENTIALS_PER_USER; i++) {
+      await createDeviceCredential(db, { userId: other, sessionId: null, now: at(DAY_MS) });
+    }
+
+    expect(await credentialRow(credentialId)).toBeDefined();
+  });
+
+  it("revokes only the credentials linked to the ended session", async () => {
+    const userId = await createTestUser();
+    const ended = await createDeviceCredential(db, { userId, sessionId: "session-a", now: T0 });
+    const kept = await createDeviceCredential(db, { userId, sessionId: "session-b", now: T0 });
+
+    await revokeDeviceCredentialsOfSession(db, { sessionId: "session-a" });
+
+    expect(await credentialRow(ended.credentialId)).toBeUndefined();
+    expect(await credentialRow(kept.credentialId)).toBeDefined();
+  });
+
+  it("links the credential to the session it signed in", async () => {
+    const userId = await createTestUser();
+    const credential = await createDeviceCredential(db, {
+      userId,
+      sessionId: "enrolling-session",
+      now: T0,
+    });
+
+    await linkDeviceCredentialSession(db, {
+      credentialId: credential.credentialId,
+      sessionId: "biometric-session",
+    });
+    await revokeDeviceCredentialsOfSession(db, { sessionId: "enrolling-session" });
+    const stillThere = await credentialRow(credential.credentialId);
+    await revokeDeviceCredentialsOfSession(db, { sessionId: "biometric-session" });
+
+    expect(stillThere).toBeDefined();
+    expect(await credentialRow(credential.credentialId)).toBeUndefined();
+  });
+
+  it("revokes every credential of the user and no one else's", async () => {
+    const userId = await createTestUser();
+    const other = await createTestUser();
+    const mine = await createDeviceCredential(db, { userId, sessionId: "s1", now: T0 });
+    const mineOld = await createDeviceCredential(db, { userId, sessionId: null, now: T0 });
+    const theirs = await createDeviceCredential(db, { userId: other, sessionId: "s2", now: T0 });
+
+    await revokeDeviceCredentialsOfUser(db, { userId });
+
+    expect(await credentialRow(mine.credentialId)).toBeUndefined();
+    expect(await credentialRow(mineOld.credentialId)).toBeUndefined();
+    expect(await credentialRow(theirs.credentialId)).toBeDefined();
+  });
+
   it("revokes the owner's credential", async () => {
     const userId = await createTestUser();
     const { credentialId, token } = await createDeviceCredential(db, {
       userId,
+      sessionId: null,
       now: T0,
     });
 
@@ -138,6 +257,7 @@ describe("device credentials for biometric sign-in (real Postgres)", () => {
     const other = await createTestUser();
     const { credentialId, token } = await createDeviceCredential(db, {
       userId: owner,
+      sessionId: null,
       now: T0,
     });
 
@@ -150,6 +270,7 @@ describe("device credentials for biometric sign-in (real Postgres)", () => {
     const userId = await createTestUser();
     const { credentialId } = await createDeviceCredential(db, {
       userId,
+      sessionId: null,
       now: T0,
     });
 
