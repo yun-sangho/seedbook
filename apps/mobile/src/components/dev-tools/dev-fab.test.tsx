@@ -80,6 +80,7 @@ describe("DevFab", () => {
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
       "유저 상태",
       "알림",
+      "오류 화면",
     ]);
     expect(screen.queryByRole("dialog")).toBeNull();
   });

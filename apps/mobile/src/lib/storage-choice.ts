@@ -1,10 +1,17 @@
 import type { StorageMode } from "@seedbook/domain/storage-mode";
 import { accountFetch } from "./account-storage";
+import { withTimeout } from "./request-timeout";
 import { downloadAllFromCloud, uploadAllToCloud } from "./storage-migration";
 import { saveStorageMode } from "./storage-mode";
 import { rehydrateAllRecordStores } from "./sync/record-sync-stores";
 
 const STORAGE_MODE_URL = "/api/me/storage-mode";
+
+/**
+ * 저장 방식 확인을 기다리는 최대 시간. 가입 단계(`OnboardingGate`)가 앱을 열 때마다 이 응답을 기다리므로,
+ * 서버가 답하지 않으면 포기하고 앱을 연다 (다음에 열 때 다시 묻는다).
+ */
+export const STORAGE_CHOICE_TIMEOUT_MS = 15_000;
 
 /**
  * 저장 방식을 고르지 않은 계정. `current` 는 계정이 지금 쓰는 방식 — 새 기기의 기본값이 아니라 서버
@@ -14,10 +21,12 @@ export interface PendingStorageChoice {
   current: StorageMode | null;
 }
 
-/** 골라야 하면 그 정보, 이미 골랐거나 확인하지 못했으면 null (다음에 열 때 다시 묻는다). */
+/** 골라야 하면 그 정보, 이미 골랐거나 확인하지 못했으면(시간 초과 포함) null (다음에 열 때 다시 묻는다). */
 export async function fetchPendingStorageChoice(): Promise<PendingStorageChoice | null> {
   try {
-    const res = await accountFetch(STORAGE_MODE_URL, { cache: "no-store" });
+    const res = await withTimeout(accountFetch, STORAGE_CHOICE_TIMEOUT_MS)(STORAGE_MODE_URL, {
+      cache: "no-store",
+    });
     if (!res.ok) return null;
     const body = (await res.json()) as {
       storageMode?: unknown;

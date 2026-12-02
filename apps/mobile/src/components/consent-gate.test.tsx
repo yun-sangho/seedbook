@@ -1,10 +1,13 @@
+import { accountFetch } from "@mobile/lib/account-storage";
 import { CONSENT_CHECK_TIMEOUT_MS } from "@mobile/lib/consent-client";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConsentGate } from "./consent-gate";
 
+const refreshSession = vi.fn();
 vi.mock("@mobile/lib/auth-client", () => ({
   authClient: { signOut: vi.fn(async () => ({})), deleteUser: vi.fn() },
+  refreshSession: () => refreshSession(),
 }));
 
 const DOCUMENTS = [
@@ -46,14 +49,18 @@ function legalDocument(url: string) {
 const requests: Array<{ method: string; body: unknown }> = [];
 let status: () => Response;
 let submit: () => Response;
+let dataResponse: () => Response;
 
 beforeEach(() => {
+  refreshSession.mockClear();
   requests.length = 0;
   status = () => required(true);
   submit = () => Response.json({ agreed: true });
+  dataResponse = () => Response.json({ changes: [] });
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     if (method === "GET" && url.startsWith("/api/legal/")) return legalDocument(url);
+    if (url.startsWith("/api/sync/")) return dataResponse();
     if (method === "GET") return status();
     requests.push({ method, body: init?.body ? JSON.parse(String(init.body)) : null });
     return submit();
@@ -263,5 +270,67 @@ describe("ConsentGate", () => {
     fireEvent.click(screen.getByRole("button", { name: "동의하지 않기" }));
     expect(screen.queryByText(/방금 만든 계정/)).not.toBeInTheDocument();
     expect(screen.getByText(/로그아웃/)).toBeInTheDocument();
+  });
+});
+
+// 앱이 떠 있는 동안 약관이 개정되거나 동의가 사라지면 서버는 데이터 API 를 401 로 거절한다.
+describe("ConsentGate while the app is open", () => {
+  const agreed = () => Response.json({ agreed: true, notices: [] });
+  /** 마지막 확인에서 시간이 지난 것처럼 (다시 확인은 너무 자주 하지 않는다). */
+  const later = () => vi.spyOn(Date, "now").mockReturnValue(Date.now() + 10 * 60 * 1000);
+
+  async function openAgreed() {
+    status = agreed;
+    await open();
+    expect(screen.getByText("앱 콘텐츠")).toBeInTheDocument();
+  }
+
+  async function comeBack() {
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  }
+
+  it("shows the consent screen when a data request is refused", async () => {
+    await openAgreed();
+    status = () => required(false);
+    dataResponse = () => new Response(null, { status: 401 });
+    later();
+    await act(async () => {
+      await accountFetch("/api/sync/v2/pull");
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "약관에 동의해 주세요" })).toBeInTheDocument()
+    );
+    expect(screen.queryByText("앱 콘텐츠")).not.toBeInTheDocument();
+  });
+
+  it("checks consent again when the app comes back to the foreground", async () => {
+    await openAgreed();
+    status = () => required(false);
+    later();
+    await comeBack();
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "약관에 동의해 주세요" })).toBeInTheDocument()
+    );
+  });
+
+  it("keeps the app open when the check cannot reach the server, and checks the session", async () => {
+    await openAgreed();
+    status = () => new Response(null, { status: 401 });
+    dataResponse = () => new Response(null, { status: 401 });
+    later();
+    await act(async () => {
+      await accountFetch("/api/sync/v2/pull");
+    });
+    await waitFor(() => expect(refreshSession).toHaveBeenCalled());
+    expect(screen.getByText("앱 콘텐츠")).toBeInTheDocument();
+  });
+
+  it("does not check again right after the last check", async () => {
+    await openAgreed();
+    status = () => required(false);
+    await comeBack();
+    expect(screen.getByText("앱 콘텐츠")).toBeInTheDocument();
   });
 });

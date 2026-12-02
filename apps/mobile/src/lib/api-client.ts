@@ -1,6 +1,7 @@
 import { isBundledApp } from "./native/bundled-app";
 import { BUNDLED_APP_API_BASE_URL } from "./native/bundled-app-api";
 import { nativeSessionToken, type SessionTokenStore } from "./native/session-token";
+import { withTimeout } from "./request-timeout";
 
 /**
  * 클라이언트가 우리 API(`/api/*`)를 부르는 유일한 길. API 서버 주소는
@@ -62,6 +63,21 @@ export function createAuthorizedFetch(
     else if (response.ok && SESSION_ENDING_PATHS.includes(requestPath(input))) await tokens.clear();
     return response;
   };
+}
+
+/** 세션 확인(`get-session`)을 기다리는 최대 시간. 시간이 지나면 서버에 닿지 못한 것으로 본다 (`offline-session.ts`). */
+export const SESSION_CHECK_TIMEOUT_MS = 15_000;
+
+const SESSION_CHECK_PATH = "/api/auth/get-session";
+
+/**
+ * 세션 확인에만 제한 시간을 둔다 (`withTimeout`). 기억한 로그인이 없는 시작(`AuthGate`)은 이 응답을 기다리며
+ * 로딩 화면을 보이므로, 서버가 답하지 않으면 포기한다. 로그인 같은 다른 인증 요청은 그대로 보낸다.
+ */
+export function withSessionCheckTimeout(fetchImpl: typeof fetch): typeof fetch {
+  const timed = withTimeout(fetchImpl, SESSION_CHECK_TIMEOUT_MS);
+  return (input, init) =>
+    requestPath(input) === SESSION_CHECK_PATH ? timed(input, init) : fetchImpl(input, init);
 }
 
 /** 이미 완성된 주소로 보내는 인증 요청 (better-auth 클라이언트가 쓴다, `lib/auth-client.ts`). */
