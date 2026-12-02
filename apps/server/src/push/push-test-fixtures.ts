@@ -8,14 +8,18 @@ import {
 } from "@seedbook/database";
 
 /** 테스트 세션 (`push_device.sessionId` 가 가리킨다). */
-export async function createTestSession(db: Database, userId: string): Promise<string> {
+export async function createTestSession(
+  db: Database,
+  userId: string,
+  expiresAt: Date = new Date(Date.now() + 86_400_000)
+): Promise<string> {
   const id = randomUUID();
   const now = new Date();
   await db.insert(schema.session).values({
     id,
     userId,
     token: randomUUID(),
-    expiresAt: new Date(now.getTime() + 86_400_000),
+    expiresAt,
     createdAt: now,
     updatedAt: now,
   });

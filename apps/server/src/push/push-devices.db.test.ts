@@ -42,13 +42,50 @@ describe("push devices", () => {
     expect((await deviceRow(token))?.kinds).toEqual([]);
   });
 
-  it("moves the token to the account that registered it last", async () => {
+  it("updates the session when the same account registers from a new session", async () => {
+    const userId = await createTestUser();
+    const first = { userId, sessionId: await createTestSession(db, userId) };
+    const second = { userId, sessionId: await createTestSession(db, userId) };
+    const token = testToken();
+    await registerPushDevice(db, first, { ...INPUT, token, kinds: ["goal"] }, NOW);
+    const result = await registerPushDevice(db, second, { ...INPUT, token, kinds: [] }, NOW);
+    expect(result).toBe("registered");
+    expect(await deviceRow(token)).toMatchObject({ ...second, kinds: [] });
+  });
+
+  it("keeps the token with its account while that account's session is live", async () => {
     const first = await owner();
     const second = await owner();
     const token = testToken();
     await registerPushDevice(db, first, { ...INPUT, token, kinds: ["goal"] }, NOW);
-    await registerPushDevice(db, second, { ...INPUT, token, kinds: ["goal"] }, NOW);
+    const result = await registerPushDevice(db, second, { ...INPUT, token, kinds: [] }, NOW);
+    expect(result).toBe("kept");
+    expect(await deviceRow(token)).toMatchObject({ ...first, kinds: ["goal"] });
+  });
+
+  it("moves the token to another account after the first account signs out", async () => {
+    const first = await owner();
+    const second = await owner();
+    const token = testToken();
+    await registerPushDevice(db, first, { ...INPUT, token, kinds: ["goal"] }, NOW);
+    await db.delete(schema.session).where(eq(schema.session.id, first.sessionId));
+    const result = await registerPushDevice(db, second, { ...INPUT, token, kinds: ["goal"] }, NOW);
+    expect(result).toBe("registered");
     expect(await deviceRow(token)).toMatchObject(second);
+  });
+
+  it("moves the token to another account after the first account's session expired", async () => {
+    const firstUserId = await createTestUser();
+    const first = {
+      userId: firstUserId,
+      sessionId: await createTestSession(db, firstUserId, new Date(NOW.getTime() - 1000)),
+    };
+    const second = await owner();
+    const token = testToken();
+    await registerPushDevice(db, first, { ...INPUT, token, kinds: ["goal"] }, NOW);
+    const result = await registerPushDevice(db, second, { ...INPUT, token, kinds: ["drift"] }, NOW);
+    expect(result).toBe("registered");
+    expect(await deviceRow(token)).toMatchObject({ ...second, kinds: ["drift"] });
   });
 
   it("drops the device when its session ends (sign-out)", async () => {
