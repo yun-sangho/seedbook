@@ -116,6 +116,8 @@ export interface BundleReport {
   outcome: AppBundleOutcome;
   /** 보고가 온 네트워크 (`reportSource`). */
   source: string;
+  /** 보고에 로그인 세션이 붙어 있었으면 그 사용자 (`reportReporter`), 아니면 null. */
+  reporter: string | null;
 }
 
 /**
@@ -123,42 +125,56 @@ export interface BundleReport {
  * 받고, 한 곳에서 기기 id 를 지어내 표를 키우는 것은 막는다. 넘은 보고는 남기지 않는다.
  */
 export const MAX_REPORTS_PER_SOURCE = 20;
-/** 번들 하나에 남기는 보고 수 상한 — 여러 네트워크에서 보내도 표가 끝없이 자라지 않게. */
+/**
+ * 번들 하나에 남기는 세션 없는 보고 수 상한 — 여러 네트워크에서 보내도 표가 끝없이 자라지 않게. 로그인한
+ * 사용자의 보고는 이 상한과 따로 센다 ({@link MAX_REPORTS_PER_REPORTER}).
+ */
 export const MAX_REPORTS_PER_BUNDLE = 10_000;
+/** 로그인한 사용자 한 명이 번들 하나에 남길 수 있는 보고 수 (기기 몇 대 × 결과 몇 가지면 충분하다). */
+export const MAX_REPORTS_PER_REPORTER = 20;
 
 const FAILURE_OUTCOMES: AppBundleOutcome[] = ["rolled_back", "verify_failed"];
 
-/** 자동 중단 판단에 쓰는 수 (기기·네트워크는 서로 다른 것만 센다). */
+/**
+ * 자동 중단 판단에 쓰는 수. 로그인 세션이 붙은 보고만, 사용자당 하나로 센다 (세션 없는 보고는 기록만).
+ * 네트워크도 서로 다른 것만.
+ */
 async function haltInput(db: Database, bundleId: string): Promise<AppBundleHaltInput> {
   const failure = inArray(appBundleReport.outcome, FAILURE_OUTCOMES);
   const [row] = await db
     .select({
-      failedDevices: sql<number>`count(distinct ${appBundleReport.installId}) filter (where ${failure})::int`,
-      appliedDevices: sql<number>`count(distinct ${appBundleReport.installId}) filter (where ${appBundleReport.outcome} = 'applied')::int`,
-      // 이 열 전의 행(null)은 한 곳으로 센다.
+      failedUsers: sql<number>`count(distinct ${appBundleReport.reporter}) filter (where ${failure})::int`,
+      appliedUsers: sql<number>`count(distinct ${appBundleReport.reporter}) filter (where ${appBundleReport.outcome} = 'applied')::int`,
+      // source 열 전의 행(null)은 한 곳으로 센다.
       failureSources: sql<number>`count(distinct coalesce(${appBundleReport.source}, '')) filter (where ${failure})::int`,
     })
     .from(appBundleReport)
-    .where(eq(appBundleReport.bundleId, bundleId));
-  return row ?? { failedDevices: 0, appliedDevices: 0, failureSources: 0 };
-}
-
-/** 이 보고를 남기면 상한을 넘는지 ({@link MAX_REPORTS_PER_SOURCE}·{@link MAX_REPORTS_PER_BUNDLE}). */
-async function overReportLimit(db: Database, report: BundleReport): Promise<boolean> {
-  const [row] = await db
-    .select({
-      bundle: sql<number>`count(*)::int`,
-      source: sql<number>`count(*) filter (where ${appBundleReport.source} = ${report.source})::int`,
-    })
-    .from(appBundleReport)
-    .where(eq(appBundleReport.bundleId, report.bundleId));
-  return (
-    (row?.source ?? 0) >= MAX_REPORTS_PER_SOURCE || (row?.bundle ?? 0) >= MAX_REPORTS_PER_BUNDLE
-  );
+    .where(and(eq(appBundleReport.bundleId, bundleId), isNotNull(appBundleReport.reporter)));
+  return row ?? { failedUsers: 0, appliedUsers: 0, failureSources: 0 };
 }
 
 /**
- * 기기의 적용 결과를 남긴다 (기기·결과마다 한 번). 실패가 자동 중단 기준을 넘으면 번들을 내린다.
+ * 이 보고를 남기면 상한을 넘는지. 네트워크마다 {@link MAX_REPORTS_PER_SOURCE}, 로그인한 사용자마다
+ * {@link MAX_REPORTS_PER_REPORTER}, 세션 없는 보고는 번들마다 {@link MAX_REPORTS_PER_BUNDLE}.
+ */
+async function overReportLimit(db: Database, report: BundleReport): Promise<boolean> {
+  const [row] = await db
+    .select({
+      anonymous: sql<number>`count(*) filter (where ${appBundleReport.reporter} is null)::int`,
+      source: sql<number>`count(*) filter (where ${appBundleReport.source} = ${report.source})::int`,
+      reporter: sql<number>`count(*) filter (where ${appBundleReport.reporter} = ${report.reporter})::int`,
+    })
+    .from(appBundleReport)
+    .where(eq(appBundleReport.bundleId, report.bundleId));
+  if ((row?.source ?? 0) >= MAX_REPORTS_PER_SOURCE) return true;
+  return report.reporter === null
+    ? (row?.anonymous ?? 0) >= MAX_REPORTS_PER_BUNDLE
+    : (row?.reporter ?? 0) >= MAX_REPORTS_PER_REPORTER;
+}
+
+/**
+ * 기기의 적용 결과를 남긴다 (기기·결과마다 한 번). 로그인한 사용자의 실패가 자동 중단 기준을 넘으면
+ * 번들을 내린다 (세션 없는 보고는 기록만 한다).
  * 모르는 번들이면 `unknown` — 지운 번들을 쓰는 옛 기기가 보낼 수 있다. 상한을 넘으면 남기지 않고 `limited`.
  */
 export async function recordBundleReport(
@@ -176,7 +192,7 @@ export async function recordBundleReport(
     .insert(appBundleReport)
     .values({ ...report, createdAt: now })
     .onConflictDoNothing();
-  if (!FAILURE_OUTCOMES.includes(report.outcome)) return "recorded";
+  if (report.reporter === null || !FAILURE_OUTCOMES.includes(report.outcome)) return "recorded";
   if (bundle.haltedAt) return "recorded";
 
   const input = await haltInput(db, report.bundleId);
@@ -186,7 +202,7 @@ export async function recordBundleReport(
     .set({
       haltedAt: now,
       // copy-ignore: 운영자 API 의 중단 사유 기록 (사용자에게 보이지 않음)
-      haltReason: `자동 중단: 실패 기기 ${input.failedDevices} (네트워크 ${input.failureSources}), 적용 기기 ${input.appliedDevices}`,
+      haltReason: `자동 중단: 실패 사용자 ${input.failedUsers} (네트워크 ${input.failureSources}), 적용 사용자 ${input.appliedUsers}`,
     })
     .where(and(eq(appBundle.id, report.bundleId), isNull(appBundle.haltedAt)))
     .returning({ id: appBundle.id });

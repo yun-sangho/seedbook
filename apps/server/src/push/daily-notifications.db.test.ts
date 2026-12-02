@@ -201,6 +201,21 @@ describe("sendDailyNotifications: goal reached", () => {
     expect(sent.some((s) => s.target.token === token)).toBe(false);
   });
 
+  it("counts only the portfolio owner's accounts", async () => {
+    // 주인 계좌는 목표에 1원 모자란다. 다른 사용자 계좌가 같은 포트폴리오를 가리켜도 더하지 않는다.
+    const { token, portfolioId } = await setup({ goalAmount: 1_000_001, quantity: 100 });
+    const other = await setup({ kinds: null, goalAmount: null });
+    await db
+      .update(schema.investmentAccount)
+      .set({ portfolioId })
+      .where(eq(schema.investmentAccount.id, other.accountId));
+    const { sender, sent } = fakeSender();
+
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+
+    expect(sent.some((s) => s.target.token === token)).toBe(false);
+  });
+
   it("does not notify while the allocation is off its target (the app would not grow it)", async () => {
     // 종목 100% 목표인데 예수금이 절반 — 이격 초과.
     // (비중 이탈은 벗어난 날 바로 알리므로 그 알림만 간다.)

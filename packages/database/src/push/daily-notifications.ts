@@ -332,10 +332,12 @@ async function judgePortfolios(
   const portfolioIds = portfolios.map((row) => row.id);
   if (portfolioIds.length === 0) return [];
 
+  // 포트폴리오 주인의 계좌만 모은다.
   const a = schema.investmentAccount;
   const accounts = await db
     .select({ id: a.id, portfolioId: a.portfolioId })
     .from(a)
+    .innerJoin(p, and(eq(p.id, a.portfolioId), eq(p.userId, a.userId)))
     .where(
       and(inArray(a.portfolioId, portfolioIds), isNull(a.deletedAt), isNotNull(a.portfolioId))
     );
