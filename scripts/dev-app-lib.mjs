@@ -44,6 +44,20 @@ export function devAppApiBaseUrl({ host, port }) {
   return `http://${host}:${port}`;
 }
 
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+
+/**
+ * Dev 앱이 부를 주소에 dev 서버가 답하지 않을 때 할 일. dev 서버는 기본으로 이 맥에서만 들어서 (시뮬레이터는 그대로 붙는다)
+ * 맥 LAN IP 로 붙는 기기는 모든 주소를 열고 띄운 dev 서버가 있어야 한다 (`SEEDBOOK_DEV_LISTEN_HOST`, scripts/worktree-lib.mjs).
+ */
+export function devServerUnreachableHint(host) {
+  if (LOOPBACK_HOSTS.has(host)) return "이 체크아웃에서 pnpm dev 를 먼저 띄운다";
+  return (
+    "기기는 맥 LAN IP 로 붙는다 — pnpm wt:stop 뒤 SEEDBOOK_DEV_LISTEN_HOST=0.0.0.0 pnpm dev 로 모든 주소를 열고 띄운다 " +
+    "(방화벽이 node 를 막지 않는지도 본다, 다 보면 pnpm wt:stop → pnpm dev 로 되돌린다)"
+  );
+}
+
 /**
  * `xcrun devicectl list devices --json-output` 에서 설치할 아이폰 하나. 연결된 실기기가 없거나 여럿이면
  * 이유를 담아 throw 한다.

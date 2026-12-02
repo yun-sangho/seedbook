@@ -84,6 +84,9 @@ pnpm --filter @seedbook/mobile dev:android-device   # adb 로 연결된 Android 
   워크트리 것은 그대로 둔다.
 - 아이폰 (`ios dev`): xcodebuild `-destination id=<아이폰>` 개발 서명 + `devicectl install`. 기기·팀 ID 는 자동으로 찾고
   `SEEDBOOK_IOS_DEVICE`·`APPLE_TEAM_ID`·`SEEDBOOK_DEV_HOST` 로 바꿀 수 있다. 처음에는 "로컬 네트워크" 권한을 허용한다.
+- dev 서버는 기본으로 이 맥에서만(`127.0.0.1`) 듣는다 — 시뮬레이터는 그대로 붙는다. 맥 LAN IP 로 붙는 기기
+  (`dev:ios-device`·`dev:android-device`, 기기용 `dev:ota-publish`)는 `pnpm wt:stop` 뒤
+  `SEEDBOOK_DEV_LISTEN_HOST=0.0.0.0 pnpm dev` 로 모든 주소를 열고 띄운 dev 서버에 붙는다. 다 보면 `pnpm wt:stop` → `pnpm dev`.
 
 출시 빌드용 번들로 되돌릴 때는 env 없이 `pnpm sync` 한다.
 
@@ -161,13 +164,14 @@ Dev 앱을 백그라운드로 보냈다가 다시 열면 번들을 받고, **다
 CAP_SERVER_URL=http://localhost:4001 pnpm mobile:sync   # iOS 시뮬레이터
 adb reverse tcp:4001 tcp:4001 && \
   CAP_SERVER_URL=http://localhost:4001 pnpm mobile:sync # Android 에뮬레이터·USB 기기
-CAP_SERVER_URL=http://<맥 LAN IP>:4001 pnpm mobile:sync # 같은 Wi-Fi 의 실기기
+CAP_SERVER_URL=http://<맥 LAN IP>:4001 pnpm mobile:sync # 같은 Wi-Fi 의 실기기 (dev 서버는 SEEDBOOK_DEV_LISTEN_HOST=0.0.0.0 pnpm dev)
 ```
 
 `localhost` 가 아닌 http 주소(`10.0.2.2`, LAN IP)는 보안 컨텍스트가 아니라 `crypto.randomUUID` 가
 없어 계좌 추가 같은 쓰기가 실패한다. Android 는 `adb reverse` 로 localhost 를 쓰는 게 좋다.
 
-앱 dev 서버(Vite)는 모든 네트워크 주소에서 듣고 (`vite.config.ts` `server.host`), `/api` 는 서버(apps/server)로 넘긴다.
+앱 dev 서버(Vite)는 기본으로 이 맥에서만(`127.0.0.1`) 듣고, `SEEDBOOK_DEV_LISTEN_HOST=0.0.0.0` 일 때만 모든 주소를 연다
+(`vite.config.ts` `server.host`). `/api` 는 서버(apps/server)로 넘긴다.
 
 Android 빌드는 **JDK 21** 이 필요하다 (Capacitor 8 / Gradle 8.14 는 JDK 25 에서 돌지 않는다):
 

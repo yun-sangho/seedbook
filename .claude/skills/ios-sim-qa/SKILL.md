@@ -21,6 +21,8 @@ pnpm --filter @seedbook/mobile dev:ios-sim:stop   # 끝나면 끈다
 ```
 
 - 시뮬레이터 이름은 `seedbook-<워크트리 폴더>` (없으면 iPhone SE 로 만든다). 자기 슬롯 dev 서버·슬롯 DB 에 붙는다.
+- 시뮬레이터는 맥과 네트워크를 같이 써서 `localhost` 로 붙는다 — dev 서버가 기본으로 이 맥에서만(`127.0.0.1`) 들어도
+  그대로 된다. 주소를 여는 것은 실기기(`dev:ios-device`·`dev:android-device`)뿐이다 (`dev-env` 스킬 "듣는 주소").
 - 세션 시뮬레이터는 **동시에 2대까지** — 넘으면 켜진 세션을 알려 주며 실패한다 (꼭 필요할 때만 `--force`). 다른 세션의
   시뮬레이터는 끄지도 조작하지도 않는다 (지운 워크트리 것은 `pnpm wt:gc` 가 지운다).
 - 사람이 직접 눌러야 할 때만 `dev:ios-sim:show` 로 창을 띄운다.
