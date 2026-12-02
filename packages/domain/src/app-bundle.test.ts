@@ -116,21 +116,21 @@ describe("rollout", () => {
 });
 
 describe("shouldHaltBundle", () => {
-  const input = { failedDevices: 0, appliedDevices: 0, failureSources: 3 };
+  const input = { failedUsers: 0, appliedUsers: 0, failureSources: 3 };
 
-  it("halts when enough devices fail and the failure share is high", () => {
-    expect(shouldHaltBundle({ ...input, appliedDevices: 7, failedDevices: 3 })).toBe(true);
+  it("halts when enough users fail and the failure share is high", () => {
+    expect(shouldHaltBundle({ ...input, appliedUsers: 7, failedUsers: 3 })).toBe(true);
   });
 
   it("does not halt on a couple of failures", () => {
-    expect(shouldHaltBundle({ ...input, failedDevices: 2 })).toBe(false);
+    expect(shouldHaltBundle({ ...input, failedUsers: 2 })).toBe(false);
   });
 
   it("does not halt when failures are a small share", () => {
-    expect(shouldHaltBundle({ ...input, appliedDevices: 100, failedDevices: 3 })).toBe(false);
+    expect(shouldHaltBundle({ ...input, appliedUsers: 100, failedUsers: 3 })).toBe(false);
   });
 
   it("does not halt when the failures come from too few networks", () => {
-    expect(shouldHaltBundle({ ...input, failedDevices: 10, failureSources: 2 })).toBe(false);
+    expect(shouldHaltBundle({ ...input, failedUsers: 10, failureSources: 2 })).toBe(false);
   });
 });

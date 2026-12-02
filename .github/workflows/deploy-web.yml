@@ -40,6 +40,7 @@ on:
       - docker-compose.yml
       - deploy/deploy.sh
       - .github/workflows/deploy-web.yml
+      - .github/actions/deploy-ssh/**
       - "!**/*.md"
   workflow_dispatch:
 
@@ -49,15 +50,15 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}/web
-  # Node 20 deprecation 대응 — 사용 중인 액션들 (checkout, docker/*) 이
-  # 자체 runtime 을 Node 24 로 올릴 때까지의 임시 opt-in. 2026-06-02 부터
-  # Node 24 가 기본이 되면 이 변수는 제거 가능.
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 jobs:
-  # 깨끗한 checkout 에서 포맷 · lint · 타입 · 테스트 · 빌드 확인 (ci.yml). 통과해야 배포한다.
+  # 깨끗한 checkout 에서 확인 (ci.yml). 통과해야 배포한다.
+  # main push 는 서버 이미지에 필요한 검사만 (타입·스키마 호환·domain·서버 단위·DB 통합 — PR CI 가 이미 전부를 봤다).
+  # 수동 실행(재배포·롤백)은 전부.
   checks:
     uses: ./.github/workflows/ci.yml
+    with:
+      server-only: ${{ github.event_name == 'push' }}
     permissions:
       contents: read
 
@@ -105,9 +106,9 @@ jobs:
 
   deploy:
     needs: build
-    # build 와 동일한 arm runner. SSH 액션들만 돌리는 단계라 arch 의존성은
-    # 없지만 일관성 + 큐 분리 회피 차원에서 같이 맞춘다.
-    runs-on: ubuntu-24.04-arm
+    # ssh 만 돌리는 단계라 arch 의존성이 없다. arm 러너(ubuntu-24.04-arm)에서는 ssh-keyscan 이 바로 실패해
+    # (run 46843478990) deploy-site 와 같은 x64 러너에서 돈다 — 운영 호스트 ssh 설정은 .github/actions/deploy-ssh.
+    runs-on: ubuntu-latest
     # 배포 잠금 대기(최대 10분) + 새 컨테이너 healthy 대기(3분) + 롤백(3분)
     timeout-minutes: 25
     permissions:
@@ -120,38 +121,42 @@ jobs:
       # 이 run 의 파일을 올리는 자리. 서버의 배포 잠금 안에서 배포 폴더로 옮기고 지운다.
       STAGE: .deploy/${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-      # 서버에는 git/소스 트리가 없다. runner 가 compose 파일과 배포 스크립트만 sparse
-      # checkout 해서 scp 로 올린다. 코드는 GHCR 이미지 안에만 존재.
+      # 서버에는 git/소스 트리가 없다. runner 가 compose 파일과 배포 스크립트(와 ssh 설정 액션)만 sparse
+      # checkout 해서 ssh 로 올린다. 코드는 GHCR 이미지 안에만 존재.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           sparse-checkout: |
             docker-compose.yml
             deploy/deploy.sh
+            .github/actions/deploy-ssh
           sparse-checkout-cone-mode: false
 
-      - name: Stage deploy files
-        run: mkdir -p "$STAGE" && cp docker-compose.yml deploy/deploy.sh "$STAGE/"
-
-      - name: Upload deploy files
-        uses: appleboy/scp-action@917f8b81dfc1ccd331fef9e2d61bdc6c8be94634 # v0.1.7
+      # `ssh deploy` — 호스트 키를 Variable DEPLOY_HOST_FINGERPRINT 로 고정한다 (다르면 연결하지 않는다).
+      - uses: ./.github/actions/deploy-ssh
         with:
           host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
+          user: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: ${{ env.DEPLOY_PORT }}
-          source: ${{ env.STAGE }}/docker-compose.yml,${{ env.STAGE }}/deploy.sh
-          target: ${{ env.DEPLOY_PATH }}
+          fingerprint: ${{ vars.DEPLOY_HOST_FINGERPRINT }}
 
+      # DEPLOY_PATH 가 ~ 로 시작할 수 있으므로 원격 명령에서 따옴표를 두르지 않는다 (~ 확장은 따옴표 밖에서만 동작).
+      - name: Upload deploy files
+        run: |
+          # shellcheck disable=SC2029 # 경로는 여기서 펼쳐 보낸다 (~ 만 원격에서 펼쳐진다)
+          tar -czf - docker-compose.yml -C deploy deploy.sh \
+            | ssh deploy "mkdir -p $DEPLOY_PATH && cd $DEPLOY_PATH && mkdir -p '$STAGE' && tar -xzf - -C '$STAGE'"
+
+      # 런타임 env 는 모두 GitHub Secrets/Variables. SSH 세션에서 서버 디렉토리의 .env 파일로
+      # 써둔다. docker compose 는 같은 디렉토리의 .env 를 자동으로 로드하므로, 이후 임의의
+      # `docker compose ...` 명령(logs/ps/exec)·손으로 하는 롤백(deploy.sh)도 그대로 동작한다.
+      # .env 는 매 배포마다 덮어쓰므로 GitHub Secrets 가 여전히 단일 소스.
+      # 이미지 태그(WEB_IMAGE_TAG)만 deploy.sh 가 바꾼다 — 새 컨테이너가 healthy 일 때만.
+      # 값은 명령줄이 아니라 stdin 으로 보내는 원격 스크립트 앞머리(export)로 넘긴다 — 서버의 ps 에 보이지 않게.
       - name: Deploy (wait for healthy, roll back on failure)
-        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
-        # 런타임 env 는 모두 GitHub Secrets/Variables. SSH 세션에서 서버 디렉토리의 .env 파일로
-        # 써둔다. docker compose 는 같은 디렉토리의 .env 를 자동으로 로드하므로, 이후 임의의
-        # `docker compose ...` 명령(logs/ps/exec)·손으로 하는 롤백(deploy.sh)도 그대로 동작한다.
-        # .env 는 매 배포마다 덮어쓰므로 GitHub Secrets 가 여전히 단일 소스.
-        # 이미지 태그(WEB_IMAGE_TAG)만 deploy.sh 가 바꾼다 — 새 컨테이너가 healthy 일 때만.
+        timeout-minutes: 20
         env:
           DEPLOY_SHA: ${{ github.sha }}
-          STAGE: ${{ env.STAGE }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL }}
@@ -171,20 +176,18 @@ jobs:
           # 스케줄러 작업 실패 슬랙 알림 (Incoming Webhook URL). 없으면 로그만 남긴다.
           SLACK_ALERT_WEBHOOK_URL: ${{ secrets.SLACK_ALERT_WEBHOOK_URL }}
           WEB_PORT: ${{ vars.WEB_PORT || '127.0.0.1:3001' }}
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          port: ${{ env.DEPLOY_PORT }}
-          envs: DEPLOY_SHA,STAGE,DATABASE_URL,BETTER_AUTH_SECRET,BETTER_AUTH_URL,KAKAO_CLIENT_ID,KAKAO_CLIENT_SECRET,KAKAO_NATIVE_APP_KEY,APPLE_CLIENT_ID,APPLE_TEAM_ID,APPLE_KEY_ID,APPLE_PRIVATE_KEY_BASE64,APPLE_APP_BUNDLE_ID,APP_BUNDLE_ADMIN_TOKEN,APNS_KEY_ID,APNS_PRIVATE_KEY_BASE64,SLACK_ALERT_WEBHOOK_URL,WEB_PORT
-          command_timeout: 20m
-          script_stop: true
-          # ${{ env.DEPLOY_PATH }} 가 ~ 로 시작할 수 있으므로 따옴표를 두르지
-          # 않는다 (bash 의 ~ 확장은 unquoted context 에서만 동작).
-          script: |
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2029 # 경로는 여기서 펼쳐 보낸다 (~ 만 원격에서 펼쳐진다)
+          {
+            # 원격 bash 가 그대로 읽는 export 줄 (%q — 줄바꿈·따옴표가 든 값도 그대로 간다).
+            for name in DEPLOY_SHA STAGE DATABASE_URL BETTER_AUTH_SECRET BETTER_AUTH_URL KAKAO_CLIENT_ID KAKAO_CLIENT_SECRET \
+              KAKAO_NATIVE_APP_KEY APPLE_CLIENT_ID APPLE_TEAM_ID APPLE_KEY_ID APPLE_PRIVATE_KEY_BASE64 \
+              APPLE_APP_BUNDLE_ID APP_BUNDLE_ADMIN_TOKEN APNS_KEY_ID APNS_PRIVATE_KEY_BASE64 SLACK_ALERT_WEBHOOK_URL WEB_PORT; do
+              printf 'export %s=%q\n' "$name" "${!name-}"
+            done
+            cat <<'REMOTE'
             set -euo pipefail
-            mkdir -p ${{ env.DEPLOY_PATH }}
-            cd ${{ env.DEPLOY_PATH }}
 
             # 배포가 동시에 돌 수 있다 (push 배포와, 옛 커밋으로 Run workflow 한 롤백). .env·컨테이너를 바꾸는 동안
             # 다른 배포가 끼어들지 않게 서버에서 한 번에 하나만 진행한다.
@@ -224,7 +227,10 @@ jobs:
               KAKAO_NATIVE_APP_KEY APPLE_CLIENT_ID APPLE_TEAM_ID APPLE_KEY_ID APPLE_PRIVATE_KEY_BASE64 \
               APPLE_APP_BUNDLE_ID APP_BUNDLE_ADMIN_TOKEN APNS_KEY_ID APNS_PRIVATE_KEY_BASE64 SLACK_ALERT_WEBHOOK_URL WEB_PORT
 
-            bash deploy.sh "$(strip "$DEPLOY_SHA")"
+            # 이 스크립트를 stdin 으로 읽고 있으니 deploy.sh(docker compose run 등)가 stdin 을 먹지 않게 막는다.
+            bash deploy.sh "$(strip "$DEPLOY_SHA")" </dev/null
+          REMOTE
+          } | ssh deploy "mkdir -p $DEPLOY_PATH && cd $DEPLOY_PATH && bash -s"
 
       # 공개 주소(Caddy 를 거쳐)에서 이 커밋이 서비스되는지. deploy.sh 는 컨테이너 안에서 본다.
       - name: Check production /api/health version
