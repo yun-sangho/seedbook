@@ -301,7 +301,7 @@ export function ThemeActivity() {
   );
 }
 
-/** 설정 → 백업. 다른 앱에서 연 백업 파일은 맨 위 화면만 받는다 (`BackupFileOpenRunner`). */
+/** 설정 → 백업. 다른 앱에서 연 백업 파일은 맨 위 화면만 받는다 (`AppLinkRunner`). */
 export function DataBackupActivity() {
   useCopyVersion();
   const { isTop } = useActivity();

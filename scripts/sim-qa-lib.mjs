@@ -271,18 +271,18 @@ export const PRIVACY_SERVICES = [
   "siri",
 ];
 
+/** Seedbook Dev 의 앱 딥링크 스킴 (출시 앱은 `seedbook`, `apps/mobile/src/lib/app-link.ts`). */
+const DEV_APP_URL_SCHEME = "seedbook-dev";
+
 /**
- * `open` 인자를 simctl openurl 주소로. `/accounts` 처럼 `/` 로 시작하면 운영 웹 주소가 아니라 앱 안 경로라
- * 거절한다 — Seedbook Dev 는 카카오 로그인 스킴 말고 URL 스킴·유니버설 링크가 없어, 앱 안 화면은 `tap` 으로
- * 누르거나 알림(`push` → `ui-tap`)으로 연다. 주소를 바꿔 새로고침하는 길은 두지 않는다 (새로고침은 `reloadApp()`
- * 으로만 — 기기 저장 대기열이 비기 전에 새로고침하면 local 모드 데이터가 사라질 수 있다).
+ * `open` 인자를 simctl openurl 주소로. `/accounts/a1` 처럼 `/` 로 시작하면 앱 안 경로라 Seedbook Dev 의 딥링크
+ * (`seedbook-dev://accounts/a1`)로 연다 — 앱이 그 화면을 탭 목록 위에 쌓는다. 앱 화면 경로가 아니면 앱이 무시한다.
+ * 주소를 바꿔 새로고침하는 길은 두지 않는다 (새로고침은 `reloadApp()` 으로만 — 기기 저장 대기열이 비기 전에
+ * 새로고침하면 local 모드 데이터가 사라질 수 있다).
  */
 export function openUrlArgument(value) {
-  if (!value) throw new Error("주소가 필요하다 (예: https://…, kakao<키>://…)");
-  if (value.startsWith("/"))
-    throw new Error(
-      `${value} 는 앱 안 경로다 — 앱에는 URL 스킴이 없어 화면은 tap 이나 알림(push → ui-tap)으로 연다`
-    );
+  if (!value) throw new Error("주소가 필요하다 (예: /accounts, https://…, kakao<키>://…)");
+  if (value.startsWith("/")) return `${DEV_APP_URL_SCHEME}://${value.replace(/^\/+/, "")}`;
   if (!/^[a-z][a-z0-9+.-]*:/i.test(value))
     throw new Error(`스킴이 없는 주소다: ${value} (예: https://…)`);
   return value;

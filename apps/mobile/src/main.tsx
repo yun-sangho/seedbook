@@ -13,6 +13,7 @@ import { SystemBackButton } from "@mobile/components/mobile/system-back-button";
 import { ThemeProvider } from "@mobile/components/theme-provider";
 import { UpdateGate } from "@mobile/components/update-gate";
 import { NotificationPrompt } from "@mobile/features/notifications/components/notification-prompt";
+import { startAppLinks } from "@mobile/lib/native/app-url-open";
 import { bundledAppPath, isBundledApp } from "@mobile/lib/native/bundled-app";
 import { createRoot } from "react-dom/client";
 
@@ -54,6 +55,9 @@ if (isBundledApp()) {
     window.history.replaceState(null, "", `${pathname}${window.location.search}`);
   }
 }
+
+// 앱을 연 주소(딥링크·백업 파일)를 로그인·잠금 화면이 떠 있는 동안에도 받아 둔다 (`AppLinkRunner` 가 연다).
+void startAppLinks();
 
 const container = document.getElementById("root");
 // copy-ignore: 개발자용 오류 — index.html 이 깨졌을 때만 난다

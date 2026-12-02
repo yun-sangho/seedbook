@@ -35,7 +35,7 @@ S="pnpm --filter @seedbook/mobile -s sim"
 | 무엇                                                         | 명령                                                                                                         |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | 앱 화면 (WebView DOM)                                        | `text [--all]` · `tap <대상>` · `type <대상> <글자>` · `wait <대상> [초]` · `eval <JS 식>`                   |
-| 시스템 (simctl)                                              | `screenshot [파일]` · `open <주소>` · `push [--kind k --title t --body b …]` · `privacy <grant\|revoke\|reset> <서비스>` · `appearance <light\|dark>` · `launch` · `terminate` |
+| 시스템 (simctl)                                              | `screenshot [파일]` · `open <주소\|/앱 경로>` · `push [--kind k --title t --body b …]` · `privacy <grant\|revoke\|reset> <서비스>` · `appearance <light\|dark>` · `launch` · `terminate` |
 | 네이티브 (하단 탭 막대·권한 팝업·로그인 시트·알림 배너, AXe) | `ui [--raw]` · `ui-tap <이름> [--type Button] [--wait 초]` · `ui-tap --id <식별자>` · `ui-type <글자>` · `home` |
 
 예:
@@ -43,6 +43,7 @@ S="pnpm --filter @seedbook/mobile -s sim"
 ```bash
 $S tap "개발용 빠른 로그인" && $S wait "총 평가금액" 30   # 로그인 → 홈
 $S text                                                  # 지금 경로와 화면에 보이는 글자
+$S open /settings/notifications && $S text               # 앱 화면을 딥링크(seedbook-dev://…)로 바로 연다
 $S ui-tap "내 정보"                                       # 하단 탭 막대는 네이티브라 DOM 에 없다 → ui-tap
 $S tap "알림 켜기" && $S ui-tap Allow --type Button      # 시스템 권한 팝업
 $S home && $S push --kind notice --title "QA 공지" --body "…" && $S ui-tap "QA 공지"   # 배너를 눌러 알림함으로
@@ -62,9 +63,11 @@ $S screenshot                                            # apps/mobile/build/sim
 
 ## 못 하는 것과 대신 할 것
 
-- **앱 안 경로 딥링크**: 앱에는 카카오 로그인 스킴 말고 URL 스킴·유니버설 링크가 없다. `open` 은 `https://`·`kakao<키>://` 를
-  시스템에 넘길 뿐이다. 앱 안 화면은 `tap`·`ui-tap` 으로 가거나 알림 탭(`push` → `ui-tap`)으로 연다. 주소를 바꿔 새로고침하지
-  않는다 (새로고침은 `reloadApp()` 으로만 — local 모드 데이터가 사라질 수 있다).
+- **앱 안 경로로 바로 가기**: `open /<앱 경로>` 가 Seedbook Dev 의 딥링크 `seedbook-dev://<경로>` 로 연다 (출시 앱은
+  `seedbook://`, `apps/mobile/src/lib/app-link.ts`). 앱 화면 경로(`lib/device.ts` `isAppPagePath`)만 열리고 — 계정 탈퇴
+  화면은 링크로 열지 않는다 — 탭 목록(상위 화면) 위에 쌓인다. 로그인 전·잠금 중에 열면 로그인·잠금 해제 뒤에 간다.
+  유니버설 링크(`https://…`)는 없다. 주소를 바꿔 새로고침하지 않는다 (새로고침은 `reloadApp()` 으로만 — local 모드
+  데이터가 사라질 수 있다).
 - **알림 권한**: simctl `privacy` 로 못 준다 — 앱이 묻게 해 `ui-tap Allow`. 다시 묻게 하려면 앱을 지우고 다시 설치
   (`xcrun simctl uninstall seedbook-<워크트리> ing.boogie.seedbook.dev` 뒤
   `xcrun simctl install … apps/mobile/build/dev-sim-derived-data/Build/Products/Dev-iphonesimulator/App.app`).

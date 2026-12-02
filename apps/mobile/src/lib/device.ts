@@ -59,6 +59,11 @@ const APP_PAGE_PATTERNS = [
   /^\/settings\/(terms|privacy)\/[^/]+$/,
 ];
 
+/** 앱 화면 하나의 경로인지 (구역 아래라도 정해진 화면이 아니면 아니다). */
+export function isAppPagePath(pathname: string): boolean {
+  return APP_PAGE_PATTERNS.some((pattern) => pattern.test(pathname));
+}
+
 /**
  * 옛 앱 경로(2026-11 까지 모든 화면이 `/assets` 아래였다). 옛 번들의 주소·북마크가 이 경로로 올 수 있어
  * 지우지 않는다.
@@ -147,7 +152,7 @@ export function decideAppRoute(
   const legacy = currentAppPath(pathname);
   if (legacy !== null) return { type: "redirect", pathname: legacy };
 
-  if (APP_PAGE_PATTERNS.some((pattern) => pattern.test(pathname))) return { type: "app" };
+  if (isAppPagePath(pathname)) return { type: "app" };
 
   if (matchesPrefix(pathname, LEGACY_ADMIN)) {
     return { type: "redirect", pathname: APP_SETTINGS };
