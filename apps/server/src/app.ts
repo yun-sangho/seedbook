@@ -13,6 +13,7 @@ import * as authDevLogin from "@server/routes/auth/dev-login/route";
 import * as authProviders from "@server/routes/auth-providers/route";
 import * as copy from "@server/routes/copy/route";
 import * as devNotifications from "@server/routes/dev/notifications/route";
+import * as healthDeep from "@server/routes/health/deep/route";
 import * as legalDocument from "@server/routes/legal/[document]/route";
 import * as legalDocumentVersions from "@server/routes/legal/[document]/versions/route";
 import * as meAppleToken from "@server/routes/me/apple-token/route";
@@ -31,6 +32,7 @@ import * as syncMutations from "@server/routes/sync/mutations/route";
 import * as syncPull from "@server/routes/sync/pull/route";
 import * as syncV2Pull from "@server/routes/sync/v2/pull/route";
 import * as syncV2Push from "@server/routes/sync/v2/push/route";
+import { serverVersion } from "@server/server-version";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 
@@ -68,6 +70,7 @@ export const ROUTES: ReadonlyArray<readonly [path: string, module: RouteModule]>
   ["/auth-providers", authProviders],
   ["/copy", copy],
   ["/dev/notifications", devNotifications],
+  ["/health/deep", healthDeep],
   ["/legal/:document", legalDocument],
   ["/legal/:document/versions", legalDocumentVersions],
   ["/me/apple-token", meAppleToken],
@@ -88,6 +91,8 @@ export const ROUTES: ReadonlyArray<readonly [path: string, module: RouteModule]>
   ["/sync/v2/push", syncV2Push],
 ];
 
+export { serverVersion };
+
 /**
  * `/api` 요청 body 의 최대 크기. 서버가 하나라 큰 body 를 메모리에 받다 멈추면 서비스 전체가 멈춘다 — 로그인 없이
  * 받는 라우트(`/app-bundle/reports`·better-auth)도 있어서 라우트가 읽기 전에 끊는다. 넘으면 413.
@@ -102,11 +107,6 @@ const BODY_LIMITS: Record<string, number> = {
 
 const limitBody = (maxSize: number) =>
   bodyLimit({ maxSize, onError: (c) => c.json({ error: "payload too large" }, 413) });
-
-/** 배포한 이미지의 커밋 sha (`SEEDBOOK_APP_BUILD`, Dockerfile 의 `APP_BUILD`). 로컬은 `dev`. */
-export function serverVersion(env: NodeJS.ProcessEnv = process.env): string {
-  return env.SEEDBOOK_APP_BUILD || "dev";
-}
 
 export function createApp() {
   const app = new Hono().basePath("/api");

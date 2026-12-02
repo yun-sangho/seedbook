@@ -12,7 +12,6 @@ export const authClient: any = createAuthClient({
   baseURL: API_BASE_URL || undefined,
   fetchOptions: { customFetchImpl: authorizedFetch },
 });
-export const { signIn, signOut } = authClient;
 
 let lastSessionId: string | null = null;
 

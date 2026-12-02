@@ -159,4 +159,32 @@ describe("mergeLocalIntoCloud", () => {
     expect(pushed.some((op) => "driftSince" in (op.fields ?? {}))).toBe(false);
     expect(await composedPortfolio(device)).toMatchObject({ driftSince });
   });
+  it("sends an edit made while the switch is still running", async () => {
+    const { device, record } = await deviceWith(portfolioItem({ name: "이름", accountIds: [] }));
+    const served = server([
+      asServer(record("portfolio", PORTFOLIO)),
+      asServer(record("allocation", ALLOCATION)),
+      asServer(record("goal", GOAL)),
+      asServer(record("wish", WISH)),
+    ]);
+    let pulls = 0;
+    // 합친 뒤 마지막 전체 pull 을 받는 동안 사용자가 이름을 고친다 (모드는 아직 local).
+    const fetchFn = (async (url: string, init?: RequestInit) => {
+      if (url.includes("/pull") && ++pulls === 2) {
+        await device.layer.saveStore(
+          PORTFOLIO_STORE,
+          envelope({ portfolios: [portfolioItem({ name: "전환 중 이름", accountIds: [] })] }, 3)
+        );
+      }
+      return served.fetchFn(url, init);
+    }) as unknown as typeof fetch;
+    const engine = createSyncEngine({ layer: device.layer, fetchFn, client: "test" });
+
+    await mergeLocalIntoCloud(engine, device.layer);
+
+    expect(served.pushed).toContainEqual(
+      expect.objectContaining({ type: "portfolio", fields: { name: "전환 중 이름" } })
+    );
+    expect(await composedPortfolio(device)).toMatchObject({ name: "전환 중 이름" });
+  });
 });

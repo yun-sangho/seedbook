@@ -39,6 +39,7 @@ import {
   createKvRecordStore,
   createSqlRecordStore,
   type DeviceRecordStore,
+  SYNC_STATE_KEY,
 } from "./sync/v2/device-record-store";
 
 /**
@@ -96,7 +97,8 @@ export const RECORD_DOCUMENT_KEY = "seedbook.records";
 function kvRecordStore(storage: Pick<DeviceStorage, "getItem" | "setItem">, prefix: string) {
   return createKvRecordStore(
     { getItem: storage.getItem, setItem: storage.setItem },
-    `${prefix}${RECORD_DOCUMENT_KEY}`
+    `${prefix}${RECORD_DOCUMENT_KEY}`,
+    `${prefix}${SYNC_STATE_KEY}`
   );
 }
 
@@ -438,8 +440,20 @@ export function createNativeDeviceStorage(
     },
     recordStore: (prefix) => {
       if (usingFallback) return fallback.recordStore(prefix);
-      // 기본 자리는 레코드 테이블.
-      if (driver && prefix === "") return createSqlRecordStore(driver, APP_BUILD);
+      // 기본 자리는 레코드 테이블. 동기화 상태는 `device_kv` 행이지만 대기열을 거치지 않고 레코드와 같은
+      // 트랜잭션으로 쓴다 — 저장한 뒤 메모리 값을 맞추고, 대기 중인 옛 값은 버린다 (더 새 값이 저장됐다).
+      if (driver && prefix === "") {
+        return createSqlRecordStore(driver, APP_BUILD, {
+          read: () => memory.get(SYNC_STATE_KEY) ?? null,
+          statement: (value) => kvWrite(SYNC_STATE_KEY, value),
+          saved: (value) => {
+            if (value === null) memory.delete(SYNC_STATE_KEY);
+            else memory.set(SYNC_STATE_KEY, value);
+            pending.delete(SYNC_STATE_KEY);
+            written.set(SYNC_STATE_KEY, value);
+          },
+        });
+      }
       return kvRecordStore(
         {
           getItem: (key) => memory.get(key) ?? null,
@@ -551,17 +565,6 @@ export async function reloadApp(): Promise<void> {
 export async function restartAppAt(path: string): Promise<void> {
   await flushDeviceStorage();
   window.location.replace(path);
-}
-
-/**
- * SQLite 기기 저장소를 쓰는지 — 앱, 또는 개발용 브라우저 SQLite (예전 브라우저 데이터 업그레이드
- * 같은 localStorage 전용 작업을 건너뛸 때).
- */
-export function isNativeDeviceStorage(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    (isNativeAppUserAgent(window.navigator.userAgent) || isDevSqliteOptIn())
-  );
 }
 
 /**

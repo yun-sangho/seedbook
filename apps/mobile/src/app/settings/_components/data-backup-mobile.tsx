@@ -69,7 +69,7 @@ function fileErrorMessage(reason: BackupFileError): string {
 /**
  * 설정 → 백업. 내보내기(선택 비밀번호 잠금 → 네이티브 앱은 공유 시트, 브라우저는 내려받기)·가져오기(`.seedbook`
  * 만, 잠긴 파일은 비밀번호). 다른 앱에서 `.seedbook` 을 눌러 앱이 열리면 이 화면이 그 파일로 가져오기를 시작한다
- * (`BackupFileOpenRunner`).
+ * (`AppLinkRunner`).
  */
 export function DataBackupMobile({ takesOpenedFile = true }: { takesOpenedFile?: boolean }) {
   useCopyVersion();
@@ -141,7 +141,7 @@ export function DataBackupMobile({ takesOpenedFile = true }: { takesOpenedFile?:
     showError(m.settings_backup_read_failed());
   };
 
-  // 다른 앱에서 백업 파일을 눌러 앱이 열렸으면 그 파일로 (`BackupFileOpenRunner`). 스택에 이 화면이 둘 있으면
+  // 다른 앱에서 백업 파일을 눌러 앱이 열렸으면 그 파일로 (`AppLinkRunner`). 스택에 이 화면이 둘 있으면
   // (이 화면을 보던 중에 파일로 열림) 맨 위 화면만 받는다 — 아래 화면은 곧 닫힌다.
   const openedUrl = useOpenedBackupFileStore((s) => (takesOpenedFile ? s.url : null));
   // biome-ignore lint/correctness/useExhaustiveDependencies: 새로 연 파일 주소에만 반응한다 (흐름 함수는 매번 새로 만든다).

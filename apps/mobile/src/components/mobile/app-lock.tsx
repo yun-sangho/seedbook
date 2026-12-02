@@ -14,7 +14,12 @@ import {
   shouldLockOnLaunch,
   shouldLockOnReturn,
 } from "@mobile/lib/native/app-lock";
-import { biometryKind, verifyBiometric } from "@mobile/lib/native/biometric";
+import { setAppCovered } from "@mobile/lib/native/app-lock-state";
+import {
+  availableBiometryLabel,
+  biometryKind,
+  verifyBiometric,
+} from "@mobile/lib/native/biometric";
 import { syncPrivacyScreenWithAppLock } from "@mobile/lib/native/privacy-screen";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Icon } from "@seed-design/react";
@@ -36,6 +41,7 @@ export function AppLockOverlay() {
   const lock = useCallback(() => {
     lockedRef.current = true;
     setLocked(true);
+    setAppCovered(true);
     clearAppLockSeen(appSessionStorage());
   }, []);
 
@@ -47,6 +53,7 @@ export function AppLockOverlay() {
     if (!passed) return;
     lockedRef.current = false;
     setLocked(false);
+    setAppCovered(false);
     recordAppLockSeen(appSessionStorage(), Date.now());
   }, []);
 
@@ -55,20 +62,35 @@ export function AppLockOverlay() {
     void syncPrivacyScreenWithAppLock();
   }, []);
 
-  // 페이지를 새로 그렸을 때: 생체 인증을 쓸 수 있고 잠금이 켜져 있으면, 잠금이 풀린 화면이 유예 시간
-  // 안에 보인 적이 없을 때만 잠근다.
+  // 페이지를 새로 그렸을 때: 잠금이 켜져 있고 잠금이 풀린 화면이 유예 시간 안에 보인 적이 없으면, 생체 인증을 쓸 수
+  // 있을 때 잠근다. 잠그지 않기로 정해지면 가림을 푼다 (`app-lock-state.ts` — 그때까지 딥링크를 기다리게 한다).
   useEffect(() => {
-    if (!biometryLabel) return;
     const lockNow = shouldLockOnLaunch({
       enabled: isAppLockEnabled(getDeviceStorage()),
       lastSeenAt: readAppLockSeen(appSessionStorage()),
       now: Date.now(),
     });
-    if (lockNow) {
+    if (!lockNow) {
+      setAppCovered(false);
+      return;
+    }
+    let cancelled = false;
+    void availableBiometryLabel().then((label) => {
+      if (cancelled) return;
+      if (!label) {
+        setAppCovered(false);
+        return;
+      }
       lock();
       void unlock();
-    }
-  }, [biometryLabel, lock, unlock]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [lock, unlock]);
+
+  // 로그아웃하면(이 화면이 사라지면) 다음 로그인에서 다시 정할 때까지 가린 것으로 둔다.
+  useEffect(() => () => setAppCovered(true), []);
 
   useEffect(() => {
     if (!biometryLabel) return;

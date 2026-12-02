@@ -1,8 +1,6 @@
 /**
  * Drizzle schema. 모든 테이블은 seedbook 스키마에 위치한다.
  * Postgres 의 default 스키마(public)는 사용하지 않는다.
- *
- * Prisma `prisma/schema.prisma` 와 1:1 대응. 컬럼 타입/제약/인덱스/관계 모두 보존.
  */
 
 import { relations, sql } from "drizzle-orm";

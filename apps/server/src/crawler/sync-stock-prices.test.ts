@@ -38,7 +38,44 @@ describe("syncStockPrices", () => {
   beforeEach(() => {
     mocks.findActiveStocks.mockReset().mockResolvedValue([]);
     mocks.upsert.mockReset().mockResolvedValue(undefined);
-    mocks.fetchAllStockPrices.mockReset().mockResolvedValue([]);
+    mocks.fetchAllStockPrices
+      .mockReset()
+      .mockResolvedValue({ prices: [], total: 0, failed: 0, empty: 0 });
+  });
+
+  // ─── 실패율: 시세를 많이 못 받은 날은 실패로 남겨 계좌 기록·알림이 전날 종가로 돌지 않게 한다 ───
+
+  function priceItems(count: number) {
+    return Array.from({ length: count }, (_, i) => ({ stockTicker: String(i) }));
+  }
+
+  it("saves what it got and then fails when more than 10% of the requests failed", async () => {
+    mocks.fetchAllStockPrices.mockResolvedValue({
+      prices: priceItems(89),
+      total: 100,
+      failed: 11,
+      empty: 0,
+    });
+
+    await expect(syncStockPrices(new Date("2025-01-02T10:00:00+09:00"))).rejects.toThrow("11/100");
+    expect(mocks.upsert).toHaveBeenCalledOnce();
+  });
+
+  it("passes when 10% or fewer of the requests failed", async () => {
+    mocks.fetchAllStockPrices.mockResolvedValue({
+      prices: priceItems(90),
+      total: 100,
+      failed: 10,
+      empty: 0,
+    });
+
+    await expect(syncStockPrices(new Date("2025-01-02T10:00:00+09:00"))).resolves.toBeUndefined();
+  });
+
+  it("passes a market holiday where every stock came back empty", async () => {
+    mocks.fetchAllStockPrices.mockResolvedValue({ prices: [], total: 100, failed: 0, empty: 100 });
+
+    await expect(syncStockPrices(new Date("2025-01-02T10:00:00+09:00"))).resolves.toBeUndefined();
   });
 
   it("date 인자 없이 토요일 시스템 시각: 조기 return", async () => {

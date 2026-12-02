@@ -19,7 +19,6 @@
       "Bash(pnpm format:check)",
       "Bash(pnpm test)",
       "Bash(pnpm exec biome lint *)",
-      "Bash(pnpm --filter @seedbook/stock-crawler test)",
       "Bash(docker compose -f docker-compose.dev.yml ps *)",
       "Bash(docker compose -f docker-compose.dev.yml logs *)",
       "Bash(pnpm format)",

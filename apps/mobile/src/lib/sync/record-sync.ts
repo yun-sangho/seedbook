@@ -21,6 +21,7 @@ const statusListeners = new Set<(status: SyncStatus) => void>();
 const NO_ACCOUNT_STORE: DeviceRecordStore = {
   load: async () => new Map(),
   apply: async () => ({ quarantined: [] }),
+  readSyncState: () => null,
   everStored: async () => false,
   loadForUpgrade: async () => new Map(),
 };
@@ -31,7 +32,6 @@ export function getRecordLayer(): RecordLayer {
     kv: {
       getItem: accountStorage.getItem,
       setItem: accountStorage.setItem,
-      removeItem: accountStorage.removeItem,
     },
     isCloud: () => getStorageMode() === "cloud",
   });

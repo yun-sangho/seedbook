@@ -1,10 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { IconPlusLine } from "@karrotmarket/react-monochrome-icon";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
-import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 
 /*
@@ -22,15 +20,6 @@ export function TabToolbar({ meta, children }: { meta?: ReactNode; children?: Re
       )}
       <div className="ml-auto flex items-center">{children}</div>
     </div>
-  );
-}
-
-export function AddButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
-  return (
-    <ActionButton variant="ghost" size="small" bleedX="asPadding" onClick={onClick}>
-      <Icon svg={<IconPlusLine />} />
-      {children}
-    </ActionButton>
   );
 }
 

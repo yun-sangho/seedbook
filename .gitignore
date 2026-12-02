@@ -13,12 +13,6 @@ coverage
 # 실패한 단위 테스트 기록 (apps/server/test/failure-log)
 .vitest-failures/
 
-# next.js
-.next/
-out/
-build
-.swc/
-
 # misc
 .DS_Store
 *.pem
@@ -58,6 +52,3 @@ dist/
 
 # playwright MCP session artifacts
 .playwright-mcp/
-
-# Next.js 가 dev/build/typegen 때 만든다 (check-types 가 `next typegen` 으로 생성)
-next-env.d.ts

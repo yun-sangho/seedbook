@@ -84,7 +84,7 @@ export type DriftMode = "relative" | "absolute";
  * 모델 포트폴리오 정의.
  *
  * 사용자가 원하는 자산 배분(allocations) + 메타데이터를 묶는 단위.
- * asset-plan 처럼 여러 개를 만들고 비교할 수 있다.
+ * 여러 개를 만들고 비교할 수 있다.
  */
 export interface PortfolioItem {
   id: string;
