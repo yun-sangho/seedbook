@@ -1,19 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { Hono } from "hono";
-import { afterAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createWebApp } from "./web";
-
-/** 사이트 빌드 결과(`apps/site/dist`)를 흉내 낸 폴더. */
-const siteDist = mkdtempSync(join(tmpdir(), "web-site-dist-"));
-afterAll(() => rmSync(siteDist, { recursive: true, force: true }));
-mkdirSync(join(siteDist, "assets"));
-writeFileSync(join(siteDist, "index.html"), "<title>Seedbook</title><p>소개</p>");
-writeFileSync(join(siteDist, "terms.html"), "<p>이용약관</p>");
-writeFileSync(join(siteDist, "privacy.html"), "<p>개인정보처리방침</p>");
-writeFileSync(join(siteDist, "404.html"), "<p>없는 페이지</p>");
-writeFileSync(join(siteDist, "assets/index-abc123.js"), "console.log(1)");
 
 /** 실제 `public/` (sw.js kill switch·아이콘). */
 const publicDir = resolve(__dirname, "../public");
@@ -23,7 +11,7 @@ const api = new Hono().all("/api/*", (c) =>
   c.json({ method: c.req.method, path: c.req.path, query: c.req.query("q") ?? null })
 );
 
-const web = createWebApp({ siteDist, publicDir, api });
+const web = createWebApp({ publicDir, api });
 
 const request = (path: string, init?: RequestInit) =>
   web.fetch(new Request(`http://localhost${path}`, init));
@@ -39,35 +27,16 @@ describe("web server", () => {
     expect(await response.json()).toEqual({ method, path, query: "1" });
   });
 
-  it("serves the introduction page at /", async () => {
-    const response = await request("/");
+  // 소개 사이트는 운영 Caddy 가 정적 파일로 준다 (deploy/caddy/seedbook.caddy). 서버까지 온 사이트 주소는 404 —
+  // Caddy 가 그 본문을 사이트의 404 페이지로 바꾼다.
+  it.each(["/", "/terms", "/privacy/2026-12-02", "/_site/assets/index-abc123.js", "/nope"])(
+    "answers %s with 404 (the introduction site is served by Caddy)",
+    async (path) => {
+      const response = await request(path);
 
-    expect(response.status).toBe(200);
-    expect(await response.text()).toContain("<title>Seedbook</title>");
-    expect(response.headers.get("content-security-policy")).toContain("script-src 'self';");
-  });
-
-  it.each([
-    ["/terms", "<p>이용약관</p>"],
-    ["/terms/2026-11-25", "<p>이용약관</p>"],
-    ["/privacy", "<p>개인정보처리방침</p>"],
-  ])("serves the legal page %s from the site build", async (path, html) => {
-    expect(await (await request(path)).text()).toBe(html);
-  });
-
-  it("serves site bundles under /_site", async () => {
-    const response = await request("/_site/assets/index-abc123.js");
-
-    expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
-  });
-
-  it("answers unknown pages with the site's 404 page", async () => {
-    const response = await request("/nope");
-
-    expect(response.status).toBe(404);
-    expect(await response.text()).toBe("<p>없는 페이지</p>");
-  });
+      expect(response.status).toBe(404);
+    }
+  );
 
   describe("app paths (the app screens ship only in the native app)", () => {
     it.each([
@@ -148,8 +117,6 @@ describe("web server", () => {
       Object.fromEntries(Object.keys(SECURITY_HEADERS).map((n) => [n, response.headers.get(n)]));
 
     it.each([
-      ["the introduction page", "/"],
-      ["a site bundle", "/_site/assets/index-abc123.js"],
       ["a public file", "/sw.js"],
       ["an app path redirect", "/home"],
       ["an unknown page", "/nope"],
@@ -158,15 +125,8 @@ describe("web server", () => {
       expect(securityHeaders(await request(path))).toEqual(SECURITY_HEADERS);
     });
 
-    it("keeps the site's CSP", async () => {
-      const response = await request("/");
-
-      expect(response.headers.get("content-security-policy")).toContain("script-src 'self';");
-    });
-
     it("adds them to an API response whose headers cannot change (a fetch result)", async () => {
       const redirecting = createWebApp({
-        siteDist,
         publicDir,
         api: { fetch: () => Response.redirect("https://example.com/", 302) },
       });
@@ -187,7 +147,7 @@ describe("web server", () => {
   });
 
   it("refuses other methods outside /api", async () => {
-    const response = await request("/", { method: "POST" });
+    const response = await request("/sw.js", { method: "POST" });
 
     expect(response.status).toBe(405);
     expect(response.headers.get("allow")).toBe("GET, HEAD");

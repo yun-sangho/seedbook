@@ -1,15 +1,18 @@
-# 운영 배포 (서버 web)
+# 운영 배포 (서버 web · 소개 사이트)
 
 운영은 Hono 서버 컨테이너 하나다 — compose 서비스 `web`, 이미지 `ghcr.io/<owner>/<repo>/web`, 포트 `127.0.0.1:3001`, 호스트 Caddy 뒤.
+소개 사이트(apps/site)는 서버 이미지에 없다 — 호스트 Caddy 가 `/srv/seedbook-site/current/_site/` 를 정적 파일로 준다 (아래 "소개 사이트").
 서버는 시작할 때 마이그레이션(advisory lock, 실패하면 듣지 않고 exit 1) → 듣기 → 스케줄러 순서로 돈다.
 
-| 파일                               | 하는 일                                                                                                                                                                                                              |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.github/workflows/deploy-web.yml` | main push(서버 이미지 경로) · `Run workflow`: CI → 이미지 빌드·push(`latest`·`<sha>`) → 서버에 `docker-compose.yml`·`deploy/deploy.sh` 를 올리고 `.env` 를 쓴 뒤 `deploy.sh <sha>` → 공개 `/api/health` version 확인 |
-| `deploy/deploy.sh`                 | 서버에서 web 을 태그 하나로 바꾼다. healthy 가 아니면 이전 태그로 되돌린다                                                                                                                                           |
-| `docker-compose.yml`               | web 서비스 + healthcheck(`/api/health`, node fetch)                                                                                                                                                                  |
-| `deploy/caddy/seedbook.caddy`      | 운영 Caddyfile 의 seedbook 블록 예시 (손으로 반영)                                                                                                                                                                   |
-| `scripts/check-deploy.mjs`         | 머지 큐 배포 확인: 배포 run 성공 + 운영 `/api/health` version 이 머지 커밋(또는 그 뒤 main 커밋)                                                                                                                     |
+| 파일                                | 하는 일                                                                                                                                                                                                              |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/deploy-web.yml`  | main push(서버 이미지 경로) · `Run workflow`: CI → 이미지 빌드·push(`latest`·`<sha>`) → 서버에 `docker-compose.yml`·`deploy/deploy.sh` 를 올리고 `.env` 를 쓴 뒤 `deploy.sh <sha>` → 공개 `/api/health` version 확인 |
+| `.github/workflows/deploy-site.yml` | main push(사이트 경로) · `Run workflow`: CI → 사이트 빌드 → tar.gz·`deploy-site.sh` 를 `/srv/seedbook-site/.upload/` 에 올려 `deploy-site.sh <tar.gz> <sha>` → 공개 `/_site/version.json`·페이지 CSP 확인            |
+| `deploy/deploy-site.sh`             | 호스트에서 사이트 릴리스를 풀고 `current` 링크를 원자적으로 바꾼다. 최근 5개 보관, `rollback`                                                                                                                        |
+| `deploy/deploy.sh`                  | 서버에서 web 을 태그 하나로 바꾼다. healthy 가 아니면 이전 태그로 되돌린다                                                                                                                                           |
+| `docker-compose.yml`                | web 서비스 + healthcheck(`/api/health`, node fetch)                                                                                                                                                                  |
+| `deploy/caddy/seedbook.caddy`       | 운영 Caddyfile 의 seedbook 블록 예시 (손으로 반영) — 사이트 정적 파일·헤더, 나머지는 web 으로                                                                                                                        |
+| `scripts/check-deploy.mjs`          | 머지 큐 배포 확인: 배포 run 성공 + 운영 `/api/health`(web)·`/_site/version.json`(사이트) version 이 머지 커밋(또는 그 뒤 main 커밋)                                                                                  |
 
 ## deploy.sh 흐름
 
@@ -40,6 +43,45 @@
 - 서버 `.env` 의 `CRAWLER_IMAGE_TAG`(합치기 전 stock-crawler 태그)·`IMAGE_TAG`(서비스별 태그 이전 공용 키)는 이제 적지 않는다 — 배포가 `.env` 를 새로 쓰면서 사라진다. 합치기(#213) 전 커밋으로 `Run workflow` 하면 그 커밋의 compose 가 crawler 를 `latest`(GHCR 에 마지막으로 올라간 crawler 이미지 = 마지막 배포 태그)로 띄운다.
 - 서비스별 올리기 자리 `.compose/<서비스>/` 는 배포가 지운다 (지금은 `.deploy/<run>/` 에 올리고 잠금 안에서 옮긴 뒤 지운다).
 
+## 소개 사이트
+
+Caddy 가 사이트 빌드 결과를 정적 파일로 준다. 서버(web)는 사이트를 주지 않는다 (2026-12 옮김 — 전에는 서버 이미지가 사이트를 빌드해 `apps/server/src/site/static-site.ts` 로 줬다).
+
+| 주소                                                                                                      | 누가                                         | 헤더                                                         |
+| --------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------ |
+| `/` · `/terms(/<버전>)` · `/privacy(/<버전>)`                                                             | Caddy (`_site/{index,terms,privacy}.html`)   | CSP·HSTS·nosniff·Referrer-Policy, `Cache-Control: no-cache`  |
+| `/_site/*`                                                                                                | Caddy (파일)                                 | 같은 보안 헤더, `/_site/assets/*` 1년 immutable, 그 밖 1시간 |
+| `/api/*`                                                                                                  | web                                          | 서버가 붙인다 (404 도 그대로)                                |
+| 앱 경로(`/home` 등 → `/` 307)·옛 `/m/*`·끝 `/`(308)·`/favicon.ico`·`/icon.svg`·`/apple-icon.png`·`/sw.js` | web                                          | 서버가 붙인다                                                |
+| 그 밖                                                                                                     | web 이 404 → Caddy 가 `_site/404.html` (404) | 페이지와 같다                                                |
+
+페이지·`/_site/*` 는 파일이 있을 때만 Caddy 가 주고, 없으면 web 으로 넘긴다 — 그래서 Caddy 블록을 사이트 첫 배포 전에 반영해도 그때까지는 예전처럼 서버가 답한다.
+CSP(`apps/mobile/src/lib/csp.ts`)·보안 헤더(`apps/server/src/web.ts`)·페이지 주소(`apps/site/src/pages.ts`)가 예시와 어긋나면 `apps/server/test/deploy/caddy-config.test.ts` 가 실패한다 — 예시를 고치고 운영 Caddyfile 에 손으로 반영한다.
+
+### 폴더 (호스트)
+
+```
+/srv/seedbook-site/
+  deploy-site.sh                       배포가 매번 올린다
+  current -> releases/<UTC 시각>-<sha12>   Caddy root (/srv/seedbook-site/current)
+  releases/<…>/_site/                  빌드 결과 + version.json ({"version":"<sha>"})
+  .upload/<run>/                       배포 중에만
+  .deploy.lock                         flock
+```
+
+### 처음 한 번 (사용자 승인 뒤, 손으로)
+
+1. `ssh oracle` → `sudo mkdir -p /srv/seedbook-site && sudo chown ubuntu:ubuntu /srv/seedbook-site` (배포 사용자 `DEPLOY_USER` 가 쓰고, caddy 사용자는 읽기만 — `deploy-site.sh` 가 `a+rX` 로 푼다).
+2. Caddy 블록 반영 (아래 "Caddy 반영"). 파일이 아직 없으니 동작은 그대로다 (`/nope` 같은 없는 주소만 사이트 404 페이지 대신 빈 404).
+3. 이 PR 을 머지한다 → `deploy-site.yml` 이 사이트를 올리고(Caddy 가 바로 준다), `deploy-web.yml` 이 사이트 없는 서버로 바꾼다. 사이트 배포가 서버 배포(이미지 빌드)보다 빨라 보통 끊김이 없다 — 서버가 먼저 끝나면 그 사이 사이트 주소가 빈 404 다.
+4. 확인: `curl -sI https://seedbook.boogie.ing/ | grep -i content-security-policy`, `curl -s https://seedbook.boogie.ing/_site/version.json`, `/terms`, `/api/health`.
+
+### 롤백
+
+- 사이트만 이전 릴리스로 (빠름, 사용자 승인 뒤): `bash /srv/seedbook-site/deploy-site.sh rollback` (바로 이전 릴리스) 또는 `… rollback <releases 의 이름>`. 다음 사이트 배포가 다시 최신으로 바꾼다.
+- 이전 커밋의 사이트를 다시 올리기: `gh workflow run deploy-site.yml --ref <브랜치·태그>`.
+- **이 구조 자체를 되돌리기** (Caddy 가 사이트를 주기 전으로): 서버 이미지를 이 PR 전 sha 로 (`flock .deploy.lock bash deploy.sh <이전 sha>`, 그 이미지가 사이트를 담고 있다) → 운영 Caddyfile 을 백업(`*.bak-…-pre-site`)으로 되돌리고 reload. Caddy 만 되돌리면 지금 서버는 사이트를 주지 않으니 순서를 지킨다. `/srv/seedbook-site` 는 남겨 둬도 된다.
+
 ## 배포 중 끊김 (Caddy)
 
 `up` 은 옛 컨테이너를 멈춘 뒤 새 컨테이너를 띄운다. 그 사이 `127.0.0.1:3001` 이 닫혀 Caddy 가 502 를 낸다.
@@ -54,14 +96,14 @@
 
 10초는 교체 구간을 넉넉히 덮으면서, 서버가 정말 죽었을 때 요청이 오래 매달리지 않게 고른 값이다 (처음 예시는 30초). 장 마감 작업 중 배포(stop grace 10초까지)는 끝부분 요청이 502 일 수 있다.
 
-**운영 반영: 2026-12-01** (`lb_try_duration 10s`·`lb_try_interval 250ms`, 백업 `/etc/caddy/Caddyfile.bak-20261201-141328-pre-lb-try`).
+운영 반영 기록: 2026-12-01 `lb_try_duration 10s`·`lb_try_interval 250ms` (백업 `/etc/caddy/Caddyfile.bak-20261201-141328-pre-lb-try`).
 
 ### Caddy 반영 (사용자 승인 뒤, 손으로)
 
-1. `ssh oracle` 후 백업: `sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak-$(date +%Y%m%d-%H%M%S)-pre-lb-try`
+1. `ssh oracle` 후 백업: `sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak-$(date +%Y%m%d-%H%M%S)-<무엇 전, 예: pre-site>`
 2. `/etc/caddy/Caddyfile` 의 `seedbook.boogie.ing { … }` 블록을 `deploy/caddy/seedbook.caddy` 의 블록으로 바꾼다 (다른 사이트 블록·전역 옵션은 그대로).
 3. `caddy validate --config /etc/caddy/Caddyfile` → `sudo systemctl reload caddy` (reload 는 연결을 끊지 않는다).
-4. 확인: `curl -sS https://seedbook.boogie.ing/api/health` 200. 되돌리기는 백업 파일을 다시 복사하고 reload.
+4. 확인: `curl -sS https://seedbook.boogie.ing/api/health` 200, 사이트를 올린 뒤면 `curl -sI https://seedbook.boogie.ing/` 에 `Content-Security-Policy`. 되돌리기는 백업 파일을 다시 복사하고 reload (사이트 블록을 되돌릴 때는 위 "롤백" 의 순서).
 
 ### 더 줄이려면 (지금은 하지 않음)
 

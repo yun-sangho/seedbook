@@ -2,8 +2,7 @@
 // dev 서버: `src/server.ts` 를 슬롯 API 포트(`API_PORT`)에 띄우고, 서버가 불러온 파일(`src/`·database·domain·
 // 서버가 쓰는 앱 코드 몇 개)이 바뀌면 닫고 다시 띄운다. 앱 dev 서버(Vite, web 포트)가 `/api` 를 여기로 넘긴다.
 //   pnpm --filter @seedbook/server dev   (루트 `pnpm dev` 가 같이 띄운다 — scripts/worktree.mjs env server)
-// 소개 사이트·`public/` 는 dev 에서 앱 dev 서버·사이트 dev 서버가 맡는다 — 이 서버로 직접 열면 사이트 빌드(`apps/site/dist`)가
-// 있을 때만 사이트가 보인다.
+// 소개 사이트·`public/` 는 dev 에서 앱 dev 서버·사이트 dev 서버가 맡는다 (이 서버는 소개 사이트를 주지 않는다).
 import { resolve } from "node:path";
 import { createServerLoader, loadLocalEnv, SERVER_ROOT } from "./server-loader.mjs";
 
@@ -23,7 +22,6 @@ async function start() {
     const { startServer } = await loader.ssrLoadModule(ENTRY);
     handle = await startServer({
       port,
-      siteDist: resolve(SERVER_ROOT, "../site/dist"),
       publicDir: resolve(SERVER_ROOT, "public"),
     });
     console.log(`[server] API http://localhost:${port}`);
