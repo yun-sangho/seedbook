@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { META_LAST_QUICK_CHECK, readMeta } from "./device-meta";
 import {

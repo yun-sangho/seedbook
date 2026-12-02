@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { migrateDeviceDatabase } from "./native/device-db/migrations";
 import { createNodeSqliteDriver } from "./native/device-db/testing/node-sqlite-driver";

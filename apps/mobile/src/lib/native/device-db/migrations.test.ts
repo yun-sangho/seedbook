@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { DEVICE_MIGRATIONS, migrateDeviceDatabase } from "./migrations";
 import { createNodeSqliteDriver } from "./testing/node-sqlite-driver";

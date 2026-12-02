@@ -1,5 +1,3 @@
-// @vitest-environment node
-
 import { fetchWithRetry } from "@seedbook/database/crawler/http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

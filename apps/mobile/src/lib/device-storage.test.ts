@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createNativeDeviceStorage } from "./device-storage";
 import { META_LAST_QUICK_CHECK, readMeta } from "./native/device-db/device-meta";

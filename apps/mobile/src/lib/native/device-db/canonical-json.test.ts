@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { CanonicalJsonError, canonicalStringify, jsonEqual, sha256Hex } from "./canonical-json";
 

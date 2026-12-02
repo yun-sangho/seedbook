@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { AppLink } from "@mobile/lib/app-link";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

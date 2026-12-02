@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { createRain, RAIN_KEY, rainLook } from "./rain";

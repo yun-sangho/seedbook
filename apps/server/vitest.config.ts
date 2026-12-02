@@ -9,8 +9,9 @@ export default defineConfig({
   plugins: [failureLogPlugin(resolve(__dirname, ".vitest-failures"))],
   test: {
     globals: true,
-    // 대조 테스트(test/domain-contract)가 앱 코드(브라우저 API 를 쓰는 store 등)를 import 한다.
-    environment: "jsdom",
+    // 서버 테스트는 DOM 을 쓰지 않는다 — 파일마다 jsdom 을 띄우면 시간의 절반이 환경 준비다.
+    // 브라우저 API 가 꼭 필요한 파일만 머리에 `// @vitest-environment jsdom` 를 단다.
+    environment: "node",
     include: ["**/*.test.ts"],
     exclude: ["**/node_modules/**", "**/*.db.test.ts"],
   },

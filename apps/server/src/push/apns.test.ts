@@ -1,5 +1,3 @@
-// @vitest-environment node
-
 import { generateKeyPairSync, verify } from "node:crypto";
 import { apnsConfigFromEnv, apnsJwt, apnsPayload, isUnregistered } from "@seedbook/database";
 import { describe, expect, it } from "vitest";

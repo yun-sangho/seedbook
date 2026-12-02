@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { schema } from "@seedbook/database";
 import {
   COMMON_COLUMNS,
