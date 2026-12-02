@@ -2,6 +2,7 @@ import { MAX_PUSH_BYTES } from "@seedbook/domain";
 import { MAX_BUNDLE_BYTES } from "@server/app-bundles/app-bundles";
 import { auth } from "@server/lib/auth";
 import { corsHeaders } from "@server/lib/cors";
+import { createRateLimiter, type RateLimiter, rateLimitEnabled } from "@server/lib/rate-limit";
 import * as accountSnapshots from "@server/routes/account-snapshots/route";
 import * as appBundleAdminBundle from "@server/routes/app-bundle/admin/bundles/[id]/route";
 import * as appBundleAdminBundles from "@server/routes/app-bundle/admin/bundles/route";
@@ -109,9 +110,17 @@ const limitBody = (maxSize: number) =>
 export type CreateAppOptions = {
   /** dev 서버만 더하는 라우트 (`dev-routes.ts`). 운영 라우트와 같은 방식으로, better-auth(`/auth/*`)보다 먼저 붙는다. */
   devRoutes?: RouteTable;
+  /**
+   * 요청 수 상한 (`lib/rate-limit.ts`). null 이면 끈다. 기본은 운영에서만 켠다 (`rateLimitEnabled`).
+   * 앱(서버 프로세스)마다 버킷이 따로다.
+   */
+  rateLimiter?: RateLimiter | null;
 };
 
-export function createApp({ devRoutes = [] }: CreateAppOptions = {}) {
+export function createApp({
+  devRoutes = [],
+  rateLimiter = rateLimitEnabled() ? createRateLimiter() : null,
+}: CreateAppOptions = {}) {
   const app = new Hono().basePath("/api");
 
   // 네이티브 앱(앱 번들, origin `capacitor://localhost`·`https://localhost`)의 CORS (`lib/cors.ts`).
@@ -132,6 +141,18 @@ export function createApp({ devRoutes = [] }: CreateAppOptions = {}) {
     c.res = new Response(c.res.body, c.res);
     for (const [name, value] of Object.entries(headers)) c.res.headers.set(name, value);
   });
+
+  // CORS 뒤에 둔다 — 429 에도 CORS 헤더가 붙어야 앱이 읽는다. body 를 읽기 전에 끊는다.
+  if (rateLimiter) {
+    app.use("*", async (c, next) => {
+      const limited = rateLimiter.check(c.req.raw, c.req.path);
+      if (!limited) return next();
+      return c.json({ error: "too many requests" }, 429, {
+        "retry-after": String(limited.retryAfterSeconds),
+        "cache-control": "no-store",
+      });
+    });
+  }
 
   // CORS 뒤에 둔다 — 413 에도 CORS 헤더가 붙어야 앱이 읽는다.
   const defaultLimit = limitBody(DEFAULT_BODY_LIMIT);

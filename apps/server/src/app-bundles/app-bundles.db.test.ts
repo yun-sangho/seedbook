@@ -5,6 +5,7 @@ import { openTestDb } from "@test/db/test-db";
 import { eq, like } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  bundleFileChecksum,
   findLatestBundle,
   haltBundle,
   KEEP_RECENT_FILES,
@@ -114,6 +115,14 @@ describe("publishing a bundle", () => {
     expect((await readBundleFile(db, id))?.toString()).toBe(`zip of ${id}`);
   });
 
+  it("gives the checksum of a served zip, for its ETag", async () => {
+    const id = await publish("a");
+
+    expect(await bundleFileChecksum(db, id)).toBe(
+      createHash("sha256").update(`zip of ${id}`).digest("hex")
+    );
+  });
+
   it("keeps only the recent bundle bodies", async () => {
     const first = await publish("first");
     for (let i = 0; i < KEEP_RECENT_FILES; i++) await publish(`n${i}`);
@@ -202,6 +211,7 @@ describe("choosing the bundle for a device", () => {
     await haltBundle(db, a, "broken", tick());
 
     expect(await readBundleFile(db, a)).toBeNull();
+    expect(await bundleFileChecksum(db, a)).toBeNull();
   });
 });
 

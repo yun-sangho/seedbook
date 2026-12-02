@@ -107,3 +107,33 @@ export async function checkDeepHealth({
     },
   };
 }
+
+/**
+ * deep 결과를 다시 쓰는 시간. 감시 도구는 30초~1분마다 부르니 그 사이 여러 번 와도 DB 는 한 번만 본다.
+ * 배포 확인은 `/api/health`(메모이즈 없음)를 보니 버전 확인이 늦어지지 않는다.
+ */
+export const DEEP_HEALTH_TTL_MS = 15_000;
+
+export type DeepHealthResult = Awaited<ReturnType<typeof checkDeepHealth>>;
+
+/**
+ * `check` 결과를 `ttlMs` 동안 다시 쓴다. 확인 중에 온 요청은 같은 확인을 기다린다 (동시에 여러 번 DB 를 보지 않게).
+ * 실패(503)도 같은 시간 동안 다시 쓴다 — 감시 도구에는 그만큼 늦게 보일 뿐이다.
+ */
+export function memoizeDeepHealth(
+  check: () => Promise<DeepHealthResult>,
+  { ttlMs = DEEP_HEALTH_TTL_MS, now = Date.now }: { ttlMs?: number; now?: () => number } = {}
+): () => Promise<DeepHealthResult> {
+  let cached: { result: Promise<DeepHealthResult>; at: number } | null = null;
+  return () => {
+    const at = now();
+    if (cached && at - cached.at < ttlMs) return cached.result;
+    const result = check();
+    cached = { result, at };
+    // checkDeepHealth 는 던지지 않지만, 던지면 다음 요청이 다시 확인하게 비운다.
+    result.catch(() => {
+      if (cached?.result === result) cached = null;
+    });
+    return result;
+  };
+}
