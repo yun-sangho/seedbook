@@ -1,4 +1,4 @@
-name: App bundle (OTA)
+name: Deploy bundle (OTA)
 
 # OTA 앱 번들 (무심사 화면 업데이트, apps/mobile/README.md "OTA 번들"). 사람이 손으로만 돌린다 — main 머지 때
 # 자동으로 번들을 내지 않는다.
@@ -8,8 +8,8 @@ name: App bundle (OTA)
 #   - promote: beta 에서 확인한 번들을 production 채널로 (rollout_percent 만큼의 기기, 나중에 100 으로 다시 돌린다)
 #   - halt: 번들을 내린다 (쓰던 기기는 다음 확인 때 이전 번들이나 내장 번들로). 기기 실패가 쌓이면 서버가 스스로 내린다.
 #   - list: 최근 번들과 기기 보고 수 (적용·롤백·검증 실패·받기 실패)
-# 운영자 API 는 Secret APP_BUNDLE_ADMIN_TOKEN (서버에는 배포가 같은 값을 env 로 넣는다, deploy-web.yml).
-# 네이티브 코드·플러그인이 바뀐 화면은 OTA 로 내지 않는다 — 스토어 릴리스(mobile-release.yml).
+# 운영자 API 는 Secret APP_BUNDLE_ADMIN_TOKEN (서버에는 배포가 같은 값을 env 로 넣는다, deploy-server.yml).
+# 네이티브 코드·플러그인이 바뀐 화면은 OTA 로 내지 않는다 — 스토어 릴리스(release-app.yml).
 on:
   workflow_dispatch:
     inputs:

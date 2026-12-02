@@ -865,7 +865,7 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 
 /**
  * OTA 앱 번들 (`@seedbook/domain/app-bundle`, 서버 `apps/server/src/app-bundles/`). 워크플로
- * (`.github/workflows/app-bundle.yml`) 가 운영자 API 로 올린다. 올리면 beta 채널, `promotedAt` 이 있으면
+ * (`.github/workflows/deploy-bundle.yml`) 가 운영자 API 로 올린다. 올리면 beta 채널, `promotedAt` 이 있으면
  * production 채널 (`rolloutPercent` 만큼의 기기), `haltedAt` 이 있으면 어느 채널에도 내주지 않는다.
  */
 export const appBundle = seedbook.table(
