@@ -1,5 +1,5 @@
-import { APP_HOME, isAppPagePath } from "@mobile/lib/device";
 import { isBackupFileUrl } from "@mobile/lib/native/backup-file-io";
+import { APP_HOME, isAppPagePath } from "@seedbook/domain/app-routes";
 
 /**
  * 앱을 연 주소 (딥링크) — 앱이 URL 이나 파일로 열리면 여기서 무엇을 할지 가른다 (`lib/native/app-url-open.ts` 가

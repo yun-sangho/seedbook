@@ -1,5 +1,5 @@
+import type { GoalItem } from "@seedbook/domain/portfolio/types";
 import { describe, expect, it } from "vitest";
-import type { GoalItem } from "../types/types";
 import { readGoals } from "./read-goals";
 
 const AT = "2026-11-01T00:00:00.000Z";

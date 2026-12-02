@@ -26,8 +26,8 @@ vi.mock("@mobile/lib/native/notifications", () => ({
     native.openedSettings += 1;
   },
 }));
-vi.mock("@mobile/lib/device", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@mobile/lib/device")>()),
+vi.mock("@seedbook/domain/app-routes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@seedbook/domain/app-routes")>()),
   isIosAppUserAgent: () => native.ios,
 }));
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));

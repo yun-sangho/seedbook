@@ -1,27 +1,20 @@
+import { parseCollapsedSections, type RebalancingTaskSection } from "./collapsed-sections";
 import {
   DEFAULT_HOLDINGS_SORT_OPTION,
   HOLDINGS_SORT_OPTION_VALUES,
   type HoldingsSortOption,
-} from "@mobile/features/investments/types/holdings-sort";
+} from "./holdings-sort";
 import {
   ACCOUNT_SORT_OPTION_VALUES,
   type AccountSortOption,
   DEFAULT_ACCOUNT_SORT_OPTION,
-} from "@mobile/features/investments/utils/sort-accounts";
-import {
   DEFAULT_PORTFOLIO_STOCK_SORT_OPTION,
-  PORTFOLIO_STOCK_SORT_OPTION_VALUES,
-  type PortfolioStockSortOption,
-} from "@mobile/features/portfolio/utils/sort-portfolio-stock-rows";
-import {
-  parseCollapsedSections,
-  type RebalancingTaskSection,
-} from "@mobile/features/rebalancing/utils/collapsed-sections";
-import {
   DEFAULT_REBALANCING_TASK_SORT,
   isRebalancingTaskSort,
+  PORTFOLIO_STOCK_SORT_OPTION_VALUES,
+  type PortfolioStockSortOption,
   type RebalancingTaskSort,
-} from "@mobile/features/rebalancing/utils/sort-rebalancing-tasks";
+} from "./sort-options";
 
 /**
  * 계정에 저장하는 화면 설정 (`user_preference`, `/api/me/preferences`). 저장소 모드(local/cloud)와

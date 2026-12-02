@@ -38,8 +38,8 @@ vi.mock("@mobile/lib/native/device-db/capacitor-driver", async () => {
     openCapacitorSnapshotStore: async () => null,
   };
 });
-vi.mock("@mobile/lib/device", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@mobile/lib/device")>()),
+vi.mock("@seedbook/domain/app-routes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@seedbook/domain/app-routes")>()),
   isNativeAppUserAgent: () => native.app,
 }));
 vi.mock("@mobile/lib/native/notifications", () => ({

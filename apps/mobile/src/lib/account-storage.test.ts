@@ -8,7 +8,9 @@ let reload = vi.fn();
 
 async function launch(userId: string | null, platform: "web" | "native") {
   vi.resetModules();
-  vi.doMock("./device", () => ({ isNativeAppUserAgent: () => platform === "native" }));
+  vi.doMock("@seedbook/domain/app-routes", () => ({
+    isNativeAppUserAgent: () => platform === "native",
+  }));
   vi.doMock("./native/device-db/capacitor-driver", () => ({
     openCapacitorSqlDriver: async () => driver,
     openCapacitorSnapshotStore: async () => null,
@@ -54,7 +56,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.doUnmock("./device");
+  vi.doUnmock("@seedbook/domain/app-routes");
   vi.doUnmock("./native/device-db/capacitor-driver");
   vi.unstubAllGlobals();
 });

@@ -1,9 +1,9 @@
 import { defaultCashLabel } from "@mobile/features/investments/stores/investment-store";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import { stockPriceKey } from "@mobile/features/investments/utils/use-stock-prices";
-import type { PortfolioAllocation } from "@mobile/features/portfolio/types/types";
 import { sumCash } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { DEFAULT_ACCOUNT_COUNTRY } from "@seedbook/domain";
+import type { PortfolioAllocation } from "@seedbook/domain/portfolio/types";
 import type { RebalancingResult, RebalancingSession, RebalancingStock } from "../types/types";
 import { applyRebalancingToAccount } from "./apply-rebalancing-to-account";
 import { executedPriceOf, sessionAccount } from "./rebalancing-session";

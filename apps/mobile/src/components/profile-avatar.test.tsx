@@ -1,4 +1,4 @@
-import { parseSeedAvatarKey } from "@mobile/lib/seed-identity/seed-avatar";
+import { parseSeedAvatarKey } from "@seedbook/domain/seed-identity/seed-avatar";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ProfileAvatarImage } from "./profile-avatar";

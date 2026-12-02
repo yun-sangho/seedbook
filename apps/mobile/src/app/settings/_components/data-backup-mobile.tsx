@@ -7,7 +7,6 @@ import { useInvestmentStore } from "@mobile/features/investments/stores/investme
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { useOpenedBackupFileStore } from "@mobile/features/settings/stores/opened-backup-file-store";
-import { backupAccountTag } from "@mobile/features/settings/utils/backup-ids";
 import {
   type BackupImport,
   planBackupImport,
@@ -40,6 +39,7 @@ import {
   encodeBackupFile,
   readBackupFileHeader,
 } from "@seedbook/domain/backup-file";
+import { backupAccountTag } from "@seedbook/domain/backup-ids";
 import { m } from "@seedbook/domain/copy";
 import { BackupExportSheet, BackupUnlockSheet } from "./backup-sheets";
 

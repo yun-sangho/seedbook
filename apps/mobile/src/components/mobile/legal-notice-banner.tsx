@@ -3,11 +3,11 @@ import { IconDocumentLine } from "@karrotmarket/react-monochrome-icon";
 import { legalActivityOf } from "@mobile/app/_stack/legal-activity";
 import { useLegalNotices } from "@mobile/components/consent-gate";
 import { getDeviceStorage } from "@mobile/lib/device-storage";
-import type { LegalNotice } from "@mobile/lib/legal/catalog";
 import { koreanDate } from "@mobile/lib/legal-documents";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { DismissibleCallout } from "@mobile/seed-design/ui/callout";
 import { m } from "@seedbook/domain/copy";
+import type { LegalNotice } from "@seedbook/domain/legal/catalog";
 import { useFlow } from "@stackflow/react";
 
 /** 이 기기에서 닫은 안내 ("문서@버전" 목록). 계정 데이터가 아니라 화면 편의라 기기 저장소에 둔다. */

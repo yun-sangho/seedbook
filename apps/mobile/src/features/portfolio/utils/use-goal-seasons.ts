@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useCopyVersion } from "@mobile/lib/live-copy";
-import type { PortfolioItem } from "../types/types";
+import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { goalSeasons, type SeasonGoal } from "./goal-seasons";
 
 /** 이 포트폴리오의 목표들 (`goalSeasons`). */

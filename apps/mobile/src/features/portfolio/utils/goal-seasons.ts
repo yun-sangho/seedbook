@@ -3,13 +3,13 @@ import { kstDay } from "@mobile/features/garden/utils/basket";
 import { plantStageLabel, shownPlantKind } from "@mobile/features/garden/utils/garden-home";
 import { GOAL_STAGE_COUNT, MAX_PLANT_STAGE } from "@seedbook/domain";
 import { m } from "@seedbook/domain/copy";
+import { currentWishOf } from "@seedbook/domain/portfolio/goal-progress";
 import type {
   GoalItem,
   PlantKind,
   PlantStage as PlantStageNumber,
   PortfolioItem,
-} from "../types/types";
-import { currentWishOf } from "./goal-progress";
+} from "@seedbook/domain/portfolio/types";
 
 /** 목표 하나의 달성 기록 한 줄 — 이룬 단계(새싹·묘목·나무·꽃)나 열매. */
 export interface GoalStep {

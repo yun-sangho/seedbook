@@ -1,6 +1,6 @@
-import type { StorageMode } from "@mobile/lib/storage-mode";
 import type { SyncStatus } from "@mobile/lib/sync/v2/engine";
 import { m } from "@seedbook/domain/copy";
+import type { StorageMode } from "@seedbook/domain/storage-mode";
 
 /** 마지막 동기화 성공에서 이만큼 지나면 홈에 알린다 (설계 §5.8 권장 기본값). */
 export const SYNC_STALE_MS = 3 * 24 * 60 * 60 * 1000;

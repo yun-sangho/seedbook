@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { decideAppRoute } from "@seedbook/domain/app-routes";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { buildAppContentSecurityPolicy } from "./src/lib/csp.ts";
 import { devProxyRoutes, isVitePath } from "./src/lib/dev-proxy.ts";
-import { decideAppRoute } from "./src/lib/device.ts";
 import { BUNDLED_APP_API_BASE_URL } from "./src/lib/native/bundled-app-api.ts";
 
 /**

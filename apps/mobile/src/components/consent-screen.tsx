@@ -3,7 +3,6 @@ import { LegalDocumentViewer } from "@mobile/components/legal-document-viewer";
 import { DeleteAccountDialog } from "@mobile/components/mobile/delete-account-dialog";
 import { declineConsent, submitConsent } from "@mobile/lib/consent-client";
 import { reloadApp } from "@mobile/lib/device-storage";
-import type { ConsentDocument } from "@mobile/lib/legal/catalog";
 import { koreanDate, type LegalDocumentId } from "@mobile/lib/legal-documents";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { useHideSplash } from "@mobile/lib/native/splash";
@@ -21,6 +20,7 @@ import {
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { Checkbox } from "@mobile/seed-design/ui/checkbox";
 import { m } from "@seedbook/domain/copy";
+import type { ConsentDocument } from "@seedbook/domain/legal/catalog";
 
 /**
  * 약관·개인정보 동의 화면. 첫 가입, 기존 사용자, 약관 개정 때 모두 이 화면을 쓴다. 개정이면 바뀐

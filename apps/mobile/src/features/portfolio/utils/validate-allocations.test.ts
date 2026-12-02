@@ -1,5 +1,5 @@
+import type { PortfolioAllocation } from "@seedbook/domain/portfolio/types";
 import { describe, expect, it } from "vitest";
-import type { PortfolioAllocation } from "../types/types";
 import { validateAllocations } from "./validate-allocations";
 
 function makeAllocation(overrides: Partial<PortfolioAllocation> = {}): PortfolioAllocation {

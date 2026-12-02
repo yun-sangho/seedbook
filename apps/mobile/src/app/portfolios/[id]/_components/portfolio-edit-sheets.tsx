@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@mobile/components/mobile/confirm-dialog";
 import { sanitizePercentDraft } from "@mobile/components/mobile/input-format";
-import { DRIFT_MODES, driftModeLabel } from "@mobile/features/portfolio/types/constants";
-import type { DriftMode, PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
@@ -18,6 +16,8 @@ import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { parseNumericString } from "@mobile/utils/number-format";
 import { Box } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
+import { DRIFT_MODES, driftModeLabel } from "@seedbook/domain/portfolio/constants";
+import type { DriftMode, PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { DriftRuleExample } from "./portfolio-drift-card";
 
 /*

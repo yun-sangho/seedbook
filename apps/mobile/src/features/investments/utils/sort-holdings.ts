@@ -1,8 +1,8 @@
-import type { HoldingsSortOption } from "../types/holdings-sort";
+import type { HoldingsSortOption } from "@seedbook/domain/holdings-sort";
 import type { StockHolding } from "../types/types";
 import { stockPriceKey } from "./use-stock-prices";
 
-export { DEFAULT_HOLDINGS_SORT_OPTION } from "../types/holdings-sort";
+export { DEFAULT_HOLDINGS_SORT_OPTION } from "@seedbook/domain/holdings-sort";
 
 export interface SortPricePoint {
   close: number;

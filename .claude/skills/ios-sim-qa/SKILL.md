@@ -64,7 +64,7 @@ $S screenshot                                            # apps/mobile/build/sim
 ## 못 하는 것과 대신 할 것
 
 - **앱 안 경로로 바로 가기**: `open /<앱 경로>` 가 Seedbook Dev 의 딥링크 `seedbook-dev://<경로>` 로 연다 (출시 앱은
-  `seedbook://`, `apps/mobile/src/lib/app-link.ts`). 앱 화면 경로(`lib/device.ts` `isAppPagePath`)만 열리고 — 계정 탈퇴
+  `seedbook://`, `apps/mobile/src/lib/app-link.ts`). 앱 화면 경로(`packages/domain/src/app-routes.ts` `isAppPagePath`)만 열리고 — 계정 탈퇴
   화면은 링크로 열지 않는다 — 탭 목록(상위 화면) 위에 쌓인다. 로그인 전·잠금 중에 열면 로그인·잠금 해제 뒤에 간다.
   유니버설 링크(`https://…`)는 없다. 주소를 바꿔 새로고침하지 않는다 (새로고침은 `reloadApp()` 으로만 — local 모드
   데이터가 사라질 수 있다).

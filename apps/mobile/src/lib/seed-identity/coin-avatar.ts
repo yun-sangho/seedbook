@@ -4,7 +4,7 @@ import {
   pickRandom,
   type SeedAvatarVariant,
   seedAvatarId,
-} from "./seed-avatar";
+} from "@seedbook/domain/seed-identity/seed-avatar";
 
 /**
  * 프로필 사진은 동전이다 (사용자 결정 2026-11-29 — 화분·식물은 정원에서 포트폴리오·목표를 뜻해 프로필로

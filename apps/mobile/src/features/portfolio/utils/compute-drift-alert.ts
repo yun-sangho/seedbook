@@ -1,4 +1,4 @@
-import type { PortfolioItem } from "../types/types";
+import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 import type { RebalancingGapRow, RebalancingSummary } from "./compute-rebalancing-gap";
 import { driftPercent } from "./drift-percent";
 

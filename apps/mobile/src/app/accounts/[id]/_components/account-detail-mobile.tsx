@@ -14,7 +14,6 @@ import {
   defaultCashLabel,
   useInvestmentStore,
 } from "@mobile/features/investments/stores/investment-store";
-import type { HoldingsSortOption } from "@mobile/features/investments/types/holdings-sort";
 import type { Stock } from "@mobile/features/investments/types/stock";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import { useAccountValuation } from "@mobile/features/investments/utils/use-account-valuation";
@@ -42,6 +41,7 @@ import {
 import { formatProfitWon } from "@mobile/utils/profit-color";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
+import type { HoldingsSortOption } from "@seedbook/domain/holdings-sort";
 import { useFlow } from "@stackflow/react";
 import {
   AddHoldingFlow,

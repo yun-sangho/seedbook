@@ -3,7 +3,7 @@ import {
   type StockPricePoint,
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
-import type { PortfolioAllocation } from "../types/types";
+import type { PortfolioAllocation } from "@seedbook/domain/portfolio/types";
 import { computeActualAllocation } from "./compute-actual-allocation";
 
 export interface PortfolioStockRow {

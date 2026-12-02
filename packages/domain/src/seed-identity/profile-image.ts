@@ -1,8 +1,4 @@
-import {
-  parseSeedAvatarKey,
-  type SeedAvatarVariant,
-  seedAvatarKey,
-} from "@mobile/lib/seed-identity/seed-avatar";
+import { parseSeedAvatarKey, type SeedAvatarVariant, seedAvatarKey } from "./seed-avatar";
 
 /**
  * `user.image` 키. 실명 사진 대신 쓰는 값이라 두 모양만 받는다.

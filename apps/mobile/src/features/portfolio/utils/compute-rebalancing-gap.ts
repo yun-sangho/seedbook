@@ -1,7 +1,10 @@
 import { stockPriceKey } from "@mobile/features/investments/utils/use-stock-prices";
 import { m } from "@seedbook/domain/copy";
-import { DEFAULT_REBALANCE_THRESHOLD_PERCENT, MAX_TOTAL_PERCENT } from "../types/constants";
-import type { PortfolioAllocation } from "../types/types";
+import {
+  DEFAULT_REBALANCE_THRESHOLD_PERCENT,
+  MAX_TOTAL_PERCENT,
+} from "@seedbook/domain/portfolio/constants";
+import type { PortfolioAllocation } from "@seedbook/domain/portfolio/types";
 import type { ActualHoldingValue } from "./compute-actual-allocation";
 
 /** 계산 결과의 판정 값 (코드값) — 사기 / 팔기 / 그대로 두기. */

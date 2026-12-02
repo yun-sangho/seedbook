@@ -1,4 +1,3 @@
-import { LEGAL_DOCUMENT_VERSIONS, type LegalDocumentVersion } from "@seedbook/domain/legal";
 import { describe, expect, it } from "vitest";
 import {
   consentDocuments,
@@ -8,6 +7,7 @@ import {
   upcomingNotices,
   versionsOf,
 } from "./catalog";
+import { LEGAL_DOCUMENT_VERSIONS, type LegalDocumentVersion } from "./index";
 
 function version(
   document: LegalDocumentVersion["document"],

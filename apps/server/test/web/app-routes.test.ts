@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { APP_SECTIONS, decideWebRoute } from "@mobile/lib/device";
+import { APP_SECTIONS, decideWebRoute } from "@seedbook/domain/app-routes";
 import { describe, expect, it } from "vitest";
 
 /** 서버가 최상위 주소로 주는 파일 (`public/`, `src/site/public-files.ts`). */

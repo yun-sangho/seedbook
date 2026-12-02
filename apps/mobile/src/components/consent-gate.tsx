@@ -6,11 +6,11 @@ import {
   fetchConsentStatus,
   withRememberedConsent,
 } from "@mobile/lib/consent-client";
-import type { LegalNotice } from "@mobile/lib/legal/catalog";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { offlineSession } from "@mobile/lib/offline-session";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { m } from "@seedbook/domain/copy";
+import type { LegalNotice } from "@seedbook/domain/legal/catalog";
 
 const NO_NOTICES: LegalNotice[] = [];
 const LegalNoticesContext = createContext<LegalNotice[]>(NO_NOTICES);

@@ -8,24 +8,32 @@ import { createHybridStorage } from "@mobile/lib/hybrid-storage";
 import { getNextColor as getNextColorUtil } from "@mobile/utils/color-selection";
 import { parseNumericString } from "@mobile/utils/number-format";
 import { m } from "@seedbook/domain/copy";
-import { uuidv7 } from "@seedbook/domain/uuid-v7";
-import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
-import { DEFAULT_DRIFT_MODE, DEFAULT_DRIFT_THRESHOLD_PERCENT } from "../types/constants";
-import type { DriftMode, PlantKind, PortfolioAllocation, PortfolioItem } from "../types/types";
+import {
+  DEFAULT_DRIFT_MODE,
+  DEFAULT_DRIFT_THRESHOLD_PERCENT,
+} from "@seedbook/domain/portfolio/constants";
 import {
   currentWishOf,
   endOpenGoal,
   openGoalOf,
   progressOf,
   withProgress,
-} from "../utils/goal-progress";
+} from "@seedbook/domain/portfolio/goal-progress";
+import { setSeasonGoal } from "@seedbook/domain/portfolio/plant-stage-goals";
+import type {
+  DriftMode,
+  PlantKind,
+  PortfolioAllocation,
+  PortfolioItem,
+} from "@seedbook/domain/portfolio/types";
+import { uuidv7 } from "@seedbook/domain/uuid-v7";
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 import {
   changePlantWish,
   evaluatePlant,
   nextGoalError,
   type PlantEvaluation,
-  setSeasonGoal,
   startPlantSeason,
   wishError,
 } from "../utils/plant-season";

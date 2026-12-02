@@ -3,8 +3,8 @@ import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import { computeAccountValuation } from "@mobile/features/investments/utils/compute-account-valuation";
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
 import { calculateReturnRate } from "@mobile/utils/number-format";
-import type { PlantKind, PlantProgress, PortfolioItem } from "../types/types";
-import { progressOf } from "./goal-progress";
+import { progressOf } from "@seedbook/domain/portfolio/goal-progress";
+import type { PlantKind, PlantProgress, PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { type LinkedPortfolioState, linkedPortfolioStatus } from "./linked-portfolio-status";
 import {
   accountLossRain,

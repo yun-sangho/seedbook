@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { BottomActionSlotContext } from "@mobile/components/mobile/bottom-action";
-import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
+import { INITIAL_PLANT_PROGRESS } from "@seedbook/domain/portfolio/constants";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { GoalAmountField, GoalEditForm, GoalNewForm, goalNewText } from "./goal-form-mobile";

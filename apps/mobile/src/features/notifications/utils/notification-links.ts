@@ -1,4 +1,4 @@
-import { APP_HOME } from "@mobile/lib/device";
+import { APP_HOME } from "@seedbook/domain/app-routes";
 
 /**
  * 알림이 여는 화면 — 알림 설정 화면 경로와, 알림을 눌렀을 때 갈 곳을 여기 한 곳에 둔다. 앱 경로가 바뀌면

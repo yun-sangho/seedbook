@@ -1,7 +1,7 @@
 import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
 import { POT_COLORS } from "@mobile/features/garden/plant-3d/plant-options";
 import { kindForPortfolio, potForPortfolio } from "@mobile/features/garden/utils/garden-home";
-import type { PlantKind, PlantStage } from "@mobile/features/portfolio/types/types";
+import type { PlantKind, PlantStage } from "@seedbook/domain/portfolio/types";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PortfolioPlantAvatar } from "./portfolio-plant-avatar";

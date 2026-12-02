@@ -1,6 +1,6 @@
-import { isProfileImageKey, parseProfileImage } from "@mobile/lib/seed-identity/profile-image";
-import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
-import { m } from "@seedbook/domain/copy";
+import { ANONYMOUS_USER_NAME } from "../anonymous-identity";
+import { m } from "../copy";
+import { isProfileImageKey, parseProfileImage } from "./profile-image";
 
 /**
  * 프로필(닉네임·씨앗 아바타) 규칙. 클라이언트 폼과 서버(`lib/auth-privacy.ts` 의 user update 훅)가

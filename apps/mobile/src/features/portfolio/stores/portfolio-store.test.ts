@@ -1,9 +1,12 @@
 import { onNotificationAskRequest } from "@mobile/features/notifications/utils/notification-asks";
 import type { NotificationKind } from "@seedbook/domain/notifications";
+import {
+  DEFAULT_DRIFT_MODE,
+  DEFAULT_DRIFT_THRESHOLD_PERCENT,
+} from "@seedbook/domain/portfolio/constants";
+import { goalIdOf, openGoalOf, progressOf } from "@seedbook/domain/portfolio/goal-progress";
+import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_DRIFT_MODE, DEFAULT_DRIFT_THRESHOLD_PERCENT } from "../types/constants";
-import type { PortfolioItem } from "../types/types";
-import { goalIdOf, openGoalOf, progressOf } from "../utils/goal-progress";
 import { usePortfolioStore } from "./portfolio-store";
 
 const portfolioById = (id: string) =>

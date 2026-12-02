@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { IconChevronDownSmallLine } from "@karrotmarket/react-monochrome-icon";
 import { TabToolbar } from "@mobile/components/mobile/detail-layout";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
-import type { HoldingsSortOption } from "@mobile/features/investments/types/holdings-sort";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import { useAccountValueRecords } from "@mobile/features/investments/utils/account-value-records";
 import { aggregateHoldings } from "@mobile/features/investments/utils/aggregate-holdings";
@@ -18,6 +17,7 @@ import { formatReturnRate, numberToKorean } from "@mobile/utils/number-format";
 import { formatProfitKorean } from "@mobile/utils/profit-color";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
+import type { HoldingsSortOption } from "@seedbook/domain/holdings-sort";
 import { holdingsSortOptions, SortSheet, sortOptionLabel } from "./investment-sheets";
 
 /**

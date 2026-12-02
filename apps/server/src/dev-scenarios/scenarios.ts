@@ -1,13 +1,13 @@
-import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
-import type { PlantKind, PlantProgress } from "@mobile/features/portfolio/types/types";
-import { planStageGoals, setSeasonGoal } from "@mobile/features/portfolio/utils/plant-season";
-import type { SeedAvatarVariant } from "@mobile/lib/seed-identity/seed-avatar";
 import { settings } from "@seedbook/domain";
 import { kstDateString, kstDayOfWeek } from "@seedbook/domain/kst";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
   type NotificationSettings,
 } from "@seedbook/domain/notifications";
+import { INITIAL_PLANT_PROGRESS } from "@seedbook/domain/portfolio/constants";
+import { planStageGoals, setSeasonGoal } from "@seedbook/domain/portfolio/plant-stage-goals";
+import type { PlantKind, PlantProgress } from "@seedbook/domain/portfolio/types";
+import type { SeedAvatarVariant } from "@seedbook/domain/seed-identity/seed-avatar";
 import type { AccountSnapshotPayload } from "@seedbook/domain/v1/account-snapshot-record";
 import {
   type AllocationInput,
@@ -21,7 +21,7 @@ import {
  * dev 사용자 시나리오. 시나리오마다 사용자가 따로 있고, 로그인 화면의 "개발용 빠른 로그인" 에서 골라 들어간다
  * (`/api/auth/dev-login`). 시드는 `seed.ts`, 명령은 `pnpm db:seed:reset [이름…]`·`pnpm db:seed:backup <이름>`.
  *
- * 레코드는 `builder.ts` 로 레코드 정의의 타입대로 만들고, 식물 목표는 앱의 계산(`plant-season.ts`)으로 정한다.
+ * 레코드는 `builder.ts` 로 레코드 정의의 타입대로 만들고, 식물 목표는 앱과 같은 계산(`@seedbook/domain/portfolio/plant-stage-goals`)으로 정한다.
  * 보유 수량은 시드할 때의 종가로 맞춘다 — 슬롯 DB 의 종가는 시드 fixture 그대로라 이격·비율이 늘 같다.
  *
  * 새 표·레코드 타입을 만들면 `seed-plan.ts` 에 어느 시나리오가 채우는지(또는 채우지 않는 이유)를 적는다.

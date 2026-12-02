@@ -1,5 +1,5 @@
 import { ConsentGate } from "@mobile/components/consent-gate";
-import type { LegalNotice } from "@mobile/lib/legal/catalog";
+import type { LegalNotice } from "@seedbook/domain/legal/catalog";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LegalNoticeBanner } from "./legal-notice-banner";
