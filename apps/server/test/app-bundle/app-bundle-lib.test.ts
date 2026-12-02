@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   assertAppPublicKey,
   bundleIdFor,
+  bundlePublishVerdict,
+  bundleTagVersion,
   parseRolloutPercent,
   publishUrl,
   signBundle,
@@ -95,5 +97,129 @@ describe("parseRolloutPercent", () => {
 
   it("refuses more than 100", () => {
     expect(() => parseRolloutPercent("150")).toThrow();
+  });
+});
+
+describe("bundleTagVersion", () => {
+  it("reads the app version from bundle-v<version>", () => {
+    expect(bundleTagVersion("bundle-v1.2.0")).toBe("1.2.0");
+  });
+
+  it("reads the app version from bundle-v<version>-<n> (another bundle of the same app version)", () => {
+    expect(bundleTagVersion("bundle-v1.2.0-3")).toBe("1.2.0");
+  });
+
+  it.each([
+    "bundle-1.2.0",
+    "bundle-v1.2",
+    "bundle-v1.2.0-",
+    "bundle-v1.2.0-0",
+    "bundle-v1.2.0-02",
+    "bundle-v1.2.0-beta",
+    "bundle-v01.2.0",
+    "mobile-v1.2.0",
+  ])("refuses a tag that is not bundle-v<version>[-<n>]: %s", (tag) => {
+    expect(bundleTagVersion(tag)).toBeNull();
+  });
+});
+
+describe("bundlePublishVerdict", () => {
+  it("lets a manual publish run on main", () => {
+    expect(
+      bundlePublishVerdict({
+        event: "workflow_dispatch",
+        ref: "refs/heads/main",
+        appVersion: "1.0.0",
+        onMain: null,
+      })
+    ).toEqual({ ok: true, message: expect.any(String) });
+  });
+
+  it("stops a manual publish on another branch", () => {
+    const verdict = bundlePublishVerdict({
+      event: "workflow_dispatch",
+      ref: "refs/heads/feat/x",
+      appVersion: "1.0.0",
+      onMain: null,
+    });
+    expect(verdict.ok).toBe(false);
+    expect(verdict.message).toContain("refs/heads/feat/x");
+  });
+
+  it("lets a tag publish run when the tag matches the app version and the commit is on main", () => {
+    expect(
+      bundlePublishVerdict({
+        event: "push",
+        ref: "refs/tags/bundle-v1.0.0-2",
+        appVersion: "1.0.0",
+        onMain: true,
+      }).ok
+    ).toBe(true);
+  });
+
+  it("stops a tag whose version differs from apps/mobile/package.json", () => {
+    const verdict = bundlePublishVerdict({
+      event: "push",
+      ref: "refs/tags/bundle-v1.1.0",
+      appVersion: "1.0.0",
+      onMain: true,
+    });
+    expect(verdict.ok).toBe(false);
+    expect(verdict.message).toContain("1.0.0");
+  });
+
+  it("stops a tag that is not bundle-v<version>[-<n>]", () => {
+    expect(
+      bundlePublishVerdict({
+        event: "push",
+        ref: "refs/tags/bundle-vnext",
+        appVersion: "1.0.0",
+        onMain: true,
+      }).ok
+    ).toBe(false);
+  });
+
+  it("stops a tag whose commit is not on main", () => {
+    const verdict = bundlePublishVerdict({
+      event: "push",
+      ref: "refs/tags/bundle-v1.0.0",
+      appVersion: "1.0.0",
+      onMain: false,
+    });
+    expect(verdict.ok).toBe(false);
+    expect(verdict.message).toContain("main");
+  });
+
+  it("stops a tag when whether it is on main could not be checked", () => {
+    expect(
+      bundlePublishVerdict({
+        event: "push",
+        ref: "refs/tags/bundle-v1.0.0",
+        appVersion: "1.0.0",
+        onMain: null,
+      }).ok
+    ).toBe(false);
+  });
+
+  it("stops a push that is not a tag (a branch push)", () => {
+    expect(
+      bundlePublishVerdict({
+        event: "push",
+        ref: "refs/heads/main",
+        appVersion: "1.0.0",
+        onMain: true,
+      }).ok
+    ).toBe(false);
+  });
+
+  it("stops any other event", () => {
+    expect(
+      bundlePublishVerdict({
+        event: "schedule",
+        ref: "refs/heads/main",
+        appVersion: "1.0.0",
+        onMain: true,
+      }).ok
+    ).toBe(false);
   });
 });

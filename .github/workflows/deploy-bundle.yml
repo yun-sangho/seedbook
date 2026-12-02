@@ -1,8 +1,11 @@
 name: Deploy bundle (OTA)
 
-# OTA 앱 번들 (무심사 화면 업데이트, apps/mobile/README.md "OTA 번들"). 사람이 손으로만 돌린다 — main 머지 때
-# 자동으로 번들을 내지 않는다.
-#   - publish: main 에서만. 운영 서버가 이 커밋을 이미 담고 있는지 확인(서버 먼저, scripts/check-server-first.mjs —
+# OTA 앱 번들 (무심사 화면 업데이트, apps/mobile/README.md "OTA 번들"). 사람이 손으로 돌리거나 bundle-v* 태그를
+# push 할 때만 돈다 — main 머지 때 자동으로 번들을 내지 않는다.
+#   - 태그 `bundle-v<앱 버전>[-<n>]` push: publish(beta 채널)만. promote·halt 는 태그로 할 수 없다. 태그 버전 ==
+#     apps/mobile/package.json version, 태그 커밋이 origin/main 에 있어야 하고(scripts/check-bundle-publish.mjs),
+#     서버 먼저 확인은 넘길 수 없다. 태그 규칙은 .claude/skills/app-release.
+#   - publish: 손으로는 main 에서만. 운영 서버가 이 커밋을 이미 담고 있는지 확인(서버 먼저, scripts/check-server-first.mjs —
 #     급할 때 skip_server_check 로 넘기면 경고만) → ci 통과 → Vite 빌드 → zip → 체크섬·서명(Secret APP_BUNDLE_SIGNING_KEY) → 앱 공개 키(Variable
 #     APP_BUNDLE_PUBLIC_KEY)로 서명 확인 → 운영 서버에 올림 → beta 채널 (Dev 앱·내부 테스터가 받는다)
 #   - promote: beta 에서 확인한 번들을 production 채널로 (rollout_percent 만큼의 기기, 나중에 100 으로 다시 돌린다)
@@ -38,6 +41,8 @@ on:
         description: publish 때 "운영 서버가 이 커밋을 담고 있는지" 확인을 넘긴다 (급할 때만, 로그에 경고)
         type: boolean
         default: false
+  push:
+    tags: ["bundle-v*"]
 
 concurrency:
   group: app-bundle
@@ -50,43 +55,47 @@ env:
   SERVER: ${{ vars.BETTER_AUTH_URL || 'https://seedbook.boogie.ing' }}
 
 jobs:
-  # 번들이 부르는 API 가 운영에 있어야 한다 (서버 먼저). 비싼 ci 전에 본다.
+  # 이 실행에서 publish 해도 되는지(main·태그 규칙)와 번들이 부르는 API 가 운영에 있는지(서버 먼저).
+  # 비싼 ci·빌드·서명·업로드 전에 본다. 태그 push 는 inputs 가 비어 있어 action 은 publish 로 정해진다.
   server-first:
-    if: inputs.action == 'publish'
+    if: github.event_name == 'push' || inputs.action == 'publish'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: main 에서만
-        if: github.ref != 'refs/heads/main'
-        env:
-          REF: ${{ github.ref }}
-        run: |
-          echo "::error::publish 는 main 에서만 낸다 (지금 $REF)"
-          exit 1
-
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # 태그 커밋이 origin/main 의 조상인지 보려면 main 의 기록이 있어야 한다.
+          fetch-depth: 0
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
 
+      - name: 손으로는 main 에서만, 태그는 버전·main 확인
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: node scripts/check-bundle-publish.mjs --event "$EVENT" --ref "$REF" --sha "$GITHUB_SHA"
+
       - name: 운영 서버가 이 커밋을 담고 있는지
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
           SKIP: ${{ inputs.skip_server_check }}
         run: |
           skip=()
-          if [ "$SKIP" = true ]; then skip=(--skip); fi
+          # 넘기기는 손으로 돌릴 때만 — 태그 push 에서는 늘 확인한다.
+          if [ "$EVENT" = workflow_dispatch ] && [ "$SKIP" = true ]; then skip=(--skip); fi
           node scripts/check-server-first.mjs "$GITHUB_SHA" --server "$SERVER" "${skip[@]}"
 
   checks:
     needs: server-first
-    if: inputs.action == 'publish'
+    if: github.event_name == 'push' || inputs.action == 'publish'
     uses: ./.github/workflows/ci.yml
 
   publish:
     needs: checks
-    if: inputs.action == 'publish'
+    if: github.event_name == 'push' || inputs.action == 'publish'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -114,13 +123,14 @@ jobs:
           APP_BUNDLE_SIGNING_KEY: ${{ secrets.APP_BUNDLE_SIGNING_KEY }}
           APP_BUNDLE_PUBLIC_KEY: ${{ vars.APP_BUNDLE_PUBLIC_KEY }}
           APP_BUNDLE_ADMIN_TOKEN: ${{ secrets.APP_BUNDLE_ADMIN_TOKEN }}
+          # 태그 push 는 비어 있어 기본값(apps/mobile/package.json version).
           MIN_NATIVE: ${{ inputs.min_native }}
         run: >-
           node scripts/app-bundle.mjs publish --server "$SERVER" --build "$GITHUB_SHA"
           --run "$GITHUB_RUN_NUMBER" --min-native "$MIN_NATIVE"
 
   manage:
-    if: inputs.action != 'publish'
+    if: github.event_name == 'workflow_dispatch' && inputs.action != 'publish'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

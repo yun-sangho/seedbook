@@ -82,3 +82,56 @@ export function bundlesTable(bundles) {
     ...rows,
   ].join("\n");
 }
+
+/** publish 태그 이름의 앞부분. `bundle-v<앱 버전>` 또는 같은 앱 버전의 다음 번들 `bundle-v<앱 버전>-<n>`. */
+export const BUNDLE_TAG_PREFIX = "bundle-v";
+
+/** 태그 `bundle-v<version>[-<n>]` 의 앱 버전. 그 모양이 아니면 null. */
+export function bundleTagVersion(tag) {
+  const match = /^bundle-v(\d+\.\d+\.\d+)(?:-[1-9]\d*)?$/.exec(tag);
+  if (!match || !isAppVersion(match[1])) return null;
+  return match[1];
+}
+
+/**
+ * publish 를 이 실행에서 내도 되는지 — 빌드·서명·업로드 전에 deploy-bundle.yml 이 본다 (scripts/check-bundle-publish.mjs).
+ *   - 손으로(`workflow_dispatch`): main 에서만.
+ *   - 태그 push: 태그가 `bundle-v<package.json version>[-<n>]` 이고, 태그 커밋이 origin/main 에 들어 있을 때만.
+ * `onMain` 은 태그 커밋이 origin/main 의 조상인지 (확인하지 못했으면 null — 막는다).
+ */
+export function bundlePublishVerdict({ event, ref, appVersion, onMain }) {
+  if (event === "workflow_dispatch") {
+    if (ref === "refs/heads/main") return { ok: true, message: "main 에서 손으로 publish" };
+    return { ok: false, message: `publish 는 main 에서만 낸다 (지금 ${ref})` };
+  }
+  if (event !== "push" || !ref.startsWith("refs/tags/")) {
+    return {
+      ok: false,
+      message: `publish 는 손으로 돌리거나 ${BUNDLE_TAG_PREFIX}* 태그로만 낸다 (${event} ${ref})`,
+    };
+  }
+  const tag = ref.slice("refs/tags/".length);
+  const tagVersion = bundleTagVersion(tag);
+  if (tagVersion === null) {
+    return {
+      ok: false,
+      message: `태그 ${tag} 는 ${BUNDLE_TAG_PREFIX}<앱 버전> 이나 ${BUNDLE_TAG_PREFIX}<앱 버전>-<n> 이어야 한다 (예: ${BUNDLE_TAG_PREFIX}${appVersion}-2)`,
+    };
+  }
+  if (tagVersion !== appVersion) {
+    return {
+      ok: false,
+      message: `태그 ${tag} 의 버전(${tagVersion})이 apps/mobile/package.json version (${appVersion}) 과 다르다`,
+    };
+  }
+  if (onMain === null) {
+    return { ok: false, message: `태그 ${tag} 의 커밋이 origin/main 에 있는지 확인하지 못했다` };
+  }
+  if (!onMain) {
+    return {
+      ok: false,
+      message: `태그 ${tag} 의 커밋이 origin/main 에 없다 — main 에 머지된 커밋에만 태그를 찍는다`,
+    };
+  }
+  return { ok: true, message: `태그 ${tag} → 앱 ${appVersion} 번들을 beta 채널로 publish` };
+}

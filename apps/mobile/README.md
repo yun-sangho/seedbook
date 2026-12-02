@@ -389,7 +389,9 @@ app-store-connect, `destination` upload — `--no-upload`·`upload:false` 면 ex
   (`AppDelegate`·`MainActivity`·`capacitor.config.ts`)는 앱 시작 때 권한을 묻거나 푸시를 등록하지 않는다 — 그런 코드를 더하지
   않는다. 바이너리에 고정된 것은 Info.plist 의 `NSFaceIDUsageDescription` 문구, `aps-environment`, Android 권한 선언,
   포그라운드 푸시 표시(`PushNotifications.presentationOptions`)뿐이다.
-- **운영** (`.github/workflows/deploy-bundle.yml`, 수동, main 머지 때 자동 OTA 없음):
+- **운영** (`.github/workflows/deploy-bundle.yml`, 수동 또는 `bundle-v*` 태그, main 머지 때 자동 OTA 없음). 태그
+  `bundle-v<package.json version>[-<n>]` 을 main 커밋에 push 하면 beta 채널 publish 만 한다 (promote·halt 는 수동, 태그 규칙은
+  `.claude/skills/app-release`):
 
 ```bash
 gh workflow run deploy-bundle.yml -f action=publish                       # 빌드 → 서명 → beta
