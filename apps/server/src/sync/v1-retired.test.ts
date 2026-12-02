@@ -1,5 +1,3 @@
-// @vitest-environment node
-
 import { GET as storageGet, PUT as storagePut } from "@server/routes/storage/[key]/route";
 import { POST as mutations } from "@server/routes/sync/mutations/route";
 import { GET as pull } from "@server/routes/sync/pull/route";

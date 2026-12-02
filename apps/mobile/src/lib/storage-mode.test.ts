@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SqlDriver } from "./native/device-db/sql-driver";
 import { createNodeSqliteDriver } from "./native/device-db/testing/node-sqlite-driver";

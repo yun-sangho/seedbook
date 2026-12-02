@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { useSyncStatusStore } from "@mobile/features/settings/stores/sync-status-store";
 import { __resetAccountForTests, activateAccount } from "@mobile/lib/account-storage";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
