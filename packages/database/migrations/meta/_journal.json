@@ -288,6 +288,20 @@
       "when": 1796165107837,
       "tag": "0040_zippy_darwin",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796172212337,
+      "tag": "0041_silly_azazel",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796172212813,
+      "tag": "0042_colossal_junta",
+      "breakpoints": true
     }
   ]
 }

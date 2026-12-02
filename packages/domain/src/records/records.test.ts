@@ -28,9 +28,11 @@ import {
 
 const ACCOUNT_ID = "0b5e4e8c-5f3a-4c7e-9a51-6f0f2d1e8a11";
 const REBALANCING_ID = "4f9d2c1a-7b3e-4e2f-8a6d-1c5b9e7f3a20";
+const ACCOUNT_ROW_ID = "7a3f1c2e-9b4d-4e6a-8c5f-2d1e0f9a8b7c";
+const ALLOCATION_ID = "5c6d7e8f-1a2b-4c3d-9e4f-6a7b8c9d0e1f";
 
 describe("record definitions", () => {
-  it("defines the eleven record types of the sync design", () => {
+  it("defines the twelve record types of the sync design", () => {
     expect(RECORDS.map((r) => r.type)).toEqual([
       "account",
       "holding",
@@ -42,6 +44,7 @@ describe("record definitions", () => {
       "rebalancing",
       "rebalancingAccount",
       "rebalancingTask",
+      "rebalancingOrder",
       "settings",
     ]);
   });
@@ -71,18 +74,20 @@ describe("record definitions", () => {
       goal: ["seq", "stages"],
       wish: ["text"],
       rebalancing: ["portfolioId", "portfolioName", "startedAt"],
-      rebalancingAccount: ["accountId", "accountName", "cashDelta"],
+      rebalancingAccount: ["accountId", "accountName", "startCash", "tradableAmount"],
       rebalancingTask: [
-        "accountId",
         "allocationId",
         "market",
         "ticker",
         "name",
+        "targetPercent",
+        "startQuantity",
         "action",
         "amount",
         "price",
         "quantity",
       ],
+      rebalancingOrder: ["quantity", "price", "orderedAt"],
       settings: [],
     });
   });
@@ -160,16 +165,12 @@ describe("deriveRecordId", () => {
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 
-  it("keys a task by its account and allocation", () => {
-    const task = (accountId: string, parentId = REBALANCING_ID) =>
-      deriveRecordId(rebalancingTask, {
-        parentId,
-        fields: { accountId, allocationId: "alloc-1" },
-      });
-    expect(task(ACCOUNT_ID)).toBe(uuidv5(REBALANCING_ID, `${ACCOUNT_ID}:alloc-1`));
-    // 같은 종목을 두 계좌에서 사고팔아도, 두 리밸런싱에서 같은 종목이어도 겹치지 않는다.
-    expect(task(ACCOUNT_ID)).not.toBe(task("another-account"));
-    expect(task(ACCOUNT_ID)).not.toBe(task(ACCOUNT_ID, ACCOUNT_ID));
+  it("keys a task by its account row and allocation", () => {
+    const task = (allocationId: string, parentId = ACCOUNT_ROW_ID) =>
+      deriveRecordId(rebalancingTask, { parentId, fields: { allocationId } });
+    expect(task(ALLOCATION_ID)).toBe(uuidv5(ACCOUNT_ROW_ID, ALLOCATION_ID));
+    // 같은 종목을 두 계좌에서 사고팔아도 (계좌 줄이 다르다) 겹치지 않는다.
+    expect(task(ALLOCATION_ID)).not.toBe(task(ALLOCATION_ID, REBALANCING_ID));
   });
 
   it("gives the same goal id for the same portfolio and order", () => {

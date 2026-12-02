@@ -4,6 +4,8 @@ import {
   investmentState,
   PORTFOLIO,
   portfolioState,
+  SESSION,
+  TASK,
 } from "@mobile/lib/native/device-db/testing/envelope-fixtures";
 import { buildRecordBackup, MIN_BACKUP_SCHEMA } from "@mobile/lib/sync/v2/backup";
 import { applyChangesToMap } from "@mobile/lib/sync/v2/changes";
@@ -86,6 +88,22 @@ describe("backup import", () => {
     }>;
     expect(portfolio?.accountIds).toHaveLength(1);
     expect(investments.map((i) => i.id)).toContain(portfolio?.accountIds[0]);
+  });
+
+  it("restores a v6 backup without its old rebalancing records (v7 rebuilt them)", async () => {
+    const file = JSON.parse(
+      JSON.stringify(buildRecordBackup(await deviceWithData(), await backupAccountTag(USER)))
+    );
+    file.schemaVersion = 6;
+    file.records.push(
+      { type: "rebalancing", id: SESSION, parentId: null, sortKey: "a0", fields: {} },
+      { type: "rebalancingTask", id: TASK, parentId: SESSION, sortKey: "a0", fields: {} }
+    );
+
+    const restored = await restore(file);
+
+    expect([...restored.keys()].filter((k) => k.startsWith("rebalancing"))).toEqual([]);
+    expect(restored.has(`account:${ACCOUNT_A}`)).toBe(true);
   });
 
   it("rejects a record backup older than the first .seedbook version", async () => {

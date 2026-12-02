@@ -6,7 +6,7 @@ import { goal } from "./goal";
 import { holding } from "./holding";
 import { portfolio } from "./portfolio";
 import { rebalancing, rebalancingAccount } from "./rebalancing";
-import { rebalancingTask } from "./rebalancing-task";
+import { rebalancingOrder, rebalancingTask } from "./rebalancing-task";
 import { settings } from "./settings";
 import { wish } from "./wish";
 
@@ -21,7 +21,7 @@ export * from "./rebalancing-task";
 export * from "./settings";
 export * from "./wish";
 
-/** 동기화 레코드 11종 (설계 §2.1). 부모가 하위 레코드보다 먼저 온다. */
+/** 동기화 레코드 12종 (설계 §2.1). 부모가 하위 레코드보다 먼저 온다. */
 export const RECORDS = [
   account,
   holding,
@@ -33,6 +33,7 @@ export const RECORDS = [
   rebalancing,
   rebalancingAccount,
   rebalancingTask,
+  rebalancingOrder,
   settings,
 ] as const satisfies readonly RecordDefinition[];
 
@@ -58,6 +59,8 @@ const RECORD_TYPE_TIMELINE: readonly { type: string; added?: number; removed?: n
   // 리밸런싱에 걸린 계좌(v5): 계좌마다의 거래 가능 금액·결과를 리밸런싱에서 나눴다.
   { type: "rebalancingAccount", added: 5 },
   { type: "rebalancingTask" },
+  // 할 일의 주문(v7): 할 일 하나에 주문 여러 개 (정정·부분 체결·다시 주문).
+  { type: "rebalancingOrder", added: 7 },
   { type: "harvest", added: 2, removed: 4 },
   { type: "settings" },
 ];

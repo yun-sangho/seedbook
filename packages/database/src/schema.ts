@@ -635,9 +635,9 @@ export const goalWish = seedbook.table(
 // ─── Rebalancing ────────────────────────────────────────────────────────────
 
 /**
- * 포트폴리오의 비중을 맞춘 한 번 (동기화 v2 `rebalancing` 레코드). 걸린 계좌는 `rebalancing_account`, 시작 시점의
- * 권장 매매는 할 일(`rebalancing_task`)로 스냅샷해 두고, 끝내면 `completedAt` 이 찍혀 기록으로 남는다.
- * 계좌/포트폴리오가 지워져도 기록은 남도록 FK 대신 id 와 이름을 함께 보관한다.
+ * 포트폴리오의 비중을 맞춘 한 번 (동기화 v2 `rebalancing` 레코드, v7). 걸린 계좌는 `rebalancing_account`, 계좌 안
+ * 포트폴리오 종목마다 할 일 `rebalancing_task`, 할 일의 주문은 `rebalancing_order`. 계좌/포트폴리오가 지워져도
+ * 기록은 남도록 FK 대신 id 와 이름을 함께 보관한다. 진행 중·완료·중단은 `status` (사용자가 끝낸 결정).
  */
 export const rebalancing = seedbook.table(
   "rebalancing",
@@ -646,30 +646,31 @@ export const rebalancing = seedbook.table(
     userId: text("userId")
       .notNull()
       .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
-    portfolioId: text("portfolioId").notNull(),
+    portfolioId: uuid("portfolioId").notNull(),
     portfolioName: text("portfolioName").notNull(),
-    // 범위 ("account" = 계좌 하나의 비중을 맞춘다, 값이 늘 수 있다).
-    scope: text("scope").notNull().default("account"),
+    // "in_progress" | "completed" | "stopped" (값이 늘 수 있다).
+    status: text("status").notNull().default("in_progress"),
     startedAt: timestamp("startedAt", { precision: 3, mode: "date" }).notNull(),
-    completedAt: timestamp("completedAt", { precision: 3, mode: "date" }),
+    endedAt: timestamp("endedAt", { precision: 3, mode: "date" }),
+    // 중단 이유 "user" | "account_changed" | "target_changed" (값이 늘 수 있다). 중단일 때만.
+    stopReason: text("stopReason"),
     ...syncColumns(),
     changeSeq: changeSeqColumn(),
-    sortKey: sortKeyColumn(),
     createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
       .notNull()
-      .$onUpdate(() => new Date()),
+      .defaultNow()
+      .$onUpdate(() => sql`now()`),
   },
   (t) => [
-    index("rebalancing_userId_idx").on(t.userId),
-    index("rebalancing_userId_updatedAt_idx").on(t.userId, t.updatedAt),
+    index("rebalancing_userId_status_idx").on(t.userId, t.status),
     index("rebalancing_userId_changeSeq_idx").on(t.userId, t.changeSeq),
   ]
 );
 
 /**
- * 리밸런싱에 걸린 계좌 하나 (동기화 v2 `rebalancingAccount` 레코드, v5). id = uuidv5(rebalancingId, accountId).
- * 계좌가 지워져도 기록이 남도록 `accountId` 는 FK 가 아니라 기록이다. 리밸런싱을 지우면 함께 톰스톤된다.
+ * 리밸런싱에 걸린 계좌 하나 (동기화 v2 `rebalancingAccount` 레코드). id = uuidv5(rebalancingId, accountId).
+ * 계좌가 지워져도 기록이 남도록 `accountId` 는 FK 가 아니라 기록이다. 시작 예수금(`startCash`)은 시작 스냅샷.
  */
 export const rebalancingAccount = seedbook.table(
   "rebalancing_account",
@@ -678,14 +679,12 @@ export const rebalancingAccount = seedbook.table(
     rebalancingId: uuid("rebalancingId")
       .notNull()
       .references(() => rebalancing.id, { onDelete: "cascade", onUpdate: "cascade" }),
-    accountId: text("accountId").notNull(),
+    accountId: uuid("accountId").notNull(),
     accountName: text("accountName").notNull(),
-    // 거래 가능 금액 − 시작 때 예수금 (원).
-    cashDelta: bigint("cashDelta", { mode: "bigint" }).notNull(),
-    // 완료하며 계좌에 반영한 뒤의 구성 스냅샷. 반영하지 않았으면 null.
-    result: jsonb("result"),
+    startCash: bigint("startCash", { mode: "bigint" }).notNull(),
+    tradableAmount: bigint("tradableAmount", { mode: "bigint" }).notNull(),
+    applied: boolean("applied").notNull().default(false),
     ...childSyncColumns(),
-    sortKey: sortKeyColumn(),
   },
   (t) => [
     index("rebalancing_account_rebalancingId_idx").on(t.rebalancingId),
@@ -694,50 +693,61 @@ export const rebalancingAccount = seedbook.table(
 );
 
 /**
- * 리밸런싱 할 일 (동기화 v2 `rebalancingTask` 레코드) — 계좌 하나에서 종목 하나를 사거나 판다.
- * id = uuidv5(rebalancingId, "<accountId>:<allocationId>"). `allocationId` 는 포트폴리오 배분 id.
+ * 리밸런싱 할 일 (동기화 v2 `rebalancingTask` 레코드) — 계좌 줄 아래 포트폴리오 종목 하나 (사고팔 것이 없으면
+ * `hold`). id = uuidv5(rebalancingAccountId, allocationId). 목표 비중·보유 수량·시세·권장 매매는 시작 스냅샷,
+ * 진행 상태는 주문으로 계산한다.
  */
 export const rebalancingTask = seedbook.table(
   "rebalancing_task",
   {
     id: uuid("id").primaryKey(),
-    userId: text("userId")
+    rebalancingAccountId: uuid("rebalancingAccountId")
       .notNull()
-      .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
-    rebalancingId: uuid("rebalancingId")
-      .notNull()
-      .references(() => rebalancing.id, { onDelete: "cascade", onUpdate: "cascade" }),
-    // 사고팔 계좌.
-    accountId: text("accountId").notNull(),
-    allocationId: text("allocationId").notNull(),
+      .references(() => rebalancingAccount.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    allocationId: uuid("allocationId").notNull(),
     market: text("market").notNull(),
     ticker: text("ticker").notNull(),
     name: text("name").notNull(),
-    // "buy" | "sell".
-    action: text("action", { enum: ["buy", "sell"] }).notNull(),
-    amount: doublePrecision("amount").notNull(),
+    targetPercent: doublePrecision("targetPercent").notNull(),
+    startQuantity: doublePrecision("startQuantity").notNull(),
+    action: text("action", { enum: ["buy", "sell", "hold"] }).notNull(),
+    amount: bigint("amount", { mode: "bigint" }).notNull(),
     price: doublePrecision("price"),
     quantity: doublePrecision("quantity"),
     priceAsOf: timestamp("priceAsOf", { precision: 3, mode: "date" }),
     priceKind: text("priceKind", { enum: ["realtime", "close"] }),
-    // 대기 / 주문 / 체결 ("pending" | "ordered" | "filled", 값이 늘 수 있다).
-    status: text("status").notNull().default("pending"),
-    orderedQuantity: doublePrecision("orderedQuantity"),
-    orderedPrice: doublePrecision("orderedPrice"),
-    filledQuantity: doublePrecision("filledQuantity"),
-    filledAmount: doublePrecision("filledAmount"),
-    ...syncColumns(),
-    changeSeq: changeSeqColumn(),
-    sortKey: sortKeyColumn(),
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
-      .notNull()
-      .defaultNow()
-      .$onUpdate(() => sql`now()`),
+    resultPrice: doublePrecision("resultPrice"),
+    ...childSyncColumns(),
   },
   (t) => [
-    index("rebalancing_task_rebalancingId_idx").on(t.rebalancingId),
+    index("rebalancing_task_rebalancingAccountId_idx").on(t.rebalancingAccountId),
     index("rebalancing_task_userId_changeSeq_idx").on(t.userId, t.changeSeq),
+  ]
+);
+
+/**
+ * 리밸런싱 주문 (동기화 v2 `rebalancingOrder` 레코드) — 할 일 하나에 증권사 주문 여러 개. id = 기기가 만든
+ * uuid v7. 체결 수량·금액은 누적 (평균가 = 금액 ÷ 수량), 취소해도 체결된 것은 남는다.
+ */
+export const rebalancingOrder = seedbook.table(
+  "rebalancing_order",
+  {
+    id: uuid("id").primaryKey(),
+    rebalancingTaskId: uuid("rebalancingTaskId")
+      .notNull()
+      .references(() => rebalancingTask.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    quantity: doublePrecision("quantity").notNull(),
+    price: doublePrecision("price").notNull(),
+    filledQuantity: doublePrecision("filledQuantity").notNull().default(0),
+    filledAmount: doublePrecision("filledAmount").notNull().default(0),
+    // "open" | "filled" | "cancelled" (값이 늘 수 있다).
+    status: text("status").notNull().default("open"),
+    orderedAt: timestamp("orderedAt", { precision: 3, mode: "date" }).notNull(),
+    ...childSyncColumns(),
+  },
+  (t) => [
+    index("rebalancing_order_rebalancingTaskId_idx").on(t.rebalancingTaskId),
+    index("rebalancing_order_userId_changeSeq_idx").on(t.userId, t.changeSeq),
   ]
 );
 
@@ -932,20 +942,28 @@ export const portfolioRelations = relations(portfolio, ({ one, many }) => ({
 export const rebalancingRelations = relations(rebalancing, ({ one, many }) => ({
   user: one(user, { fields: [rebalancing.userId], references: [user.id] }),
   accounts: many(rebalancingAccount),
-  tasks: many(rebalancingTask),
 }));
 
-export const rebalancingAccountRelations = relations(rebalancingAccount, ({ one }) => ({
+export const rebalancingAccountRelations = relations(rebalancingAccount, ({ one, many }) => ({
   rebalancing: one(rebalancing, {
     fields: [rebalancingAccount.rebalancingId],
     references: [rebalancing.id],
   }),
+  tasks: many(rebalancingTask),
 }));
 
-export const rebalancingTaskRelations = relations(rebalancingTask, ({ one }) => ({
-  rebalancing: one(rebalancing, {
-    fields: [rebalancingTask.rebalancingId],
-    references: [rebalancing.id],
+export const rebalancingTaskRelations = relations(rebalancingTask, ({ one, many }) => ({
+  account: one(rebalancingAccount, {
+    fields: [rebalancingTask.rebalancingAccountId],
+    references: [rebalancingAccount.id],
+  }),
+  orders: many(rebalancingOrder),
+}));
+
+export const rebalancingOrderRelations = relations(rebalancingOrder, ({ one }) => ({
+  task: one(rebalancingTask, {
+    fields: [rebalancingOrder.rebalancingTaskId],
+    references: [rebalancingTask.id],
   }),
 }));
 

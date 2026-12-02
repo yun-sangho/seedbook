@@ -2,11 +2,13 @@ import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import type { RebalancingSession, RebalancingTask, RebalancingTaskAction } from "../types/types";
 import { applyRebalancingToAccount } from "./apply-rebalancing-to-account";
 import {
+  cashDeltaOf,
   completeRebalancingTaskWith,
-  filledQuantityOf,
+  openOrderOf,
   rebalancingTaskStatus,
   remainingOrderQuantity,
   sessionAccount,
+  toggleRebalancingTask,
   unfilledTask,
 } from "./rebalancing-session";
 
@@ -22,7 +24,7 @@ function rawCashAfter(
 ): number {
   const applied = applyRebalancingToAccount(account, { ...session, tasks });
   return (
-    applied.cash.before + applied.cashChange + Math.min(0, sessionAccount(session)?.cashDelta ?? 0)
+    applied.cash.before + applied.cashChange + Math.min(0, cashDeltaOf(sessionAccount(session)))
   );
 }
 
@@ -33,7 +35,7 @@ function rawCashAfter(
 function heldForBuyOrders(tasks: RebalancingTask[], exceptTaskId?: string): number {
   return tasks
     .filter((t) => t.id !== exceptTaskId && t.action === "buy")
-    .reduce((sum, t) => sum + remainingOrderQuantity(t) * (t.orderedPrice ?? 0), 0);
+    .reduce((sum, t) => sum + remainingOrderQuantity(t) * (openOrderOf(t)?.price ?? 0), 0);
 }
 
 /** 체결한 매매(부분 체결 포함)를 넣고 체결 전 매수 주문에 묶인 금액을 뺀 쓸 수 있는 예수금. */
@@ -62,11 +64,10 @@ export function tradeCashPreview(
   quantity: number,
   price: number
 ): { before: number; after: number } {
+  // 이 매매의 주문을 비운 모습 — 수량은 이 매매의 전체 체결 수량이라 앞선 체결을 따로 세지 않는다.
   const reset = {
     ...session,
-    tasks: session.tasks.map((t) =>
-      t.id === taskId ? { ...t, filledQuantity: 0, filledAmount: 0 } : t
-    ),
+    tasks: session.tasks.map((t) => (t.id === taskId ? { ...t, orders: [] } : t)),
   };
   const next = completeRebalancingTaskWith(reset, taskId, quantity, price);
   return tradeCashPreviewFor(account, reset, taskId, next);
@@ -127,19 +128,12 @@ export function rebalancingCashOutlook(
   account: InvestmentItem,
   session: RebalancingSession
 ): RebalancingCashOutlook {
-  const planned = session.tasks.map((t) => {
-    const status = rebalancingTaskStatus(t);
-    if (status === "filled") return t;
-    if (status === "pending") {
-      // 체결 값 없이 체결 = 권장 수량·시작 시점 가격대로 (`executedQuantityOf`·`executedPriceOf`).
-      return { ...t, status: "filled" as const, filledQuantity: null, filledAmount: null };
-    }
-    // 앞선 부분 체결은 체결한 값으로, 잔량은 주문가로 체결된다고 본다.
-    const remaining = remainingOrderQuantity(t);
-    const quantity = filledQuantityOf(t) + remaining;
-    const amount = (t.filledAmount ?? 0) + remaining * (t.orderedPrice ?? 0);
-    return { ...t, status: "filled" as const, filledQuantity: quantity, filledAmount: amount };
-  });
+  // 대기 중인 매매는 권장 수량·시작 시점 가격대로 (시세를 몰랐으면 빠진다), 주문한 매매는 잔량이 주문가로
+  // 체결된다고 본다 — "했음" 체크와 같은 계산 (`toggleRebalancingTask`).
+  const planned = session.tasks.reduce(
+    (s, t) => (rebalancingTaskStatus(t) === "filled" ? s : toggleRebalancingTask(s, t.id)),
+    session
+  ).tasks;
   const heldForOrders = heldForBuyOrders(session.tasks);
   return {
     now: availableCash(account, session),

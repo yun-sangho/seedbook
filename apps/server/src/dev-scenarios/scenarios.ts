@@ -572,7 +572,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
     name: "rebalancing",
     label: "리밸런싱 진행 중",
     description:
-      "기준을 벗어난 계좌의 리밸런싱을 이틀 전에 시작했다: 매도 1건 체결, 매수 1건 주문, 매수 1건 대기. 완료 기록 3개 (계좌에 반영해 완료·남은 매매를 두고 종료·지운 계좌). 화면 설정(정렬)도 바꿔 두었다.",
+      "기준을 벗어난 계좌의 리밸런싱을 이틀 전에 시작했다: 매도 1건 체결, 매수 1건 주문, 매수 1건 대기. 끝난 기록 3개 (계좌에 반영해 완료·남은 매매를 두고 중단·지운 계좌). 화면 설정(정렬)도 바꿔 두었다.",
     consented: true,
     profile: { nickname: "균형", avatar: avatar("pot", 2, "mint") },
     storage: "cloud",
@@ -599,121 +599,130 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
         allocations: BALANCED,
       });
       const startedAt = iso(daysAgo(now, 2));
-      // 목표와 실제의 차이 (BALANCED_DRIFTED − BALANCED) 만큼 사고판다.
-      const tasks = [
-        { ticker: "379800", action: "sell" as const, share: 0.2, status: "filled" as const },
-        { ticker: "305080", action: "buy" as const, share: 0.1, status: "ordered" as const },
-        { ticker: "0072R0", action: "buy" as const, share: 0.1, status: "pending" as const },
-      ];
-      addRebalancing(b, "isa", {
-        portfolioId,
-        portfolioName,
-        account: { id: accountId, name: accountName },
-        startedAt,
-        tasks: tasks.map((task) => {
-          const stock = b.ctx.stock(task.ticker);
-          const amount = Math.round(total * task.share);
-          const quantity = Math.floor(amount / stock.close);
-          const ordered = task.status !== "pending";
-          return {
-            allocationId: allocationIds[task.ticker] as string,
-            market: stock.market,
-            ticker: stock.ticker,
-            name: stock.name,
-            action: task.action,
-            amount,
-            price: stock.close,
-            quantity,
-            priceAsOf: startedAt,
-            priceKind: "close",
-            status: task.status,
-            ...(ordered ? { orderedQuantity: quantity, orderedPrice: stock.close } : {}),
-            ...(task.status === "filled"
-              ? { filledQuantity: quantity, filledAmount: quantity * stock.close }
-              : {}),
-          };
-        }),
-      });
-      // 완료 기록 — 계좌에 반영해 끝낸 것, 남은 매매를 두고 종료한 것, 지금은 지운 계좌의 것.
-      const pastTask = (
+      const targetOf = (ticker: string) =>
+        BALANCED.find((x) => x.ticker === ticker)?.targetPercent ?? 0;
+      const driftedQuantity = (ticker: string, accountTotal: number) =>
+        Math.floor(
+          (accountTotal * (BALANCED_DRIFTED.find((x) => x.ticker === ticker)?.targetPercent ?? 0)) /
+            100 /
+            b.ctx.stock(ticker).close
+        );
+      /**
+       * 할 일 한 줄 — 시작 스냅샷(목표·보유 수량·종가) + 주문. `filled` 면 권장 수량을 종가로 다 체결한 주문,
+       * `ordered` 면 열린 주문, `pending` 이면 주문 없음. 사고팔 것이 없으면 `hold`.
+       */
+      const task = (
         ticker: string,
-        action: "buy" | "sell",
+        action: "buy" | "sell" | "hold",
         amount: number,
-        status: "filled" | "pending",
-        at: string
+        at: string,
+        state: "filled" | "ordered" | "pending",
+        options: { accountTotal: number; applied?: boolean }
       ) => {
         const stock = b.ctx.stock(ticker);
-        const quantity = Math.floor(amount / stock.close);
+        const quantity = action === "hold" ? 0 : Math.floor(amount / stock.close);
+        const orderedAt = at;
         return {
           allocationId: allocationIds[ticker] as string,
           market: stock.market,
           ticker: stock.ticker,
           name: stock.name,
+          targetPercent: targetOf(ticker),
+          startQuantity: driftedQuantity(ticker, options.accountTotal),
           action,
-          amount,
+          amount: action === "hold" ? 0 : amount,
           price: stock.close,
           quantity,
           priceAsOf: at,
           priceKind: "close" as const,
-          status,
-          ...(status === "filled"
-            ? { filledQuantity: quantity, filledAmount: quantity * stock.close }
-            : {}),
+          resultPrice: options.applied ? stock.close : null,
+          orders:
+            state === "pending" || action === "hold"
+              ? []
+              : [
+                  state === "filled"
+                    ? {
+                        quantity,
+                        price: stock.close,
+                        filledQuantity: quantity,
+                        filledAmount: quantity * stock.close,
+                        status: "filled" as const,
+                        orderedAt,
+                      }
+                    : { quantity, price: stock.close, status: "open" as const, orderedAt },
+                ],
         };
       };
-      const doneAt = iso(daysAgo(now, 31));
-      const doneTasks = [
-        pastTask("379800", "sell", 1_500_000, "filled", iso(daysAgo(now, 33))),
-        pastTask("305080", "buy", 900_000, "filled", iso(daysAgo(now, 33))),
-        pastTask("0072R0", "buy", 600_000, "filled", iso(daysAgo(now, 33))),
-      ];
+      // 목표와 실제의 차이 (BALANCED_DRIFTED − BALANCED) 만큼 사고판다.
+      addRebalancing(b, "isa", {
+        portfolioId,
+        portfolioName,
+        account: { id: accountId, name: accountName, startCash: 100_000, tradableAmount: 100_000 },
+        startedAt,
+        tasks: [
+          task("379800", "sell", total * 0.2, startedAt, "filled", { accountTotal: total }),
+          task("305080", "buy", total * 0.1, startedAt, "ordered", { accountTotal: total }),
+          task("0072R0", "buy", total * 0.1, startedAt, "pending", { accountTotal: total }),
+        ],
+      });
+      // 완료 기록 — 계좌에 반영해 끝낸 것, 남은 매매를 두고 중단한 것, 지금은 지운 계좌의 것.
+      const doneStart = iso(daysAgo(now, 33));
+      const doneTotal = 15_000_000;
+      const applied = { accountTotal: doneTotal, applied: true };
       addRebalancing(b, "done", {
         portfolioId,
         portfolioName,
-        account: { id: accountId, name: accountName },
-        startedAt: iso(daysAgo(now, 33)),
-        completedAt: doneAt,
-        result: {
-          holdings: BALANCED.map((a) => {
-            const task = doneTasks.find((t) => t.ticker === a.ticker);
-            const change = task ? (task.action === "buy" ? task.quantity : -task.quantity) : 0;
-            return {
-              market: b.ctx.stock(a.ticker).market,
-              ticker: a.ticker,
-              name: b.ctx.stock(a.ticker).name,
-              quantity: Math.floor((total * a.targetPercent) / 100 / b.ctx.stock(a.ticker).close),
-              change,
-              percent: a.targetPercent - 0.4,
-              targetPercent: a.targetPercent,
-            };
-          }),
-          cash: 120_000,
-          cashBefore: 100_000,
-          cashPercent: 0.6,
+        account: {
+          id: accountId,
+          name: accountName,
+          startCash: 100_000,
+          tradableAmount: 100_000,
+          applied: true,
         },
-        tasks: doneTasks,
+        startedAt: doneStart,
+        status: "completed",
+        endedAt: iso(daysAgo(now, 31)),
+        tasks: [
+          task("379800", "sell", 1_500_000, doneStart, "filled", applied),
+          task("305080", "buy", 900_000, doneStart, "filled", applied),
+          task("0072R0", "buy", 600_000, doneStart, "filled", applied),
+        ],
       });
+      const stoppedStart = iso(daysAgo(now, 80));
+      const stopped = { accountTotal: 12_000_000 };
       addRebalancing(b, "stopped", {
         portfolioId,
         portfolioName,
-        account: { id: accountId, name: accountName },
-        startedAt: iso(daysAgo(now, 80)),
-        completedAt: iso(daysAgo(now, 76)),
+        account: { id: accountId, name: accountName, startCash: 50_000, tradableAmount: 50_000 },
+        startedAt: stoppedStart,
+        status: "stopped",
+        endedAt: iso(daysAgo(now, 76)),
+        stopReason: "user",
         tasks: [
-          pastTask("379800", "sell", 800_000, "filled", iso(daysAgo(now, 80))),
-          pastTask("0072R0", "buy", 700_000, "pending", iso(daysAgo(now, 80))),
+          task("379800", "sell", 800_000, stoppedStart, "filled", stopped),
+          task("305080", "hold", 0, stoppedStart, "pending", stopped),
+          task("0072R0", "buy", 700_000, stoppedStart, "pending", stopped),
         ],
       });
+      const oldStart = iso(daysAgo(now, 150));
+      const old = { accountTotal: 8_000_000 };
       addRebalancing(b, "deleted-account", {
         portfolioId,
         portfolioName,
         // 지금은 지운 계좌 — 기록에는 시작할 때의 이름이 남는다.
-        account: { id: b.id("account:deleted"), name: "옛 일반 계좌" },
-        startedAt: iso(daysAgo(now, 150)),
-        completedAt: iso(daysAgo(now, 149)),
+        account: {
+          id: b.id("account:deleted"),
+          name: "옛 일반 계좌",
+          startCash: 30_000,
+          tradableAmount: 30_000,
+        },
+        startedAt: oldStart,
+        status: "completed",
+        endedAt: iso(daysAgo(now, 149)),
         tasks: [
-          pastTask("305080", "sell", 500_000, "filled", iso(daysAgo(now, 150))),
-          pastTask("379800", "buy", 500_000, "filled", iso(daysAgo(now, 150))),
+          task("305080", "sell", 500_000, oldStart, "filled", old),
+          task("379800", "buy", 500_000, oldStart, "filled", old),
+          task("0072R0", "hold", 0, oldStart, "pending", old),
         ],
       });
       b.add(settings, {

@@ -12,6 +12,7 @@ import { summarizeRebalancingPriceAsOf } from "@mobile/features/rebalancing/util
 import {
   executedPriceOf,
   executedQuantityOf,
+  openOrderOf,
   rebalancingTaskStatus,
   remainingOrderQuantity,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
@@ -296,7 +297,9 @@ function stepCopy(
     case "ordered":
       // 주문한 가격과 남은 수량이 가장 중요하다 — "21,990원에 / 111주 파는 중".
       return {
-        price: m.rebalancing_task_amount({ amount: formatWithCommas(task.orderedPrice ?? 0) }),
+        price: m.rebalancing_task_amount({
+          amount: formatWithCommas(openOrderOf(task)?.price ?? 0),
+        }),
         quantity: m.rebalancing_task_quantity({
           quantity: formatWithCommas(remainingOrderQuantity(task)),
         }),

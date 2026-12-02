@@ -354,54 +354,72 @@ describe("sendDailyNotifications: allocation drift", () => {
   });
 });
 
+/**
+ * 할 일 상태 — 저장하지 않고 주문으로 정해진다: 체결된 주문(`filled`), 주문 없음(`pending`), 일부 체결된 열린
+ * 주문(`ordered`), 일부 체결 뒤 잔량 취소(`cancelled`, 체결로 끝남), 사고팔 것이 없는 종목(`hold`).
+ */
+type TaskState = "filled" | "pending" | "ordered" | "cancelled" | "hold";
+
 async function addRebalancing(
   userId: string,
   {
     startedAt,
-    completedAt = null,
-    done,
-  }: { startedAt: Date; completedAt?: Date | null; done: boolean[] }
+    endedAt = null,
+    tasks,
+  }: { startedAt: Date; endedAt?: Date | null; tasks: TaskState[] }
 ) {
   const id = randomUUID();
   await db.insert(schema.rebalancing).values({
     id,
     userId,
-    portfolioId: "p",
+    portfolioId: randomUUID(),
     portfolioName: "연금",
+    status: endedAt ? "completed" : "in_progress",
     startedAt,
-    completedAt,
+    endedAt,
     updatedAt: startedAt,
     changeSeq: 1,
-    sortKey: "a0",
   });
+  const accountRowId = randomUUID();
   await db.insert(schema.rebalancingAccount).values({
-    id: randomUUID(),
+    id: accountRowId,
     rebalancingId: id,
     userId,
-    accountId: "acc",
+    accountId: randomUUID(),
     accountName: "ISA",
-    cashDelta: 0n,
+    startCash: 0n,
+    tradableAmount: 0n,
     changeSeq: 1,
-    sortKey: "a0",
   });
-  if (done.length > 0) {
-    await db.insert(schema.rebalancingTask).values(
-      done.map((isDone, i) => ({
-        id: randomUUID(),
-        userId,
-        rebalancingId: id,
-        accountId: "acc",
-        allocationId: `al-${i}`,
-        market: MARKET,
-        ticker: TICKER,
-        name: TICKER,
-        action: "buy" as const,
-        amount: 1,
-        status: isDone ? "filled" : "pending",
-        changeSeq: 1,
-        sortKey: "a0",
-      }))
-    );
+  for (const state of tasks) {
+    const taskId = randomUUID();
+    await db.insert(schema.rebalancingTask).values({
+      id: taskId,
+      userId,
+      rebalancingAccountId: accountRowId,
+      allocationId: randomUUID(),
+      market: MARKET,
+      ticker: TICKER,
+      name: TICKER,
+      targetPercent: 50,
+      startQuantity: 0,
+      action: state === "hold" ? "hold" : "buy",
+      amount: state === "hold" ? 0n : 1n,
+      changeSeq: 1,
+    });
+    if (state === "pending" || state === "hold") continue;
+    await db.insert(schema.rebalancingOrder).values({
+      id: randomUUID(),
+      userId,
+      rebalancingTaskId: taskId,
+      quantity: 2,
+      price: 1,
+      filledQuantity: state === "filled" ? 2 : 1,
+      filledAmount: state === "filled" ? 2 : 1,
+      status: state === "ordered" ? "open" : state,
+      orderedAt: startedAt,
+      changeSeq: 1,
+    });
   }
   return id;
 }
@@ -412,7 +430,10 @@ describe("sendDailyNotifications: rebalancing tasks left", () => {
 
   it("notifies remaining tasks three days after starting, once", async () => {
     const { userId, token } = await setup({ goalAmount: null });
-    const id = await addRebalancing(userId, { startedAt: THREE_DAYS_AGO, done: [true, false] });
+    const id = await addRebalancing(userId, {
+      startedAt: THREE_DAYS_AGO,
+      tasks: ["filled", "pending"],
+    });
     const first = fakeSender();
     await sendDailyNotifications(db, DAY, first.sender, AFTER_CLOSE);
     const next = fakeSender();
@@ -428,15 +449,31 @@ describe("sendDailyNotifications: rebalancing tasks left", () => {
     expect(sentTo(next.sent, token)).toEqual([]);
   });
 
+  it("counts an open order as left and leaves holds and cancelled partial fills out", async () => {
+    const { userId, token } = await setup({ goalAmount: null });
+    await addRebalancing(userId, {
+      startedAt: THREE_DAYS_AGO,
+      tasks: ["ordered", "cancelled", "hold", "pending"],
+    });
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
+    expect(sentTo(sent, token).map((m) => m.body)).toEqual([
+      "리밸런싱을 시작한 지 3일이 지났고 할 일이 2개 남았어요.",
+    ]);
+  });
+
   it("does not notify finished, too recent or fully done rebalancing", async () => {
     const { userId, token } = await setup({ goalAmount: null });
     await addRebalancing(userId, {
       startedAt: THREE_DAYS_AGO,
-      completedAt: AFTER_CLOSE,
-      done: [false],
+      endedAt: AFTER_CLOSE,
+      tasks: ["pending"],
     });
-    await addRebalancing(userId, { startedAt: new Date("2026-11-25T01:00:00Z"), done: [false] });
-    await addRebalancing(userId, { startedAt: THREE_DAYS_AGO, done: [true] });
+    await addRebalancing(userId, {
+      startedAt: new Date("2026-11-25T01:00:00Z"),
+      tasks: ["pending"],
+    });
+    await addRebalancing(userId, { startedAt: THREE_DAYS_AGO, tasks: ["filled"] });
     const { sender, sent } = fakeSender();
     await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
     expect(sentTo(sent, token)).toEqual([]);
@@ -446,7 +483,10 @@ describe("sendDailyNotifications: rebalancing tasks left", () => {
 describe("sendDailyNotifications: one a day", () => {
   it("merges everything due today into one notification", async () => {
     const { userId, token } = await setup({ goalAmount: 1_000_000 });
-    await addRebalancing(userId, { startedAt: new Date("2026-11-24T01:00:00Z"), done: [false] });
+    await addRebalancing(userId, {
+      startedAt: new Date("2026-11-24T01:00:00Z"),
+      tasks: ["pending"],
+    });
     const { sender, sent } = fakeSender();
     await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
     expect(sentTo(sent, token)).toEqual([
@@ -460,7 +500,10 @@ describe("sendDailyNotifications: one a day", () => {
 
   it("gives an old app device only the kinds it registered", async () => {
     const { userId, token } = await setup({ goalAmount: 1_000_000, kinds: ["goal"] });
-    await addRebalancing(userId, { startedAt: new Date("2026-11-24T01:00:00Z"), done: [false] });
+    await addRebalancing(userId, {
+      startedAt: new Date("2026-11-24T01:00:00Z"),
+      tasks: ["pending"],
+    });
     const { sender, sent } = fakeSender();
     await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);
     expect(sentTo(sent, token).map((m) => m.data)).toEqual([
@@ -490,7 +533,7 @@ describe("sendDailyNotifications: inbox", () => {
     const { userId, portfolioId } = await setup({ goalAmount: 1_000_000 });
     const rebalancingId = await addRebalancing(userId, {
       startedAt: new Date("2026-11-24T01:00:00Z"),
-      done: [false],
+      tasks: ["pending"],
     });
     const { sender } = fakeSender();
     await sendDailyNotifications(db, DAY, sender, AFTER_CLOSE);

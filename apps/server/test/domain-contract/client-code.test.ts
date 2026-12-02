@@ -22,6 +22,8 @@ import type {
 import { normalizePortfolio } from "@mobile/features/portfolio/utils/normalize-portfolio";
 import { PORTFOLIO_STOCK_SORT_OPTION_VALUES } from "@mobile/features/portfolio/utils/sort-portfolio-stock-rows";
 import type {
+  RebalancingHold,
+  RebalancingOrder,
   RebalancingSession,
   RebalancingSessionAccount,
   RebalancingTask,
@@ -57,6 +59,7 @@ import {
   type RecordValues,
   rebalancing,
   rebalancingAccount,
+  rebalancingOrder,
   rebalancingTask,
   SAMPLE_UUID,
   sampleRecord,
@@ -118,17 +121,26 @@ describe("client types", () => {
     >();
   });
 
-  it("rebalancing sessions match rebalancing, rebalancingAccount and rebalancingTask", () => {
-    type ClientSession = Omit<RebalancingSession, "id" | "tasks" | "accounts">;
+  it("rebalancing sessions match rebalancing, rebalancingAccount, rebalancingTask and rebalancingOrder", () => {
+    type ClientSession = Omit<RebalancingSession, "id" | "tasks" | "holds" | "accounts">;
     expectTypeOf<ClientSession>().toEqualTypeOf<RecordValues<typeof rebalancing>>();
 
-    type Account = RecordValues<typeof rebalancingAccount>;
-    expectTypeOf<keyof RebalancingSessionAccount>().toEqualTypeOf<keyof Account>();
-    // 결과의 cashBefore 는 클라이언트에서 선택 필드 — 정의 값은 클라이언트 타입에 들어간다.
-    expectTypeOf<Account>().toExtend<RebalancingSessionAccount>();
+    expectTypeOf<RebalancingSessionAccount>().toEqualTypeOf<
+      RecordValues<typeof rebalancingAccount>
+    >();
 
-    type ClientTask = Omit<RebalancingTask, "id">;
-    expectTypeOf<ClientTask>().toEqualTypeOf<RecordValues<typeof rebalancingTask>>();
+    // 할 일의 계좌는 계좌 줄에서 온다 (레코드 칸이 아니다). 화면의 할 일은 사고팔 것(buy·sell)만이다.
+    type Task = RecordValues<typeof rebalancingTask>;
+    type ClientTask = Omit<RebalancingTask, "id" | "accountId" | "orders">;
+    expectTypeOf<keyof ClientTask>().toEqualTypeOf<keyof Task>();
+    expectTypeOf<ClientTask>().toExtend<Task>();
+    // 유지 종목은 같은 레코드에서 매매 칸(action·amount·quantity)을 뺀 것이다.
+    type ClientHold = Omit<RebalancingHold, "id" | "accountId">;
+    expectTypeOf<ClientHold>().toEqualTypeOf<Omit<Task, "action" | "amount" | "quantity">>();
+
+    expectTypeOf<Omit<RebalancingOrder, "id">>().toEqualTypeOf<
+      RecordValues<typeof rebalancingOrder>
+    >();
   });
 
   it("account preferences match settings", () => {
@@ -172,7 +184,7 @@ describe("client constants", () => {
   });
 
   it("rebalancing limits match", () => {
-    expect([...REBALANCING_TASK_ACTIONS]).toEqual(["buy", "sell"]);
+    expect([...REBALANCING_TASK_ACTIONS]).toEqual(["buy", "sell", "hold"]);
   });
 });
 
@@ -210,9 +222,10 @@ const portfolioItem = (overrides: Partial<PortfolioItem>) => ({
 
 const sessionItem = (overrides: Partial<RebalancingSession>) => ({
   id: SAMPLE_UUID,
-  ...(sample(rebalancing) as Omit<RebalancingSession, "id" | "tasks" | "accounts">),
+  ...(sample(rebalancing) as Omit<RebalancingSession, "id" | "tasks" | "holds" | "accounts">),
   accounts: [],
   tasks: [],
+  holds: [],
   ...overrides,
 });
 
@@ -273,6 +286,25 @@ const CLIENT_ADAPTERS: ClientAdapter[] = [
     item: (fields) => sessionItem({ tasks: [{ id: ALLOCATION_ID, ...fields } as RebalancingTask] }),
     read: (value) =>
       pick(first((value as RebalancingSession).tasks), clientFieldNames(rebalancingTask)),
+  },
+  {
+    definition: rebalancingOrder,
+    normalize: sessionNormalize,
+    item: (fields) =>
+      sessionItem({
+        tasks: [
+          {
+            id: ALLOCATION_ID,
+            ...sample(rebalancingTask),
+            orders: [{ id: SAMPLE_UUID, ...fields } as RebalancingOrder],
+          } as RebalancingTask,
+        ],
+      }),
+    read: (value) =>
+      pick(
+        first((first((value as RebalancingSession).tasks) as RebalancingTask | undefined)?.orders),
+        clientFieldNames(rebalancingOrder)
+      ),
   },
   {
     definition: goal,

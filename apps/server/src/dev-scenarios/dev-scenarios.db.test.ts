@@ -11,6 +11,7 @@ import { progressOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { accountLossRain } from "@mobile/features/portfolio/utils/plant-season";
 import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
+import { sessionResult } from "@mobile/features/rebalancing/utils/rebalancing-result";
 import { rebalancingTaskStatus } from "@mobile/features/rebalancing/utils/rebalancing-session";
 import { parseBackupFile } from "@mobile/lib/sync/v2/backup";
 import { type RecordMap, recordKey } from "@mobile/lib/sync/v2/records";
@@ -351,20 +352,24 @@ describe("scenario states as the app sees them", () => {
 
   it("rebalancing has one filled, one ordered and one pending task", async () => {
     const { sessions } = await appState("rebalancing");
-    const inProgress = sessions.filter((s) => s.completedAt === null);
+    const inProgress = sessions.filter((s) => s.status === "in_progress");
     expect(inProgress).toHaveLength(1);
-    expect(inProgress[0]?.tasks.map(rebalancingTaskStatus)).toEqual([
+    // 할 일은 순서 키 없이 팔기 → 사기, 금액 큰 순으로 온다 — 상태만 본다.
+    expect(inProgress[0]?.tasks.map(rebalancingTaskStatus).sort()).toEqual([
       "filled",
       "ordered",
       "pending",
     ]);
   });
 
-  it("rebalancing keeps three completed records, one applied to the account", async () => {
+  it("rebalancing keeps three ended records — completed, applied once, and one stopped", async () => {
     const { sessions } = await appState("rebalancing");
-    const completed = sessions.filter((s) => s.completedAt !== null);
-    expect(completed).toHaveLength(3);
-    expect(completed.filter((s) => s.accounts[0]?.result !== null)).toHaveLength(1);
+    const ended = sessions.filter((s) => s.status !== "in_progress");
+    expect(ended.map((s) => s.status).sort()).toEqual(["completed", "completed", "stopped"]);
+    expect(ended.filter((s) => s.accounts[0]?.applied)).toHaveLength(1);
+    // 반영한 기록은 시작 스냅샷 + 체결로 결과를 다시 계산한다.
+    const applied = ended.find((s) => s.accounts[0]?.applied);
+    expect(applied && sessionResult(applied)?.holdings).toHaveLength(3);
   });
 
   it("dev keeps the old dev-user scenario and its value history", async () => {

@@ -1,7 +1,7 @@
 import { SCHEMA_VERSION } from "@seedbook/domain";
 import { needsUpgrade, type UpgradeRecord, upgradeRecords } from "@seedbook/domain/upgrade";
 import type { RecordChange } from "./changes";
-import { type LocalRecord, type RecordMap, recordKey } from "./records";
+import { type LocalRecord, type RecordMap, recordKey, SYNCED_TYPES } from "./records";
 import { recordLocalChanges, type ShadowEntry, type SyncState } from "./sync-state";
 
 /**
@@ -9,8 +9,8 @@ import { recordLocalChanges, type ShadowEntry, type SyncState } from "./sync-sta
  * `upgradeRecords`, 같은 id). 계정 자리마다 한 번, 기기 레코드를 처음 읽거나 쓰기 전에 돈다 (`record-layer.ts`).
  *
  * - 기기 레코드: 올린 값을 패치로 쓴다 (정의 밖 옛 필드는 남는다 — `up` 단계는 남은 옛 필드를 다시 받아도 그대로
- *   둔다). id 가 바뀐 레코드(리밸런싱 할 일)는 옛 id 를 지우고 새 id 로 쓴다. 없어진 타입(계좌 금액 기록)은
- *   지우지 않고 둔다 — 동기화 타입이 아니라 읽히지 않는다.
+ *   둔다). id 가 바뀐 레코드(리밸런싱 할 일)는 옛 id 를 지우고 새 id 로 쓴다. 단계가 버린 동기화 타입 레코드(v6
+ *   리밸런싱)는 지운다. 없어진 타입(계좌 금액 기록)은 지우지 않고 둔다 — 동기화 타입이 아니라 읽히지 않는다.
  * - 동기화 상태 (cloud): 섀도(서버가 알려 준 값)도 같은 단계로 올리고, outbox 는 올린 섀도와 올린 기기 레코드의
  *   차이로 다시 만든다 — 옛 모양의 보내지 못한 변경이 새 모양으로 바뀐다. 서버는 같은 단계를 backfill 로 돌리므로
  *   올린 섀도와 서버 값이 같다.
@@ -60,16 +60,18 @@ export function upgradeRecordMap(records: RecordMap, fromVersion: number): Recor
 }
 
 /**
- * 기기 레코드를 올리는 변경 — 바뀌었거나 새로 생긴 레코드는 put, 사라진 레코드는 delete. 없어진 타입(올린 결과에
- * 없는 타입)의 레코드는 건드리지 않는다.
+ * 기기 레코드를 올리는 변경 — 바뀌었거나 새로 생긴 레코드는 put, 사라진 레코드는 delete. 동기화하지 않는 없어진
+ * 타입(계좌 금액 기록)의 레코드는 건드리지 않는다. 동기화 타입인데 단계가 버린 레코드(v6 리밸런싱)는 지운다.
  */
 export function planRecordUpgrade(records: RecordMap, fromVersion: number): RecordChange[] {
   const next = upgradeRecordMap(records, fromVersion);
   if (next === records) return [];
-  const keptTypes = new Set([...next.values()].map((r) => r.type));
+  // 올린 결과에 남은 타입과 지금 동기화하는 타입의 레코드는 사라졌으면 지운다 (동기화 타입이 아니면 읽히지
+  // 않으니 둔다).
+  const deletable = new Set([...[...next.values()].map((r) => r.type), ...SYNCED_TYPES]);
   const changes: RecordChange[] = [];
   for (const [k, r] of records) {
-    if (next.has(k) || !keptTypes.has(r.type)) continue;
+    if (next.has(k) || !deletable.has(r.type)) continue;
     changes.push({ op: "delete", type: r.type, id: r.id });
   }
   for (const [k, r] of next) {
