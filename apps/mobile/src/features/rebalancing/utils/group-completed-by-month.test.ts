@@ -1,18 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { sessionFixture } from "../testing/fixtures";
 import type { RebalancingSession } from "../types/types";
 import { groupCompletedByMonth } from "./group-completed-by-month";
 
-function session(id: string, completedAt: string): RebalancingSession {
-  return {
-    id,
-    portfolioId: "p",
-    portfolioName: "균형형",
-    scope: "account",
-    accounts: [],
-    tasks: [],
-    startedAt: completedAt,
-    completedAt,
-  };
+function session(id: string, endedAt: string): RebalancingSession {
+  return sessionFixture({ id, status: "completed", startedAt: endedAt, endedAt });
 }
 
 describe("groupCompletedByMonth", () => {

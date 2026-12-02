@@ -21,6 +21,7 @@ import {
   fillRebalancingTaskOrder,
   isPartiallyFilled,
   isRebalancingCompleted,
+  openOrderOf,
   orderRebalancingTaskWith,
   rebalancingTaskStatus,
   remainingOrderQuantity,
@@ -156,7 +157,7 @@ export function TradeEntryForm({
     draftOf(status === "ordered" ? remaining : (executedQuantityOf(task) ?? task.quantity))
   );
   const [priceDraft, setPriceDraft] = useState(() =>
-    draftOf(status === "ordered" ? task.orderedPrice : (executedPriceOf(task) ?? task.price))
+    draftOf(status === "ordered" ? openOrderOf(task)?.price : (executedPriceOf(task) ?? task.price))
   );
   // 주문 정정 중 — 입력 칸이 체결 값이 아니라 주문 값을 고친다.
   const [amending, setAmending] = useState(false);
@@ -244,13 +245,13 @@ export function TradeEntryForm({
   };
   const startAmend = () => {
     // 정정은 주문 전체 수량을 고친다.
-    setQuantityDraft(draftOf(task.orderedQuantity));
-    setPriceDraft(draftOf(task.orderedPrice));
+    setQuantityDraft(draftOf(openOrderOf(task)?.quantity));
+    setPriceDraft(draftOf(openOrderOf(task)?.price));
     setAmending(true);
   };
   const stopAmend = () => {
     setQuantityDraft(draftOf(remaining));
-    setPriceDraft(draftOf(task.orderedPrice));
+    setPriceDraft(draftOf(openOrderOf(task)?.price));
     setAmending(false);
   };
   const saveAmend = () => {
@@ -312,7 +313,7 @@ export function TradeEntryForm({
         // 일부만 거래됨 입력을 접고 다시 주문대로 확인하는 화면으로.
         dismiss(m.common_cancel(), () => {
           setQuantityDraft(draftOf(remaining));
-          setPriceDraft(draftOf(task.orderedPrice));
+          setPriceDraft(draftOf(openOrderOf(task)?.price));
           setPartialInput(false);
         })}
       {status === "filled" &&
@@ -532,7 +533,7 @@ function ChangeMenu({
  * "주문 111주 중 60주 거래됨" 을 보인다. 매매 입력 화면은 주문 수량·가격을 한 줄로 함께 보인다.
  */
 function OrderLine({ task, embedded }: { task: RebalancingTask; embedded: boolean }) {
-  const quantity = task.orderedQuantity ?? 0;
+  const quantity = openOrderOf(task)?.quantity ?? 0;
   const partial = isPartiallyFilled(task);
   if (embedded && !partial) return null;
   return (
@@ -541,7 +542,7 @@ function OrderLine({ task, embedded }: { task: RebalancingTask; embedded: boolea
         <p className="t4-regular text-fg-neutral-muted tabular-nums">
           {m.rebalancing_trade_order_line({
             quantity: formatWithCommas(quantity),
-            price: formatWithCommas(task.orderedPrice ?? 0),
+            price: formatWithCommas(openOrderOf(task)?.price ?? 0),
           })}
         </p>
       )}

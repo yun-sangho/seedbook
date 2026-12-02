@@ -56,9 +56,9 @@ describe("computeRebalancingGap", () => {
 
       const sellRow = result.rows.find((r) => r.ticker === "005930")!;
       const buyRow = result.rows.find((r) => r.ticker === "000660")!;
-      expect(sellRow.action).toBe("매도");
+      expect(sellRow.action).toBe("sell");
       expect(sellRow.gapValue).toBeCloseTo(-200000);
-      expect(buyRow.action).toBe("매수");
+      expect(buyRow.action).toBe("buy");
       expect(buyRow.gapValue).toBeCloseTo(200000);
     });
 
@@ -78,7 +78,7 @@ describe("computeRebalancingGap", () => {
       );
       const result = computeRebalancingGap(allocations, actual, base, 0);
       for (const row of result.rows) {
-        expect(row.action).toBe("유지");
+        expect(row.action).toBe("hold");
       }
     });
 
@@ -100,7 +100,7 @@ describe("computeRebalancingGap", () => {
         actionThresholdPercent: 5,
       });
       for (const row of result.rows) {
-        expect(row.action).toBe("유지");
+        expect(row.action).toBe("hold");
       }
     });
   });
@@ -130,8 +130,8 @@ describe("computeRebalancingGap", () => {
       expect(r2.targetValue).toBe(750000);
       expect(r1.gapValue).toBeCloseTo(250000);
       expect(r2.gapValue).toBeCloseTo(250000);
-      expect(r1.action).toBe("매수");
-      expect(r2.action).toBe("매수");
+      expect(r1.action).toBe("buy");
+      expect(r2.action).toBe("buy");
       expect(result.totalBuyValue).toBeCloseTo(500000);
       expect(result.totalSellValue).toBeCloseTo(0);
       expect(result.netCashChange).toBeCloseTo(500000);
@@ -172,7 +172,7 @@ describe("computeRebalancingGap", () => {
       for (const row of result.rows) {
         expect(row.targetValue).toBe(300000);
         expect(row.gapValue).toBeCloseTo(-200000);
-        expect(row.action).toBe("매도");
+        expect(row.action).toBe("sell");
       }
       expect(result.totalBuyValue).toBe(0);
       expect(result.totalSellValue).toBeCloseTo(400000);
@@ -188,7 +188,7 @@ describe("computeRebalancingGap", () => {
       const row = result.rows[0]!;
       expect(row.targetValue).toBe(0);
       expect(row.gapValue).toBe(-500000);
-      expect(row.action).toBe("매도");
+      expect(row.action).toBe("sell");
     });
   });
 
@@ -200,7 +200,7 @@ describe("computeRebalancingGap", () => {
       expect(result.rows[0]!.actualPercent).toBe(0);
       expect(result.rows[0]!.targetValue).toBe(0);
       expect(result.rows[0]!.gapValue).toBe(0);
-      expect(result.rows[0]!.action).toBe("유지");
+      expect(result.rows[0]!.action).toBe("hold");
     });
 
     it("computes unallocatedPercent as 100 - sum(targetPercent)", () => {
@@ -261,7 +261,7 @@ describe("computeRebalancingGap", () => {
       expect(result.rows[0]).toMatchObject({
         targetValue: 1_000_000,
         gapValue: 500_000,
-        action: "매수",
+        action: "buy",
       });
       expect(result.rows[0]?.actualPercent).toBeCloseTo(50);
     });
@@ -311,7 +311,7 @@ describe("computeRebalancingGap", () => {
 
       const result = computeRebalancingGap([a], new Map(), 0, 0, { cashBalance: 1_000_000 });
 
-      expect(result.rows[0]).toMatchObject({ gapValue: 1_000_000, action: "매수" });
+      expect(result.rows[0]).toMatchObject({ gapValue: 1_000_000, action: "buy" });
       expect(result.cashRow?.gapPercent).toBeCloseTo(-100);
     });
 
@@ -334,7 +334,7 @@ describe("computeRebalancingGap", () => {
       const result = computeRebalancingGap([a], perStock, 1_100_000, 0, { cashBalance: -100_000 });
 
       expect(result.newBaseValue).toBe(1_000_000);
-      expect(result.rows[0]).toMatchObject({ gapValue: -100_000, action: "매도" });
+      expect(result.rows[0]).toMatchObject({ gapValue: -100_000, action: "sell" });
     });
 
     it("has no cash row when no cash balance option is given (desktop behaviour unchanged)", () => {

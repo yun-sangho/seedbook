@@ -2,9 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
-import { stockPriceKey, useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
-import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
-import { sumCash } from "@mobile/features/portfolio/utils/linked-portfolio-status";
+import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
 import {
@@ -13,7 +11,7 @@ import {
   type HoldingChange,
 } from "@mobile/features/rebalancing/utils/apply-rebalancing-to-account";
 import { formatQuantityChange } from "@mobile/features/rebalancing/utils/format-quantity-change";
-import { computeRebalancingResult } from "@mobile/features/rebalancing/utils/rebalancing-result";
+import { resultPricesFor } from "@mobile/features/rebalancing/utils/rebalancing-result";
 import {
   executedPriceOf,
   isPartiallyFilled,
@@ -59,9 +57,6 @@ export function CompleteRebalancingSheet({
     s.investments.find((inv) => inv.id === sessionAccountId(session))
   );
   const replaceInvestment = useInvestmentStore((s) => s.replaceInvestment);
-  const portfolio = usePortfolioStore((s) =>
-    s.portfolios.find((p) => p.id === session.portfolioId)
-  );
   const completeRebalancing = useRebalancingStore((s) => s.completeRebalancing);
   const [applyToAccount, setApplyToAccount] = useState(true);
 
@@ -90,24 +85,10 @@ export function CompleteRebalancingSheet({
   const submit = () => {
     if (willApply && preview) {
       replaceInvestment(preview.account);
-      const prices = new Map<string, number>();
-      for (const [key, point] of livePrices) prices.set(key, point.close);
-      for (const task of session.tasks) {
-        // 매매한 종목은 실제 체결 가격(부분 체결이면 평균가), 남은 매매는 시작 시점 가격.
-        const price = executedPriceOf(task) ?? task.price;
-        if (price !== null) prices.set(stockPriceKey(task.market, task.ticker), price);
-      }
-      const result = portfolio
-        ? computeRebalancingResult(
-            preview.account,
-            portfolio.allocations,
-            prices,
-            preview.holdingChanges,
-            // 결과에 예수금 변화(전 → 후)를 보여주려고 반영 전 예수금 합을 함께 남긴다.
-            { cashBefore: sumCash(account) }
-          )
-        : null;
-      completeRebalancing(session.id, result);
+      const live = new Map<string, number>();
+      for (const [key, point] of livePrices) live.set(key, point.close);
+      // 결과는 시작 스냅샷 + 체결로 다시 계산한다 — 결과 비중에 쓴 가격만 남긴다.
+      completeRebalancing(session.id, resultPricesFor(session, live));
     } else {
       completeRebalancing(session.id);
     }

@@ -9,6 +9,7 @@ import {
   portfolio,
   rebalancing,
   rebalancingAccount,
+  rebalancingOrder,
   rebalancingTask,
   UUID_PATTERN,
   wish,
@@ -56,7 +57,7 @@ export const STORE_SHAPES: Record<RecordStoreKey, StoreShape> = {
   },
   [REBALANCING_STORE]: {
     listField: "sessions",
-    types: [rebalancing.type, rebalancingAccount.type, rebalancingTask.type],
+    types: [rebalancing.type, rebalancingAccount.type, rebalancingTask.type, rebalancingOrder.type],
   },
 };
 
@@ -143,16 +144,23 @@ function childList(
   current: RecordMap,
   map: (item: Item) => Item = (item) => item
 ): DesiredRecord[] {
-  return withSortKeys(
-    items.map((item) => ({
-      type,
-      id: item.id,
-      parentId,
-      sortKey: null,
-      fields: knownFields(type, map(item)),
-    })),
-    current
-  );
+  return withSortKeys(unsortedList(type, parentId, items, map), current);
+}
+
+/** 순서 키가 없는 레코드 (`sortable: false` — 화면이 필드로 정렬한다). */
+function unsortedList(
+  type: string,
+  parentId: string | null,
+  items: Array<Item & { id: string }>,
+  map: (item: Item) => Item = (item) => item
+): DesiredRecord[] {
+  return items.map((item) => ({
+    type,
+    id: item.id,
+    parentId,
+    sortKey: null,
+    fields: knownFields(type, map(item)),
+  }));
 }
 
 // ─── decompose ──────────────────────────────────────────────────────────────
@@ -231,7 +239,7 @@ function decomposePortfolios(state: State, current: RecordMap): StorePlan | null
   return { records: out.records, invalid: [], links };
 }
 
-function decomposeRebalancings(state: State, current: RecordMap): StorePlan | null {
+function decomposeRebalancings(state: State): StorePlan | null {
   if (!Array.isArray(state.sessions)) return null;
   const sessions = itemsWithId(state.sessions);
   const out = new Collector();
@@ -242,31 +250,41 @@ function decomposeRebalancings(state: State, current: RecordMap): StorePlan | nu
     invalid.push({ type: rebalancing.type, id: item.id, value: item });
     return false;
   });
-  out.add(
-    withSortKeys(
-      valid.map((item) => ({
-        type: rebalancing.type,
-        id: item.id,
-        parentId: null,
-        sortKey: null,
-        fields: knownFields(rebalancing.type, item),
-      })),
-      current
-    )
-  );
+  // 리밸런싱 레코드는 순서 키가 없다 (`sortable: false`) — 화면은 시작 시각·주문 시각으로 정렬한다.
+  out.add(unsortedList(rebalancing.type, null, valid));
   for (const item of valid) {
-    // 계좌 · 할 일의 id 는 화면 store 의 값이 아니라 키 필드에서 다시 만든다 (정의의 derived 키와 같다).
+    // 계좌 줄 · 할 일의 id 는 화면 store 의 값이 아니라 키 필드에서 다시 만든다 (정의의 derived 키와 같다).
     const accounts = (Array.isArray(item.accounts) ? item.accounts.filter(isItem) : [])
       .filter((a) => typeof a.accountId === "string")
       .map((a) => ({ ...a, id: rebalancingAccountIdFor(item.id, a.accountId as string) }));
-    out.add(childList(rebalancingAccount.type, item.id, accounts, current));
-    const tasks = (Array.isArray(item.tasks) ? item.tasks.filter(isItem) : [])
-      .filter((t) => typeof t.accountId === "string" && typeof t.allocationId === "string")
-      .map((t) => ({
-        ...t,
-        id: rebalancingTaskIdFor(item.id, t.accountId as string, t.allocationId as string),
-      }));
-    out.add(childList(rebalancingTask.type, item.id, tasks, current));
+    out.add(unsortedList(rebalancingAccount.type, item.id, accounts));
+    // 화면은 사고팔 할 일(`tasks`)과 유지 종목(`holds`)을 나눠 두지만 레코드는 같은 `rebalancingTask` 다.
+    const allRows: Item[] = [
+      ...(Array.isArray(item.tasks) ? item.tasks.filter(isItem) : []),
+      ...(Array.isArray(item.holds) ? item.holds.filter(isItem) : []).map((h) => ({
+        ...h,
+        action: "hold",
+        amount: 0,
+        quantity: 0,
+      })),
+    ];
+    const rows = allRows.filter(
+      (t) => typeof t.accountId === "string" && typeof t.allocationId === "string"
+    );
+    for (const account of accounts) {
+      const tasks = rows
+        .filter((t) => t.accountId === (account as Item).accountId)
+        .map((t): Item & { id: string } => ({
+          ...t,
+          id: rebalancingTaskIdFor(account.id, t.allocationId as string),
+        }));
+      out.add(unsortedList(rebalancingTask.type, account.id, tasks));
+      for (const task of tasks) {
+        // 주문 id 는 기기가 만든 uuid (v7) 다.
+        const orders = itemsWithId(task.orders).filter((o) => UUID_PATTERN.test(o.id));
+        out.add(unsortedList(rebalancingOrder.type, task.id, orders));
+      }
+    }
   }
   return { records: out.records, invalid, links: [] };
 }
@@ -282,7 +300,7 @@ export function decomposeStore(
 ): StorePlan | null {
   if (key === INVESTMENT_STORE) return decomposeInvestments(state, current);
   if (key === PORTFOLIO_STORE) return decomposePortfolios(state, current);
-  return decomposeRebalancings(state, current);
+  return decomposeRebalancings(state);
 }
 
 // ─── compose ────────────────────────────────────────────────────────────────
@@ -373,18 +391,59 @@ function composePortfolios(records: RecordMap): State {
   return { portfolios };
 }
 
+/** 텍스트 칸 비교 (ISO 시각·id). 값이 없으면 빈 문자열. */
+const textOf = (value: unknown): string => (typeof value === "string" ? value : "");
+const numberOf = (value: unknown): number => (typeof value === "number" ? value : 0);
+/** 매도로 예수금을 먼저 만든 뒤 매수한다 — 할 일을 만들 때(`buildRebalancingTasks`)와 같은 순서. */
+const ACTION_ORDER: Record<string, number> = { sell: 0, buy: 1 };
+
+/**
+ * 리밸런싱 레코드에는 순서 키가 없다 (`sortable: false`) — 필드로 정렬한다: 리밸런싱은 시작이 늦은 것이 앞,
+ * 할 일은 팔기 → 사기에 금액이 큰 순, 유지 종목은 목표 비중이 큰 순, 주문은 주문한 순. 같으면 id 순.
+ */
 function composeRebalancings(records: RecordMap): State {
   const accounts = childrenOf(records, rebalancingAccount.type);
   const tasks = childrenOf(records, rebalancingTask.type);
-  const sessions = byType(records, rebalancing.type).map((r) => ({
-    id: r.id,
-    ...pickKnown(rebalancing.type, r),
-    accounts: (accounts.get(r.id) ?? []).map((a) => pickKnown(rebalancingAccount.type, a)),
-    tasks: (tasks.get(r.id) ?? []).map((t) => ({
-      id: t.id,
-      ...pickKnown(rebalancingTask.type, t),
-    })),
-  }));
+  const orders = childrenOf(records, rebalancingOrder.type);
+  const byId = (a: Item, b: Item) => textOf(a.id).localeCompare(textOf(b.id));
+  const sessions = byType(records, rebalancing.type)
+    .map((r) => {
+      const rows = (accounts.get(r.id) ?? []).flatMap((a) =>
+        (tasks.get(a.id) ?? []).map((t): Item & { id: string } => ({
+          id: t.id,
+          // 화면은 할 일이 어느 계좌의 것인지 계좌 줄에서 안다.
+          accountId: a.fields.accountId,
+          ...pickKnown(rebalancingTask.type, t),
+        }))
+      );
+      return {
+        id: r.id,
+        ...pickKnown(rebalancing.type, r),
+        accounts: (accounts.get(r.id) ?? []).map((a) => pickKnown(rebalancingAccount.type, a)),
+        tasks: rows
+          .filter((t) => t.action !== "hold")
+          .sort(
+            (a, b) =>
+              (ACTION_ORDER[textOf(a.action)] ?? 2) - (ACTION_ORDER[textOf(b.action)] ?? 2) ||
+              numberOf(b.amount) - numberOf(a.amount) ||
+              byId(a, b)
+          )
+          .map((t) => ({
+            ...t,
+            orders: (orders.get(t.id) ?? [])
+              .map((o): Item => ({ id: o.id, ...pickKnown(rebalancingOrder.type, o) }))
+              .sort((a, b) => textOf(a.orderedAt).localeCompare(textOf(b.orderedAt)) || byId(a, b)),
+          })),
+        holds: rows
+          .filter((t) => t.action === "hold")
+          .sort((a, b) => numberOf(b.targetPercent) - numberOf(a.targetPercent) || byId(a, b))
+          .map(({ action: _action, amount: _amount, quantity: _quantity, ...hold }) => hold),
+      };
+    })
+    .sort(
+      (a, b) =>
+        textOf((b as Item).startedAt).localeCompare(textOf((a as Item).startedAt)) || byId(a, b)
+    );
   return { sessions };
 }
 

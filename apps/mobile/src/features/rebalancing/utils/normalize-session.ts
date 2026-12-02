@@ -4,21 +4,24 @@ import {
   finiteNumber as num,
   text,
 } from "@mobile/lib/sync/normalize-values";
+import {
+  REBALANCING_ORDER_STATUSES,
+  REBALANCING_STATUSES,
+  REBALANCING_STOP_REASONS,
+} from "@seedbook/domain";
 import type {
-  RebalancingResult,
-  RebalancingResultHolding,
+  RebalancingHold,
+  RebalancingOrder,
   RebalancingSession,
   RebalancingSessionAccount,
+  RebalancingStock,
   RebalancingTask,
-  RebalancingTaskStatus,
 } from "../types/types";
 
-const TASK_STATUSES: readonly RebalancingTaskStatus[] = ["pending", "ordered", "filled"];
+const oneOf = <T extends string>(values: readonly T[], value: unknown, fallback: T): T =>
+  values.find((v) => v === value) ?? fallback;
 
-const taskStatus = (value: unknown): RebalancingTaskStatus =>
-  TASK_STATUSES.find((status) => status === value) ?? "pending";
-
-function toTask(value: unknown): RebalancingTask {
+function toStock(value: unknown): RebalancingStock {
   const v = (value ?? {}) as Record<string, unknown>;
   return {
     id: text(v.id),
@@ -27,61 +30,50 @@ function toTask(value: unknown): RebalancingTask {
     market: text(v.market),
     ticker: text(v.ticker),
     name: text(v.name),
-    action: v.action === "sell" ? "sell" : "buy",
-    amount: num(v.amount),
+    targetPercent: num(v.targetPercent),
+    startQuantity: num(v.startQuantity),
     price: nullableNum(v.price),
-    quantity: nullableNum(v.quantity),
-    status: taskStatus(v.status),
-    orderedQuantity: nullableNum(v.orderedQuantity),
-    orderedPrice: nullableNum(v.orderedPrice),
-    filledQuantity: nullableNum(v.filledQuantity),
-    filledAmount: nullableNum(v.filledAmount),
     priceAsOf: typeof v.priceAsOf === "string" ? v.priceAsOf : null,
     priceKind: v.priceKind === "realtime" || v.priceKind === "close" ? v.priceKind : null,
+    resultPrice: nullableNum(v.resultPrice),
   };
 }
 
-function toResultHolding(value: unknown): RebalancingResultHolding {
+function toOrder(value: unknown): RebalancingOrder {
   const v = (value ?? {}) as Record<string, unknown>;
   return {
-    market: text(v.market),
-    ticker: text(v.ticker),
-    name: text(v.name),
+    id: text(v.id),
     quantity: num(v.quantity),
-    change: num(v.change),
-    percent: nullableNum(v.percent),
-    targetPercent: num(v.targetPercent),
+    price: num(v.price),
+    filledQuantity: num(v.filledQuantity),
+    filledAmount: num(v.filledAmount),
+    status: oneOf(REBALANCING_ORDER_STATUSES, v.status, "open"),
+    orderedAt: text(v.orderedAt),
   };
 }
 
-/** 결과가 없거나 (그 전에 완료한 기록) 모양이 이상하면 null. */
-function toResult(value: unknown): RebalancingResult | null {
-  if (!value || typeof value !== "object") return null;
-  const v = value as Record<string, unknown>;
-  if (!Array.isArray(v.holdings)) return null;
+function toTask(value: RebalancingTask): RebalancingTask {
+  const v = (value ?? {}) as unknown as Record<string, unknown>;
   return {
-    holdings: v.holdings.map(toResultHolding),
-    cash: num(v.cash),
-    cashPercent: nullableNum(v.cashPercent),
-    cashBefore: nullableNum(v.cashBefore),
+    ...value,
+    ...toStock(value),
+    action: v.action === "sell" ? "sell" : "buy",
+    amount: Math.round(num(v.amount)),
+    quantity: nullableNum(v.quantity),
+    orders: listOf(value?.orders).map((o) => ({ ...o, ...toOrder(o) })),
   };
 }
+
+const toHold = (value: RebalancingHold): RebalancingHold => ({ ...value, ...toStock(value) });
 
 function toAccount(item: RebalancingSessionAccount): RebalancingSessionAccount {
-  const result = toResult(item.result);
   return {
     ...item,
     accountId: text(item.accountId),
     accountName: text(item.accountName),
-    cashDelta: Math.round(num(item.cashDelta)),
-    result:
-      result && item.result
-        ? {
-            ...item.result,
-            ...result,
-            holdings: item.result.holdings.map((h) => ({ ...h, ...toResultHolding(h) })),
-          }
-        : result,
+    startCash: Math.round(num(item.startCash)),
+    tradableAmount: Math.round(num(item.tradableAmount)),
+    applied: item.applied === true,
   };
 }
 
@@ -91,8 +83,11 @@ export function normalizeSession(item: RebalancingSession): RebalancingSession {
     ...item,
     portfolioId: text(item.portfolioId),
     portfolioName: text(item.portfolioName),
-    scope: "account",
+    status: oneOf(REBALANCING_STATUSES, item.status, "in_progress"),
+    endedAt: typeof item.endedAt === "string" ? item.endedAt : null,
+    stopReason: REBALANCING_STOP_REASONS.find((r) => r === item.stopReason) ?? null,
     accounts: listOf(item.accounts).map(toAccount),
-    tasks: listOf(item.tasks).map((task) => ({ ...task, ...toTask(task) })),
+    tasks: listOf(item.tasks).map(toTask),
+    holds: listOf(item.holds).map(toHold),
   };
 }

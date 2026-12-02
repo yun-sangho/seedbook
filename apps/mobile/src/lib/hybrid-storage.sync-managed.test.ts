@@ -18,11 +18,12 @@ const sessionRecord = {
   deletedAt: null,
   sortKey: "a0",
   fields: {
-    portfolioId: "pf-1",
+    portfolioId: "33333333-3333-4333-8333-333333333333",
     portfolioName: "안정형",
-    scope: "account",
+    status: "in_progress",
     startedAt: "2026-11-08T00:00:00.000Z",
-    completedAt: null,
+    endedAt: null,
+    stopReason: null,
   },
 };
 
@@ -37,8 +38,9 @@ const sessionAccountRecord = {
   fields: {
     accountId: ACCOUNT,
     accountName: "연금저축",
-    cashDelta: 0,
-    result: null,
+    startCash: 0,
+    tradableAmount: 0,
+    applied: false,
   },
 };
 
@@ -88,6 +90,7 @@ describe("hybrid storage for record stores in cloud mode", () => {
             ...sessionRecord.fields,
             accounts: [sessionAccountRecord.fields],
             tasks: [],
+            holds: [],
           },
         ],
       },

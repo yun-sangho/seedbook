@@ -1,5 +1,5 @@
 import { deriveRecordId, goal } from "@seedbook/domain";
-import { rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
+import { rebalancingAccountIdFor, rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
 
 /** 기기 저장소 테스트용 store envelope (`{ state, version }`) — 지금 화면 store 의 모양. */
 
@@ -93,27 +93,41 @@ export const portfolioItem = (extra: Record<string, unknown> = {}) => ({
 
 export const portfolioState = () => ({ portfolios: [portfolioItem()] });
 
-/** 할 일 — id 는 리밸런싱·계좌·배분으로 정해진다. */
-export const TASK = rebalancingTaskIdFor(SESSION, ACCOUNT_A, ALLOCATION);
+/** 리밸런싱에 걸린 계좌 줄 — id 는 리밸런싱·계좌로 정해진다. */
+export const ACCOUNT_ROW = rebalancingAccountIdFor(SESSION, ACCOUNT_A);
+/** 할 일 — id 는 계좌 줄·배분으로 정해진다. */
+export const TASK = rebalancingTaskIdFor(ACCOUNT_ROW, ALLOCATION);
+/** 할 일의 주문 — id 는 기기가 만든 uuid (v7). */
+export const ORDER = "0195a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a2b";
+
+export const orderItem = (extra: Record<string, unknown> = {}) => ({
+  id: ORDER,
+  quantity: 2,
+  price: 50_000,
+  filledQuantity: 2,
+  filledAmount: 100_000,
+  status: "filled",
+  orderedAt: "2026-11-01T01:00:00.000Z",
+  ...extra,
+});
 
 export const taskItem = (allocationId: string, extra: Record<string, unknown> = {}) => ({
-  id: rebalancingTaskIdFor(SESSION, ACCOUNT_A, allocationId),
+  id: rebalancingTaskIdFor(ACCOUNT_ROW, allocationId),
   accountId: ACCOUNT_A,
   allocationId,
   market: "KRX",
   ticker: "005930",
   name: "삼성전자",
+  targetPercent: 60,
+  startQuantity: 8,
   action: "buy",
   amount: 100_000,
   price: 50_000,
   quantity: 2,
   priceAsOf: "2026-11-01T06:30:00.000Z",
   priceKind: "close",
-  status: "pending",
-  orderedQuantity: null,
-  orderedPrice: null,
-  filledQuantity: null,
-  filledAmount: null,
+  resultPrice: null,
+  orders: [],
   ...extra,
 });
 
@@ -123,13 +137,21 @@ export const rebalancingState = () => ({
       id: SESSION,
       portfolioId: PORTFOLIO,
       portfolioName: "안정형",
-      scope: "account",
+      status: "in_progress",
       accounts: [
-        { accountId: ACCOUNT_A, accountName: "증권 계좌", cashDelta: 10_000, result: null },
+        {
+          accountId: ACCOUNT_A,
+          accountName: "증권 계좌",
+          startCash: 50_000,
+          tradableAmount: 60_000,
+          applied: false,
+        },
       ],
-      tasks: [taskItem(ALLOCATION, { status: "filled", filledQuantity: 2, filledAmount: 100_000 })],
+      tasks: [taskItem(ALLOCATION, { orders: [orderItem()] })],
+      holds: [],
       startedAt: "2026-11-01T00:00:00.000Z",
-      completedAt: null,
+      endedAt: null,
+      stopReason: null,
     },
   ],
 });

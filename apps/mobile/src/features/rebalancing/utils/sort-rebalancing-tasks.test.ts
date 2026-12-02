@@ -25,11 +25,10 @@ function task(
     quantity: 1,
     priceAsOf: null,
     priceKind: null,
-    status: "pending",
-    orderedQuantity: null,
-    orderedPrice: null,
-    filledQuantity: null,
-    filledAmount: null,
+    targetPercent: 0,
+    startQuantity: 0,
+    resultPrice: null,
+    orders: [],
     ...overrides,
   };
 }

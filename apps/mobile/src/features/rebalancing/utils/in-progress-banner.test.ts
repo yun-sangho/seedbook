@@ -1,40 +1,33 @@
 import { describe, expect, it } from "vitest";
+import {
+  accountFixture,
+  filledOrder,
+  openOrder,
+  sessionFixture,
+  taskFixture,
+} from "../testing/fixtures";
 import type { RebalancingSession, RebalancingTask } from "../types/types";
 import { inProgressBanner } from "./in-progress-banner";
 
 function task(id: string, filled: boolean, ordered = false): RebalancingTask {
-  return {
+  return taskFixture({
     id,
-    accountId: "acc",
-    allocationId: id,
-    market: "KOSPI",
-    ticker: id,
-    name: id,
-    action: "buy",
-    amount: 1000,
     price: 100,
     quantity: 10,
-    priceAsOf: null,
-    priceKind: null,
-    status: filled ? "filled" : ordered ? "ordered" : "pending",
-    orderedQuantity: ordered ? 10 : null,
-    orderedPrice: ordered ? 100 : null,
-    filledQuantity: null,
-    filledAmount: null,
-  };
+    orders: filled ? [filledOrder(10, 100)] : ordered ? [openOrder(10, 100)] : [],
+  });
 }
 
-function session(id: string, tasks: RebalancingTask[], completedAt: string | null = null) {
-  return {
+function session(id: string, tasks: RebalancingTask[], endedAt: string | null = null) {
+  return sessionFixture({
     id,
-    portfolioId: "p",
     portfolioName: "P",
-    scope: "account",
-    accounts: [{ accountId: `acc-${id}`, accountName: `${id} 계좌`, cashDelta: 0, result: null }],
+    status: endedAt === null ? "in_progress" : "completed",
+    accounts: [accountFixture({ accountId: `acc-${id}`, accountName: `${id} 계좌` })],
     tasks,
     startedAt: "2026-11-25T00:00:00.000Z",
-    completedAt,
-  } satisfies RebalancingSession;
+    endedAt,
+  }) satisfies RebalancingSession;
 }
 
 const NO_NAMES = new Map<string, string>();

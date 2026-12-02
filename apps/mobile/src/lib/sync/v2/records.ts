@@ -8,6 +8,7 @@ import {
   type RecordDefinition,
   rebalancing,
   rebalancingAccount,
+  rebalancingOrder,
   rebalancingTask,
   wish,
 } from "@seedbook/domain";
@@ -51,6 +52,7 @@ export const SYNCED_DEFINITIONS: readonly RecordDefinition[] = [
   rebalancing,
   rebalancingAccount,
   rebalancingTask,
+  rebalancingOrder,
 ];
 
 const DEFINITIONS = new Map(SYNCED_DEFINITIONS.map((d) => [d.type, d]));

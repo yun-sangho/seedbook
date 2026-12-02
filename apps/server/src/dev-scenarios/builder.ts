@@ -25,6 +25,7 @@ import {
   type RecordValues,
   rebalancing,
   rebalancingAccount,
+  rebalancingOrder,
   rebalancingTask,
   uuidv5,
   wish,
@@ -287,19 +288,28 @@ export class ScenarioRecords {
   }
 }
 
-/** 리밸런싱 할 일 — 계좌 하나에서 종목 하나 (시나리오 입력). */
-export interface RebalancingTaskInput extends Omit<Values<typeof rebalancingTask>, "accountId"> {
-  allocationId: string;
+/** 할 일의 주문 (시나리오 입력). 체결 수량·금액·상태를 비우면 열린 주문이다. */
+export type RebalancingOrderInput = Values<typeof rebalancingOrder>;
+
+/** 리밸런싱 할 일 — 계좌 줄 아래 포트폴리오 종목 하나 (`hold` 포함, 시나리오 입력). */
+export interface RebalancingTaskInput extends Values<typeof rebalancingTask> {
+  orders?: RebalancingOrderInput[];
 }
 
 export interface RebalancingInput {
   portfolioId: string;
   portfolioName: string;
-  account: { id: string; name: string; cashDelta?: number };
+  account: {
+    id: string;
+    name: string;
+    startCash: number;
+    tradableAmount: number;
+    applied?: boolean;
+  };
   startedAt: string;
-  completedAt?: string | null;
-  /** 완료하며 계좌에 반영한 뒤의 구성 (반영하지 않았으면 없음). */
-  result?: Values<typeof rebalancingAccount>["result"];
+  status?: Values<typeof rebalancing>["status"];
+  endedAt?: string | null;
+  stopReason?: Values<typeof rebalancing>["stopReason"];
   tasks: RebalancingTaskInput[];
 }
 
@@ -309,24 +319,30 @@ export function addRebalancing(b: ScenarioRecords, key: string, input: Rebalanci
     fields: {
       portfolioId: input.portfolioId,
       portfolioName: input.portfolioName,
-      scope: "account",
+      status: input.status ?? "in_progress",
       startedAt: input.startedAt,
-      completedAt: input.completedAt ?? null,
+      endedAt: input.endedAt ?? null,
+      stopReason: input.stopReason ?? null,
     },
   });
-  b.add(rebalancingAccount, {
+  const accountRowId = b.add(rebalancingAccount, {
     parentId: rebalancingId,
     fields: {
       accountId: input.account.id,
       accountName: input.account.name,
-      cashDelta: input.account.cashDelta ?? 0,
-      result: input.result ?? null,
+      startCash: input.account.startCash,
+      tradableAmount: input.account.tradableAmount,
+      applied: input.account.applied ?? false,
     },
   });
-  for (const task of input.tasks) {
-    b.add(rebalancingTask, {
-      parentId: rebalancingId,
-      fields: { ...task, accountId: input.account.id },
+  for (const { orders = [], ...task } of input.tasks) {
+    const taskId = b.add(rebalancingTask, { parentId: accountRowId, fields: task });
+    orders.forEach((order, i) => {
+      b.add(rebalancingOrder, {
+        id: b.id(`rebalancing:${key}:order:${task.allocationId}:${i}`),
+        parentId: taskId,
+        fields: order,
+      });
     });
   }
   return rebalancingId;

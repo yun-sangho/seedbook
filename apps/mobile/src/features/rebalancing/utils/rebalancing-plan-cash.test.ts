@@ -36,13 +36,21 @@ function expectedCashRightAfterStart(
     id: "s",
     portfolioId: "p",
     portfolioName: "p",
-    scope: "account",
+    status: "in_progress",
     accounts: [
-      { accountId: account.id, accountName: account.accountName, cashDelta, result: null },
+      {
+        accountId: account.id,
+        accountName: account.accountName,
+        startCash: cashBalance,
+        tradableAmount: cashBalance + cashDelta,
+        applied: false,
+      },
     ],
     tasks: buildRebalancingTasks(summary, prices, account.id),
+    holds: [],
     startedAt: "2026-11-26T00:00:00.000Z",
-    completedAt: null,
+    endedAt: null,
+    stopReason: null,
   };
   return rebalancingCashOutlook(account, session).expected;
 }

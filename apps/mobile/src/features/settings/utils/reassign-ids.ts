@@ -2,7 +2,7 @@ import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { goalIdOf } from "@mobile/features/portfolio/utils/goal-progress";
 import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
-import { rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
+import { rebalancingAccountIdFor, rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
 
 /** 백업 레코드를 store 모양으로 묶은 것 (`recordsToSections`). */
 export type BackupSections = {
@@ -41,7 +41,10 @@ export async function reassignIds(
         ...(p.allocations ?? []),
         ...(p.goals ?? []).flatMap((g) => g.wishes ?? []),
       ]),
-      ...(rebalancingSessions ?? []),
+      ...(rebalancingSessions ?? []).flatMap((s) => [
+        s,
+        ...(s.tasks ?? []).flatMap((t) => t.orders ?? []),
+      ]),
     ].map((row) => row.id)
   );
   // 할 일의 비중(allocation) id 는 시작한 뒤 포트폴리오에서 빠진 종목이면 파일의 포트폴리오에 없어
@@ -53,6 +56,26 @@ export async function reassignIds(
   );
   const idOf = (id: string) => newIds.get(id) ?? id;
   const withNewId = <T extends { id: string }>(item: T): T => ({ ...item, id: idOf(item.id) });
+  const reassignRow = <T extends { id: string; accountId: string; allocationId: string }>(
+    sessionId: string,
+    oldSessionId: string,
+    row: T
+  ): T => {
+    const accountId = idOf(row.accountId);
+    const allocationId = idOf(row.allocationId);
+    const unchanged =
+      sessionId === oldSessionId &&
+      accountId === row.accountId &&
+      allocationId === row.allocationId;
+    return {
+      ...row,
+      id: unchanged
+        ? row.id
+        : rebalancingTaskIdFor(rebalancingAccountIdFor(sessionId, accountId), allocationId),
+      accountId,
+      allocationId,
+    };
+  };
 
   const data: Partial<BackupSections> = {};
   if (investments) {
@@ -87,22 +110,15 @@ export async function reassignIds(
         ...(s.accounts && {
           accounts: s.accounts.map((a) => ({ ...a, accountId: idOf(a.accountId) })),
         }),
-        // 할 일 id 는 리밸런싱 id · 계좌 id · 비중 id 로 정해진다 (결정적 키) — 셋 중 하나라도 바뀌면
-        // 새 id 로 다시 만든다.
+        // 할 일·유지 종목 id 는 리밸런싱 id · 계좌 id · 비중 id 로 정해진다 (결정적 키) — 셋 중 하나라도
+        // 바뀌면 새 id 로 다시 만든다. 주문 id 는 기기가 만든 uuid 라 다른 행처럼 바꾼다.
         ...(s.tasks && {
-          tasks: s.tasks.map((t) => {
-            const accountId = idOf(t.accountId);
-            const allocationId = idOf(t.allocationId);
-            const unchanged =
-              sessionId === s.id && accountId === t.accountId && allocationId === t.allocationId;
-            return {
-              ...t,
-              id: unchanged ? t.id : rebalancingTaskIdFor(sessionId, accountId, allocationId),
-              accountId,
-              allocationId,
-            };
-          }),
+          tasks: s.tasks.map((t) => ({
+            ...reassignRow(sessionId, s.id, t),
+            ...(t.orders && { orders: t.orders.map(withNewId) }),
+          })),
         }),
+        ...(s.holds && { holds: s.holds.map((h) => reassignRow(sessionId, s.id, h)) }),
       };
     });
   }

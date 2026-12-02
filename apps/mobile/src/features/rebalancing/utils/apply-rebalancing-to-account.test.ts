@@ -1,28 +1,34 @@
 import type { InvestmentItem, StockHolding } from "@mobile/features/investments/types/types";
 import { describe, expect, it } from "vitest";
+import {
+  accountFixture,
+  filledOrder,
+  openOrder,
+  sessionFixture,
+  taskFixture,
+} from "../testing/fixtures";
 import type { RebalancingSession, RebalancingTask } from "../types/types";
 import { applyRebalancingToAccount } from "./apply-rebalancing-to-account";
 
+/**
+ * 할 일 — 주문을 주지 않으면 권장 수량·시작 가격으로 체결한 것 ("했음" 체크, 가격이 없으면 주문 없음).
+ */
 function task(overrides: Partial<RebalancingTask> = {}): RebalancingTask {
-  return {
+  const base = taskFixture({
     id: "alloc-a",
-    accountId: "acc",
     allocationId: "alloc-a",
-    market: "KOSPI",
     ticker: "005930",
     name: "삼성전자",
-    action: "buy",
     amount: 100_000,
     price: 50_000,
     quantity: 2,
-    priceAsOf: null,
-    priceKind: null,
-    status: "filled",
-    orderedQuantity: null,
-    orderedPrice: null,
-    filledQuantity: null,
-    filledAmount: null,
     ...overrides,
+  });
+  if (overrides.orders) return base;
+  const { quantity, price } = base;
+  return {
+    ...base,
+    orders: quantity !== null && price !== null ? [filledOrder(quantity, price)] : [],
   };
 }
 
@@ -52,16 +58,11 @@ function account(overrides: Partial<InvestmentItem> = {}): InvestmentItem {
 }
 
 function session(tasks: RebalancingTask[], cashDelta = 0): RebalancingSession {
-  return {
-    id: "s1",
-    portfolioId: "p",
-    portfolioName: "안정형",
-    scope: "account",
-    accounts: [{ accountId: "acc", accountName: "연금", cashDelta, result: null }],
+  // 시작 예수금 0 기준으로 거래 가능 금액 = 넣은(+) / 남긴(−) 돈.
+  return sessionFixture({
+    accounts: [accountFixture({ startCash: 0, tradableAmount: cashDelta })],
     tasks,
-    startedAt: "2026-11-01T00:00:00.000Z",
-    completedAt: null,
-  };
+  });
 }
 
 describe("applyRebalancingToAccount", () => {
@@ -96,7 +97,7 @@ describe("applyRebalancingToAccount", () => {
   it("applies the quantity actually traded, not the recommendation", () => {
     const result = applyRebalancingToAccount(
       account(),
-      session([task({ action: "buy", quantity: 5, filledQuantity: 3 })])
+      session([task({ action: "buy", quantity: 5, orders: [filledOrder(3, 50_000)] })])
     );
 
     expect(result.account.holdings[0]!.quantity).toBe(13);
@@ -106,7 +107,7 @@ describe("applyRebalancingToAccount", () => {
   it("moves cash by the price actually traded at when buying", () => {
     const result = applyRebalancingToAccount(
       account(),
-      session([task({ action: "buy", quantity: 2, filledQuantity: 2, filledAmount: 2 * 49_000 })])
+      session([task({ action: "buy", quantity: 2, orders: [filledOrder(2, 49_000)] })])
     );
 
     expect(result.cashChange).toBe(-98_000);
@@ -115,7 +116,7 @@ describe("applyRebalancingToAccount", () => {
   it("moves cash by the price actually traded at when selling", () => {
     const result = applyRebalancingToAccount(
       account(),
-      session([task({ action: "sell", quantity: 2, filledQuantity: 2, filledAmount: 2 * 51_000 })])
+      session([task({ action: "sell", quantity: 2, orders: [filledOrder(2, 51_000)] })])
     );
 
     expect(result.cashChange).toBe(102_000);
@@ -124,7 +125,7 @@ describe("applyRebalancingToAccount", () => {
   it("applies a task without a snapshot price once a traded price and quantity are recorded", () => {
     const result = applyRebalancingToAccount(
       account(),
-      session([task({ price: null, quantity: null, filledQuantity: 3, filledAmount: 3 * 40_000 })])
+      session([task({ price: null, quantity: null, orders: [filledOrder(3, 40_000)] })])
     );
 
     expect(result.skipped).toEqual([]);
@@ -264,12 +265,13 @@ describe("applyRebalancingToAccount", () => {
     expect(cashShortfall).toBe(0);
   });
 
-  it("skips tasks without a snapshot price and reports them", () => {
+  it("leaves out an unpriced task that was not recorded (it cannot be checked without a trade)", () => {
     const noPrice = task({ price: null, quantity: null });
 
     const { account: result, skipped } = applyRebalancingToAccount(account(), session([noPrice]));
 
-    expect(skipped).toEqual([noPrice]);
+    expect(noPrice.orders).toEqual([]);
+    expect(skipped).toEqual([]);
     expect(result.holdings[0]?.quantity).toBe(10);
     expect(result.cashItems[0]?.amount).toBe(1_000_000);
   });
@@ -286,7 +288,7 @@ describe("applyRebalancingToAccount", () => {
   it("ignores tasks that are not checked", () => {
     const { account: result } = applyRebalancingToAccount(
       account(),
-      session([task({ status: "pending" })])
+      session([task({ orders: [] })])
     );
 
     expect(result.holdings[0]?.quantity).toBe(10);
@@ -453,13 +455,7 @@ describe("applyRebalancingToAccount with several cash items", () => {
 
 describe("applyRebalancingToAccount with a partially filled order", () => {
   // 10주 × 50,000원 매수 주문 중 4주가 49,000원, 1주가 50,000원에 체결됐다.
-  const partial = task({
-    status: "ordered",
-    orderedQuantity: 10,
-    orderedPrice: 50_000,
-    filledQuantity: 5,
-    filledAmount: 4 * 49_000 + 50_000,
-  });
+  const partial = task({ orders: [openOrder(10, 50_000, 5, (4 * 49_000 + 50_000) / 5)] });
 
   it("applies the filled shares and leaves the remainder out", () => {
     const applied = applyRebalancingToAccount(account(), session([partial]));
@@ -475,7 +471,7 @@ describe("applyRebalancingToAccount with a partially filled order", () => {
   });
 
   it("does not apply an order with nothing filled yet", () => {
-    const ordered = task({ status: "ordered", orderedQuantity: 10, orderedPrice: 50_000 });
+    const ordered = task({ orders: [openOrder(10, 50_000)] });
 
     const applied = applyRebalancingToAccount(account(), session([ordered]));
 

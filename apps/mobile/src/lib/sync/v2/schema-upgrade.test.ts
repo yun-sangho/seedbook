@@ -97,17 +97,39 @@ describe("deviceSchemaVersion", () => {
 });
 
 describe("planRecordUpgrade", () => {
-  it("rewrites v4 records, moves the task to its new key and leaves removed types alone", () => {
+  it("rewrites v4 records, drops the old rebalancing records and leaves removed types alone", () => {
     const changes = planRecordUpgrade(map([v4Account, v4Rebalancing, v4Task, v4Record]), 4);
+    // 리밸런싱은 v7 에서 다시 설계해 옛 기록을 버린다 (`upgrade.ts` 6 → 7). 계좌 금액 기록은 동기화
+    // 타입이 아니라 그대로 둔다.
     expect(changes.filter((c) => c.op === "delete")).toEqual([
+      { op: "delete", type: "rebalancing", id: R },
       { op: "delete", type: "rebalancingTask", id: OLD_TASK },
     ]);
     const puts = changes.flatMap((c) => (c.op === "put" ? [[c.type, c.id]] : []));
-    expect(puts).toEqual([
-      ["account", A],
-      ["rebalancing", R],
-      ["rebalancingAccount", uuidv5(R, A)],
-      ["rebalancingTask", NEW_TASK],
+    expect(puts).toEqual([["account", A]]);
+  });
+
+  it("deletes the v6 rebalancing records of a v6 device", () => {
+    const v6 = (type: string, id: string, parentId: string | null): LocalRecord => ({
+      type,
+      id,
+      parentId,
+      sortKey: "a0",
+      fields: {},
+    });
+    const changes = planRecordUpgrade(
+      map([
+        v6("rebalancing", R, null),
+        v6("rebalancingAccount", uuidv5(R, A), R),
+        v6("rebalancingTask", NEW_TASK, R),
+      ]),
+      6
+    );
+
+    expect(changes.map((c) => [c.op, c.type])).toEqual([
+      ["delete", "rebalancing"],
+      ["delete", "rebalancingAccount"],
+      ["delete", "rebalancingTask"],
     ]);
   });
 
@@ -184,16 +206,8 @@ describe("record layer", () => {
       accountKind: "pension",
       principal: 1_000_000,
     });
-    expect(records.get(recordKey("rebalancingTask", NEW_TASK))?.fields).toMatchObject({
-      accountId: A,
-      action: "buy",
-      status: "filled",
-    });
-    expect(records.has(recordKey("rebalancingTask", OLD_TASK))).toBe(false);
-    expect(records.get(recordKey("rebalancingAccount", uuidv5(R, A)))?.fields).toMatchObject({
-      accountId: A,
-      accountName: "연금",
-    });
+    // 옛 리밸런싱 기록은 버린다 (v7 다시 설계).
+    expect([...records.keys()].filter((k) => k.startsWith("rebalancing"))).toEqual([]);
     expect(device.kv.getItem(DEVICE_SCHEMA_KEY)).toBe(String(SCHEMA_VERSION));
     // 로컬 모드는 동기화 상태를 만들지 않는다.
     expect(device.kv.getItem(SYNC_STATE_KEY)).toBeNull();

@@ -71,7 +71,8 @@ export const SEED_PLAN: Record<string, SeedPlanEntry> = {
   goal_wish: { by: "scenarios", note: "목표의 이루면 하고 싶은 일 (seed-planted·near-goal)" },
   rebalancing: { by: "scenarios", note: "rebalancing: 진행 중 세션" },
   rebalancing_account: { by: "scenarios", note: "rebalancing: 세션의 계좌 (ISA)" },
-  rebalancing_task: { by: "scenarios", note: "rebalancing: 체결·주문·대기 할 일" },
+  rebalancing_task: { by: "scenarios", note: "rebalancing: 체결·주문·대기 할 일, 유지 종목" },
+  rebalancing_order: { by: "scenarios", note: "rebalancing: 체결·주문 중인 주문" },
   user_sync_state: { by: "scenarios", note: "레코드를 쓸 때 changeSeq 번호 (reserveChangeSeqs)" },
   user_preference: { by: "scenarios", note: "저장 방식 (cloud·local), rebalancing: 화면 설정" },
 

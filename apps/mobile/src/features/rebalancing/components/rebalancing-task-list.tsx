@@ -7,6 +7,7 @@ import {
   executedQuantityOf,
   filledQuantityOf,
   isPartiallyFilled,
+  openOrderOf,
   rebalancingTaskStatus,
   remainingOrderQuantity,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
@@ -134,7 +135,10 @@ function shownTrade(task: RebalancingTask): { quantity: number | null; price: nu
     case "filled":
       return { quantity: executedQuantityOf(task), price: roundedPrice(executedPriceOf(task)) };
     case "ordered":
-      return { quantity: task.orderedQuantity ?? null, price: task.orderedPrice ?? null };
+      return {
+        quantity: openOrderOf(task)?.quantity ?? null,
+        price: openOrderOf(task)?.price ?? null,
+      };
     case "pending":
       return { quantity: task.quantity, price: task.price };
   }

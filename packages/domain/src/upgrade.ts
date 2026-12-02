@@ -25,6 +25,7 @@ type UpStep = (records: UpgradeRecord[]) => UpgradeRecord[];
 const UP_STEPS: Partial<Record<number, UpStep>> = {
   3: goalsFromPlants,
   4: tidyV5,
+  6: dropV6Rebalancings,
 };
 
 /**
@@ -272,8 +273,13 @@ export function rebalancingAccountIdFor(rebalancingId: string, accountId: string
   return childIdOf(rebalancingId, accountId);
 }
 
-/** 리밸런싱 할 일 id — uuidv5(rebalancingId, "<accountId>:<allocationId>") (정의의 derived 키와 같다). */
-export function rebalancingTaskIdFor(
+/** 리밸런싱 할 일 id — uuidv5(계좌 줄 id, allocationId) (v7 정의의 derived 키와 같다). */
+export function rebalancingTaskIdFor(rebalancingAccountId: string, allocationId: string): string {
+  return childIdOf(rebalancingAccountId, allocationId);
+}
+
+/** v5–v6 할 일 id — uuidv5(rebalancingId, "<accountId>:<allocationId>"). 4 → 5 단계만 쓴다. */
+function v5RebalancingTaskIdFor(
   rebalancingId: string,
   accountId: string,
   allocationId: string
@@ -385,7 +391,7 @@ function tidyV5(records: UpgradeRecord[]): UpgradeRecord[] {
         const allocationId = text(r.values.allocationId) ?? "";
         out.push({
           ...r,
-          id: rebalancingTaskIdFor(r.parentId, accountId, allocationId),
+          id: v5RebalancingTaskIdFor(r.parentId, accountId, allocationId),
           values: {
             ...tidyTaskStatus(r.values),
             accountId,
@@ -399,4 +405,18 @@ function tidyV5(records: UpgradeRecord[]): UpgradeRecord[] {
     }
   }
   return out;
+}
+
+// ─── 6 → 7: 리밸런싱 다시 설계 ────────────────────────────────────────────────────
+
+/** v7 이전 리밸런싱 레코드 타입. 새 모양의 시작 스냅샷(예수금·보유 수량·목표 비중)이 없어 옮길 수 없다. */
+const V6_REBALANCING_TYPES = new Set(["rebalancing", "rebalancingAccount", "rebalancingTask"]);
+
+/**
+ * 옛 리밸런싱 기록을 버린다 (출시 전, 2026-12 사용자 결정 — 서버도 표를 새로 만든다). 남길 것이 없으면 같은
+ * 배열을 돌려준다.
+ */
+function dropV6Rebalancings(records: UpgradeRecord[]): UpgradeRecord[] {
+  if (!records.some((r) => V6_REBALANCING_TYPES.has(r.type))) return records;
+  return records.filter((r) => !V6_REBALANCING_TYPES.has(r.type));
 }

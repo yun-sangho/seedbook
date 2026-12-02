@@ -50,7 +50,7 @@ export function RebalancingHomeMobile() {
     const done: RebalancingSession[] = [];
     for (const s of sessions) (isRebalancingCompleted(s) ? done : active).push(s);
     // 기록은 최근에 끝난 것부터.
-    done.sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""));
+    done.sort((a, b) => (b.endedAt ?? "").localeCompare(a.endedAt ?? ""));
     return { inProgress: active, completed: done };
   }, [sessions]);
 

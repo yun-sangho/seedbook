@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { filledOrder, openOrder } from "../testing/fixtures";
 import type { RebalancingTask, RebalancingTaskAction } from "../types/types";
 import { nextRebalancingAction } from "./next-rebalancing-action";
 
@@ -22,19 +23,19 @@ function task(
     quantity,
     priceAsOf: null,
     priceKind: null,
-    status: "pending",
-    orderedQuantity: null,
-    orderedPrice: null,
-    filledQuantity: null,
-    filledAmount: null,
+    targetPercent: 0,
+    startQuantity: 0,
+    resultPrice: null,
+    orders: [],
     ...overrides,
   };
 }
 
 const ordered = (quantity: number, price: number): Partial<RebalancingTask> => ({
-  status: "ordered",
-  orderedQuantity: quantity,
-  orderedPrice: price,
+  orders: [openOrder(quantity, price)],
+});
+const filled = (quantity: number, price: number): Partial<RebalancingTask> => ({
+  orders: [filledOrder(quantity, price)],
 });
 
 describe("nextRebalancingAction", () => {
@@ -72,10 +73,7 @@ describe("nextRebalancingAction", () => {
   });
 
   it("asks to buy with the shortfall when no sell can bring in more cash", () => {
-    const tasks = [
-      task("sell", "sell", 5, 2000, { status: "filled" }),
-      task("buy", "buy", 10, 1000),
-    ];
+    const tasks = [task("sell", "sell", 5, 2000, filled(5, 2000)), task("buy", "buy", 10, 1000)];
 
     expect(nextRebalancingAction(tasks, 4_000)).toEqual({
       kind: "buy",
@@ -88,7 +86,7 @@ describe("nextRebalancingAction", () => {
 
   it("waits for fills when every remaining trade is ordered", () => {
     const tasks = [
-      task("sell", "sell", 5, 2000, { status: "filled" }),
+      task("sell", "sell", 5, 2000, filled(5, 2000)),
       task("buy", "buy", 10, 1000, ordered(10, 1000)),
     ];
 
@@ -101,7 +99,7 @@ describe("nextRebalancingAction", () => {
   });
 
   it("is done when every trade is filled", () => {
-    const tasks = [task("sell", "sell", 5, 2000, { status: "filled" })];
+    const tasks = [task("sell", "sell", 5, 2000, filled(5, 2000))];
 
     expect(nextRebalancingAction(tasks, 0)).toEqual({ kind: "done" });
   });
