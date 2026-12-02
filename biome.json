@@ -45,7 +45,6 @@
           "options": {
             "groups": [
               ["react", "react/**"],
-              ["next", "next/**"],
               [":NODE:", ":PACKAGE:"],
               ":ALIAS:",
               ":PATH:"
@@ -58,8 +57,7 @@
   "linter": {
     "enabled": true,
     "domains": {
-      "react": "recommended",
-      "next": "recommended"
+      "react": "recommended"
     },
     "rules": {
       "preset": "recommended",
@@ -134,14 +132,6 @@
               }
             }
           }
-        }
-      }
-    },
-    {
-      "includes": ["apps/site/**"],
-      "linter": {
-        "domains": {
-          "next": "none"
         }
       }
     }

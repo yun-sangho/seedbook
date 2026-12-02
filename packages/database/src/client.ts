@@ -32,9 +32,8 @@ if (envFile) {
   loadEnv({ path: envFile, quiet: true });
 }
 
-// 실제 DB 연결은 첫 사용 시점에 만든다 (lazy). Next.js 빌드 (정적 페이지 분석)
-// 에서는 DATABASE_URL 이 없을 수 있어, 모듈 로드 시점에 throw 하면 빌드가 깨진다.
-// 컨테이너 부팅 후 첫 쿼리 시점에 검증하도록 미룬다.
+// 실제 DB 연결은 첫 사용 시점에 만든다 (lazy). 빌드·테스트처럼 DATABASE_URL 없이
+// 모듈만 불러오는 곳이 있어, 모듈 로드 시점에 throw 하지 않고 첫 쿼리 시점에 검증한다.
 type Database = PostgresJsDatabase<typeof schema>;
 
 // dev 서버가 코드가 바뀔 때 다시 불러와도 (apps/server `scripts/dev-server.mjs`) connection 이 늘지 않게 globalThis 캐시.
@@ -119,8 +118,7 @@ function ensureDb(): Database {
 /**
  * Drizzle DB 핸들. Proxy 라 import 시점엔 connection 을 만들지 않고, 처음 사용
  * (db.select / db.insert / db.query.x ...) 할 때 connection 을 lazy 생성한다.
- * Next.js build-time static analysis 가 DATABASE_URL 없이 모듈을 로드해도
- * 안전하다.
+ * DATABASE_URL 없이 모듈을 불러와도 안전하다.
  */
 export const db = new Proxy({} as Database, {
   get(_target, prop, receiver) {

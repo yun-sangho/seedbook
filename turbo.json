@@ -1,21 +1,11 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "tui",
-  "globalEnv": [
-    "BETTER_AUTH_SECRET",
-    "BETTER_AUTH_URL",
-    "KAKAO_CLIENT_ID",
-    "KAKAO_CLIENT_SECRET",
-    "APPLE_CLIENT_ID",
-    "APPLE_TEAM_ID",
-    "APPLE_KEY_ID",
-    "APPLE_PRIVATE_KEY_BASE64",
-    "APPLE_APP_BUNDLE_ID",
-    "NODE_ENV"
-  ],
+  "globalEnv": ["NODE_ENV"],
   "tasks": {
     "build": {
       "dependsOn": ["^build", "format:check"],
+      "env": ["SEEDBOOK_API_BASE_URL", "SEEDBOOK_APP_BUILD"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**"]
     },
