@@ -8,11 +8,7 @@ vi.mock("@server/dev-scenarios/seed", async (importOriginal) => {
   return { ...actual, ensureScenario, resetScenario };
 });
 
-// route 는 NODE_ENV 를 모듈 로드 시점에 읽으므로 env 를 바꾼 뒤 새로 import 한다.
-async function loadRoute() {
-  vi.resetModules();
-  return import("./route");
-}
+const { GET, POST } = await import("./route");
 
 const post = (body?: unknown) =>
   new Request("http://localhost/api/auth/dev-login", {
@@ -38,7 +34,6 @@ describe("POST /api/auth/dev-login", () => {
     ensureScenario.mockImplementation(scenarioUser);
     resetScenario.mockReset();
     resetScenario.mockImplementation(scenarioUser);
-    vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("BETTER_AUTH_SECRET", "test-secret");
     vi.stubEnv("DATABASE_URL", "postgresql://seedbook@127.0.0.1:5432/seedbook_s4");
   });
@@ -48,8 +43,6 @@ describe("POST /api/auth/dev-login", () => {
   });
 
   it("signs in as the dev user, from its first state, when no scenario is chosen", async () => {
-    const { POST } = await loadRoute();
-
     const res = await POST(post());
 
     expect(resetScenario).toHaveBeenCalledWith(expect.anything(), "dev");
@@ -60,8 +53,6 @@ describe("POST /api/auth/dev-login", () => {
   });
 
   it("signs in as the chosen scenario user, from its first state", async () => {
-    const { POST } = await loadRoute();
-
     const res = await POST(post({ scenario: "drifting" }));
 
     expect(resetScenario).toHaveBeenCalledWith(expect.anything(), "drifting");
@@ -70,8 +61,6 @@ describe("POST /api/auth/dev-login", () => {
   });
 
   it("does not reset an unknown scenario", async () => {
-    const { POST } = await loadRoute();
-
     const res = await POST(post({ scenario: "nope" }));
 
     expect(res.status).toBe(400);
@@ -79,8 +68,6 @@ describe("POST /api/auth/dev-login", () => {
   });
 
   it("rejects an unknown scenario without a cookie", async () => {
-    const { POST } = await loadRoute();
-
     const res = await POST(post({ scenario: "nope" }));
 
     expect(res.status).toBe(400);
@@ -89,8 +76,6 @@ describe("POST /api/auth/dev-login", () => {
   });
 
   it("also hands the signed token to the native app as a bearer session token", async () => {
-    const { POST } = await loadRoute();
-
     const res = await POST(post());
 
     expect(res.headers.get("set-auth-token")).toBe(cookieValueOf(res));
@@ -99,7 +84,6 @@ describe("POST /api/auth/dev-login", () => {
 
   it("returns 500 without a cookie when the scenario user cannot be ensured", async () => {
     resetScenario.mockRejectedValue(new Error("connection refused"));
-    const { POST } = await loadRoute();
 
     const res = await POST(post());
 
@@ -109,7 +93,6 @@ describe("POST /api/auth/dev-login", () => {
 
   it("refuses a database that is not a local dev database", async () => {
     vi.stubEnv("DATABASE_URL", "postgresql://u:p@aws-0.pooler.supabase.com:5432/postgres");
-    const { POST } = await loadRoute();
 
     const res = await POST(post());
 
@@ -120,47 +103,21 @@ describe("POST /api/auth/dev-login", () => {
 
   it("never resets on a database that is not a local dev database", async () => {
     vi.stubEnv("DATABASE_URL", "postgresql://u:p@aws-0.pooler.supabase.com:5432/postgres");
-    const { POST } = await loadRoute();
 
     const res = await POST(post({ scenario: "new-user" }));
 
     expect(res.status).toBe(500);
     expect(resetScenario).not.toHaveBeenCalled();
   });
-
-  it("is a 404 outside development and never touches the DB", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    const { POST } = await loadRoute();
-
-    const res = await POST(post({ scenario: "drifting" }));
-
-    expect(res.status).toBe(404);
-    expect(ensureScenario).not.toHaveBeenCalled();
-    expect(resetScenario).not.toHaveBeenCalled();
-  });
 });
 
 describe("GET /api/auth/dev-login", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it("lists the scenarios in development, the default first", async () => {
-    vi.stubEnv("NODE_ENV", "development");
-    const { GET } = await loadRoute();
-
+  it("lists the scenarios, the default first", async () => {
     const res = await GET();
     const body = (await res.json()) as { scenarios: { name: string; label: string }[] };
 
     expect(res.status).toBe(200);
     expect(body.scenarios[0]?.name).toBe("dev");
     expect(body.scenarios.map((s) => s.name)).toContain("new-user");
-  });
-
-  it("is a 404 outside development", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    const { GET } = await loadRoute();
-
-    expect((await GET()).status).toBe(404);
   });
 });

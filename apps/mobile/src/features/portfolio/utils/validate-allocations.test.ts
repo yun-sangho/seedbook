@@ -1,4 +1,4 @@
-import type { PortfolioAllocation } from "@seedbook/domain/portfolio/types";
+import type { PortfolioAllocation } from "@mobile/features/portfolio/types/types";
 import { describe, expect, it } from "vitest";
 import { validateAllocations } from "./validate-allocations";
 

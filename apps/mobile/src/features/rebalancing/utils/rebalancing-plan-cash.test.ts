@@ -1,12 +1,12 @@
 import type { InvestmentItem, StockHolding } from "@mobile/features/investments/types/types";
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
+import type { PortfolioAllocation } from "@mobile/features/portfolio/types/types";
 import { computeActualAllocation } from "@mobile/features/portfolio/utils/compute-actual-allocation";
 import {
   computeRebalancingGap,
   portfolioStockValue,
 } from "@mobile/features/portfolio/utils/compute-rebalancing-gap";
 import { sumCash } from "@mobile/features/portfolio/utils/linked-portfolio-status";
-import type { PortfolioAllocation } from "@seedbook/domain/portfolio/types";
 import { describe, expect, it } from "vitest";
 import type { RebalancingSession } from "../types/types";
 import { buildRebalancingTasks } from "./build-rebalancing-tasks";

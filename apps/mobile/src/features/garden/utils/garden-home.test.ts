@@ -4,15 +4,15 @@ import {
   type StockPricePoint,
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
-import { portfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
-import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
-import { INITIAL_PLANT_PROGRESS } from "@seedbook/domain/portfolio/constants";
-import { withProgress } from "@seedbook/domain/portfolio/goal-progress";
+import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
 import type {
   PlantProgress,
   PortfolioAllocation,
   PortfolioItem,
-} from "@seedbook/domain/portfolio/types";
+} from "@mobile/features/portfolio/types/types";
+import { withProgress } from "@mobile/features/portfolio/utils/goal-progress";
+import { portfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
+import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
 import { describe, expect, it } from "vitest";
 import { PLANT_KINDS, POT_COLOR_IDS } from "../plant-3d/plant-options";
 import {

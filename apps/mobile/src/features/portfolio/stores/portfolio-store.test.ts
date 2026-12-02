@@ -1,11 +1,11 @@
 import { onNotificationAskRequest } from "@mobile/features/notifications/utils/notification-asks";
-import type { NotificationKind } from "@seedbook/domain/notifications";
 import {
   DEFAULT_DRIFT_MODE,
   DEFAULT_DRIFT_THRESHOLD_PERCENT,
-} from "@seedbook/domain/portfolio/constants";
-import { goalIdOf, openGoalOf, progressOf } from "@seedbook/domain/portfolio/goal-progress";
-import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
+} from "@mobile/features/portfolio/types/constants";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { goalIdOf, openGoalOf, progressOf } from "@mobile/features/portfolio/utils/goal-progress";
+import type { NotificationKind } from "@seedbook/domain/notifications";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePortfolioStore } from "./portfolio-store";
 

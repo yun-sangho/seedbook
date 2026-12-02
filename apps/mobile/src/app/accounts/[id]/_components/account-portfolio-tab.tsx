@@ -9,6 +9,7 @@ import {
 import { DriftValue, PercentLine } from "@mobile/features/portfolio/components/drift-row-parts";
 import { PortfolioPlantAvatar } from "@mobile/features/portfolio/components/portfolio-plant-avatar";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { accountDrift } from "@mobile/features/portfolio/utils/account-drift";
 import type { RebalancingGapRow } from "@mobile/features/portfolio/utils/compute-rebalancing-gap";
 import { describeDriftRule } from "@mobile/features/portfolio/utils/drift-percent";
@@ -24,7 +25,6 @@ import {
 import { List, ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
-import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { useFlow } from "@stackflow/react";
 
 /**

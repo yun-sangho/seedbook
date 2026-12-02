@@ -1,5 +1,5 @@
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
-import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 
 /**
  * 포트폴리오가 적용될 실제 계좌 목록을 반환한다.

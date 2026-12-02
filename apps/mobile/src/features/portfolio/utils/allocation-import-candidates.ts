@@ -4,7 +4,7 @@ import {
   type StockPricePoint,
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
-import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { computeActualAllocation } from "./compute-actual-allocation";
 
 /** 다른 포트폴리오 / 계좌에서 가져올 수 있는 종목 한 줄. */

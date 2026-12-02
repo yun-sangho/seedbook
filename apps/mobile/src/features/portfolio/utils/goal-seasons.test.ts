@@ -1,6 +1,6 @@
 import { kindForPortfolio } from "@mobile/features/garden/utils/garden-home";
-import { goalIdOf } from "@seedbook/domain/portfolio/goal-progress";
-import type { GoalItem } from "@seedbook/domain/portfolio/types";
+import type { GoalItem } from "@mobile/features/portfolio/types/types";
+import { goalIdOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { describe, expect, it } from "vitest";
 import { goalPeriod, goalSeasons } from "./goal-seasons";
 

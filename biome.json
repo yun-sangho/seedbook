@@ -66,7 +66,7 @@
   },
   "overrides": [
     {
-      "includes": ["apps/server/src/**", "!apps/server/src/dev-scenarios/backup.ts"],
+      "includes": ["apps/server/src/**", "!apps/server/src/dev-scenarios/**"],
       "linter": {
         "rules": {
           "style": {
@@ -76,7 +76,7 @@
                 "patterns": [
                   {
                     "group": ["@mobile/**", "@seedbook/mobile", "@seedbook/mobile/**"],
-                    "message": "서버 코드(apps/server/src)는 앱 화면 코드(@mobile/*)를 import 하지 않는다 — 운영 서버 묶음에 앱 파일이 들어가 앱만 바뀌어도 서버를 배포하게 된다. 서버와 같이 쓰는 순수 로직은 @seedbook/domain 에 둔다. 앱 코드와 함께 쓰는 테스트는 apps/server/test 에 둔다 (dev-scenarios/backup.ts 는 동기화 모듈을 옮기기 전까지 예외)."
+                    "message": "서버 코드(apps/server/src)는 앱 화면 코드(@mobile/*)를 import 하지 않는다 — 운영 서버 묶음에 앱 파일이 들어가 앱만 바뀌어도 서버를 배포하게 된다. 서버와 같이 쓰는 순수 로직은 @seedbook/domain 에 둔다. 앱 코드와 함께 쓰는 테스트는 apps/server/test 에 둔다 (dev 전용 src/dev-scenarios 는 예외 — dev 서버·dev 명령만 쓰고 운영 빌드에 들어가지 않는다)."
                   }
                 ]
               }

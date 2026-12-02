@@ -2,9 +2,13 @@ import { plantKindOf } from "@mobile/features/garden/utils/garden-home";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import { computeAccountValuation } from "@mobile/features/investments/utils/compute-account-valuation";
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
+import type {
+  PlantKind,
+  PlantProgress,
+  PortfolioItem,
+} from "@mobile/features/portfolio/types/types";
+import { progressOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { calculateReturnRate } from "@mobile/utils/number-format";
-import { progressOf } from "@seedbook/domain/portfolio/goal-progress";
-import type { PlantKind, PlantProgress, PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { type LinkedPortfolioState, linkedPortfolioStatus } from "./linked-portfolio-status";
 import {
   accountLossRain,

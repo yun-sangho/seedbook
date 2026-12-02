@@ -4,6 +4,7 @@ import { Plant3DView } from "@mobile/features/garden/components/plant-3d-view";
 import type { PlantOptions } from "@mobile/features/garden/plant-3d/plant-options";
 import { hashString, potForPortfolio } from "@mobile/features/garden/utils/garden-home";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { goalPeriod, type SeasonGoal } from "@mobile/features/portfolio/utils/goal-seasons";
 import { useGoalSeasons } from "@mobile/features/portfolio/utils/use-goal-seasons";
 import { useCopyVersion } from "@mobile/lib/live-copy";
@@ -12,7 +13,6 @@ import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { numberToKorean } from "@mobile/utils/number-format";
 import { m } from "@seedbook/domain/copy";
-import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { useFlow } from "@stackflow/react";
 
 /** 목표 하나 (`/portfolios/:id/goals/:goal`, 목표 탭에서 누르면 — 지금 목표는 `current`). */

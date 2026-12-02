@@ -14,7 +14,8 @@ vi.mock("@server/health/deep-health", async (importOriginal) => ({
   },
 }));
 
-const { app, ROUTES, serverVersion } = await import("./app");
+const { app, createApp, ROUTES, serverVersion } = await import("./app");
+const { DEV_ROUTES } = await import("./dev-routes");
 
 const ROUTES_DIR = resolve(__dirname, "routes");
 
@@ -30,14 +31,14 @@ function routeFilePaths(dir = ROUTES_DIR): string[] {
 }
 
 describe("route table", () => {
-  it("mounts every route file once", () => {
-    const mounted = ROUTES.map(([path]) => path);
+  it("mounts every route file once, in production or dev only", () => {
+    const mounted = [...ROUTES, ...DEV_ROUTES].map(([path]) => path);
     expect([...mounted].sort()).toEqual(routeFilePaths().sort());
     expect(new Set(mounted).size).toBe(mounted.length);
   });
 
   it("names path parameters the way each route reads them", () => {
-    for (const [path] of ROUTES) {
+    for (const [path] of [...ROUTES, ...DEV_ROUTES]) {
       const params = [...path.matchAll(/:(\w+)/g)].map((match) => match[1]);
       if (params.length === 0) continue;
       const file = resolve(ROUTES_DIR, `.${path.replace(/:(\w+)/g, "[$1]")}`, "route.ts");
@@ -87,11 +88,10 @@ describe("app", () => {
     expect(authHandler).toHaveBeenCalledOnce();
   });
 
-  it("keeps /api/auth/dev-login off better-auth", async () => {
+  it("keeps the dev login off better-auth on the dev server", async () => {
     authHandler.mockClear();
-    vi.stubEnv("NODE_ENV", "production");
-    await app.request("/api/auth/dev-login", { method: "POST" });
-    vi.unstubAllEnvs();
+    const response = await createApp({ devRoutes: DEV_ROUTES }).request("/api/auth/dev-login");
+    expect(response.status).toBe(200);
     expect(authHandler).not.toHaveBeenCalled();
   });
 

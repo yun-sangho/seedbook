@@ -1,4 +1,4 @@
-import type { GoalItem } from "@seedbook/domain/portfolio/types";
+import type { GoalItem } from "@mobile/features/portfolio/types/types";
 import { describe, expect, it } from "vitest";
 import { readGoals } from "./read-goals";
 

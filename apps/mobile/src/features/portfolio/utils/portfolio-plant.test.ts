@@ -3,8 +3,8 @@ import {
   type StockPricePoint,
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
-import { INITIAL_PLANT_PROGRESS } from "@seedbook/domain/portfolio/constants";
-import type { PlantProgress } from "@seedbook/domain/portfolio/types";
+import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
+import type { PlantProgress } from "@mobile/features/portfolio/types/types";
 import { describe, expect, it } from "vitest";
 import { computePlantStatus, evaluatePlant } from "./plant-season";
 import { computePortfolioValuation } from "./portfolio-plant";

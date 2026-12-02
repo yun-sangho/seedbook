@@ -9,7 +9,9 @@ import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-acc
 import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
 import { useNotificationSettingsStore } from "@mobile/features/notifications/stores/notification-settings-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { exampleTargetPercent } from "@mobile/features/portfolio/utils/drift-percent";
+import { openGoalOf, progressOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { portfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { resolvePortfolioAccounts } from "@mobile/features/portfolio/utils/resolve-portfolio-accounts";
@@ -28,8 +30,6 @@ import {
 } from "@mobile/seed-design/ui/chip-tabs";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { m } from "@seedbook/domain/copy";
-import { openGoalOf, progressOf } from "@seedbook/domain/portfolio/goal-progress";
-import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { useFlow } from "@stackflow/react";
 import { AddAllocationFlow, EditAllocationSheet } from "./allocation-sheets";
 import { ImportAllocationsSheet } from "./import-allocations-sheet";

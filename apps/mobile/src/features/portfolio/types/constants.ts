@@ -1,4 +1,4 @@
-import { m } from "../copy";
+import { m } from "@seedbook/domain/copy";
 import type { DriftMode, PlantProgress } from "./types";
 
 /**
@@ -32,7 +32,7 @@ export function driftModeLabel(mode: DriftMode): string {
 /** 포트폴리오의 이격률 계산 방식 기본값 — 목표 비중의 % (relative, 레코드 정의·서버 컬럼 기본값과 같다). */
 export const DEFAULT_DRIFT_MODE: DriftMode = "relative";
 
-export { MAX_PLANT_STAGE } from "../v1/portfolio-types";
+export { MAX_PLANT_STAGE } from "@seedbook/domain/v1/portfolio-types";
 
 /** 목표를 정하기 전의 식물 — 씨앗. */
 export const INITIAL_PLANT_PROGRESS: PlantProgress = {

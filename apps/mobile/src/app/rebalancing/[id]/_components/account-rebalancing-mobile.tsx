@@ -6,6 +6,7 @@ import { useStockPriceStore } from "@mobile/features/investments/stores/stock-pr
 import type { InvestmentItem, StockHolding } from "@mobile/features/investments/types/types";
 import { stockPriceKey, useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
 import { DriftValue, PercentLine } from "@mobile/features/portfolio/components/drift-row-parts";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { buildAllocationColors } from "@mobile/features/portfolio/utils/allocation-colors";
 import { computeActualAllocation } from "@mobile/features/portfolio/utils/compute-actual-allocation";
 import {
@@ -58,7 +59,6 @@ import {
 } from "@mobile/utils/number-format";
 import { Divider } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
-import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { useFlow } from "@stackflow/react";
 import { StartRebalancingSheet } from "./start-rebalancing-sheet";
 
