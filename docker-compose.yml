@@ -41,6 +41,8 @@ services:
       # APPLE_TEAM_ID 는 위 Apple 로그인과 같은 값을 쓴다.
       APNS_KEY_ID: ${APNS_KEY_ID:-}
       APNS_PRIVATE_KEY_BASE64: ${APNS_PRIVATE_KEY_BASE64:-}
+      # 스케줄러 작업 실패·늦음·회복 슬랙 알림 (apps/server/src/scheduler/job-alerts.ts). 없으면 로그만.
+      SLACK_ALERT_WEBHOOK_URL: ${SLACK_ALERT_WEBHOOK_URL:-}
       # 서버 스케줄러 — 평일 KST 06:00 종목 목록, 16:30 장 마감(종가·계좌 일별 기록·알림). 시간대마다 한 번 (job_run).
       SCHEDULER: "on"
       NODE_ENV: production
