@@ -9,6 +9,7 @@ import type { SqlDriver, SqlValue } from "./sql-driver";
  * 때마다 IndexedDB 에 통째로 저장한다 — 데이터가 작은 개발용이라 충분하다.
  *
  * 앱 dev 서버에서는 기본으로 쓴다 (`seedbook.deviceDb=local` 쿠키로 끈다, `wantsDevSqlite`).
+ * `seedbook.deviceDb=fail` 쿠키면 열지 못한 것처럼 한다 (`wantsDevSqliteFailure`, 오류 화면 QA).
  * 프로덕션 브라우저는 그대로 localStorage 다.
  */
 
@@ -46,6 +47,8 @@ const idbKeys = () => idbRequest("readonly", (s) => s.getAllKeys());
 
 const SQLITE_COOKIE = "seedbook.deviceDb=sqlite";
 const LOCAL_COOKIE = "seedbook.deviceDb=local";
+/** 개발·QA 용: 데이터베이스를 열지 못한 것처럼 흉내 낸다 (앱이 오류 화면으로 막힌다, `DeviceStorageGate`). */
+const FAIL_COOKIE = "seedbook.deviceDb=fail";
 
 /**
  * 브라우저에서 개발용 SQLite 를 쓸지. 앱 dev 서버(`NODE_ENV=development`)는 앱과 같은 저장 경로를
@@ -56,7 +59,23 @@ export function wantsDevSqlite({ cookie, nodeEnv }: { cookie: string; nodeEnv: s
   if (nodeEnv === "production") return false;
   const cookies = cookie.split(/;\s*/);
   if (cookies.includes(LOCAL_COOKIE)) return false;
-  return nodeEnv === "development" || cookies.includes(SQLITE_COOKIE);
+  return (
+    nodeEnv === "development" || cookies.includes(SQLITE_COOKIE) || cookies.includes(FAIL_COOKIE)
+  );
+}
+
+/**
+ * 개발용 SQLite 를 열지 못한 것처럼 할지 (`seedbook.deviceDb=fail` 쿠키). 쿠키를 지우고 "다시 시도" 하면 열린다.
+ * 프로덕션 빌드는 쿠키와 상관없이 끈다.
+ */
+export function wantsDevSqliteFailure({
+  cookie,
+  nodeEnv,
+}: {
+  cookie: string;
+  nodeEnv: string;
+}): boolean {
+  return nodeEnv !== "production" && cookie.split(/;\s*/).includes(FAIL_COOKIE);
 }
 
 /** 이 브라우저가 개발용 SQLite 를 쓰는지 (`wantsDevSqlite`). */
@@ -76,6 +95,11 @@ function loadSqlJs() {
 }
 
 export async function openSqlJsDriver(): Promise<SqlDriver> {
+  const failure =
+    typeof document !== "undefined" &&
+    wantsDevSqliteFailure({ cookie: document.cookie, nodeEnv: process.env.NODE_ENV ?? "" });
+  // copy-ignore: 개발자용 오류 (콘솔)
+  if (failure) throw new Error("device database open failure simulated (seedbook.deviceDb=fail)");
   const { default: initSqlJs } = await loadSqlJs();
   const SQL = await initSqlJs();
   const saved = await idbGet<Uint8Array>(DB_FILE);

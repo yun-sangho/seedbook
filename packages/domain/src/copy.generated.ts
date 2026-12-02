@@ -235,6 +235,8 @@ registerBundledCopy("ko", {
   common_tab_bar_label: "주 메뉴",
   common_zero_won: "0원",
   error_action_failed: "처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+  error_device_storage_description: "이 기기에 저장한 데이터를 여는 중에 문제가 생겼어요. 입력한 내용이 사라지지 않게 앱을 잠시 멈췄어요. 다시 시도해 주세요.",
+  error_device_storage_title: "데이터를 열지 못했어요",
   error_login_account_not_linked: "연결을 해제한 로그인 수단이에요. 계정에 연결해 둔 다른 수단으로 로그인해 주세요.",
   error_login_biometric_invalidated: "생체 인증 로그인이 해제됐어요. 로그인한 뒤 다시 등록해주세요.",
   error_login_biometric_unavailable: "지금은 {kind, select, faceId {Face ID} touchId {Touch ID} fingerprint {지문} other {생체 인증}}을 쓸 수 없어요. 다른 방법으로 로그인해 주세요.",
@@ -1699,6 +1701,12 @@ export const m = {
   /** 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요. */
   error_action_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_action_failed", inputs, options),
+  /** 이 기기에 저장한 데이터를 여는 중에 문제가 생겼어요. 입력한 내용이 사라지지 않게 앱을 잠시 멈췄어요. 다시 시도해 주세요. */
+  error_device_storage_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_device_storage_description", inputs, options),
+  /** 데이터를 열지 못했어요 */
+  error_device_storage_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_device_storage_title", inputs, options),
   /** 연결을 해제한 로그인 수단이에요. 계정에 연결해 둔 다른 수단으로 로그인해 주세요. */
   error_login_account_not_linked: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_login_account_not_linked", inputs, options),
