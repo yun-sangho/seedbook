@@ -13,8 +13,9 @@ name: Deploy web
 #     푸시 알림 — 예전 stock-crawler). 운영 서비스는 web 하나다
 #   - DB 마이그레이션(packages/database/migrations): 서버가 듣기 전에 적용한다 (apps/server/src/production.ts)
 #   - 소개 사이트(apps/site)는 이 이미지에 없다 — deploy-site.yml 이 올리고 운영 Caddy 가 준다
-#   - 앱 화면 코드(apps/mobile)는 서버가 `@mobile/*` 로 가져다 쓴다 (앱 화면은 서빙하지 않는다).
-#     네이티브 프로젝트(android·ios)는 넣지 않는다
+#   - 앱 화면 코드(apps/mobile)·스타일(packages/tailwind-config)은 넣지 않는다 — 서버는 앱 코드를 import 하지 않고
+#     (biome.json noRestrictedImports, 서버와 같이 쓰는 로직은 packages/domain) 앱 화면도 서빙하지 않는다.
+#     앱 화면만 바뀌면 서버를 배포하지 않는다
 #   - 공통: DB 클라이언트·스키마, 공용 순수 로직(packages/domain), 의존성 설치에 영향을 주는 루트 파일, compose,
 #     서버 배포 스크립트(deploy/deploy.sh), 이 워크플로
 #   - packages/database 의 seed-data · seed/capture/reset 스크립트는 dev 전용이라 넣지 않는다
@@ -24,14 +25,6 @@ on:
     branches: [main]
     paths:
       - apps/server/**
-      - apps/mobile/src/**
-      - apps/mobile/public/**
-      - apps/mobile/index.html
-      - apps/mobile/package.json
-      - apps/mobile/tsconfig.json
-      - apps/mobile/vite.config.ts
-      - apps/mobile/postcss.config.js
-      - packages/tailwind-config/**
       - packages/database/migrations/**
       - packages/database/src/**
       - packages/database/package.json

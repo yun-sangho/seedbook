@@ -13,8 +13,8 @@ import type { RecordMap } from "@mobile/lib/sync/v2/records";
 import { composeStore, INVESTMENT_STORE, PORTFOLIO_STORE } from "@mobile/lib/sync/v2/store-records";
 import { memoryDevice } from "@mobile/lib/sync/v2/testing";
 import { SCHEMA_VERSION } from "@seedbook/domain";
+import { backupAccountTag } from "@seedbook/domain/backup-ids";
 import { describe, expect, it } from "vitest";
-import { backupAccountTag } from "./backup-ids";
 import { planBackupImport, prepareBackupImport } from "./restore-backup";
 
 const USER = "user-1";

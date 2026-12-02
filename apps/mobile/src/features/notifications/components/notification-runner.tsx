@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { openScreen, switchTab } from "@mobile/app/_stack/stack-control";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
-import { isNativeAppUserAgent } from "@mobile/lib/device";
 import {
   clearLocalReminders,
   type NotificationTap,
@@ -10,6 +9,7 @@ import {
   registerPushDevice,
 } from "@mobile/lib/native/notifications";
 import { getStorageMode } from "@mobile/lib/storage-mode";
+import { isNativeAppUserAgent } from "@seedbook/domain/app-routes";
 import { anyNotificationEnabled, pushDeviceKinds } from "@seedbook/domain/notifications";
 import {
   currentNotificationSettings,

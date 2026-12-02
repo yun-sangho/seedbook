@@ -1,7 +1,7 @@
-import type { PlantStage } from "@mobile/features/portfolio/types/types";
 import type { SeasonGoalState } from "@mobile/features/portfolio/utils/plant-season";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { m } from "@seedbook/domain/copy";
+import type { PlantStage } from "@seedbook/domain/portfolio/types";
 
 interface GoalBarInput {
   stage: PlantStage;

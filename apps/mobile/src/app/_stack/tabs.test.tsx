@@ -56,8 +56,8 @@ vi.mock("../settings/_components/notification-settings-mobile", () => ({
   NotificationSettingsMobile: () => <p>알림 설정 화면</p>,
 }));
 const device = vi.hoisted(() => ({ nativeApp: false }));
-vi.mock("@mobile/lib/device", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@mobile/lib/device")>()),
+vi.mock("@seedbook/domain/app-routes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@seedbook/domain/app-routes")>()),
   isNativeAppUserAgent: () => device.nativeApp,
 }));
 vi.mock("../settings/_components/data-backup-mobile", () => ({

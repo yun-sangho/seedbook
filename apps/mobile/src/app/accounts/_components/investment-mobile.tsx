@@ -2,10 +2,7 @@ import { useMemo, useState } from "react";
 import { IconChevronDownSmallLine, IconPlusLine } from "@karrotmarket/react-monochrome-icon";
 import { HoldingsPriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
-import {
-  type AccountSortOption,
-  sortAccounts,
-} from "@mobile/features/investments/utils/sort-accounts";
+import { sortAccounts } from "@mobile/features/investments/utils/sort-accounts";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
 import { useLinkedPortfolioStatus } from "@mobile/features/portfolio/utils/use-linked-portfolio-status";
 import { useCopyVersion } from "@mobile/lib/live-copy";
@@ -21,6 +18,7 @@ import {
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { Divider, Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
+import type { AccountSortOption } from "@seedbook/domain/sort-options";
 import { AccountSummaryCard } from "./account-summary-card";
 import { AddAccountSheet } from "./add-account-sheet";
 import { accountSortOptions, SortSheet, sortOptionLabel } from "./investment-sheets";

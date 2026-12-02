@@ -1,5 +1,5 @@
-import { DEFAULT_RETURN_PATH } from "@mobile/lib/login-flow";
 import { db, schema } from "@seedbook/database";
+import { DEFAULT_RETURN_PATH } from "@seedbook/domain/login-flow";
 import { deviceCredentialPlugin } from "@server/device-credentials/device-credential-plugin";
 import {
   appleClientSecretSource,

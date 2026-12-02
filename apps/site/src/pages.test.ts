@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { APP_SECTIONS, decideAppRoute, decideWebRoute } from "@mobile/lib/device";
+import { APP_SECTIONS, decideAppRoute, decideWebRoute } from "@seedbook/domain/app-routes";
 import { describe, expect, it } from "vitest";
 import { PRERENDERED_PAGES, SITE_BASE, siteHtmlFile, sitePageFor } from "./pages";
 

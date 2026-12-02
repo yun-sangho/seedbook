@@ -1,5 +1,5 @@
 import { m } from "@seedbook/domain/copy";
-import type { DriftMode, PortfolioItem } from "../types/types";
+import type { DriftMode, PortfolioItem } from "@seedbook/domain/portfolio/types";
 
 /**
  * 이격률 (%). 목표보다 많이 들고 있으면 +, 모자라면 −.

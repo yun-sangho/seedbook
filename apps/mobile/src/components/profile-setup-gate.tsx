@@ -2,15 +2,15 @@ import { type ReactNode, useState } from "react";
 import { ProfileFields, useProfileDraft } from "@mobile/components/profile-editor";
 import { useSession } from "@mobile/lib/auth-client";
 import { useCopyVersion } from "@mobile/lib/live-copy";
+import { randomNickname } from "@mobile/lib/seed-identity/seed-nickname";
+import { ActionButton } from "@mobile/seed-design/ui/action-button";
+import { m } from "@seedbook/domain/copy";
 import {
   needsProfileSetup,
   type ProfileUser,
   setupNicknameDefault,
-} from "@mobile/lib/seed-identity/profile";
-import { randomSignUpAvatar } from "@mobile/lib/seed-identity/seed-avatar";
-import { randomNickname } from "@mobile/lib/seed-identity/seed-nickname";
-import { ActionButton } from "@mobile/seed-design/ui/action-button";
-import { m } from "@seedbook/domain/copy";
+} from "@seedbook/domain/seed-identity/profile";
+import { randomSignUpAvatar } from "@seedbook/domain/seed-identity/seed-avatar";
 
 /**
  * 아바타 키가 없는 기존 사용자에게 앱 대신 "프로필 동전·닉네임 정하기" 를 한 번 보여 준다 (다음 실행

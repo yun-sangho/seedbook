@@ -5,7 +5,6 @@ import { useInvestmentStore } from "@mobile/features/investments/stores/investme
 import type { InvestmentItem, ValuedAccount } from "@mobile/features/investments/types/types";
 import { accountKindLabel } from "@mobile/features/investments/utils/account-kind";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
-import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import type { LinkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import {
   accountPortfolioMap,
@@ -26,6 +25,7 @@ import { List, ListButtonItem, ListCheckItem, ListDivider } from "@mobile/seed-d
 import { numberToKorean } from "@mobile/utils/number-format";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
+import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { useFlow } from "@stackflow/react";
 import { type AccountMove, MoveAccountSheet } from "./move-account-sheet";
 

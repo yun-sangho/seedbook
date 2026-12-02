@@ -1,5 +1,5 @@
+import { nicknameError } from "@seedbook/domain/seed-identity/profile";
 import { describe, expect, it } from "vitest";
-import { nicknameError } from "./profile";
 import { NICKNAME_ADJECTIVES, NICKNAME_NOUNS, randomNickname } from "./seed-nickname";
 
 describe("randomNickname", () => {

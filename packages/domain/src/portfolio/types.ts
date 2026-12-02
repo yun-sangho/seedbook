@@ -1,6 +1,6 @@
-import type { GoalStage, PlantKind, PlantStage } from "@seedbook/domain/v1/portfolio-types";
+import type { GoalStage, PlantKind, PlantStage } from "../v1/portfolio-types";
 
-export type { GoalStage, PlantKind, PlantStage } from "@seedbook/domain/v1/portfolio-types";
+export type { GoalStage, PlantKind, PlantStage } from "../v1/portfolio-types";
 
 /** 이루면 하고 싶은 일 한 줄 (`wish` 레코드). 가장 최근에 적은 줄이 그 목표의 지금 소원. */
 export interface WishItem {

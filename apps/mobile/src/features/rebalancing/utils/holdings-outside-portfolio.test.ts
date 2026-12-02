@@ -1,6 +1,6 @@
 import type { InvestmentItem, StockHolding } from "@mobile/features/investments/types/types";
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
-import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
+import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { describe, expect, it } from "vitest";
 import { holdingsOutsidePortfolio } from "./holdings-outside-portfolio";
 

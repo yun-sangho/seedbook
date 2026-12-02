@@ -1,5 +1,5 @@
 import { accountFetch, accountStorage, releaseAccountSlot } from "@mobile/lib/account-storage";
-import type { ConsentDocument, LegalNotice } from "@mobile/lib/legal/catalog";
+import type { ConsentDocument, LegalNotice } from "@seedbook/domain/legal/catalog";
 
 const CONSENTS_URL = "/api/me/consents";
 

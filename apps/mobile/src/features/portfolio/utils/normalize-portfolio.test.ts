@@ -1,5 +1,5 @@
+import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { describe, expect, it } from "vitest";
-import type { PortfolioItem } from "../types/types";
 import { normalizePortfolio } from "./normalize-portfolio";
 
 const item: PortfolioItem = {

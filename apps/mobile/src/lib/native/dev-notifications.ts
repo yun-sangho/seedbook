@@ -1,4 +1,4 @@
-import { isNativeAppUserAgent } from "@mobile/lib/device";
+import { isNativeAppUserAgent } from "@seedbook/domain/app-routes";
 
 /**
  * 개발용 알림 흉내 — 개발은 브라우저로 하므로, 앱 dev 서버의 브라우저를 "알림을 받을 수 있는 앱" 처럼 보이게 한다.

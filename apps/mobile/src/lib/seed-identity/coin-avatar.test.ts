@@ -1,3 +1,7 @@
+import {
+  ALL_SEED_AVATAR_VARIANTS,
+  parseSeedAvatarKey,
+} from "@seedbook/domain/seed-identity/seed-avatar";
 import { describe, expect, it } from "vitest";
 import {
   COIN_VARIANTS,
@@ -7,7 +11,6 @@ import {
   otherCoinAvatar,
   signUpAvatarFor,
 } from "./coin-avatar";
-import { ALL_SEED_AVATAR_VARIANTS, parseSeedAvatarKey } from "./seed-avatar";
 
 const seed = (key: string) => {
   const variant = parseSeedAvatarKey(key);

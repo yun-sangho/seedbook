@@ -1,6 +1,6 @@
 import "./styles";
 import { StrictMode } from "react";
-import { isIosAppUserAgent } from "@mobile/lib/device";
+import { isIosAppUserAgent } from "@seedbook/domain/app-routes";
 import { hydrateRoot } from "react-dom/client";
 import { sitePageFor } from "./pages";
 import { Site } from "./site";

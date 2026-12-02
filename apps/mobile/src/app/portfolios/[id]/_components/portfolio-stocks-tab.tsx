@@ -12,7 +12,6 @@ import {
 import { EditHint, EmptyLine, TabToolbar } from "@mobile/components/mobile/detail-layout";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
-import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { isDriftBreached } from "@mobile/features/portfolio/utils/compute-drift-alert";
 import { driftUnit, formatDriftPercent } from "@mobile/features/portfolio/utils/drift-percent";
 import {
@@ -21,7 +20,6 @@ import {
   withAllocationIds,
 } from "@mobile/features/portfolio/utils/portfolio-stock-rows";
 import {
-  type PortfolioStockSortOption,
   sortPortfolioStockRows,
   stockRowDrift,
 } from "@mobile/features/portfolio/utils/sort-portfolio-stock-rows";
@@ -36,6 +34,8 @@ import { List, ListButtonItem, ListDivider, ListItem } from "@mobile/seed-design
 import { numberToKorean } from "@mobile/utils/number-format";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
+import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
+import type { PortfolioStockSortOption } from "@seedbook/domain/sort-options";
 
 const stockSortOptions = (): SortOptionList<PortfolioStockSortOption> => [
   { value: "driftDesc", label: m.portfolios_detail_stocks_sort_drift_desc() },

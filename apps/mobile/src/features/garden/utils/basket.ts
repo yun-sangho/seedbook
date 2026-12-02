@@ -1,8 +1,8 @@
-import type { GoalItem, PortfolioItem } from "@mobile/features/portfolio/types/types";
-import { currentWishOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { numberToKorean } from "@mobile/utils/number-format";
 import { m } from "@seedbook/domain/copy";
 import { kstDateString } from "@seedbook/domain/kst";
+import { currentWishOf } from "@seedbook/domain/portfolio/goal-progress";
+import type { GoalItem, PortfolioItem } from "@seedbook/domain/portfolio/types";
 import type { PlantKind } from "../plant-3d/plant-options";
 import { shownPlantKind } from "./garden-home";
 

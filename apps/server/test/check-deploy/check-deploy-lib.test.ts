@@ -181,16 +181,23 @@ describe("expectedWorkflows", () => {
     expect(expectedWorkflows(["deploy/deploy-site.sh"])).toEqual(["deploy-site.yml"]);
   });
 
-  it("expects both deploys for app code and shared logic (the server and the site import them)", () => {
-    expect(expectedWorkflows(["apps/mobile/src/lib/device.ts"])).toEqual([
+  it("expects both deploys for shared logic (the server and the site import it)", () => {
+    expect(expectedWorkflows(["packages/domain/src/app-routes.ts"])).toEqual([
       "deploy-web.yml",
       "deploy-site.yml",
     ]);
     expect(expectedWorkflows(["pnpm-lock.yaml"])).toEqual(["deploy-web.yml", "deploy-site.yml"]);
   });
 
-  it("expects only the web deploy for app files the site does not use", () => {
-    expect(expectedWorkflows(["apps/mobile/index.html"])).toEqual(["deploy-web.yml"]);
+  it("expects only the site deploy for app code (the server does not import it, the site does)", () => {
+    expect(expectedWorkflows(["apps/mobile/src/lib/storage-mode.ts"])).toEqual(["deploy-site.yml"]);
+    expect(expectedWorkflows(["packages/tailwind-config/shared-styles.css"])).toEqual([
+      "deploy-site.yml",
+    ]);
+  });
+
+  it("expects no deploy for app files neither the server nor the site uses", () => {
+    expect(expectedWorkflows(["apps/mobile/index.html"])).toEqual([]);
   });
 
   it("expects the web deploy for migrations (the server applies them before listening)", () => {

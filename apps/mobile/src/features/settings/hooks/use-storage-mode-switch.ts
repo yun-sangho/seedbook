@@ -6,13 +6,9 @@ import {
   type MigrationProgress,
   uploadAllToCloud,
 } from "@mobile/lib/storage-migration";
-import {
-  getStorageMode,
-  pushStorageModeToServer,
-  type StorageMode,
-  saveStorageMode,
-} from "@mobile/lib/storage-mode";
+import { getStorageMode, pushStorageModeToServer, saveStorageMode } from "@mobile/lib/storage-mode";
 import { m } from "@seedbook/domain/copy";
+import type { StorageMode } from "@seedbook/domain/storage-mode";
 
 export type SwitchDirection = "to-cloud" | "to-local";
 

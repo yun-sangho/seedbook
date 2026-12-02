@@ -1,5 +1,4 @@
 import type { RebalancingTask } from "@mobile/features/rebalancing/types/types";
-import type { RebalancingTaskSection } from "@mobile/features/rebalancing/utils/collapsed-sections";
 import {
   executedPriceOf,
   executedQuantityOf,
@@ -12,6 +11,7 @@ import {
 import { Badge } from "@mobile/seed-design/ui/badge";
 import { List, ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
 import { formatWithCommas } from "@mobile/utils/number-format";
+import type { RebalancingTaskSection } from "@seedbook/domain/collapsed-sections";
 import { m } from "@seedbook/domain/copy";
 
 /**

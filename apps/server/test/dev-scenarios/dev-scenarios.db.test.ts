@@ -6,8 +6,6 @@ import {
   type StockPricePoint,
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
-import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
-import { progressOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { accountLossRain } from "@mobile/features/portfolio/utils/plant-season";
 import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
@@ -31,7 +29,20 @@ import {
 } from "@seedbook/domain";
 import { kstDateString } from "@seedbook/domain/kst";
 import { kstDaysBetween } from "@seedbook/domain/notifications";
+import { progressOf } from "@seedbook/domain/portfolio/goal-progress";
+import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { consentStatus } from "@server/consents/consents";
+import { scenarioBackup } from "@server/dev-scenarios/backup";
+import { DEV_SCENARIOS, type DevScenario, findScenario } from "@server/dev-scenarios/scenarios";
+import {
+  buildScenario,
+  findScenarioUserId,
+  resetScenario,
+  type ScenarioUser,
+  scenarioIdentity,
+  scenarioTickers,
+} from "@server/dev-scenarios/seed";
+import { SEED_PLAN } from "@server/dev-scenarios/seed-plan";
 import { loadLegalVersions } from "@server/legal/legal-versions";
 import { readStorageMode } from "@server/preferences/storage-mode";
 import { readNotificationSettingsOf } from "@server/push/notification-settings";
@@ -40,17 +51,6 @@ import { openTestDb } from "@test/db/test-db";
 import { eq, getTableColumns, getTableName, inArray, is, sql } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { scenarioBackup } from "./backup";
-import { DEV_SCENARIOS, type DevScenario, findScenario } from "./scenarios";
-import {
-  buildScenario,
-  findScenarioUserId,
-  resetScenario,
-  type ScenarioUser,
-  scenarioIdentity,
-  scenarioTickers,
-} from "./seed";
-import { SEED_PLAN } from "./seed-plan";
 
 /**
  * 모든 dev 시나리오를 최신 마이그레이션 DB 에 시딩하고, 앱이 읽는 길(동기화 pull → store compose, 약관·저장 방식·

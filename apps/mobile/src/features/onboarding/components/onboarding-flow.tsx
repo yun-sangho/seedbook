@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { StorageChoiceScreen } from "@mobile/components/storage-choice-screen";
 import { accountStorage } from "@mobile/lib/account-storage";
-import { APP_HOME } from "@mobile/lib/device";
 import { useHideSplash } from "@mobile/lib/native/splash";
+import { APP_HOME } from "@seedbook/domain/app-routes";
 import {
   initialOnboardingStep,
   ONBOARDING_PROGRESS_KEY,

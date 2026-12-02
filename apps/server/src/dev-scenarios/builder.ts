@@ -1,12 +1,3 @@
-import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
-import type {
-  GoalItem,
-  GoalStage,
-  PlantKind,
-  PlantProgress,
-  PortfolioItem,
-} from "@mobile/features/portfolio/types/types";
-import { goalIdOf, withProgress } from "@mobile/features/portfolio/utils/goal-progress";
 import {
   type AccountCountry,
   type AccountKind,
@@ -30,6 +21,15 @@ import {
   uuidv5,
   wish,
 } from "@seedbook/domain";
+import { INITIAL_PLANT_PROGRESS } from "@seedbook/domain/portfolio/constants";
+import { goalIdOf, withProgress } from "@seedbook/domain/portfolio/goal-progress";
+import type {
+  GoalItem,
+  GoalStage,
+  PlantKind,
+  PlantProgress,
+  PortfolioItem,
+} from "@seedbook/domain/portfolio/types";
 
 /**
  * 시나리오 레코드를 레코드 정의(`@seedbook/domain` `RECORDS`)의 타입으로 만든다. 필드 값의 타입은 정의에서

@@ -16,7 +16,6 @@ import { accountFetch, accountStorage } from "@mobile/lib/account-storage";
 import { apiFetch } from "@mobile/lib/api-client";
 import { useSession } from "@mobile/lib/auth-client";
 import { scenarioOfUserId, signInToDevScenario } from "@mobile/lib/dev-login";
-import { APP_HOME } from "@mobile/lib/device";
 import { reloadApp, restartAppAt } from "@mobile/lib/device-storage";
 import {
   currentDevNotificationState,
@@ -38,6 +37,7 @@ import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "@mobile/seed-design/ui/menu";
 import { Radiomark } from "@mobile/seed-design/ui/radio-group";
 import { Icon, List as SeedList } from "@seed-design/react";
+import { APP_HOME } from "@seedbook/domain/app-routes";
 import { NOTIFICATION_KINDS } from "@seedbook/domain/notifications";
 
 /**

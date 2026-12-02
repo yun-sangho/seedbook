@@ -1,5 +1,5 @@
+import { APP_HOME } from "@seedbook/domain/app-routes";
 import { authClient, currentSessionId } from "./auth-client";
-import { APP_HOME } from "./device";
 import { restartAppAt } from "./device-storage";
 import { forgetBiometricOnSignOut, markSignedOut } from "./native/biometric-login";
 import { getBiometricLoginDeps } from "./native/biometric-login-client";

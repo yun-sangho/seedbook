@@ -3,7 +3,6 @@ import { reloadApp } from "@mobile/lib/device-storage";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { notificationsSupported } from "@mobile/lib/native/dev-notifications";
 import { applyStorageChoice } from "@mobile/lib/storage-choice";
-import type { StorageMode } from "@mobile/lib/storage-mode";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Badge } from "@mobile/seed-design/ui/badge";
 import { Callout } from "@mobile/seed-design/ui/callout";
@@ -13,6 +12,7 @@ import {
   RadioSelectBoxRoot,
 } from "@mobile/seed-design/ui/select-box";
 import { m } from "@seedbook/domain/copy";
+import type { StorageMode } from "@seedbook/domain/storage-mode";
 
 /**
  * 두 방식의 특징 — 앞 세 줄은 같은 순서(서버 · 다른 기기 · 기기 이동)로 두어 줄마다 비교해 고르게 한다 (사용자 결정

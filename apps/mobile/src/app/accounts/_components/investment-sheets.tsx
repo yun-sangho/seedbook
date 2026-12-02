@@ -4,7 +4,6 @@ import { formatMoneyDraft } from "@mobile/components/mobile/input-format";
 import { StockSearchSheet } from "@mobile/features/investments/components/stock-search-sheet";
 import type { HoldingsSortOption } from "@mobile/features/investments/stores/investment-store";
 import type { Stock } from "@mobile/features/investments/types/stock";
-import type { AccountSortOption } from "@mobile/features/investments/utils/sort-accounts";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
@@ -18,6 +17,7 @@ import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { parseNumericString } from "@mobile/utils/number-format";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
+import type { AccountSortOption } from "@seedbook/domain/sort-options";
 
 interface SheetProps {
   open: boolean;

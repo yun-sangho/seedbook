@@ -1,22 +1,10 @@
 import { sortByHoldingsOption } from "@mobile/features/investments/utils/sort-holdings";
-import type { DriftMode } from "../types/types";
+import type { DriftMode } from "@seedbook/domain/portfolio/types";
+import type { PortfolioStockSortOption } from "@seedbook/domain/sort-options";
 import { driftPercent } from "./drift-percent";
 import type { PortfolioStockRow } from "./portfolio-stock-rows";
 
 const nameCollator = new Intl.Collator("ko");
-
-/** 포트폴리오 현황 "종목별" 정렬. 계정 설정(`user_preference.portfolioStockSortOption`)에 저장한다. */
-export const PORTFOLIO_STOCK_SORT_OPTION_VALUES = [
-  "driftDesc",
-  "evalDesc",
-  "evalAsc",
-  "nameAsc",
-  "nameDesc",
-] as const;
-
-export type PortfolioStockSortOption = (typeof PORTFOLIO_STOCK_SORT_OPTION_VALUES)[number];
-
-export const DEFAULT_PORTFOLIO_STOCK_SORT_OPTION: PortfolioStockSortOption = "driftDesc";
 
 /** 종목 행의 이격률. 목표에 없는 보유 종목은 목표 0% 로 본다 (→ 보유 비중이 그대로 이격). */
 export function stockRowDrift(row: PortfolioStockRow, mode: DriftMode): number {

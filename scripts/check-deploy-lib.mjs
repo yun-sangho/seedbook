@@ -14,15 +14,8 @@ export const DEPLOY_WORKFLOWS = [
     paths: [
       // 서버(Hono, apps/server/Dockerfile): API·인증·아이콘·sw.js·앱 경로 redirect·스케줄러. 서비스 이름은 web 그대로다.
       "apps/server/**",
-      // 서버가 `@mobile/*` 로 가져다 쓰는 앱 코드. 네이티브 프로젝트(android·ios)는 빼고.
-      "apps/mobile/src/**",
-      "apps/mobile/public/**",
-      "apps/mobile/index.html",
-      "apps/mobile/package.json",
-      "apps/mobile/tsconfig.json",
-      "apps/mobile/vite.config.ts",
-      "apps/mobile/postcss.config.js",
-      "packages/tailwind-config/**",
+      // 앱 화면 코드(apps/mobile)·스타일(packages/tailwind-config)은 넣지 않는다 — 서버는 앱 코드를 import 하지 않는다
+      // (biome.json noRestrictedImports). 앱 화면만 바뀌면 서버를 배포하지 않는다.
       // 서버가 듣기 전에 적용하는 DB 마이그레이션 (이미지에 담는다).
       "packages/database/migrations/**",
       // 공통: DB 클라이언트·스키마·수집 로직, 공용 순수 로직, 의존성 설치에 영향을 주는 루트 파일, compose,

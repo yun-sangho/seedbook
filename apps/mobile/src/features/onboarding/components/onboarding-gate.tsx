@@ -4,14 +4,14 @@ import { ProfileSetupGate } from "@mobile/components/profile-setup-gate";
 import { StorageChoiceGate } from "@mobile/components/storage-choice-gate";
 import { useSession } from "@mobile/lib/auth-client";
 import { useCopyVersion } from "@mobile/lib/live-copy";
+import { randomNickname } from "@mobile/lib/seed-identity/seed-nickname";
+import { fetchPendingStorageChoice, type PendingStorageChoice } from "@mobile/lib/storage-choice";
+import { m } from "@seedbook/domain/copy";
 import {
   needsProfileSetup,
   type ProfileUser,
   setupNicknameDefault,
-} from "@mobile/lib/seed-identity/profile";
-import { randomNickname } from "@mobile/lib/seed-identity/seed-nickname";
-import { fetchPendingStorageChoice, type PendingStorageChoice } from "@mobile/lib/storage-choice";
-import { m } from "@seedbook/domain/copy";
+} from "@seedbook/domain/seed-identity/profile";
 import { clearOnboardingProgress, OnboardingFlow } from "./onboarding-flow";
 
 type GateState =

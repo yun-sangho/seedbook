@@ -1,7 +1,7 @@
 import { kindForPortfolio } from "@mobile/features/garden/utils/garden-home";
+import { goalIdOf } from "@seedbook/domain/portfolio/goal-progress";
+import type { GoalItem } from "@seedbook/domain/portfolio/types";
 import { describe, expect, it } from "vitest";
-import type { GoalItem } from "../types/types";
-import { goalIdOf } from "./goal-progress";
 import { goalPeriod, goalSeasons } from "./goal-seasons";
 
 const P = "0b5e4e8c-5f3a-4c7e-9a51-6f0f2d1e8a11";

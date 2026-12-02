@@ -1,6 +1,6 @@
 import { kstDateString } from "@seedbook/domain/kst";
 import type { LegalDocumentId, LegalDocumentVersion } from "@seedbook/domain/legal";
-import { type DocumentPage, documentPage } from "./catalog";
+import { type DocumentPage, documentPage } from "@seedbook/domain/legal/catalog";
 
 export type LegalDocumentLoad =
   | { status: "loaded"; today: string; page: DocumentPage }

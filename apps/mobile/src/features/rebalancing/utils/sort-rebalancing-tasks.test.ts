@@ -1,11 +1,7 @@
+import type { RebalancingTaskSort } from "@seedbook/domain/sort-options";
 import { describe, expect, it } from "vitest";
 import type { RebalancingTask } from "../types/types";
-import {
-  DEFAULT_REBALANCING_TASK_SORT,
-  isRebalancingTaskSort,
-  type RebalancingTaskSort,
-  sortRebalancingTasks,
-} from "./sort-rebalancing-tasks";
+import { sortRebalancingTasks } from "./sort-rebalancing-tasks";
 
 function task(
   name: string,
@@ -36,10 +32,6 @@ function task(
 const names = (tasks: RebalancingTask[]) => tasks.map((t) => t.name);
 
 describe("sortRebalancingTasks", () => {
-  it("기본 정렬은 이름 내림차순이다", () => {
-    expect(DEFAULT_REBALANCING_TASK_SORT).toBe("nameDesc");
-  });
-
   // 시작할 때 계산된 순서 (매도 → 매수, 금액 큰 순)
   const tasks = [
     task("KODEX 미국S&P500", "sell", { amount: 500 }),
@@ -151,19 +143,5 @@ describe("sortRebalancingTasks", () => {
 
     expect(names(sortRebalancingTasks(ties, "evalDesc", () => 1))).toEqual(["X", "Y"]);
     expect(ties).toEqual(copy);
-  });
-});
-
-describe("isRebalancingTaskSort", () => {
-  it("accepts the four sort options", () => {
-    for (const value of ["nameDesc", "nameAsc", "evalDesc", "evalAsc"]) {
-      expect(isRebalancingTaskSort(value), value).toBe(true);
-    }
-  });
-
-  it("rejects anything else (removed options, other types)", () => {
-    for (const value of ["default", "driftDesc", "tradeDesc", "", null, 1, undefined]) {
-      expect(isRebalancingTaskSort(value), String(value)).toBe(false);
-    }
   });
 });
