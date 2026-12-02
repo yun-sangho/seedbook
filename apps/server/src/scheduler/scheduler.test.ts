@@ -14,8 +14,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock("./job-run", () => ({
   runOnce: async (_db: unknown, slot: { job: string; slot: string }, run: () => Promise<void>) => {
     mocks.calls.push(slot);
-    await run();
-    return "done";
+    try {
+      await run();
+      return "done";
+    } catch {
+      return "failed";
+    }
   },
 }));
 
@@ -130,6 +134,7 @@ describe("startScheduler", () => {
       db,
       schedule: fakeSchedule().schedule,
       now: () => TUESDAY_1700_KST,
+      retryDelaysMs: [],
       jobs: [
         {
           name: "broken",
@@ -143,6 +148,130 @@ describe("startScheduler", () => {
     });
     await handle.idle();
     expect(mocks.calls.map((call) => call.job)).toEqual(["broken", "fine"]);
+  });
+});
+
+describe("same-day retry", () => {
+  it("runs a failed slot again after each delay until it succeeds", async () => {
+    let attempts = 0;
+    const handle = startScheduler({
+      db,
+      schedule: fakeSchedule().schedule,
+      now: () => TUESDAY_1700_KST,
+      retryDelaysMs: [1, 1, 1],
+      jobs: [
+        {
+          name: "flaky",
+          at: "16:30",
+          run: async () => {
+            attempts += 1;
+            if (attempts < 3) throw new Error("naver down");
+          },
+        },
+      ],
+    });
+    await handle.idle();
+    expect(attempts).toBe(3);
+    expect(mocks.calls).toEqual(Array(3).fill({ job: "flaky", slot: "2026-12-01 16:30" }));
+  });
+
+  it("gives up for the day after the last delay", async () => {
+    let attempts = 0;
+    const handle = startScheduler({
+      db,
+      schedule: fakeSchedule().schedule,
+      now: () => TUESDAY_1700_KST,
+      retryDelaysMs: [1, 1],
+      jobs: [
+        {
+          name: "down",
+          at: "16:30",
+          run: async () => {
+            attempts += 1;
+            throw new Error("naver down");
+          },
+        },
+      ],
+    });
+    await handle.idle();
+    expect(attempts).toBe(3);
+  });
+
+  it("does not hold up other jobs while waiting to retry", async () => {
+    const order: string[] = [];
+    const { registered, schedule } = fakeSchedule();
+    let failedOnce = false;
+    const handle = startScheduler({
+      db,
+      schedule,
+      now: () => TUESDAY_1700_KST,
+      retryDelaysMs: [50],
+      jobs: [
+        {
+          name: "flaky",
+          at: "06:00",
+          run: async () => {
+            order.push("flaky");
+            if (!failedOnce) {
+              failedOnce = true;
+              throw new Error("boom");
+            }
+          },
+        },
+        { name: "other", at: "20:00", run: async () => void order.push("other") },
+      ],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    registered[1]?.fire();
+    await handle.idle();
+    expect(order).toEqual(["flaky", "other", "flaky"]);
+  });
+
+  it("drops a pending retry on stop", async () => {
+    let attempts = 0;
+    const handle = startScheduler({
+      db,
+      schedule: fakeSchedule().schedule,
+      now: () => TUESDAY_1700_KST,
+      retryDelaysMs: [60_000],
+      jobs: [
+        {
+          name: "down",
+          at: "16:30",
+          run: async () => {
+            attempts += 1;
+            throw new Error("naver down");
+          },
+        },
+      ],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(await handle.stop(1_000)).toBe(true);
+    await handle.idle();
+    expect(attempts).toBe(1);
+  });
+
+  it("retries a slot whose job_run could not be read or written", async () => {
+    let attempts = 0;
+    vi.resetModules();
+    vi.doMock("./job-run", () => ({
+      runOnce: async () => {
+        attempts += 1;
+        if (attempts === 1) throw new Error("connection refused");
+        return "done";
+      },
+    }));
+    const fresh = await import("./scheduler");
+    const handle = fresh.startScheduler({
+      db,
+      schedule: fakeSchedule().schedule,
+      now: () => TUESDAY_1700_KST,
+      retryDelaysMs: [1],
+      jobs: [{ name: "daily-close", at: "16:30", run: async () => {} }],
+    });
+    await handle.idle();
+    vi.doUnmock("./job-run");
+    expect(attempts).toBe(2);
   });
 });
 

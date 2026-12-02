@@ -110,6 +110,18 @@ export interface WriteContext {
   now?: () => string;
 }
 
+/** 이번 쓰기로 바뀌는 레코드 (쓰기 전에 함께 저장할 값을 계산할 때 — `writeRecords` 의 `alongside`). */
+export type WrittenRecord =
+  | {
+      op: "put";
+      type: string;
+      id: string;
+      parentId: string | null;
+      sortKey: string | null;
+      data: Record<string, unknown>;
+    }
+  | { op: "delete"; type: string; id: string };
+
 export interface WriteOutcome {
   written: number;
   unchanged: number;
@@ -278,8 +290,9 @@ export async function prepareRecordWrites(
   driver: SqlDriver,
   writes: RecordWrite[],
   context: WriteContext
-): Promise<{ statements: SqlStatement[]; outcome: WriteOutcome }> {
+): Promise<{ statements: SqlStatement[]; outcome: WriteOutcome; changed: WrittenRecord[] }> {
   const now = (context.now ?? (() => new Date().toISOString()))();
+  const changed: WrittenRecord[] = [];
   const last = new Map<string, RecordWrite>();
   for (const write of writes) {
     last.delete(key(write.type, write.id));
@@ -322,6 +335,7 @@ export async function prepareRecordWrites(
         sql: "UPDATE records SET deletedAt = ?, updatedAt = ? WHERE type = ? AND id = ?",
         params: [now, now, write.type, write.id],
       });
+      changed.push({ op: "delete", type: write.type, id: write.id });
       outcome.deleted += 1;
       continue;
     }
@@ -429,18 +443,27 @@ export async function prepareRecordWrites(
         now,
       ],
     });
+    changed.push({ op: "put", type: write.type, id: write.id, parentId, sortKey, data: merged });
     outcome.written += 1;
   }
-  return { statements, outcome };
+  return { statements, outcome, changed };
 }
 
-/** 기기 레코드 쓰기의 단일 경로. 한 트랜잭션으로 저장한다. */
+/**
+ * 기기 레코드 쓰기의 단일 경로. 한 트랜잭션으로 저장한다.
+ *
+ * `alongside` 는 이번 쓰기로 바뀌는 레코드를 보고 같은 트랜잭션에 함께 넣을 문장을 돌려준다 — 동기화
+ * 상태(outbox·섀도)를 레코드와 함께 저장해, 둘 중 하나만 남는 일이 없게 한다 (`device-record-store.ts`).
+ */
 export async function writeRecords(
   driver: SqlDriver,
   writes: RecordWrite[],
-  context: WriteContext
+  context: WriteContext,
+  alongside?: (changed: WrittenRecord[]) => Promise<SqlStatement[]>
 ): Promise<WriteOutcome> {
-  const { statements, outcome } = await prepareRecordWrites(driver, writes, context);
+  const prepared = await prepareRecordWrites(driver, writes, context);
+  const { outcome } = prepared;
+  const statements = [...prepared.statements, ...((await alongside?.(prepared.changed)) ?? [])];
   if (statements.length > 0) await driver.batch(statements);
   if (outcome.quarantined.length > 0) {
     // 값은 남기지 않는다 (진단 로그는 건수·코드만, 설계 §5.7.2).

@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { createNativeDeviceStorage, type DeviceStorage } from "@mobile/lib/device-storage";
+import type { SqlDriver } from "@mobile/lib/native/device-db/sql-driver";
+import { createNodeSqliteDriver } from "@mobile/lib/native/device-db/testing/node-sqlite-driver";
 import { buildRecordBackup, parseBackupFile } from "@mobile/lib/sync/v2/backup";
 import { createSyncEngine } from "@mobile/lib/sync/v2/engine";
 import { finishCloudForLocal, mergeLocalIntoCloud } from "@mobile/lib/sync/v2/mode-switch";
+import { createRecordLayer } from "@mobile/lib/sync/v2/record-layer";
 import { composeStore, INVESTMENT_STORE, PORTFOLIO_STORE } from "@mobile/lib/sync/v2/store-records";
 import { memoryDevice } from "@mobile/lib/sync/v2/testing";
 import { encodeCursor, handlePull } from "@server/sync/v2/pull";
@@ -44,6 +48,59 @@ function device(userId: string, options: { cloud?: boolean } = {}) {
     >;
   return { ...d, engine, online, investments };
 }
+
+/** 빈 localStorage (앱은 옛 값을 옮길 때만 본다). */
+const noLegacyStorage = {
+  getItem: () => null,
+  setItem: () => undefined,
+  removeItem: () => undefined,
+  clear: () => undefined,
+  key: () => null,
+  length: 0,
+};
+
+/**
+ * 앱처럼 SQLite 기기 저장소를 쓰는 기기. `die()` 뒤로는 SQLite 쓰기가 끝나지 않는다 (WebView 가 죽었다).
+ * 같은 SQLite 로 `reopen()` 하면 앱을 다시 연 것이다.
+ */
+async function appDevice(userId: string, sqlite: SqlDriver = createNodeSqliteDriver()) {
+  let dead = false;
+  let allowed = 0;
+  const driver: SqlDriver = {
+    query: sqlite.query,
+    batch: (statements) => {
+      if (dead && allowed-- <= 0) return new Promise<void>(() => undefined);
+      return sqlite.batch(statements);
+    },
+  };
+  const storage: DeviceStorage = createNativeDeviceStorage(async () => driver, noLegacyStorage);
+  await storage.whenReady();
+  const layer = createRecordLayer({
+    store: () => storage.recordStore(""),
+    kv: storage,
+    isCloud: () => true,
+  });
+  const engine = createSyncEngine({ layer, client: "test", fetchFn: serverFetch(userId) });
+  const investments = async () =>
+    composeStore(INVESTMENT_STORE, await layer.loadRecords()).investments as Array<
+      Record<string, unknown> & { holdings: Array<Record<string, unknown>> }
+    >;
+  return {
+    layer,
+    engine,
+    investments,
+    /** 이제부터 SQLite 쓰기 `writes` 번만 끝나고 앱이 죽는다. */
+    die: (writes: number) => {
+      dead = true;
+      allowed = writes;
+    },
+    reopen: () => appDevice(userId, sqlite),
+  };
+}
+
+const settle = async () => {
+  for (let n = 0; n < 20; n += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 const ids = () => ({
   account: randomUUID(),
@@ -94,6 +151,39 @@ function accountsEnvelope(
 }
 
 describe("sync v2 client against the real handlers", () => {
+  it("sends an edit saved just before the app died, and another device's pull does not undo it", async () => {
+    const userId = await createTestUser();
+    const i = ids();
+    const a = await appDevice(userId);
+    const b = device(userId);
+
+    await a.layer.saveStore(INVESTMENT_STORE, accountsEnvelope(i));
+    expect(await a.engine.sync()).toBe("ok");
+    expect(await b.engine.sync()).toBe("ok");
+
+    // A 의 편집: 레코드 쓰기 하나만 끝나고 앱이 죽는다.
+    a.die(1);
+    void a.layer.saveStore(INVESTMENT_STORE, accountsEnvelope(i, { quantity1: 12 }));
+    await settle();
+
+    // 그동안 B 는 다른 필드를 고친다.
+    await b.layer.saveStore(INVESTMENT_STORE, accountsEnvelope(i, { principal: 2_000_000 }));
+    expect(await b.engine.sync()).toBe("ok");
+
+    // A 를 다시 열어 동기화한다.
+    const reopened = await a.reopen();
+    expect(await reopened.engine.sync()).toBe("ok");
+    expect(await b.engine.sync()).toBe("ok");
+
+    for (const d of [reopened, b]) {
+      const [account] = await d.investments();
+      expect(account?.principal).toBe(2_000_000);
+      expect(account?.holdings).toContainEqual(
+        expect.objectContaining({ id: i.holding1, quantity: 12 })
+      );
+    }
+  });
+
   it("brings an old offline device back without losing either device's edits", async () => {
     const userId = await createTestUser();
     const i = ids();

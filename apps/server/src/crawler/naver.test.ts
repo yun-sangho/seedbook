@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import {
+  fetchAllStockPrices,
   fetchAllStocks,
   fetchStockDailyPrice,
   type StockRef,
@@ -210,5 +211,120 @@ describe("fetchStockDailyPrice", () => {
     const result = await fetchStockDailyPrice(ref, new Date("2025-01-02"));
 
     expect(result).toBeNull();
+  });
+});
+
+describe("fetchAllStockPrices", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const DAY = new Date("2025-01-02T10:00:00+09:00");
+
+  function refs(count: number): StockRef[] {
+    return Array.from({ length: count }, (_, i) => ({
+      market: "KOSPI",
+      ticker: String(i).padStart(6, "0"),
+    }));
+  }
+
+  function chartBody(close: number): Response {
+    return jsonBody([
+      {
+        localDate: "20250102",
+        closePrice: close,
+        openPrice: close,
+        highPrice: close,
+        lowPrice: close,
+        accumulatedTradingVolume: 1,
+      },
+    ]);
+  }
+
+  async function settle<T>(promise: Promise<T>): Promise<T | Error> {
+    const settled = promise.catch((e: unknown) => (e instanceof Error ? e : new Error(String(e))));
+    await vi.runAllTimersAsync();
+    return settled;
+  }
+
+  it("counts request errors apart from days with no trade", async () => {
+    const fetchMock = makeFetchMock((url) => {
+      if (url.includes("/000000/")) return new Response("boom", { status: 404 });
+      if (url.includes("/000001/")) return jsonBody([]);
+      return chartBody(1000);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await settle(fetchAllStockPrices(refs(3), DAY));
+
+    expect(result).toMatchObject({ total: 3, failed: 1, empty: 1 });
+    expect(result instanceof Error ? [] : result.prices.map((p) => p.stockTicker)).toEqual([
+      "000002",
+    ]);
+  });
+
+  it("treats a market holiday (every stock empty) as no failure", async () => {
+    vi.stubGlobal(
+      "fetch",
+      makeFetchMock(() => jsonBody([]))
+    );
+
+    const result = await settle(fetchAllStockPrices(refs(20), DAY));
+
+    expect(result).toMatchObject({ total: 20, failed: 0, empty: 20, prices: [] });
+  });
+
+  it("stops after too many failures in a row instead of trying every stock", async () => {
+    const fetchMock = makeFetchMock(() => new TypeError("network down"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await settle(
+      fetchAllStockPrices(refs(500), DAY, { maxConsecutiveFailures: 10, concurrency: 5 })
+    );
+
+    expect(result).toBeInstanceOf(Error);
+    expect((result as Error).message).toContain("10 in a row");
+    // 10 실패 = 2 묶음. 종목마다 3번(처음 + 재시도 2번) 부른다.
+    expect(fetchMock).toHaveBeenCalledTimes(10 * 3);
+  });
+
+  it("keeps going when failures are scattered between successes", async () => {
+    let call = 0;
+    vi.stubGlobal(
+      "fetch",
+      makeFetchMock((url) => {
+        call += 1;
+        // 다섯 종목에 하나씩만 실패 — 연속 실패가 쌓이지 않는다.
+        if (Number(url.match(/item\/(\d+)\//)?.[1]) % 5 === 0)
+          return new Response("x", { status: 404 });
+        return chartBody(1000);
+      })
+    );
+
+    const result = await settle(fetchAllStockPrices(refs(50), DAY, { maxConsecutiveFailures: 3 }));
+
+    expect(result).toMatchObject({ total: 50, failed: 10 });
+    expect(call).toBe(50);
+  });
+
+  it("gives up once the deadline passes", async () => {
+    vi.stubGlobal(
+      "fetch",
+      makeFetchMock(() => chartBody(1000))
+    );
+
+    const result = await settle(
+      fetchAllStockPrices(refs(100), DAY, { concurrency: 5, deadlineMs: 1_000 })
+    );
+
+    // 묶음마다 100ms 쉬므로 1초면 열 묶음쯤에서 멈춘다.
+    expect(result).toBeInstanceOf(Error);
+    expect((result as Error).message).toContain("deadline");
   });
 });

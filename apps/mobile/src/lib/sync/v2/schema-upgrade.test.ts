@@ -197,5 +197,6 @@ describe("record layer", () => {
     expect(device.kv.getItem(DEVICE_SCHEMA_KEY)).toBe(String(SCHEMA_VERSION));
     // 로컬 모드는 동기화 상태를 만들지 않는다.
     expect(device.kv.getItem(SYNC_STATE_KEY)).toBeNull();
+    expect(JSON.parse(device.kv.getItem("seedbook.records") ?? "{}").sync).toBeUndefined();
   });
 });
