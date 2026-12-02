@@ -23,8 +23,6 @@ async function createLegacyKakaoUser(kakaoId: string) {
   await db.insert(schema.user).values({
     id: userId,
     name: "홍길동",
-    email: `${userId}@kakao.example`,
-    emailVerified: true,
     image: "https://k.kakaocdn.net/hong.jpg",
     createdAt: T0,
     updatedAt: T0,
@@ -80,21 +78,6 @@ function newKakaoId(): string {
 }
 
 describe("scrubPersonalInfo (real Postgres)", () => {
-  it("replaces name, email and photo with the fixed values from the kakao id", async () => {
-    const kakaoId = newKakaoId();
-    const userId = await createLegacyKakaoUser(kakaoId);
-
-    await scrubPersonalInfo(db);
-
-    const { user } = await rowsOf(userId);
-    expect(user).toMatchObject({
-      email: `kakao-${kakaoId}@users.seedbook.invalid`,
-      name: "사용자",
-      image: null,
-      emailVerified: false,
-    });
-  });
-
   it("clears OAuth tokens but keeps the kakao link", async () => {
     const kakaoId = newKakaoId();
     const userId = await createLegacyKakaoUser(kakaoId);
@@ -133,31 +116,15 @@ describe("scrubPersonalInfo (real Postgres)", () => {
     expect(await rowsOf(userId)).toEqual(once);
   });
 
-  it("leaves a name chosen after the scrub alone when run again", async () => {
+  it("leaves the name and photo a user chose alone", async () => {
     const userId = await createLegacyKakaoUser(newKakaoId());
-    await scrubPersonalInfo(db);
-    await db.update(schema.user).set({ name: "씨앗이" }).where(eq(schema.user.id, userId));
+    await db
+      .update(schema.user)
+      .set({ name: "씨앗이", image: "seed:seed-1-sun" })
+      .where(eq(schema.user.id, userId));
 
     await scrubPersonalInfo(db);
 
-    expect((await rowsOf(userId)).user?.name).toBe("씨앗이");
-  });
-
-  it("leaves users without a social account alone", async () => {
-    const userId = `credential-${randomUUID()}`;
-    createdUserIds.push(userId);
-    await db.insert(schema.user).values({
-      id: userId,
-      name: "개발자",
-      email: `${userId}@test.local`,
-      emailVerified: true,
-      createdAt: T0,
-      updatedAt: T0,
-    });
-
-    await scrubPersonalInfo(db);
-
-    const { user } = await rowsOf(userId);
-    expect(user).toMatchObject({ name: "개발자", email: `${userId}@test.local` });
+    expect((await rowsOf(userId)).user).toMatchObject({ name: "씨앗이", image: "seed:seed-1-sun" });
   });
 });

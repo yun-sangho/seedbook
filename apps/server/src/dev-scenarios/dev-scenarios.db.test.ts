@@ -102,8 +102,10 @@ async function seedStocks() {
 }
 
 async function deleteScenarioUsers() {
-  const emails = DEV_SCENARIOS.map((s) => scenarioIdentity(s.name).email);
-  await db.delete(schema.user).where(inArray(schema.user.email, emails));
+  for (const scenario of DEV_SCENARIOS) {
+    const userId = await findScenarioUserId(db, scenario.name);
+    if (userId) await db.delete(schema.user).where(eq(schema.user.id, userId));
+  }
 }
 
 const users = new Map<string, ScenarioUser>();

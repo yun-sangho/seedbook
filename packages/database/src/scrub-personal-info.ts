@@ -1,10 +1,7 @@
-import { ANONYMOUS_EMAIL_DOMAIN, ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
 import { sql } from "drizzle-orm";
 import type { Database } from "./client";
 
 export interface ScrubResult {
-  /** 이름·이메일·사진을 고정 값으로 바꾼 사용자 수. */
-  users: number;
   /** OAuth 토큰을 지운 계정 연결 수. */
   accounts: number;
   /** 접속 IP·User-Agent 를 지운 세션 수. */
@@ -16,9 +13,9 @@ export interface ScrubResult {
 /**
  * 이미 저장된 신상 정보를 지운다 (`anonymous-identity.ts` 의 원칙을 기존 행에 적용).
  *
- * - 소셜 계정이 있는 사용자: 이메일을 가장 먼저 연결한 소셜 계정의 고정 이메일로, 이름을 기본 이름으로,
- *   사진을 null 로 바꾼다. 이미 고정 이메일인 사용자는 건드리지 않는다 — 다시 돌려도 사용자가 나중에
- *   정한 이름·아바타를 덮어쓰지 않는다.
+ * - 사용자 이메일은 칸째 지웠다 (마이그레이션 0044). 이름·사진은 이 정리가 처음 돌 때 고정 값으로 바꿨다 —
+ *   그 단계는 이미 고정 이메일인 사용자를 건너뛰어 멱등이었는데, 이메일 칸이 없어 더 가릴 수 없으므로 뺐다
+ *   (다시 돌면 사용자가 정한 닉네임을 덮어쓴다).
  * - 계정 연결: OAuth access/refresh/id 토큰과 만료 시각을 null 로.
  * - 세션: 접속 IP·User-Agent 를 null 로. 기기 자격 증명: User-Agent 를 null 로.
  *
@@ -26,24 +23,6 @@ export interface ScrubResult {
  */
 export async function scrubPersonalInfo(db: Database): Promise<ScrubResult> {
   return db.transaction(async (tx) => {
-    const users = await tx.execute(sql`
-      WITH first_social AS (
-        SELECT DISTINCT ON ("userId") "userId", "providerId", "accountId"
-        FROM "seedbook"."account"
-        WHERE "providerId" <> 'credential'
-        ORDER BY "userId", "createdAt", "id"
-      )
-      UPDATE "seedbook"."user" AS u
-      SET "email" = lower(f."providerId" || '-' || f."accountId" || '@' || ${ANONYMOUS_EMAIL_DOMAIN}),
-          "name" = ${ANONYMOUS_USER_NAME},
-          "image" = NULL,
-          "emailVerified" = false,
-          "updatedAt" = now()
-      FROM first_social AS f
-      WHERE u."id" = f."userId"
-        AND u."email" NOT LIKE ${`%@${ANONYMOUS_EMAIL_DOMAIN}`}
-    `);
-
     const accounts = await tx.execute(sql`
       UPDATE "seedbook"."account"
       SET "accessToken" = NULL,
@@ -71,7 +50,6 @@ export async function scrubPersonalInfo(db: Database): Promise<ScrubResult> {
     `);
 
     return {
-      users: users.count,
       accounts: accounts.count,
       sessions: sessions.count,
       deviceCredentials: deviceCredentials.count,

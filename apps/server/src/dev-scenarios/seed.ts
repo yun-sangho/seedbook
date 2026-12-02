@@ -3,7 +3,7 @@ import { consentDocuments } from "@mobile/lib/legal/catalog";
 import { seedAvatarKey } from "@mobile/lib/seed-identity/seed-avatar";
 import { type Database, lockChangeSeqs, schema } from "@seedbook/database";
 import { RECORDS } from "@seedbook/domain";
-import { ANONYMOUS_USER_NAME, anonymousEmail } from "@seedbook/domain/anonymous-identity";
+import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
 import { kstDateString } from "@seedbook/domain/kst";
 import { parseNotificationSettings } from "@seedbook/domain/notifications";
 import { parseSnapshotPayloads } from "@seedbook/domain/v1/account-snapshot-record";
@@ -13,7 +13,7 @@ import { loadLegalVersions } from "@server/legal/legal-versions";
 import { chooseStorageMode } from "@server/preferences/storage-mode";
 import { writeNotificationSettings } from "@server/push/notification-settings";
 import { applyOp } from "@server/sync/v2/record-repo";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, TransactionRollbackError } from "drizzle-orm";
 import {
   completeRecords,
   type ScenarioRecord,
@@ -29,7 +29,8 @@ import { type DevScenario, findScenario, type ScenarioServerState } from "./scen
  * - 약관 동의: `recordConsents` (지금 공개된 버전), 저장 방식: `chooseStorageMode`, 알림 설정:
  *   `writeNotificationSettings`.
  *
- * 시나리오 사용자는 시나리오마다 고정 이메일·세션 토큰을 쓴다. **되돌리기(reset)는 사용자를 지우고(모든 행이
+ * 시나리오 사용자는 시나리오마다 고정 로그인 수단(계정 연결 `dev-scenario`/시나리오 이름 — 실제 로그인이
+ * (provider, 식별 번호) 로 사용자를 찾는 것과 같다)·세션 토큰을 쓴다. **되돌리기(reset)는 사용자를 지우고(모든 행이
  * cascade 로 지워진다) 새 id 로 다시 만든다** — 세션 토큰이 같아 로그인한 브라우저는 그대로 새 계정으로 열리고,
  * 기기 저장소는 계정 id 로 나뉘어 있어 지난 상태(첫 가입 흐름의 진행, local 모드 데이터, 동기화 커서)가 남지
  * 않는다.
@@ -37,23 +38,27 @@ import { type DevScenario, findScenario, type ScenarioServerState } from "./scen
  * 운영 DB 에서 돌지 않게 호출하는 쪽(`scripts/dev-scenarios.ts`, `/api/auth/dev-login`)이 `guard.ts` 로 막는다.
  */
 
-/** 시나리오 사용자의 고정 값. `dev` 는 예전 dev 사용자(`dev-user-v1`)의 이메일·세션을 그대로 쓴다. */
+/** 시나리오 사용자의 로그인 수단(계정 연결)의 provider. 앱 화면은 모르는 provider 를 보이지 않는다. */
+export const DEV_SCENARIO_PROVIDER = "dev-scenario";
+
+/**
+ * 시나리오 사용자의 고정 값. `accountRowId` 는 계정 연결 행의 id 로, 같은 시나리오 사용자를 둘 만들지 않게
+ * 막는다 (기본 키). `dev` 는 예전 dev 사용자(`dev-user-v1`)의 세션을 그대로 쓴다.
+ */
 export interface ScenarioIdentity {
-  email: string;
+  accountRowId: string;
+  accountId: string;
   sessionId: string;
   sessionToken: string;
 }
 
 export function scenarioIdentity(name: string): ScenarioIdentity {
+  const account = { accountRowId: `${DEV_SCENARIO_PROVIDER}-${name}`, accountId: name };
   if (name === "dev") {
-    return {
-      email: anonymousEmail("dev", "dev-user-v1"),
-      sessionId: "dev-session-v1",
-      sessionToken: "dev-session-token-v1",
-    };
+    return { ...account, sessionId: "dev-session-v1", sessionToken: "dev-session-token-v1" };
   }
   return {
-    email: anonymousEmail("dev-scenario", name),
+    ...account,
     sessionId: `dev-session-${name}`,
     sessionToken: `dev-session-token-${name}`,
   };
@@ -246,21 +251,36 @@ async function createScenarioUser(
 ): Promise<ScenarioUser | null> {
   const identity = scenarioIdentity(scenario.name);
   const userId = `dev-${scenario.name}-${randomUUID().slice(0, 8)}`;
-  const inserted = await db
-    .insert(schema.user)
-    .values({
-      id: userId,
-      email: identity.email,
-      name: scenario.profile?.nickname ?? ANONYMOUS_USER_NAME,
-      image: scenario.profile ? seedAvatarKey(scenario.profile.avatar) : null,
-      emailVerified: true,
-      createdAt: now,
-      updatedAt: now,
+  const created = await db
+    .transaction(async (tx) => {
+      await tx.insert(schema.user).values({
+        id: userId,
+        name: scenario.profile?.nickname ?? ANONYMOUS_USER_NAME,
+        image: scenario.profile ? seedAvatarKey(scenario.profile.avatar) : null,
+        createdAt: now,
+        updatedAt: now,
+      });
+      const linked = await tx
+        .insert(schema.account)
+        .values({
+          id: identity.accountRowId,
+          providerId: DEV_SCENARIO_PROVIDER,
+          accountId: identity.accountId,
+          userId,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoNothing()
+        .returning({ id: schema.account.id });
+      // 동시에 다른 요청이 만들었다 — 이 사용자는 만들지 않는다.
+      if (linked.length === 0) tx.rollback();
+      return true;
     })
-    .onConflictDoNothing()
-    .returning({ id: schema.user.id });
-  // 동시에 다른 요청이 만들었다.
-  if (inserted.length === 0) return null;
+    .catch((error: unknown) => {
+      if (error instanceof TransactionRollbackError) return false;
+      throw error;
+    });
+  if (!created) return null;
 
   try {
     await ensureSession(db, userId, identity, now);
@@ -279,11 +299,11 @@ async function createScenarioUser(
 
 /** 시나리오 사용자의 id (없으면 null). */
 export async function findScenarioUserId(db: Database, name: string): Promise<string | null> {
-  const row = await db.query.user.findFirst({
-    where: (t, { eq }) => eq(t.email, scenarioIdentity(name).email),
-    columns: { id: true },
+  const row = await db.query.account.findFirst({
+    where: (t, { eq }) => eq(t.id, scenarioIdentity(name).accountRowId),
+    columns: { userId: true },
   });
-  return row?.id ?? null;
+  return row?.userId ?? null;
 }
 
 /**
@@ -316,6 +336,7 @@ export async function resetScenario(
   now = new Date()
 ): Promise<ScenarioUser> {
   requireScenario(name);
-  await db.delete(schema.user).where(eq(schema.user.email, scenarioIdentity(name).email));
+  const existing = await findScenarioUserId(db, name);
+  if (existing) await db.delete(schema.user).where(eq(schema.user.id, existing));
   return ensureScenario(db, name, now);
 }

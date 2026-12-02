@@ -24,8 +24,8 @@ export const SEED_PLAN: Record<string, SeedPlanEntry> = {
   user: { by: "scenarios", note: "시나리오마다 한 명 (닉네임·씨앗 아바타)" },
   session: { by: "scenarios", note: "시나리오마다 고정 토큰 세션 (빠른 로그인)" },
   account: {
-    by: "none",
-    reason: "카카오·Apple 계정 연결 — 빠른 로그인은 세션만 쓰고, 연결은 실제 로그인으로 만든다",
+    by: "scenarios",
+    note: "시나리오 사용자를 찾는 `dev-scenario` 연결 하나 (카카오·Apple 연결은 실제 로그인으로 만든다)",
   },
   verification: { by: "none", reason: "OAuth 진행 중 임시 값 — 로그인할 때만 생긴다" },
   device_credential: {
