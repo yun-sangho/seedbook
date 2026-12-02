@@ -1,17 +1,19 @@
-# 네이티브 앱 빌드·서명·업로드. CI 는 .github/workflows/release-app.yml 이 부르고, 로컬은 apps/mobile 에서
-# `bundle exec fastlane <platform> <lane>` 로 돈다. 웹 번들(vite build)과 `cap sync` 는 부르기 전에 끝나 있어야 한다.
+# 네이티브 앱 빌드·서명·업로드. 맥에서만 돈다 (GitHub Actions 로는 앱을 빌드하지 않는다 — 2026-12 결정).
+# 스토어 릴리스는 `pnpm release:ios-local`·`pnpm release:android-local` (scripts/release-local.ts) 이 1Password 의 키를
+# `op run` 으로 env 에 넣어 `ios beta_local`·`android release_local` 을 부른다. 이 둘은 번들 빌드·`cap sync` 까지 한다.
+# 그 밖의 lane(ios build·android build 등)은 웹 번들(vite build)과 `cap sync` 가 끝나 있어야 한다.
 #
-# 버전: marketing version = apps/mobile/package.json `version` 하나. 빌드 번호는 SEEDBOOK_BUILD_NUMBER 가 바닥값
-# (CI: run number + Variable BUILD_NUMBER_OFFSET, 로컬 기본 1)이고, TestFlight 에 올리는 lane(beta·beta_local)은
-# App Store Connect 의 마지막 업로드 + 1 과 큰 쪽을 쓴다 (resolve_ios_upload_build_number) — 로컬에서 손으로 올린
-# 빌드와 겹치지 않는다. iOS 는 MARKETING_VERSION·CURRENT_PROJECT_VERSION, Android 는 versionName·versionCode 로
-# 넣는다 — 프로젝트 파일의 값은 로컬 개발용 기본값이다.
+# 버전: marketing version = apps/mobile/package.json `version` 하나. 빌드 번호는 SEEDBOOK_BUILD_NUMBER 가 바닥값이다:
+#   - iOS (beta_local): 바닥값(기본 1)과 App Store Connect 의 마지막 업로드 + 1 중 큰 쪽 (resolve_ios_upload_build_number).
+#   - Android (release_local): 바닥값이 없으면 HEAD 의 커밋 수 (`git rev-list --count HEAD`) — main 을 따라 늘기만 한다.
+# iOS 는 MARKETING_VERSION·CURRENT_PROJECT_VERSION, Android 는 versionName·versionCode 로 넣는다 — 프로젝트 파일의 값은
+# 로컬 개발용 기본값이다.
 #
 # iOS 서명 (match 를 쓰지 않는다 — 인증서·프로필을 담는 별도 git 레포·스토리지가 없다):
-#   - 인증서: Apple Distribution 인증서 하나를 .p12 로 GitHub Secret 에 둔다 (IOS_DIST_CERT_*, 원본은 1Password — beta_local 과 같다). 매 실행 같은
-#     인증서를 임시 키체인에 넣으므로 인증서가 늘지 않는다. 만료(1년)되면 새로 만들어 Secret 만 바꾼다.
+#   - 인증서: Apple Distribution 인증서 하나를 .p12 로 1Password 에 둔다 (IOS_DIST_CERT_*). 매 실행 같은 인증서를 임시
+#     키체인에 넣으므로 인증서가 늘지 않는다. 만료(1년)되면 새로 만들어 1Password 항목을 바꾼다.
 #   - 프로필: App Store Connect API 키로 매 실행 받는다 (get_provisioning_profile). 유효한 것이 있으면 그대로 쓴다.
-#   쓰지 않은 방식: 자동 서명 archive 는 새 러너마다 Apple Development 인증서를 새로 만들어 한도에 걸리고,
+#   쓰지 않은 방식: 자동 서명 archive 는 Apple Development 인증서를 새로 만들어 한도에 걸리고,
 #   ad-hoc archive + 클라우드 관리 인증서 export 는 Xcode 27 SDK 가 SPM 타깃의 ad-hoc 서명을 거부한다
 #   ("Ad Hoc code signing is not allowed with SDK 'iOS 27.2'"), 서명 없는 archive 는 entitlements(Sign in with
 #   Apple)가 빠진다.
@@ -68,9 +70,49 @@ def check_xcode_for_upload
   UI.important(message)
 end
 
-def write_step_summary(line)
-  summary = ENV["GITHUB_STEP_SUMMARY"].to_s
-  File.open(summary, "a") { |file| file.puts(line) } unless summary.empty?
+def write_secret_file(dir, name, content)
+  path = File.join(dir, name)
+  File.open(path, File::WRONLY | File::CREAT | File::EXCL, 0o600) { |file| file.binmode.write(content) }
+  path
+end
+
+def repo_root
+  File.expand_path("../..", MOBILE_ROOT)
+end
+
+# 출시 빌드(ios beta_local·android release_local)의 번들 빌드 값을 env 에 둔다. SEEDBOOK_APP_BUILD 는 HEAD sha (커밋 안 한
+# 변경이 있으면 멈춘다), 앱 빌드 값은 GitHub Variables(`gh variable get`, 공개 값 — 이미 env 에 있으면 그 값).
+def prepare_release_env(variables)
+  dirty = sh("git", "-C", repo_root, "status", "--porcelain", log: false).strip
+  UI.user_error!("커밋하지 않은 변경이 있다 — 번들의 커밋 sha(SEEDBOOK_APP_BUILD)가 빌드를 가리키지 못한다") unless dirty.empty?
+
+  ENV["SEEDBOOK_APP_BUILD"] = sh("git", "-C", repo_root, "rev-parse", "HEAD", log: false).strip
+  variables.each do |env_name, variable|
+    next unless ENV[env_name].to_s.empty?
+    ENV[env_name] = begin
+      sh("gh", "variable", "get", variable, log: false).strip
+    rescue StandardError
+      ""
+    end
+  end
+  ENV["SEEDBOOK_API_BASE_URL"] = "https://seedbook.boogie.ing" if ENV["SEEDBOOK_API_BASE_URL"].to_s.empty?
+  required_env("KAKAO_NATIVE_APP_KEY")
+  # OTA 가 빠진 바이너리를 스토어에 내면 다음 스토어 릴리스 전까지 화면을 고칠 수 없다.
+  required_env("SEEDBOOK_OTA_PUBLIC_KEY")
+  # dev live-reload 주소·Dev 앱·beta 채널이 출시 빌드에 들어가지 않게.
+  %w[CAP_SERVER_URL SEEDBOOK_DEV_APP SEEDBOOK_OTA_CHANNEL].each { |name| ENV.delete(name) }
+end
+
+RELEASE_VARIABLES = {
+  "SEEDBOOK_API_BASE_URL" => "BETTER_AUTH_URL",
+  "KAKAO_NATIVE_APP_KEY" => "KAKAO_NATIVE_APP_KEY",
+  "SEEDBOOK_OTA_PUBLIC_KEY" => "APP_BUNDLE_PUBLIC_KEY",
+}.freeze
+
+# `cap sync` 가 네이티브 프로젝트에 넣은 capacitor.config.json 에 OTA 공개 키가 있는지.
+def check_ota_public_key(config_path)
+  config = JSON.parse(File.read(File.join(MOBILE_ROOT, config_path)))
+  UI.user_error!("#{config_path} 에 LiveUpdate.publicKey 가 없다") if config.dig("plugins", "LiveUpdate", "publicKey").to_s.empty?
 end
 
 platform :ios do
@@ -82,7 +124,6 @@ platform :ios do
     resolved = [floor, latest + 1].max
     ENV["SEEDBOOK_BUILD_NUMBER"] = resolved.to_s
     UI.success("빌드 번호 #{resolved} (바닥값 #{floor}, App Store Connect 마지막 업로드 #{latest})")
-    write_step_summary("iOS 빌드 번호: #{resolved} (바닥값 #{floor}, App Store Connect 마지막 업로드 #{latest})")
     resolved
   end
 
@@ -153,92 +194,22 @@ platform :ios do
     sh("xcrun", "simctl", "launch", "--terminate-running-process", simulator, DEV_APP_ID)
   end
 
-  desc "App Store 서명 .ipa 를 만들어 TestFlight 에 올린다 (내부 테스트)"
-  lane :beta do
-    team_id = required_env("APPLE_TEAM_ID")
-    api_key = app_store_connect_api_key(
-      key_id: required_env("ASC_KEY_ID"),
-      issuer_id: required_env("ASC_ISSUER_ID"),
-      key_filepath: required_env("ASC_KEY_PATH"),
-    )
-    check_xcode_for_upload
-    resolve_ios_upload_build_number(api_key)
-
-    # 배포 인증서: CI 는 Secret 의 .p12 를 임시 키체인에 넣는다. 로컬은 로그인 키체인에 이미 있는 것을 쓴다.
-    if is_ci
-      setup_ci
-      import_certificate(
-        certificate_path: required_env("IOS_DIST_CERT_PATH"),
-        certificate_password: required_env("IOS_DIST_CERT_PASSWORD"),
-        keychain_name: "fastlane_tmp_keychain",
-        keychain_password: "",
-      )
-    end
-
-    # App Store 프로필: 유효한 것이 있으면 받고, 없거나 만료됐으면 API 키로 새로 만든다 (레포에 두지 않는다).
-    get_provisioning_profile(api_key: api_key, app_identifier: APP_ID, team_id: team_id, output_path: OUTPUT_DIR)
-    profile_name = lane_context[SharedValues::SIGH_NAME]
-
-    # App 타깃만 수동 서명으로 바꾼다 (xcargs 로 넘기면 SPM 패키지 타깃까지 프로필을 요구해 실패한다).
-    # 프로젝트 파일은 빌드 뒤 되돌린다 — 레포의 설정은 로컬 개발용 자동 서명 그대로.
-    pbxproj = File.join(IOS_PROJECT, "project.pbxproj")
-    original = File.read(pbxproj)
-    begin
-      update_code_signing_settings(
-        path: IOS_PROJECT,
-        use_automatic_signing: false,
-        team_id: team_id,
-        targets: ["App"],
-        build_configurations: ["Release"],
-        code_sign_identity: "Apple Distribution",
-        profile_name: profile_name,
-      )
-      ipa = build_app(
-        project: IOS_PROJECT,
-        scheme: "App",
-        configuration: "Release",
-        destination: "generic/platform=iOS",
-        output_directory: OUTPUT_DIR,
-        output_name: "Seedbook-#{app_version}-#{build_number}.ipa",
-        xcargs: ios_build_settings.join(" "),
-        export_method: "app-store",
-        export_options: {
-          signingStyle: "manual",
-          teamID: team_id,
-          provisioningProfiles: { APP_ID => profile_name },
-          manageAppVersionAndBuildNumber: false,
-        },
-      )
-    ensure
-      File.write(pbxproj, original)
-    end
-
-    upload_to_testflight(
-      api_key: api_key,
-      ipa: ipa,
-      # 처리 완료를 기다리지 않는다 (macOS 러너 시간). 내부 테스트 그룹은 처리가 끝나면 자동으로 받는다.
-      skip_waiting_for_build_processing: true,
-    )
-  end
-  # GitHub macOS 러너를 못 받을 때 맥에서 급히 올린다 (`pnpm --filter @seedbook/mobile release:ios-local` — 1Password 의
-  # 키를 `op run` 으로 env 에 넣어 부른다, scripts/release-ios-local.ts·fastlane/release.op.env).
-  # CI 와 같은 값으로 번들을 빌드한다: 앱 빌드 값은 GitHub Variables(`gh variable get`, 이미 env 에 있으면 그 값),
-  # SEEDBOOK_APP_BUILD 는 HEAD sha (커밋 안 한 변경이 있으면 멈춘다). 업로드는 exportArchive 의 destination upload,
-  # `upload:false` 면 서명된 .ipa 만 build/ 에 만든다.
+  # 스토어 릴리스 (`pnpm --filter @seedbook/mobile release:ios-local` — 1Password 의 키를 `op run` 으로 env 에 넣어 부른다,
+  # scripts/release-local.ts·fastlane/release.op.env). 번들 빌드 값은 prepare_release_env (GitHub Variables, SEEDBOOK_APP_BUILD
+  # = HEAD sha). 업로드는 exportArchive 의 destination upload, `upload:false` 면 서명된 .ipa 만 build/ 에 만든다.
   #
   # 키 (env): App Store Connect API 키 ASC_KEY_ID·ASC_ISSUER_ID 와 ASC_KEY_PATH(.p8 파일) 또는 ASC_KEY_CONTENT(.p8 내용),
   # 배포 인증서 IOS_DIST_CERT_P12_BASE64(.p12 base64)·IOS_DIST_CERT_PASSWORD. 내용으로 받은 키는 실행 동안만 사용자 임시
   # 폴더(0700)의 0600 파일로 두고 끝나면(실패해도) 지운다.
   # 서명:
-  #   - 배포 인증서 + API 키 (1Password): `beta` 와 같다 — 인증서를 임시 키체인에 넣고, 프로필은 API 키로 받고, App 타깃만
-  #     수동 서명. Xcode 계정 로그인이 필요 없다.
+  #   - 배포 인증서 + API 키 (1Password): 인증서를 임시 키체인에 넣고, 프로필은 API 키로 받고, App 타깃만 수동 서명.
+  #     Xcode 계정 로그인이 필요 없다.
   #   - 그 밖: Xcode 자동 서명(-allowProvisioningUpdates, Xcode 에 로그인한 팀 Apple 계정 — export 의 클라우드 배포 인증서는
   #     계정 권한이 필요하고, App Manager API 키로는 받지 못한다). API 키가 있으면 빌드 번호·업로드에 쓴다.
-  # 빌드 번호: API 키가 있으면 beta 처럼 App Store Connect 로 정하고, 없으면 SEEDBOOK_BUILD_NUMBER 를 꼭 넘긴다
-  # (TestFlight 의 마지막 빌드 번호 + 1 이상).
-  desc "맥에서 바로 archive → TestFlight 업로드 (CI 를 못 돌릴 때). upload:false 면 서명된 .ipa 까지만"
+  # 빌드 번호: API 키가 있으면 App Store Connect 마지막 업로드 + 1 과 바닥값 중 큰 쪽, 없으면 SEEDBOOK_BUILD_NUMBER 를 꼭
+  # 넘긴다 (TestFlight 의 마지막 빌드 번호 + 1 이상).
+  desc "맥에서 archive → TestFlight 업로드 (내부 테스트). upload:false 면 서명된 .ipa 까지만"
   lane :beta_local do |options|
-    UI.user_error!("CI 에서는 ios beta 를 쓴다") if is_ci
     upload = ![false, "false"].include?(options[:upload])
     secrets_dir = Dir.mktmpdir("seedbook-release-")
     begin
@@ -260,37 +231,9 @@ platform :ios do
     end
   end
 
-  def write_secret_file(dir, name, content)
-    path = File.join(dir, name)
-    File.open(path, File::WRONLY | File::CREAT | File::EXCL, 0o600) { |file| file.binmode.write(content) }
-    path
-  end
-
   def beta_local_build(upload:, cert_path:, secrets_dir:)
-    repo_root = File.expand_path("../..", MOBILE_ROOT)
-    dirty = sh("git", "-C", repo_root, "status", "--porcelain", log: false).strip
-    UI.user_error!("커밋하지 않은 변경이 있다 — 번들의 커밋 sha(SEEDBOOK_APP_BUILD)가 빌드를 가리키지 못한다") unless dirty.empty?
-
-    github_variable = lambda do |name|
-      sh("gh", "variable", "get", name, log: false).strip
-    rescue StandardError
-      ""
-    end
-    ENV["SEEDBOOK_APP_BUILD"] = sh("git", "-C", repo_root, "rev-parse", "HEAD", log: false).strip
-    {
-      "SEEDBOOK_API_BASE_URL" => "BETTER_AUTH_URL",
-      "KAKAO_NATIVE_APP_KEY" => "KAKAO_NATIVE_APP_KEY",
-      "SEEDBOOK_OTA_PUBLIC_KEY" => "APP_BUNDLE_PUBLIC_KEY",
-      "APPLE_TEAM_ID" => "APPLE_TEAM_ID",
-    }.each do |env_name, variable|
-      ENV[env_name] = github_variable.call(variable) if ENV[env_name].to_s.empty?
-    end
-    ENV["SEEDBOOK_API_BASE_URL"] = "https://seedbook.boogie.ing" if ENV["SEEDBOOK_API_BASE_URL"].to_s.empty?
-    required_env("KAKAO_NATIVE_APP_KEY")
-    required_env("SEEDBOOK_OTA_PUBLIC_KEY")
+    prepare_release_env(RELEASE_VARIABLES.merge("APPLE_TEAM_ID" => "APPLE_TEAM_ID"))
     team_id = required_env("APPLE_TEAM_ID")
-    # CI 는 이 값들을 두지 않는다 — dev live-reload 주소·Dev 앱·beta 채널이 출시 빌드에 들어가지 않게.
-    %w[CAP_SERVER_URL SEEDBOOK_DEV_APP SEEDBOOK_OTA_CHANNEL].each { |name| ENV.delete(name) }
 
     check_xcode_for_upload if upload
     api_key = nil
@@ -305,10 +248,9 @@ platform :ios do
     signing = cert_path ? "배포 인증서(수동 서명)" : "Xcode 자동 서명"
     UI.message("앱 #{app_version} (빌드 #{build_number}, #{ENV["SEEDBOOK_APP_BUILD"][0, 7]}) → #{ENV["SEEDBOOK_API_BASE_URL"]}, #{signing}#{upload ? "" : ", 올리지 않음"}")
 
-    # 번들·cap sync (CI 의 "앱 화면 빌드"·"cap sync ios"·"OTA 공개 키 확인" 과 같다).
+    # 번들(vite build) → cap sync → OTA 공개 키 확인.
     Dir.chdir(MOBILE_ROOT) { sh("pnpm", "sync:ios") }
-    capacitor_config = JSON.parse(File.read(File.join(MOBILE_ROOT, "ios/App/App/capacitor.config.json")))
-    UI.user_error!("ios/App/App/capacitor.config.json 에 LiveUpdate.publicKey 가 없다") if capacitor_config.dig("plugins", "LiveUpdate", "publicKey").to_s.empty?
+    check_ota_public_key("ios/App/App/capacitor.config.json")
 
     # API 키가 있으면 Apple 에 그 키로 인증한다 (자동 서명의 프로필 발급, 업로드).
     apple_auth = api_key ? ["-authenticationKeyPath", ENV["ASC_KEY_PATH"], "-authenticationKeyID", ENV["ASC_KEY_ID"], "-authenticationKeyIssuerID", ENV["ASC_ISSUER_ID"]] : []
@@ -329,7 +271,7 @@ platform :ios do
     keychain = File.join(secrets_dir, "seedbook-release.keychain-db")
     begin
       if cert_path
-        # `beta` 와 같은 수동 서명. 키체인은 임시 폴더에 만들어 검색 목록에만 잠깐 넣고, 끝나면 지운다.
+        # 배포 인증서로 수동 서명. 키체인은 임시 폴더에 만들어 검색 목록에만 잠깐 넣고, 끝나면 지운다.
         create_keychain(path: keychain, password: "", unlock: true, timeout: 0, add_to_search_list: true, default_keychain: false)
         import_certificate(
           certificate_path: cert_path,
@@ -403,22 +345,65 @@ platform :android do
     store_file = ENV["ANDROID_UPLOAD_STORE_FILE"].to_s
     unless store_file.empty?
       properties["SEEDBOOK_UPLOAD_STORE_FILE"] = store_file
-      properties["SEEDBOOK_UPLOAD_STORE_PASSWORD"] = required_env("ANDROID_UPLOAD_STORE_PASSWORD")
       properties["SEEDBOOK_UPLOAD_KEY_ALIAS"] = required_env("ANDROID_UPLOAD_KEY_ALIAS")
-      properties["SEEDBOOK_UPLOAD_KEY_PASSWORD"] = required_env("ANDROID_UPLOAD_KEY_PASSWORD")
+      # 암호는 명령줄(-P — 프로세스 목록에 보인다) 대신 env 로 넘긴다. Gradle 은 ORG_GRADLE_PROJECT_<이름> 을 프로젝트 속성으로 읽는다.
+      ENV["ORG_GRADLE_PROJECT_SEEDBOOK_UPLOAD_STORE_PASSWORD"] = required_env("ANDROID_UPLOAD_STORE_PASSWORD")
+      ENV["ORG_GRADLE_PROJECT_SEEDBOOK_UPLOAD_KEY_PASSWORD"] = required_env("ANDROID_UPLOAD_KEY_PASSWORD")
     end
     properties
   end
 
-  desc "Release .aab 빌드. ANDROID_UPLOAD_STORE_FILE 이 있으면 업로드 키로 서명, 없으면 서명 없이"
-  lane :build do
-    UI.important("업로드 키가 없어 서명하지 않은 .aab 를 만든다 (Play 에 올릴 수 없다)") if ENV["ANDROID_UPLOAD_STORE_FILE"].to_s.empty?
+  def build_aab
     gradle(project_dir: ANDROID_DIR, task: "bundle", build_type: "Release", properties: gradle_properties, print_command: false)
     aab = lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH]
     FileUtils.mkdir_p(OUTPUT_DIR)
     target = File.join(OUTPUT_DIR, "Seedbook-#{app_version}-#{build_number}.aab")
     FileUtils.cp(aab, target)
-    UI.success("AAB: #{target}")
+    target
+  ensure
+    %w[STORE KEY].each { |kind| ENV.delete("ORG_GRADLE_PROJECT_SEEDBOOK_UPLOAD_#{kind}_PASSWORD") }
+  end
+
+  desc "Release .aab 빌드 (번들·cap sync 는 먼저). ANDROID_UPLOAD_STORE_FILE 이 있으면 업로드 키로 서명, 없으면 서명 없이"
+  lane :build do
+    UI.important("업로드 키가 없어 서명하지 않은 .aab 를 만든다 (Play 에 올릴 수 없다)") if ENV["ANDROID_UPLOAD_STORE_FILE"].to_s.empty?
+    UI.success("AAB: #{build_aab}")
+  end
+
+  # 스토어 릴리스 (`pnpm --filter @seedbook/mobile release:android-local` — 1Password 의 업로드 키를 `op run` 으로 env 에 넣어
+  # 부른다, scripts/release-local.ts·fastlane/android-release.op.env). 번들 빌드 값은 prepare_release_env (GitHub Variables,
+  # SEEDBOOK_APP_BUILD = HEAD sha) → 번들(vite build) → cap sync android → OTA 공개 키 확인 → 업로드 키로 서명한 .aab (build/)
+  # → 서명 확인. Play 업로드(beta)는 아직 끔.
+  # 키 (env): ANDROID_UPLOAD_KEYSTORE_BASE64 (upload.jks 의 base64)·ANDROID_UPLOAD_STORE_PASSWORD·_KEY_ALIAS·_KEY_PASSWORD.
+  # keystore 는 실행 동안만 사용자 임시 폴더(0700)의 0600 파일로 두고 끝나면(실패해도) 지운다.
+  # 빌드 번호(versionCode): SEEDBOOK_BUILD_NUMBER, 없으면 HEAD 의 커밋 수 — main 을 따라 늘기만 해서 Play 의 "이전보다 커야
+  # 한다" 를 지킨다 (같은 커밋을 다시 빌드하면 같은 번호).
+  desc "맥에서 업로드 키로 서명한 Release .aab 를 만든다 (Play 업로드는 아직 끔)"
+  lane :release_local do
+    keystore = ENV["ANDROID_UPLOAD_KEYSTORE_BASE64"].to_s.unpack1("m")
+    UI.user_error!("ANDROID_UPLOAD_KEYSTORE_BASE64 가 없거나 keystore 의 base64 가 아니다 (서명 없는 .aab 는 android build)") if keystore.empty?
+    prepare_release_env(RELEASE_VARIABLES)
+    if ENV["SEEDBOOK_BUILD_NUMBER"].to_s.empty?
+      ENV["SEEDBOOK_BUILD_NUMBER"] = sh("git", "-C", repo_root, "rev-list", "--count", "HEAD", log: false).strip
+    end
+    UI.message("앱 #{app_version} (빌드 #{build_number}, #{ENV["SEEDBOOK_APP_BUILD"][0, 7]}) → #{ENV["SEEDBOOK_API_BASE_URL"]}, 업로드 키 서명")
+
+    Dir.chdir(MOBILE_ROOT) { sh("pnpm", "sync:android") }
+    check_ota_public_key("android/app/src/main/assets/capacitor.config.json")
+
+    secrets_dir = Dir.mktmpdir("seedbook-release-")
+    begin
+      ENV["ANDROID_UPLOAD_STORE_FILE"] = write_secret_file(secrets_dir, "upload.jks", keystore)
+      aab = build_aab
+    ensure
+      FileUtils.rm_rf(secrets_dir)
+      ENV.delete("ANDROID_UPLOAD_STORE_FILE")
+    end
+    # 업로드 키로 서명됐는지 (서명이 빠지면 Play 가 받지 않는다). JAVA_HOME 은 scripts/release-local.ts 가 JDK 21 로 둔다.
+    jarsigner = ENV["JAVA_HOME"].to_s.empty? ? "jarsigner" : File.join(ENV["JAVA_HOME"], "bin/jarsigner")
+    verified = sh(jarsigner, "-verify", aab, log: false)
+    UI.user_error!("#{aab} 가 서명되지 않았다:\n#{verified}") unless verified.include?("jar verified")
+    UI.success("서명된 AAB: #{aab}")
   end
 
   # scripts/dev-app.mjs 가 번들·cap sync 를 준비해 부른다 (`pnpm --filter @seedbook/mobile dev:android-device`).
@@ -431,7 +416,7 @@ platform :android do
     sh("adb", "shell", "monkey", "-p", DEV_APP_ID, "-c", "android.intent.category.LAUNCHER", "1")
   end
 
-  # Google Play 계정이 생기면 쓴다 — 워크플로는 Variable ANDROID_PLAY_UPLOAD=true 일 때만 부른다.
+  # Google Play 계정이 생기면 쓴다 — 아직 아무것도 부르지 않는다 (Play 업로드는 끔). 켤 때 release_local 뒤에 붙인다.
   desc "build 가 만든 서명된 .aab 를 Play 내부 테스트 트랙에 올린다 (build 를 먼저 돌린다)"
   lane :beta do
     if ENV["ANDROID_UPLOAD_STORE_FILE"].to_s.empty?

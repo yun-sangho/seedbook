@@ -1,4 +1,4 @@
-# 네이티브 앱 릴리스 도구 (fastlane). CI(.github/workflows/release-app.yml)와 로컬이 같은 버전을 쓴다.
+# 네이티브 앱 릴리스 도구 (fastlane). 맥에서 `pnpm release:ios-local`·`release:android-local` 이 이 버전으로 돈다.
 source "https://rubygems.org"
 
 gem "fastlane", "~> 2.229"

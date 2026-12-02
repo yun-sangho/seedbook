@@ -1,12 +1,14 @@
 ---
 name: ios-release-local
-description: 맥에서 iOS 앱(씨드북)을 1Password 의 키로 서명해 archive·export 하거나 TestFlight 에 올릴 때 사용한다. GitHub macOS 러너를 못 받아 release-app.yml 을 돌릴 수 없을 때, "로컬로 TestFlight 올려", "로컬 릴리스 빌드", "서명된 ipa 만들어" 같은 요청. 보통 릴리스는 워크플로(release-app.yml)다.
+description: 맥에서 iOS 앱(씨드북)을 1Password 의 키로 서명해 archive·export 하거나 TestFlight 에 올릴 때 사용한다. iOS 스토어 릴리스는 이것뿐이다 (GitHub Actions 로는 앱을 빌드하지 않는다 — 2026-12). "TestFlight 올려", "iOS 릴리스 빌드", "서명된 ipa 만들어" 같은 요청. Android `.aab` 는 `app-release` 스킬.
 ---
 
 # iOS 로컬 릴리스 (1Password)
 
-`pnpm --filter @seedbook/mobile release:ios-local [--no-upload]` 하나로 한다 — `apps/mobile/scripts/release-ios-local.ts` 가
-op 를 확인하고 `op run --env-file=fastlane/release.op.env -- bundle exec fastlane ios beta_local` 을 부른다. 자세한 동작·키
+`pnpm --filter @seedbook/mobile release:ios-local [--no-upload]` 하나로 한다 — `apps/mobile/scripts/release-local.ts` 가
+op·1Password 항목을 확인하고, 빌드 전 확인(깨끗한 체크아웃·HEAD 가 `origin/main` 에 있음·서버 먼저 `scripts/check-server-first.mjs`
+— 올릴 때는 틀리면 멈추고 `--no-upload` 면 경고만, 급할 때 `--skip-server-check` 로 서버 먼저만 경고로)을 한 뒤
+`op run --env-file=fastlane/release.op.env -- bundle exec fastlane ios beta_local` 을 부른다. 자세한 동작·키
 교체는 `apps/mobile/README.md` "맥에서 바로 TestFlight 에 올리기", lane 은 `apps/mobile/fastlane/Fastfile` `beta_local`.
 
 ## 순서
@@ -37,7 +39,7 @@ op 를 확인하고 `op run --env-file=fastlane/release.op.env -- bundle exec fa
   넣지 않는다. 레포에는 `op://` 참조(`fastlane/release.op.env`)만 커밋한다.
 - 항목을 확인할 때는 이름·필드 이름만 본다 (`op item get <id> --format json` 을 값 없이 거르기).
 - 1Password 항목 (금고 "부기클럽"): "Apple · Seedbook · App Store Connect API 키 (fastlane)" (App Manager 키),
-  "Apple · Seedbook · 배포 인증서 (Apple Distribution .p12)" (만료 2027-12-01, CI Secret `IOS_DIST_CERT_*` 도 같은 인증서 — 바꾸면 Secret 도 같이, README "iOS 서명").
+  "Apple · Seedbook · 배포 인증서 (Apple Distribution .p12)" (만료 2027-12-01, README "iOS 서명". GitHub Secret `IOS_DIST_CERT_*` 사본은 더 쓰지 않는다).
 
 ## 실패할 때
 
