@@ -3,7 +3,7 @@ import {
   type StockPricePoint,
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
-import type { PortfolioAllocation, PortfolioItem } from "@seedbook/domain/portfolio/types";
+import type { PortfolioAllocation, PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { describe, expect, it } from "vitest";
 import { linkedPortfolioStatus } from "./linked-portfolio-status";
 

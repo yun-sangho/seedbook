@@ -1,6 +1,6 @@
 import type { InvestmentItem, StockHolding } from "@mobile/features/investments/types/types";
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
-import type { PortfolioAllocation } from "@seedbook/domain/portfolio/types";
+import type { PortfolioAllocation } from "@mobile/features/portfolio/types/types";
 import { describe, expect, it } from "vitest";
 import { portfolioStockRows, withAllocationIds } from "./portfolio-stock-rows";
 

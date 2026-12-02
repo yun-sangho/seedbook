@@ -1,5 +1,5 @@
 import { sortByHoldingsOption } from "@mobile/features/investments/utils/sort-holdings";
-import type { DriftMode } from "@seedbook/domain/portfolio/types";
+import type { DriftMode } from "@mobile/features/portfolio/types/types";
 import type { PortfolioStockSortOption } from "@seedbook/domain/sort-options";
 import { driftPercent } from "./drift-percent";
 import type { PortfolioStockRow } from "./portfolio-stock-rows";

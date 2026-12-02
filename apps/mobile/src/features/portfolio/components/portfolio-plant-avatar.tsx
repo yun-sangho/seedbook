@@ -2,9 +2,9 @@ import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
 import { RebalanceMark } from "@mobile/features/garden/components/rebalance-mark";
 import { PLANT_STAGES } from "@mobile/features/garden/plant-3d/plant-options";
 import { plantKindOf, potForPortfolio } from "@mobile/features/garden/utils/garden-home";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { progressOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { Box } from "@seed-design/react";
-import { progressOf } from "@seedbook/domain/portfolio/goal-progress";
-import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 
 /** 아바타 크기 대비 `!` 배지 크기 (정원 목록: 44px 아바타 → 16px 배지). */
 const BADGE_RATIO = 16 / 44;

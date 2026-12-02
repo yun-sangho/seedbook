@@ -8,11 +8,21 @@ import { useInvestmentStore } from "@mobile/features/investments/stores/investme
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
 import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import type {
+  PlantKind,
+  PlantProgress,
+  PortfolioItem,
+} from "@mobile/features/portfolio/types/types";
 import {
   type GoalPreset,
   goalPresetBase,
   goalPresets,
 } from "@mobile/features/portfolio/utils/goal-presets";
+import {
+  currentWishOf,
+  openGoalOf,
+  progressOf,
+} from "@mobile/features/portfolio/utils/goal-progress";
 import {
   finalGoalOf,
   nextGoalError,
@@ -32,8 +42,6 @@ import { SegmentedControl, SegmentedControlItem } from "@mobile/seed-design/ui/s
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { numberToKorean, parseNumericString } from "@mobile/utils/number-format";
 import { m } from "@seedbook/domain/copy";
-import { currentWishOf, openGoalOf, progressOf } from "@seedbook/domain/portfolio/goal-progress";
-import type { PlantKind, PlantProgress, PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { useFlow } from "@stackflow/react";
 
 /**

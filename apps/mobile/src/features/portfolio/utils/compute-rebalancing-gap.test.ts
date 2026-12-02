@@ -1,4 +1,4 @@
-import type { PortfolioAllocation } from "@seedbook/domain/portfolio/types";
+import type { PortfolioAllocation } from "@mobile/features/portfolio/types/types";
 import { describe, expect, it } from "vitest";
 import type { ActualHoldingValue } from "./compute-actual-allocation";
 import { computeRebalancingGap, portfolioStockValue } from "./compute-rebalancing-gap";

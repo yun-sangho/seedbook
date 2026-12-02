@@ -1,7 +1,7 @@
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { goalIdOf } from "@mobile/features/portfolio/utils/goal-progress";
 import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
-import { goalIdOf } from "@seedbook/domain/portfolio/goal-progress";
-import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { rebalancingAccountIdFor, rebalancingTaskIdFor } from "@seedbook/domain/upgrade";
 
 /** 백업 레코드를 store 모양으로 묶은 것 (`recordsToSections`). */

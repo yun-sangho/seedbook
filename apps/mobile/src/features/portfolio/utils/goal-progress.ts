@@ -1,6 +1,6 @@
-import { GOAL_STAGE_COUNT, goalIdFor } from "../records/goal";
-import { uuidv7 } from "../uuid-v7";
-import { INITIAL_PLANT_PROGRESS, MAX_PLANT_STAGE } from "./constants";
+import { GOAL_STAGE_COUNT, goalIdFor } from "@seedbook/domain";
+import { uuidv7 } from "@seedbook/domain/uuid-v7";
+import { INITIAL_PLANT_PROGRESS, MAX_PLANT_STAGE } from "../types/constants";
 import type {
   GoalItem,
   PlantGoal,
@@ -8,7 +8,7 @@ import type {
   PlantStage,
   PortfolioItem,
   WishItem,
-} from "./types";
+} from "../types/types";
 
 /**
  * 목표(`PortfolioItem.goals`) ↔ 식물 진행(`PlantProgress`). 식물 성장 규칙(`plant-season.ts`)은 진행 모양으로

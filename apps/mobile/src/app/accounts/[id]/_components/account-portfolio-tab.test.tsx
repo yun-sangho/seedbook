@@ -4,9 +4,9 @@ import {
   stockPriceKey,
 } from "@mobile/features/investments/utils/use-stock-prices";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import type { PortfolioAllocation, PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
-import type { PortfolioAllocation, PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccountPortfolioTab } from "./account-portfolio-tab";

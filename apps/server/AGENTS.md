@@ -7,7 +7,7 @@
 
 ## 코드 구조
 
-- `apps/server` — **서버** (Hono, 운영 포트 3001): `/api/*` 라우트 표 `ROUTES` → `src/routes/<경로>/route.ts` (라우트를 더하면 `ROUTES` 에도 적는다), 서버 로직은 `src/<도메인>/`, 별칭 `@server/*`·`@test/*`. 운영 웹(`src/web.ts`)은 **앱 화면을 서빙하지 않는다** — 앱 화면은 네이티브 앱 번들·OTA 번들로만 나간다.
+- `apps/server` — **서버** (Hono, 운영 포트 3001): `/api/*` 라우트 표 `ROUTES` → `src/routes/<경로>/route.ts` (라우트를 더하면 `ROUTES` 에도 적는다 — dev 전용 라우트는 `ROUTES` 가 아니라 `src/dev-routes.ts` `DEV_ROUTES` 에 적고 dev 서버만 붙인다, 운영 빌드에 들어가지 않는다), 서버 로직은 `src/<도메인>/`, 별칭 `@server/*`·`@test/*`. 운영 웹(`src/web.ts`)은 **앱 화면을 서빙하지 않는다** — 앱 화면은 네이티브 앱 번들·OTA 번들로만 나간다.
 
 ## dev 시나리오
 

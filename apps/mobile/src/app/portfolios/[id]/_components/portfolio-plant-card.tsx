@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { kstDay } from "@mobile/features/garden/utils/basket";
+import type { PlantProgress } from "@mobile/features/portfolio/types/types";
 import {
   WISH_MAX_LENGTH,
   wishError,
@@ -15,7 +16,6 @@ import {
 } from "@mobile/seed-design/ui/bottom-sheet";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { m } from "@seedbook/domain/copy";
-import type { PlantProgress } from "@seedbook/domain/portfolio/types";
 
 /**
  * 진행 상황 탭의 지금 목표에서 누를 수 있는 것 — 목표(열매 목표) 정하기, 리밸런싱 보기, 수확, 씨앗 심기(종류·목표·소원),

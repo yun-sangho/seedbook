@@ -1,5 +1,7 @@
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
+import type { GoalItem, PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { progressOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { advancePlant } from "@mobile/features/portfolio/utils/plant-season";
 import { portfolioPlantEvaluation } from "@mobile/features/portfolio/utils/portfolio-plant-view";
@@ -8,8 +10,6 @@ import {
   checkPlantGoal,
   type GoalCheckAccount,
 } from "@seedbook/domain/plant-goal-check";
-import { progressOf } from "@seedbook/domain/portfolio/goal-progress";
-import type { GoalItem, PortfolioItem } from "@seedbook/domain/portfolio/types";
 import { describe, expect, it } from "vitest";
 
 /**

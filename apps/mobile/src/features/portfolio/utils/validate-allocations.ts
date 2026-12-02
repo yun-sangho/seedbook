@@ -1,6 +1,6 @@
+import { MAX_TOTAL_PERCENT } from "@mobile/features/portfolio/types/constants";
+import type { PortfolioAllocation } from "@mobile/features/portfolio/types/types";
 import { m } from "@seedbook/domain/copy";
-import { MAX_TOTAL_PERCENT } from "@seedbook/domain/portfolio/constants";
-import type { PortfolioAllocation } from "@seedbook/domain/portfolio/types";
 
 export type AllocationValidationCode =
   | "OK"

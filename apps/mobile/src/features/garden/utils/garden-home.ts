@@ -1,9 +1,9 @@
 import type { ValuedAccount } from "@mobile/features/investments/types/types";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { openGoalOf } from "@mobile/features/portfolio/utils/goal-progress";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { calculateReturnRate } from "@mobile/utils/number-format";
 import { m } from "@seedbook/domain/copy";
-import { openGoalOf } from "@seedbook/domain/portfolio/goal-progress";
-import type { PortfolioItem } from "@seedbook/domain/portfolio/types";
 import {
   PLANT_KINDS,
   PLANT_STAGES,

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { sanitizePercentDraft } from "@mobile/components/mobile/input-format";
 import { StockSearchSheet } from "@mobile/features/investments/components/stock-search-sheet";
 import type { Stock } from "@mobile/features/investments/types/stock";
+import type { PortfolioAllocation } from "@mobile/features/portfolio/types/types";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
@@ -13,7 +14,6 @@ import {
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { parseNumericString } from "@mobile/utils/number-format";
 import { m } from "@seedbook/domain/copy";
-import type { PortfolioAllocation } from "@seedbook/domain/portfolio/types";
 
 function PercentField({
   value,
