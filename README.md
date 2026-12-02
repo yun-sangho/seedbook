@@ -1,42 +1,18 @@
-# SeedBook
+# Seedbook
 
-### Apps and Packages
+투자 계좌·보유 종목, 포트폴리오(목표 비중), 리밸런싱을 다루는 앱이다.
 
-- `docs`: a [Next.js](https://nextjs.org/) app with [Tailwind CSS](https://tailwindcss.com/)
-- `web`: another [Next.js](https://nextjs.org/) app with [Tailwind CSS](https://tailwindcss.com/)
-- `ui`: a stub React component library with [Tailwind CSS](https://tailwindcss.com/) shared by both `web` and `docs` applications
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+- `apps/mobile` — 앱 화면 (Vite + React SPA) + 네이티브 앱 셸 (Capacitor)
+- `apps/server` — 서버 (Hono — API·운영 웹·스케줄러)
+- `apps/site` — 소개 사이트 (Vite + React, prerender)
+- `apps/copy-studio` — 문구 검수 앱 (dev 전용)
+- `packages/` — `domain` (서버·앱 공용 순수 TS), `database` (Drizzle ORM), `copy` (문구 카탈로그), 공용 설정
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+Turborepo + pnpm workspaces, Node >= 24 (`.nvmrc`).
 
-### Building packages/ui
-
-This example is set up to produce compiled styles for `ui` components into the `dist` directory. The component `.tsx` files are consumed by the Next.js apps directly using `transpilePackages` in `next.config.ts`. This was chosen for several reasons:
-
-- Make sharing one `tailwind.config.ts` to apps and packages as easy as possible.
-- Make package compilation simple by only depending on the Next.js Compiler and `tailwindcss`.
-- Ensure Tailwind classes do not overwrite each other. The `ui` package uses a `ui-` prefix for it's classes.
-- Maintain clear package export boundaries.
-
-Another option is to consume `packages/ui` directly from source without building. If using this option, you will need to update the `tailwind.config.ts` in your apps to be aware of your package locations, so it can find all usages of the `tailwindcss` class names for CSS compilation.
-
-For example, in [tailwind.config.ts](packages/tailwind-config/tailwind.config.ts):
-
-```js
-  content: [
-    // app content
-    `src/**/*.{js,ts,jsx,tsx}`,
-    // include packages if not transpiling
-    "../../packages/ui/*.{js,ts,jsx,tsx}",
-  ],
+```bash
+pnpm install
+pnpm dev     # 앱·서버·소개 사이트·문구 검수 앱
 ```
 
-If you choose this strategy, you can remove the `tailwindcss` and `autoprefixer` dependencies from the `ui` package.
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [Tailwind CSS](https://tailwindcss.com/) for styles
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [Biome](https://biomejs.dev/) for linting and formatting
+명령·개발 환경·구조·규칙은 [`AGENTS.md`](AGENTS.md) 와 각 폴더의 `AGENTS.md` 를 본다.
