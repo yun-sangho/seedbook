@@ -54,6 +54,14 @@ services:
       PORT: "3001"
     ports:
       - "${WEB_PORT:-127.0.0.1:3001}:3001"
+    # 컨테이너 로그(stdout·stderr) 상한 — 운영 호스트에 Docker 기본값(daemon.json)이 없어 이것이 없으면 끝없이 쌓인다.
+    # 10MiB × 5 파일 = 컨테이너 하나에 최대 50MiB. 배포가 컨테이너를 새로 만들면 옛 로그는 컨테이너와 함께 지워진다.
+    # `docker compose logs web` 는 그대로 된다 (json-file).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     # 배포(deploy/deploy.sh)의 `up -d --wait` 가 healthy 를 기다린다. 서버는 마이그레이션을 적용한 뒤에야 들으므로
     # /api/health 가 200 이면 마이그레이션 끝 + 듣는 중이다 (DB 는 보지 않는다 — DB 가 잠깐 끊겨도 컨테이너를 내리지 않게).
     # 이미지에 curl·wget 이 없어 node 의 fetch 로 본다. start_period 동안(마이그레이션·시작)은 실패를 세지 않고
