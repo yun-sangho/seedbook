@@ -13,6 +13,8 @@
   "error_update_required_title": "업데이트가 필요해요",
   "error_update_required_description": "이 버전은 더 이상 쓸 수 없어요. 스토어에서 최신 버전으로 업데이트해 주세요. 기기에 저장한 데이터는 그대로 남아 있어요.",
   "error_update_required_action": "업데이트하기",
+  "error_device_storage_title": "데이터를 열지 못했어요",
+  "error_device_storage_description": "이 기기에 저장한 데이터를 여는 중에 문제가 생겼어요. 입력한 내용이 사라지지 않게 앱을 잠시 멈췄어요. 다시 시도해 주세요.",
   "error_login_cancelled": "로그인을 취소했어요.",
   "error_login_start_over": "로그인 시간이 지났거나 요청이 끊겼어요. 처음부터 다시 시도해 주세요.",
   "error_login_failed": "로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.",

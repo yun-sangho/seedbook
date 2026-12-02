@@ -6,6 +6,7 @@ import { StrictMode, Suspense } from "react";
 import { MobileStack } from "@mobile/app/_stack/mobile-stack";
 import { AuthGate } from "@mobile/components/auth-gate";
 import { DevTools } from "@mobile/components/dev-tools/dev-tools";
+import { DeviceStorageGate } from "@mobile/components/device-storage-gate";
 import { HydrationGate } from "@mobile/components/hydration-gate";
 import { LiveCopyRunner } from "@mobile/components/live-copy-runner";
 import { LiveUpdateRunner } from "@mobile/components/live-update-runner";
@@ -32,17 +33,20 @@ function App() {
       {/* 개발용 FAB — dev 빌드에서만, 로그인·가입 단계를 포함한 모든 화면 위 (운영 빌드에서는 빠진다). */}
       <DevTools />
       <UpdateGate>
-        <HydrationGate>
-          {/* 앱이 여기까지 떠야 OTA 번들이 정상으로 떴다고 알린다 (못 알리면 자동 롤백). */}
-          <LiveUpdateRunner />
-          <AuthGate>
-            <Suspense fallback={null}>
-              <MobileStack />
-            </Suspense>
-            {/* 목표·목표 비중을 저장하거나 리밸런싱을 시작한 바로 뒤 한 번, 그 알림을 받을지 묻는다 (네이티브 앱·클라우드 저장). */}
-            <NotificationPrompt />
-          </AuthGate>
-        </HydrationGate>
+        {/* 기기 저장소를 열지 못하면 앱 대신 오류 화면 — 다른 저장소로 대신하지 않는다. */}
+        <DeviceStorageGate>
+          <HydrationGate>
+            {/* 앱이 여기까지 떠야 OTA 번들이 정상으로 떴다고 알린다 (못 알리면 자동 롤백). */}
+            <LiveUpdateRunner />
+            <AuthGate>
+              <Suspense fallback={null}>
+                <MobileStack />
+              </Suspense>
+              {/* 목표·목표 비중을 저장하거나 리밸런싱을 시작한 바로 뒤 한 번, 그 알림을 받을지 묻는다 (네이티브 앱·클라우드 저장). */}
+              <NotificationPrompt />
+            </AuthGate>
+          </HydrationGate>
+        </DeviceStorageGate>
       </UpdateGate>
     </ThemeProvider>
   );
