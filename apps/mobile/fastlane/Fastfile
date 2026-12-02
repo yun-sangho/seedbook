@@ -1,4 +1,4 @@
-# 네이티브 앱 빌드·서명·업로드. CI 는 .github/workflows/mobile-release.yml 이 부르고, 로컬은 apps/mobile 에서
+# 네이티브 앱 빌드·서명·업로드. CI 는 .github/workflows/release-app.yml 이 부르고, 로컬은 apps/mobile 에서
 # `bundle exec fastlane <platform> <lane>` 로 돈다. 웹 번들(vite build)과 `cap sync` 는 부르기 전에 끝나 있어야 한다.
 #
 # 버전: marketing version = apps/mobile/package.json `version` 하나. 빌드 번호는 SEEDBOOK_BUILD_NUMBER 가 바닥값

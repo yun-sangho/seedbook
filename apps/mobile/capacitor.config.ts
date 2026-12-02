@@ -22,7 +22,7 @@ const devApp = process.env.SEEDBOOK_DEV_APP === "1";
 /**
  * OTA 번들 업데이트 (`@capawesome/capacitor-live-update`, `src/lib/native/live-update.ts`). 번들 서명을
  * 확인할 RSA 공개 키(PEM)는 빌드 env `SEEDBOOK_OTA_PUBLIC_KEY` (GitHub Variable `APP_BUNDLE_PUBLIC_KEY`,
- * `mobile-release.yml`) 로 넣는다. 키가 없는 빌드는 채널을 두지 않아 OTA 를 쓰지 않는다 — 서명 확인 없이
+ * `release-app.yml`) 로 넣는다. 키가 없는 빌드는 채널을 두지 않아 OTA 를 쓰지 않는다 — 서명 확인 없이
  * 번들을 받는 바이너리를 만들지 않는다. 기본 채널은 `SEEDBOOK_OTA_CHANNEL` (Dev 앱·내부 테스트는 `beta`).
  */
 const otaPublicKey = process.env.SEEDBOOK_OTA_PUBLIC_KEY?.trim();

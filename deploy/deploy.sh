@@ -3,7 +3,7 @@
 #
 #   bash deploy.sh <이미지 태그 — 커밋 sha>
 #
-# 배포 워크플로(.github/workflows/deploy-web.yml)가 docker-compose.yml 과 같이 서버의 배포 폴더(~/seedbook)에 올려
+# 배포 워크플로(.github/workflows/deploy-server.yml)가 docker-compose.yml 과 같이 서버의 배포 폴더(~/seedbook)에 올려
 # 배포 잠금(flock) 안에서 부른다. 손으로 롤백할 때도 같은 폴더에서 이전 sha 로 부른다 (잠금은 부르는 쪽 몫, deploy/README.md).
 # 같은 폴더의 .env (비밀값·지금 태그 WEB_IMAGE_TAG) 를 compose 가 읽는다.
 #

@@ -1,4 +1,4 @@
-name: Mobile release
+name: Release app
 
 # 네이티브 앱 빌드·서명·업로드. main push 때는 돌지 않는다 (앱 화면 빌드·테스트는 ci.yml). macOS 러너는 비싸서
 # 손으로 돌리거나 `mobile-v<version>` 태그를 push 할 때만 돈다. 방법·필요한 Secret 은 apps/mobile/README.md "릴리스".
@@ -30,7 +30,7 @@ on:
     tags: ["mobile-v*"]
 
 concurrency:
-  group: mobile-release-${{ github.ref }}
+  group: release-app-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -42,7 +42,7 @@ env:
   SEEDBOOK_API_BASE_URL: ${{ vars.BETTER_AUTH_URL || 'https://seedbook.boogie.ing' }}
   KAKAO_NATIVE_APP_KEY: ${{ vars.KAKAO_NATIVE_APP_KEY }}
   # OTA 번들 서명 확인용 공개 키 (capacitor.config.ts LiveUpdate). 없으면 이 바이너리는 OTA 를 받지 않는다 —
-  # 스토어에 올리는 빌드는 막는다 (plan). 짝인 개인 키는 Secret APP_BUNDLE_SIGNING_KEY (app-bundle.yml).
+  # 스토어에 올리는 빌드는 막는다 (plan). 짝인 개인 키는 Secret APP_BUNDLE_SIGNING_KEY (deploy-bundle.yml).
   SEEDBOOK_OTA_PUBLIC_KEY: ${{ vars.APP_BUNDLE_PUBLIC_KEY }}
   FASTLANE_SKIP_UPDATE_CHECK: "1"
   FASTLANE_HIDE_CHANGELOG: "1"

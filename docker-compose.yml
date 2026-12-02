@@ -34,7 +34,7 @@ services:
       APPLE_KEY_ID: ${APPLE_KEY_ID:-}
       APPLE_PRIVATE_KEY_BASE64: ${APPLE_PRIVATE_KEY_BASE64:-}
       APPLE_APP_BUNDLE_ID: ${APPLE_APP_BUNDLE_ID:-}
-      # OTA 번들 운영자 API (apps/server/src/app-bundles/admin-token.ts, .github/workflows/app-bundle.yml). 없으면 꺼짐.
+      # OTA 번들 운영자 API (apps/server/src/app-bundles/admin-token.ts, .github/workflows/deploy-bundle.yml). 없으면 꺼짐.
       APP_BUNDLE_ADMIN_TOKEN: ${APP_BUNDLE_ADMIN_TOKEN:-}
       # 푸시 알림 (APNs 인증 키, 장 마감 작업이 보낸다). 하나라도 비면 보내지 않는다 (packages/database/src/push/apns.ts).
       # APPLE_TEAM_ID 는 위 Apple 로그인과 같은 값을 쓴다.

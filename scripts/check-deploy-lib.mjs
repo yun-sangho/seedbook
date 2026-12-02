@@ -3,13 +3,13 @@
 /**
  * 배포 워크플로와 그 `on.push.paths`, 배포가 끝난 뒤 운영에서 버전을 확인할 주소. 워크플로 파일의 paths 와 같아야
  * 한다 (check-deploy-lib.test.ts 가 워크플로 파일을 읽어 비교한다).
- * - deploy-web.yml: 서버 컨테이너 web — 예전 stock-crawler 의 수집·알림·마이그레이션도 서버가 한다.
+ * - deploy-server.yml: 서버 컨테이너 web — 예전 stock-crawler 의 수집·알림·마이그레이션도 서버가 한다.
  * - deploy-site.yml: 소개 사이트 정적 파일 — 운영 Caddy 가 준다 (`deploy/caddy/seedbook.caddy`).
  * `versionPath`: 운영 주소 아래에서 `{ version: <커밋 sha> }` 를 주는 곳 (scripts/check-deploy.mjs).
  */
 export const DEPLOY_WORKFLOWS = [
   {
-    file: "deploy-web.yml",
+    file: "deploy-server.yml",
     versionPath: "/api/health",
     paths: [
       // 서버(Hono, apps/server/Dockerfile): API·인증·아이콘·sw.js·앱 경로 redirect·스케줄러. 서비스 이름은 web 그대로다.
@@ -34,7 +34,7 @@ export const DEPLOY_WORKFLOWS = [
       ".dockerignore",
       "docker-compose.yml",
       "deploy/deploy.sh",
-      ".github/workflows/deploy-web.yml",
+      ".github/workflows/deploy-server.yml",
       // 운영 호스트 ssh 설정 (호스트 키 고정) — 배포 job 이 쓴다.
       ".github/actions/deploy-ssh/**",
       // 문서(폴더별 AGENTS.md·CLAUDE.md 등)는 빼고 — 이미지에 담지 않는다 (.dockerignore `**/*.md`). 빼는 패턴은 맨 뒤에.
@@ -161,6 +161,15 @@ export function successorRun(runs, cancelled) {
 }
 
 /**
+ * `gh run list --workflow <file>` 의 실패가 "그 파일이 아직 기본 브랜치에 등록되지 않음"(404) 인지. 워크플로 파일을
+ * 새로 더하거나 이름을 바꾼 머지 직후에 잠깐 그렇다 — run 이 아직 없는 것(`missing`)처럼 기다린다.
+ * @param {string} stderr
+ */
+export function isWorkflowNotOnMainYet(stderr) {
+  return /HTTP 404: workflow \S+ not found on the default branch/.test(stderr);
+}
+
+/**
  * @param {{ status: string, conclusion: string } | null} run
  * @returns {"missing" | "pending" | "success" | "cancelled" | "failure"}
  */
@@ -221,6 +230,6 @@ export function serverFirstVerdict({ sha, version, compareStatus, error, skip })
   if (skip) return { level: "warning", message: `${reason} — skipped by skip_server_check` };
   return {
     level: "error",
-    message: `${reason} — deploy the server first (merge to main and wait for deploy-web.yml), or rerun with skip_server_check`,
+    message: `${reason} — deploy the server first (merge to main and wait for deploy-server.yml), or rerun with skip_server_check`,
   };
 }

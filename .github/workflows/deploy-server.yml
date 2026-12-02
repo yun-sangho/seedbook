@@ -1,9 +1,13 @@
-name: Deploy web
+name: Deploy server
 
 # web 이미지가 쓰는 경로가 바뀐 main push 에만 돈다. 다른 변경(문서·dev 전용 등)은 run 이
 # 생기지 않으니, 대기 중인 web 배포를 취소하지 않는다. web 배포끼리는 대기 중인 run 이 다음
 # push 로 취소되지만, 다음 run 이 최신 코드로 web 전체를 빌드하므로 빠지는 변경이 없다.
-# 수동 실행(workflow_dispatch) 은 고른 ref 로 web 을 재배포한다 (롤백).
+# 수동 실행(workflow_dispatch):
+#   - image_tag 를 주면 빌드 없이 GHCR 에 이미 있는 그 이미지(커밋 sha 태그)로 배포한다 = 롤백·운영 env 만 다시 적기.
+#     CI·빌드 job 을 건너뛰고, 태그가 GHCR 에 없으면 서버에 연결하기 전에 실패한다. compose·deploy.sh 는 고른 ref
+#     (보통 main) 의 것을 쓴다.
+#   - 비우면 고른 ref 로 CI → 이미지 빌드 → 배포 (재배포).
 #
 # 서비스·이미지 이름은 web 그대로다 (롤백 = WEB_IMAGE_TAG 를 이전 sha 로). 이미지는 apps/server/Dockerfile 이 만든다.
 # 운영 서비스가 web 하나라 이 파일 하나가 CI → 이미지 빌드·push → 서버 교체(deploy/deploy.sh)를 다 한다
@@ -39,23 +43,32 @@ on:
       - .dockerignore
       - docker-compose.yml
       - deploy/deploy.sh
-      - .github/workflows/deploy-web.yml
+      - .github/workflows/deploy-server.yml
       - .github/actions/deploy-ssh/**
       - "!**/*.md"
   workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "배포할 이미지 태그 — GHCR 에 있는 커밋 sha (40자). 주면 빌드 없이 그 이미지로 배포 (롤백). 비우면 고른 ref 를 빌드해 배포"
+        required: false
+        default: ""
+        type: string
 
 concurrency:
-  group: deploy-web
+  group: deploy-server
   cancel-in-progress: false
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}/web
+  # 배포할 이미지 태그 = 서버 /api/health 의 version. image_tag 를 주면 그것, 아니면 이 run 의 커밋.
+  DEPLOY_SHA: ${{ inputs.image_tag || github.sha }}
 
 jobs:
   # 깨끗한 checkout 에서 확인 (ci.yml). 통과해야 배포한다.
   # main push 는 서버 이미지에 필요한 검사만 (타입·스키마 호환·domain·서버 단위·DB 통합 — PR CI 가 이미 전부를 봤다).
-  # 수동 실행(재배포·롤백)은 전부.
+  # 수동 재배포는 전부. image_tag 롤백은 이미 배포됐던 이미지라 검사·빌드를 건너뛴다.
   checks:
+    if: ${{ !inputs.image_tag }}
     uses: ./.github/workflows/ci.yml
     with:
       server-only: ${{ github.event_name == 'push' }}
@@ -64,6 +77,7 @@ jobs:
 
   build:
     needs: checks
+    if: ${{ !inputs.image_tag }}
     # 서버가 ARM64 (OCI Ampere). public repo 는 ubuntu-*-arm runner 를 무료로
     # 쓸 수 있어 native arm64 빌드로 진행 — QEMU emulation 단계 불필요.
     runs-on: ubuntu-24.04-arm
@@ -106,6 +120,8 @@ jobs:
 
   deploy:
     needs: build
+    # 빌드가 성공했거나, image_tag 롤백이라 빌드를 건너뛰었을 때.
+    if: ${{ !cancelled() && (needs.build.result == 'success' || (inputs.image_tag && needs.build.result == 'skipped')) }}
     # ssh 만 돌리는 단계라 arch 의존성이 없다. arm 러너(ubuntu-24.04-arm)에서는 ssh-keyscan 이 바로 실패해
     # (run 46843478990) deploy-site 와 같은 x64 러너에서 돈다 — 운영 호스트 ssh 설정은 .github/actions/deploy-ssh.
     runs-on: ubuntu-latest
@@ -113,6 +129,7 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: read
+      packages: read
     env:
       # deployer 홈 디렉토리 아래에 둔다 — sudo 없이 mkdir 가능. 서버에 SSH 만
       # 되면 별도 디렉토리 사전 준비 없이 바로 배포된다.
@@ -130,6 +147,32 @@ jobs:
             deploy/deploy.sh
             .github/actions/deploy-ssh
           sparse-checkout-cone-mode: false
+
+      # image_tag 롤백: 서버에 연결하기 전에 태그 모양과 GHCR 에 그 이미지가 있는지 본다.
+      # 태그는 원격 셸 스크립트로 넘어가니 커밋 sha 모양(소문자 hex 40자)만 받는다.
+      - name: Check image tag format
+        if: ${{ inputs.image_tag }}
+        run: |
+          if ! [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::image_tag must be a full 40-character lowercase commit sha, got '$DEPLOY_SHA'"
+            exit 1
+          fi
+
+      - if: ${{ inputs.image_tag }}
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check image tag exists in GHCR
+        if: ${{ inputs.image_tag }}
+        run: |
+          if ! docker manifest inspect "$IMAGE:$DEPLOY_SHA" >/dev/null; then
+            echo "::error::$IMAGE:$DEPLOY_SHA is not in GHCR — pick a sha that deploy-server.yml built"
+            exit 1
+          fi
+          echo "$IMAGE:$DEPLOY_SHA exists"
 
       # `ssh deploy` — 호스트 키를 Variable DEPLOY_HOST_FINGERPRINT 로 고정한다 (다르면 연결하지 않는다).
       - uses: ./.github/actions/deploy-ssh
@@ -156,7 +199,6 @@ jobs:
       - name: Deploy (wait for healthy, roll back on failure)
         timeout-minutes: 20
         env:
-          DEPLOY_SHA: ${{ github.sha }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL }}
@@ -189,8 +231,8 @@ jobs:
             cat <<'REMOTE'
             set -euo pipefail
 
-            # 배포가 동시에 돌 수 있다 (push 배포와, 옛 커밋으로 Run workflow 한 롤백). .env·컨테이너를 바꾸는 동안
-            # 다른 배포가 끼어들지 않게 서버에서 한 번에 하나만 진행한다.
+            # 배포가 동시에 돌 수 있다 (push 배포와, Run workflow 한 롤백·재배포 — 옛 ref 의 워크플로는 concurrency 그룹이 다르다).
+            # .env·컨테이너를 바꾸는 동안 다른 배포가 끼어들지 않게 서버에서 한 번에 하나만 진행한다.
             # flock 은 프로세스가 끝나면(SSH 끊김 포함) 잠금을 자동으로 푼다.
             exec 9>.deploy.lock
             flock -w 600 9
@@ -236,7 +278,6 @@ jobs:
       - name: Check production /api/health version
         env:
           HEALTH_URL: ${{ vars.BETTER_AUTH_URL }}/api/health
-          DEPLOY_SHA: ${{ github.sha }}
         run: |
           for attempt in 1 2 3 4 5 6; do
             version=$(curl -fsS --max-time 10 "$HEALTH_URL" | jq -r .version || true)

@@ -6,6 +6,7 @@ import {
   expectedWorkflows,
   failedStepNames,
   findDeployRun,
+  isWorkflowNotOnMainYet,
   matchesPath,
   runVerdict,
   serverFirstVerdict,
@@ -172,8 +173,8 @@ describe("matchesPath", () => {
 
 describe("expectedWorkflows", () => {
   it("expects only the web deploy for server changes (the web image runs apps/server)", () => {
-    expect(expectedWorkflows(["apps/server/src/web.ts"])).toEqual(["deploy-web.yml"]);
-    expect(expectedWorkflows(["apps/server/Dockerfile"])).toEqual(["deploy-web.yml"]);
+    expect(expectedWorkflows(["apps/server/src/web.ts"])).toEqual(["deploy-server.yml"]);
+    expect(expectedWorkflows(["apps/server/Dockerfile"])).toEqual(["deploy-server.yml"]);
   });
 
   it("expects only the site deploy for site pages (Caddy serves the site, not the server image)", () => {
@@ -183,10 +184,10 @@ describe("expectedWorkflows", () => {
 
   it("expects both deploys for shared logic (the server and the site import it)", () => {
     expect(expectedWorkflows(["packages/domain/src/app-routes.ts"])).toEqual([
-      "deploy-web.yml",
+      "deploy-server.yml",
       "deploy-site.yml",
     ]);
-    expect(expectedWorkflows(["pnpm-lock.yaml"])).toEqual(["deploy-web.yml", "deploy-site.yml"]);
+    expect(expectedWorkflows(["pnpm-lock.yaml"])).toEqual(["deploy-server.yml", "deploy-site.yml"]);
   });
 
   it("expects only the site deploy for app modules the site imports (the server does not import app code)", () => {
@@ -215,17 +216,17 @@ describe("expectedWorkflows", () => {
 
   it("expects the web deploy for migrations (the server applies them before listening)", () => {
     expect(expectedWorkflows(["packages/database/migrations/0042_x.sql"])).toEqual([
-      "deploy-web.yml",
+      "deploy-server.yml",
     ]);
   });
 
   it("expects the web deploy for shared database source and the compose file", () => {
-    expect(expectedWorkflows(["packages/database/src/schema.ts"])).toEqual(["deploy-web.yml"]);
-    expect(expectedWorkflows(["docker-compose.yml"])).toEqual(["deploy-web.yml"]);
+    expect(expectedWorkflows(["packages/database/src/schema.ts"])).toEqual(["deploy-server.yml"]);
+    expect(expectedWorkflows(["docker-compose.yml"])).toEqual(["deploy-server.yml"]);
   });
 
   it("expects the web deploy for the server deploy script", () => {
-    expect(expectedWorkflows(["deploy/deploy.sh"])).toEqual(["deploy-web.yml"]);
+    expect(expectedWorkflows(["deploy/deploy.sh"])).toEqual(["deploy-server.yml"]);
   });
 
   it("expects nothing for the Caddy example and deploy docs (applied to the server by hand)", () => {
@@ -252,14 +253,14 @@ describe("expectedWorkflows", () => {
 
   it("checks each deploy at its own version address", () => {
     expect(DEPLOY_WORKFLOWS.map(({ file, versionPath }) => [file, versionPath])).toEqual([
-      ["deploy-web.yml", "/api/health"],
+      ["deploy-server.yml", "/api/health"],
       ["deploy-site.yml", "/_site/version.json"],
     ]);
   });
 
   it("still expects the web deploy when a Markdown file changes with code", () => {
     expect(expectedWorkflows(["apps/server/CLAUDE.md", "apps/server/src/web.ts"])).toEqual([
-      "deploy-web.yml",
+      "deploy-server.yml",
     ]);
   });
 });
@@ -356,5 +357,19 @@ describe("serverFirstVerdict", () => {
     });
     expect(verdict.level).toBe("warning");
     expect(verdict.message).toContain("skip_server_check");
+  });
+});
+
+describe("isWorkflowNotOnMainYet", () => {
+  it("is true for gh's 404 when the workflow file is not registered on the default branch yet", () => {
+    // 워크플로 파일 이름을 바꾼 머지 직후 — 새 이름이 등록되기 전
+    const stderr =
+      "HTTP 404: workflow deploy-server.yml not found on the default branch (https://api.github.com/repos/o/r/actions/workflows/deploy-server.yml)\n";
+    expect(isWorkflowNotOnMainYet(stderr)).toBe(true);
+  });
+
+  it("is false for other gh errors", () => {
+    expect(isWorkflowNotOnMainYet("HTTP 401: Bad credentials")).toBe(false);
+    expect(isWorkflowNotOnMainYet("")).toBe(false);
   });
 });

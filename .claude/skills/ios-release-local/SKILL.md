@@ -1,6 +1,6 @@
 ---
 name: ios-release-local
-description: 맥에서 iOS 앱(씨드북)을 1Password 의 키로 서명해 archive·export 하거나 TestFlight 에 올릴 때 사용한다. GitHub macOS 러너를 못 받아 mobile-release.yml 을 돌릴 수 없을 때, "로컬로 TestFlight 올려", "로컬 릴리스 빌드", "서명된 ipa 만들어" 같은 요청. 보통 릴리스는 워크플로(mobile-release.yml)다.
+description: 맥에서 iOS 앱(씨드북)을 1Password 의 키로 서명해 archive·export 하거나 TestFlight 에 올릴 때 사용한다. GitHub macOS 러너를 못 받아 release-app.yml 을 돌릴 수 없을 때, "로컬로 TestFlight 올려", "로컬 릴리스 빌드", "서명된 ipa 만들어" 같은 요청. 보통 릴리스는 워크플로(release-app.yml)다.
 ---
 
 # iOS 로컬 릴리스 (1Password)
