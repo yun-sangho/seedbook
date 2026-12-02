@@ -188,6 +188,7 @@ describe("downloadAllFromCloud", () => {
     const records = await getRecordLayer().loadRecords();
     expect([...records.values()].map((r) => r.id).sort()).toEqual([LOCAL, CLOUD].sort());
     expect(window.localStorage.getItem(SYNC_STATE_KEY)).toBeNull();
+    expect(getRecordLayer().loadState()).toMatchObject({ cursor: null, outbox: {}, shadow: {} });
   });
 
   it("refuses to switch while changes cannot be sent", async () => {
