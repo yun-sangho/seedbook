@@ -235,7 +235,7 @@ describe("upgradeRecords 3 → 4 (goals)", () => {
 
   it("is a no-op for records already at the current version", () => {
     const records = [portfolio({})];
-    expect(upgradeRecords(records, 8)).toBe(records);
+    expect(upgradeRecords(records, 9)).toBe(records);
   });
 
   it("is a no-op when a step has nothing to change", () => {
@@ -560,5 +560,35 @@ describe("upgradeRecords 7 → 8", () => {
   it("keeps the same array when no sortKey is left to clear", () => {
     const records = [v7("portfolio", "a0"), v7("account", null)];
     expect(upgradeRecords(records, 7)).toBe(records);
+  });
+});
+
+describe("upgradeRecords 8 → 9", () => {
+  const order = (filledAmount: unknown, id = "order-1"): UpgradeRecord => ({
+    type: "rebalancingOrder",
+    id,
+    parentId: "task-1",
+    values: { quantity: 3, price: 1000.5, filledQuantity: 3, filledAmount, status: "filled" },
+  });
+
+  it("rounds the filled amount of an order to a whole won", () => {
+    const [out] = upgradeRecords([order(3001.5)], 8);
+    expect(out?.values.filledAmount).toBe(3002);
+  });
+
+  it("keeps the other order fields", () => {
+    const [out] = upgradeRecords([order(3001.5)], 8);
+    expect(out?.values).toEqual({
+      quantity: 3,
+      price: 1000.5,
+      filledQuantity: 3,
+      filledAmount: 3002,
+      status: "filled",
+    });
+  });
+
+  it("keeps the same array when every filled amount is already whole", () => {
+    const records = [order(3000), order(0, "order-2")];
+    expect(upgradeRecords(records, 8)).toBe(records);
   });
 });

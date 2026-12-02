@@ -24,7 +24,7 @@ async function loadDailyClose({ market, ticker }: StockRef): Promise<DailyClose 
     .limit(1);
 
   const row = rows[0];
-  return row ? { date: kstDateString(row.date), close: Number(row.close) } : null;
+  return row ? { date: kstDateString(row.date), close: row.close } : null;
 }
 
 export async function POST(request: Request) {

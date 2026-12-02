@@ -98,7 +98,7 @@ async function loadStocks(db: Database, tickers: string[]): Promise<Map<string, 
     .orderBy(desc(p.date));
   for (const row of rows) {
     if (stocks.has(row.ticker)) continue;
-    stocks.set(row.ticker, { ...row, close: Number(row.close) });
+    stocks.set(row.ticker, row);
   }
   const missing = tickers.filter((t) => !stocks.has(t));
   if (missing.length > 0) {

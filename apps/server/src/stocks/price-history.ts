@@ -66,7 +66,7 @@ export async function loadDailyCloses(
   for (const row of [...before, ...inRange]) {
     const key = snapshotPriceKey(row.market, row.ticker);
     const series = result.get(key) ?? [];
-    series.push({ date: kstDateString(row.date), close: Number(row.close) });
+    series.push({ date: kstDateString(row.date), close: row.close });
     result.set(key, series);
   }
   return result;

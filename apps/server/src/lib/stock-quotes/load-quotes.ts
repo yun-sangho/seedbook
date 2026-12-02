@@ -47,7 +47,7 @@ export async function loadQuotes(
   const cachedByKey = new Map(cached.map((row) => [stockRefKey(row.market, row.ticker), row]));
   for (const row of cached) {
     quotes.set(stockRefKey(row.market, row.ticker), {
-      price: Number(row.price),
+      price: row.price,
       marketStatus: row.marketStatus,
       tradedAt: row.tradedAt,
     });
@@ -77,7 +77,7 @@ export async function loadQuotes(
       {
         market: r.market,
         ticker: r.ticker,
-        price: BigInt(Math.round(q.price)),
+        price: Math.round(q.price),
         marketStatus: q.marketStatus,
         tradedAt: q.tradedAt,
         fetchedAt: now,
@@ -106,7 +106,7 @@ export async function loadQuotes(
 
   for (const row of rows) {
     quotes.set(stockRefKey(row.market, row.ticker), {
-      price: Number(row.price),
+      price: row.price,
       marketStatus: row.marketStatus,
       tradedAt: row.tradedAt,
     });

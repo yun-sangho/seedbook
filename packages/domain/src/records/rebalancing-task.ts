@@ -55,7 +55,8 @@ export const rebalancingTask = defineRecord({
  * 리밸런싱 주문 (`rebalancing_order`) — 할 일 하나에 증권사 주문 여러 개. 키 = 기기가 만든 uuid (v7).
  *
  * - `quantity`·`price`: 주문 수량·가격 (정정하면 바꾼다).
- * - `filledQuantity`·`filledAmount`: 지금까지 체결된 누적 수량과 금액 (수량 × 체결가의 합). 평균가 = 금액 ÷ 수량.
+ * - `filledQuantity`·`filledAmount`: 지금까지 체결된 누적 수량과 금액 (수량 × 체결가의 합, 금액은 원 정수로 반올림 — v9).
+ *   평균가 = 금액 ÷ 수량.
  * - "기록 없이 체크"는 권장 수량·시작 가격으로 바로 체결된 주문 하나다.
  */
 export const rebalancingOrder = defineRecord({
@@ -67,7 +68,7 @@ export const rebalancingOrder = defineRecord({
     quantity: f.decimal({ normalize: ["finiteOrZero"] }),
     price: f.decimal({ normalize: ["finiteOrZero"] }),
     filledQuantity: f.decimal({ default: 0, normalize: ["finiteOrZero"] }),
-    filledAmount: f.decimal({ default: 0, normalize: ["finiteOrZero"] }),
+    filledAmount: f.money({ default: 0, normalize: ["finiteOrZero", "round"] }),
     status: f.enum(REBALANCING_ORDER_STATUSES, { default: "open" }),
     orderedAt: f.timestamp(),
   },

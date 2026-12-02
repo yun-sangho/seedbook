@@ -43,6 +43,8 @@ describe("kstDaysBetween", () => {
   });
 });
 
+const PORTFOLIO_ID = "0b6f3c1e-2d4a-4f5b-8c7d-9e0f1a2b3c4d";
+
 describe("readNotificationSettings", () => {
   it("falls back to defaults for missing or broken values", () => {
     expect(readNotificationSettings(null)).toEqual(DEFAULT_NOTIFICATION_SETTINGS);
@@ -62,15 +64,26 @@ describe("readNotificationSettings", () => {
   });
   it("drops broken and repeated portfolio ids", () => {
     expect(
-      readNotificationSettings({ mutedPortfolioIds: ["a", "a", 3, ""] }).mutedPortfolioIds
-    ).toEqual(["a"]);
+      readNotificationSettings({ mutedPortfolioIds: [PORTFOLIO_ID, PORTFOLIO_ID, 3, ""] })
+        .mutedPortfolioIds
+    ).toEqual([PORTFOLIO_ID]);
+  });
+  it("drops ids that are not portfolio uuids (the server keeps them in a uuid column)", () => {
+    expect(
+      readNotificationSettings({ mutedPortfolioIds: ["p1", PORTFOLIO_ID] }).mutedPortfolioIds
+    ).toEqual([PORTFOLIO_ID]);
   });
 });
 
 describe("parseNotificationSettings", () => {
   it("accepts a complete valid body", () => {
-    const body = { ...DEFAULT_NOTIFICATION_SETTINGS, mutedPortfolioIds: ["p1"] };
+    const body = { ...DEFAULT_NOTIFICATION_SETTINGS, mutedPortfolioIds: [PORTFOLIO_ID] };
     expect(parseNotificationSettings(body)).toEqual(body);
+  });
+  it("accepts a body with a non-uuid portfolio id but leaves that id out", () => {
+    expect(
+      parseNotificationSettings({ ...DEFAULT_NOTIFICATION_SETTINGS, mutedPortfolioIds: ["p1"] })
+    ).toEqual(DEFAULT_NOTIFICATION_SETTINGS);
   });
   it("ignores the old fields an old app may still send", () => {
     expect(

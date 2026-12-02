@@ -44,7 +44,7 @@ async function addAlert(userId: string, key: string, createdAt: Date) {
     createdAt,
     title: "연금",
     body: "평가금액이 목표에 닿았어요.",
-    portfolioId: "p1",
+    portfolioId: "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
   });
 }
 
