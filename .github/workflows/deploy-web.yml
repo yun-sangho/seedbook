@@ -56,9 +56,13 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 jobs:
-  # 깨끗한 checkout 에서 포맷 · lint · 타입 · 테스트 · 빌드 확인 (ci.yml). 통과해야 배포한다.
+  # 깨끗한 checkout 에서 확인 (ci.yml). 통과해야 배포한다.
+  # main push 는 서버 이미지에 필요한 검사만 (타입·스키마 호환·domain·서버 단위·DB 통합 — PR CI 가 이미 전부를 봤다).
+  # 수동 실행(재배포·롤백)은 전부.
   checks:
     uses: ./.github/workflows/ci.yml
+    with:
+      server-only: ${{ github.event_name == 'push' }}
     permissions:
       contents: read
 

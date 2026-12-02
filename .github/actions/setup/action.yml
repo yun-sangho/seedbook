@@ -1,0 +1,17 @@
+name: Setup
+description: pnpm·Node 준비와 의존성 설치 (lockfile 그대로). checkout 다음에 쓴다 — CI job 마다 같은 준비.
+
+runs:
+  using: composite
+  steps:
+    # 버전은 package.json 의 packageManager (pnpm@8.15.6) 를 따른다.
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+
+    - name: Install
+      shell: bash
+      run: pnpm install --frozen-lockfile

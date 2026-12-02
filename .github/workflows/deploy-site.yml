@@ -9,7 +9,7 @@ name: Deploy site
 #   - 의존성 설치에 영향을 주는 루트 파일, 호스트 배포 스크립트(deploy/deploy-site.sh), 이 워크플로
 #   - 문서(**/*.md)는 넣지 않는다. 빼는 패턴은 목록 맨 뒤에
 #
-# 흐름: CI(ci.yml) → 사이트 빌드 → tar.gz 와 deploy-site.sh 를 사이트 폴더(/srv/seedbook-site)의 .upload/ 에 올려
+# 흐름: 검사(수동 실행은 ci.yml 전부, push 는 사이트 테스트) → 사이트 빌드 → tar.gz 와 deploy-site.sh 를 사이트 폴더(/srv/seedbook-site)의 .upload/ 에 올려
 # `deploy-site.sh <tar.gz> <sha>` (새 릴리스 폴더에 풀고 current 링크를 원자적으로 바꾼다, 최근 5개 보관)
 # → 공개 `/_site/version.json` 이 이 커밋인지·페이지가 CSP 를 갖는지 본다. 사이트 폴더는 처음 한 번 사람이 만든다
 # (deploy/README.md "소개 사이트").
@@ -43,13 +43,18 @@ env:
   SITE_PATH: /srv/seedbook-site
 
 jobs:
+  # 수동 실행(재배포·롤백)은 CI 전부 (ci.yml). main push 는 PR CI 가 이미 전부를 봤으니 따로 부르지 않고,
+  # 아래 배포 job 안에서 사이트 테스트·빌드만 돈다 (러너·설치 한 번).
   checks:
+    if: github.event_name == 'workflow_dispatch'
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
 
   deploy:
     needs: checks
+    # push 에서는 checks 가 건너뛰어진다 (skipped) — 실패·취소가 아니면 배포한다.
+    if: ${{ !cancelled() && (needs.checks.result == 'success' || needs.checks.result == 'skipped') }}
     runs-on: ubuntu-latest
     # 배포 잠금 대기(최대 10분) + 빌드·올리기
     timeout-minutes: 20
@@ -71,6 +76,9 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile
+
+      - name: Site unit tests
+        run: pnpm --filter @seedbook/site test
 
       - name: Build site
         run: pnpm --filter @seedbook/site build
