@@ -15,15 +15,12 @@ import { resetScenario } from "@server/dev-scenarios/seed";
  * 네이티브 앱(앱 번들, 다른 origin)은 쿠키를 쓰지 않으므로 better-auth `bearer()` 로그인처럼
  * `set-auth-token` 헤더로도 같은 서명 토큰을 준다 (앱이 `Authorization: Bearer` 로 보낸다).
  *
- * 프로덕션 빌드에선 404 만 내려주고, dev 에서도 로컬 dev DB 가 아니면 거절한다 (`guard.ts`).
+ * dev 서버만 붙인다 (`dev-routes.ts` — 운영 라우트 표에 없어 운영에서는 404). dev 에서도 로컬 dev DB 가 아니면
+ * 거절한다 (`guard.ts`).
  */
-
-const isDevEnv = process.env.NODE_ENV === "development";
 
 /** Better Auth 쿠키 이름 (`${prefix}.${cookie_name}`, 기본 prefix "better-auth"). */
 const SESSION_COOKIE_NAME = "better-auth.session_token";
-
-const notFound = () => new Response("Not Found", { status: 404 });
 
 // Better Auth 의 signCookieValue 와 동일한 값을 만든다:
 //   1. HMAC-SHA256(token, secret) 을 base64 로 인코딩 (44자, 끝에 = 패딩 1개)
@@ -44,15 +41,12 @@ async function chosenScenario(request: Request): Promise<string> {
 }
 
 export async function GET(): Promise<Response> {
-  if (!isDevEnv) return notFound();
   return Response.json({
     scenarios: DEV_SCENARIOS.map(({ name, label, description }) => ({ name, label, description })),
   });
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!isDevEnv) return notFound();
-
   const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret) {
     return new Response("BETTER_AUTH_SECRET is not set", { status: 500 });

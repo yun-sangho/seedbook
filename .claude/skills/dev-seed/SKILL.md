@@ -26,6 +26,6 @@ dev 의 계정·자산 데이터는 **시나리오** 로 시딩한다 (`apps/ser
 - **되돌리기는 사용자를 지우고 새 id 로 다시 만든다** (모든 행이 cascade 로 지워진다). 세션 토큰은 시나리오마다 고정이라 로그인한 브라우저는 새로고침하면 새 계정으로 열리고, 기기 저장소는 계정 id 로 나뉘어 있어 지난 상태(가입 흐름 진행·local 데이터·동기화 커서)가 남지 않는다. **빠른 로그인은 고른 시나리오를 매번 처음 상태로 되돌린 뒤 들어간다** (`resetScenario`) — 첫 가입 흐름을 다시 보려면 개발용 FAB 의 "유저 상태" 에서 "막 가입"·"약관 동의 후" 를 고르면 된다 (로그인 전·가입 도중·로그인한 채 모두). 로그인하지 않고 되돌리려면 `pnpm db:seed:reset <이름>`.
 - cloud 시나리오는 저장 방식을 `cloud` 로 골라 둔 계정이라 새 포트(새 origin)에서도 서버 데이터가 그대로 보인다.
 - **쓰는 길**: 레코드는 `builder.ts` 로 레코드 정의(`RecordValues`)의 타입대로 만들고, push 와 같은 `applyOp` 로 쓴다 (정의 검증·기본값·`reserveChangeSeqs` 번호). 약관 동의·저장 방식·알림 설정·계좌 총액 기록도 앱 API 의 서버 함수(`recordConsents`·`chooseStorageMode`·`writeNotificationSettings`·`saveAccountSnapshots`)로 쓴다. 손으로 쓴 행·JSON 픽스처를 두지 않는다. 식물 목표는 앱의 계산(`plant-season.ts`)으로 정하고, 보유 수량은 시드할 때의 종가로 맞춘다 (종목 시드를 다시 캡처해도 비율이 같다).
-- **운영에서 돌지 않는다**: `guard.ts` 가 `NODE_ENV=production`, 로컬이 아닌 DB 호스트, dev·테스트가 아닌 DB 이름(`seedbook`·`seedbook_sN`·`…_test` 만)을 거절한다 — 명령과 빠른 로그인이 모두 거친다.
+- **운영에서 돌지 않는다**: `guard.ts` 가 `NODE_ENV=production`, 로컬이 아닌 DB 호스트, dev·테스트가 아닌 DB 이름(`seedbook`·`seedbook_sN`·`…_test` 만)을 거절한다 — 명령과 빠른 로그인이 모두 거친다. 빠른 로그인 라우트는 dev 서버만 붙이고(`apps/server/src/dev-routes.ts`) 운영 서버 빌드에는 dev 시나리오 코드가 들어가지 않는다.
 
 시드 갱신 규칙(`SEED_PLAN`·`dev-scenarios.db.test.ts`)은 `packages/database/AGENTS.md` "시드 갱신 규칙" 에 있다 — DB 표나 레코드 타입을 바꾸면 같은 PR 에서 지킨다.

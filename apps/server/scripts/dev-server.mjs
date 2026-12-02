@@ -9,6 +9,8 @@ import { createServerLoader, loadLocalEnv, SERVER_ROOT } from "./server-loader.m
 loadLocalEnv();
 
 const ENTRY = resolve(SERVER_ROOT, "src/server.ts");
+// dev 전용 라우트(개발용 빠른 로그인 등)는 dev 서버만 붙인다 — 운영 서버(`src/main.ts`)는 이 파일을 쓰지 않는다.
+const DEV_ROUTES = resolve(SERVER_ROOT, "src/dev-routes.ts");
 const RESTART_DELAY_MS = 100;
 const port = Number(process.env.API_PORT || process.env.PORT || 4002);
 
@@ -20,9 +22,11 @@ let handle = null;
 async function start() {
   try {
     const { startServer } = await loader.ssrLoadModule(ENTRY);
+    const { createDevApi } = await loader.ssrLoadModule(DEV_ROUTES);
     handle = await startServer({
       port,
       publicDir: resolve(SERVER_ROOT, "public"),
+      api: createDevApi(),
     });
     console.log(`[server] API http://localhost:${port}`);
   } catch (error) {

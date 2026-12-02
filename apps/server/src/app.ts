@@ -9,10 +9,8 @@ import * as appBundleFile from "@server/routes/app-bundle/files/[id]/route";
 import * as appBundleLatest from "@server/routes/app-bundle/latest/route";
 import * as appBundleReports from "@server/routes/app-bundle/reports/route";
 import * as appConfig from "@server/routes/app-config/route";
-import * as authDevLogin from "@server/routes/auth/dev-login/route";
 import * as authProviders from "@server/routes/auth-providers/route";
 import * as copy from "@server/routes/copy/route";
-import * as devNotifications from "@server/routes/dev/notifications/route";
 import * as healthDeep from "@server/routes/health/deep/route";
 import * as legalDocument from "@server/routes/legal/[document]/route";
 import * as legalDocumentVersions from "@server/routes/legal/[document]/versions/route";
@@ -53,12 +51,14 @@ type RouteHandler = (
   context: { params: Promise<never> }
 ) => Response | Promise<Response>;
 type RouteModule = Partial<Record<Method, RouteHandler>>;
+/** `/api` 아래 경로 → 라우트 모듈. 모듈이 내보낸 메서드만 붙는다. */
+export type RouteTable = ReadonlyArray<readonly [path: string, module: RouteModule]>;
 
 /**
- * `/api` 아래 경로 → 라우트 모듈. 모듈이 내보낸 메서드만 붙는다. `/auth/*` (better-auth) 보다 먼저 —
- * `/auth/dev-login` 이 better-auth 로 가지 않게.
+ * 운영 라우트 표. dev 전용 라우트(개발용 빠른 로그인 등)는 여기 두지 않는다 — dev 서버만 `createApp` 에
+ * `devRoutes` 로 더한다 (`dev-routes.ts`). 그래서 운영 서버 빌드에는 dev 라우트·dev 시나리오가 들어가지 않는다.
  */
-export const ROUTES: ReadonlyArray<readonly [path: string, module: RouteModule]> = [
+export const ROUTES: RouteTable = [
   ["/account-snapshots", accountSnapshots],
   ["/app-bundle/admin/bundles", appBundleAdminBundles],
   ["/app-bundle/admin/bundles/:id", appBundleAdminBundle],
@@ -66,10 +66,8 @@ export const ROUTES: ReadonlyArray<readonly [path: string, module: RouteModule]>
   ["/app-bundle/latest", appBundleLatest],
   ["/app-bundle/reports", appBundleReports],
   ["/app-config", appConfig],
-  ["/auth/dev-login", authDevLogin],
   ["/auth-providers", authProviders],
   ["/copy", copy],
-  ["/dev/notifications", devNotifications],
   ["/health/deep", healthDeep],
   ["/legal/:document", legalDocument],
   ["/legal/:document/versions", legalDocumentVersions],
@@ -108,7 +106,12 @@ const BODY_LIMITS: Record<string, number> = {
 const limitBody = (maxSize: number) =>
   bodyLimit({ maxSize, onError: (c) => c.json({ error: "payload too large" }, 413) });
 
-export function createApp() {
+export type CreateAppOptions = {
+  /** dev 서버만 더하는 라우트 (`dev-routes.ts`). 운영 라우트와 같은 방식으로, better-auth(`/auth/*`)보다 먼저 붙는다. */
+  devRoutes?: RouteTable;
+};
+
+export function createApp({ devRoutes = [] }: CreateAppOptions = {}) {
   const app = new Hono().basePath("/api");
 
   // 네이티브 앱(앱 번들, origin `capacitor://localhost`·`https://localhost`)의 CORS (`lib/cors.ts`).
@@ -142,7 +145,8 @@ export function createApp() {
     c.json({ ok: true, version: serverVersion() }, 200, { "cache-control": "no-store" })
   );
 
-  for (const [path, module] of ROUTES) {
+  // better-auth(`/auth/*`)보다 먼저 — dev 라우트 `/auth/dev-login` 이 better-auth 로 가지 않게.
+  for (const [path, module] of [...ROUTES, ...devRoutes]) {
     for (const method of METHODS) {
       const handler = module[method];
       if (!handler) continue;
