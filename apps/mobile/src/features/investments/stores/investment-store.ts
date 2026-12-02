@@ -5,6 +5,7 @@ import { getNextColor as getNextColorUtil } from "@mobile/utils/color-selection"
 import { parseNumericString } from "@mobile/utils/number-format";
 import type { AccountKind } from "@seedbook/domain";
 import { m } from "@seedbook/domain/copy";
+import { uuidv7 } from "@seedbook/domain/uuid-v7";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import {
@@ -26,7 +27,7 @@ export function defaultCashLabel(): string {
 
 // 계좌마다 기본으로 두는 예수금 항목
 const createDefaultCashItem = (): CashItem => ({
-  id: crypto.randomUUID(),
+  id: uuidv7(),
   label: defaultCashLabel(),
   amount: 0,
 });
@@ -87,7 +88,7 @@ export const useInvestmentStore = create<InvestmentState>()(
 
       addInvestmentWithType: (kind, options) => {
         const { investments } = get();
-        const newId = crypto.randomUUID();
+        const newId = uuidv7();
         const newColor = getNextColor(investments);
 
         set({
@@ -100,7 +101,7 @@ export const useInvestmentStore = create<InvestmentState>()(
               principal: 0,
               holdings: (options?.holdings ?? []).map((seed) => ({
                 ...seed,
-                id: crypto.randomUUID(),
+                id: uuidv7(),
               })),
               // 모든 계좌는 예수금 항목 하나를 기본으로 가진다.
               cashItems: [createDefaultCashItem()],
@@ -136,7 +137,7 @@ export const useInvestmentStore = create<InvestmentState>()(
           const updatedInvestments = state.investments.map((item) => {
             if (item.id !== investmentId) return item;
             const newHolding: StockHolding = {
-              id: crypto.randomUUID(),
+              id: uuidv7(),
               market: initial?.market ?? "",
               ticker: initial?.ticker ?? "",
               name: initial?.name ?? "",
@@ -182,7 +183,7 @@ export const useInvestmentStore = create<InvestmentState>()(
             if (item.id !== investmentId) return item;
             const existing = item.cashItems ?? [];
             const newCashItem: CashItem = {
-              id: crypto.randomUUID(),
+              id: uuidv7(),
               label: initial?.label ?? defaultCashLabel(),
               amount: initial?.amount ?? 0,
             };

@@ -10,6 +10,7 @@ import { createHybridStorage } from "@mobile/lib/hybrid-storage";
 import { getNextColor as getNextColorUtil } from "@mobile/utils/color-selection";
 import { parseNumericString } from "@mobile/utils/number-format";
 import { m } from "@seedbook/domain/copy";
+import { uuidv7 } from "@seedbook/domain/uuid-v7";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { DEFAULT_DRIFT_MODE, DEFAULT_DRIFT_THRESHOLD_PERCENT } from "../types/constants";
@@ -125,7 +126,7 @@ export const usePortfolioStore = create<PortfolioState>()(
 
       addPortfolio: (name) => {
         const { portfolios } = get();
-        const id = crypto.randomUUID();
+        const id = uuidv7();
         const newPortfolio: PortfolioItem = {
           id,
           name: name && name.trim().length > 0 ? name.trim() : nextDefaultName(portfolios),
@@ -164,7 +165,7 @@ export const usePortfolioStore = create<PortfolioState>()(
           portfolios: state.portfolios.map((p) => {
             if (p.id !== portfolioId) return p;
             const newAllocation: PortfolioAllocation = {
-              id: crypto.randomUUID(),
+              id: uuidv7(),
               market: initial?.market ?? "",
               ticker: initial?.ticker ?? "",
               name: initial?.name ?? "",

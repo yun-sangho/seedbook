@@ -42,6 +42,23 @@ describe("Portfolio Store", () => {
       expect(state.portfolios[0]!.color).toMatch(/^#[0-9a-f]{6}$/i);
     });
 
+    it("makes portfolio and allocation ids as uuidv7 of the current time", () => {
+      const at = Date.UTC(2026, 11, 2, 1, 2, 3, 456);
+      vi.useFakeTimers({ now: at, toFake: ["Date"] });
+      try {
+        const id = usePortfolioStore.getState().addPortfolio();
+        usePortfolioStore.getState().addAllocation(id);
+
+        const portfolio = portfolioById(id);
+        const ids = [portfolio.id, portfolio.allocations[0]!.id];
+        const timeOf = (uuid: string) => Number.parseInt(uuid.replace(/-/g, "").slice(0, 12), 16);
+        expect(ids.map((uuid) => uuid[14])).toEqual(["7", "7"]);
+        expect(ids.map(timeOf)).toEqual([at, at]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("uses provided name when given", () => {
       usePortfolioStore.getState().addPortfolio("내 전략");
       expect(usePortfolioStore.getState().portfolios[0]!.name).toBe("내 전략");

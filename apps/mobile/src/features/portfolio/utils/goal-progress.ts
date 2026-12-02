@@ -1,4 +1,5 @@
 import { GOAL_STAGE_COUNT, goalIdFor } from "@seedbook/domain";
+import { uuidv7 } from "@seedbook/domain/uuid-v7";
 import { INITIAL_PLANT_PROGRESS, MAX_PLANT_STAGE } from "../types/constants";
 import type {
   GoalItem,
@@ -104,7 +105,7 @@ export function withProgress(
   portfolio: PortfolioItem,
   progress: PlantProgress,
   now: string,
-  newId: () => string = () => crypto.randomUUID()
+  newId: () => string = () => uuidv7()
 ): PortfolioItem {
   const open = openGoalOf(portfolio);
   const base = { ...portfolio, driftSince: progress.driftSince };
