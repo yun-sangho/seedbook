@@ -253,120 +253,95 @@ sqlite3 app.db "select id, accountName, portfolioId from investment_account;"
 
 ## 릴리스 (TestFlight · Play)
 
-`.github/workflows/release-app.yml` 이 fastlane(`fastlane/Fastfile`, `Gemfile`)으로 빌드·서명·업로드한다. main push 때는
-돌지 않는다 (앱 화면 빌드·테스트는 `ci.yml`). macOS 러너는 비싸서 아래 두 경우에만 돈다.
-
-- **수동**: Actions → Release app → Run workflow (`platform`: ios / android / both, `upload` 를 끄면 iOS 는 서명 없이
-  빌드만). `gh workflow run release-app.yml -f platform=ios`
-- **태그**: `apps/mobile/package.json` 의 `version` 을 올려 머지한 뒤 그 커밋에 `mobile-v<version>` 태그를 push 한다
-  (`git tag mobile-v1.0.0 && git push origin mobile-v1.0.0`). 태그와 버전이 다르면 실패한다. 태그는 iOS·Android 둘 다.
-
-순서: `ci.yml` 전체 통과 → `vite build`(번들에 커밋 sha, `SEEDBOOK_APP_BUILD`) → `cap sync <플랫폼>` → fastlane.
-
-**버전**: marketing version = `package.json` `version` 하나. 프로젝트 파일의 `1.0`/`1` 은 로컬 개발용 기본값이라 고치지
-않는다.
-
-**빌드 번호** (iOS `CFBundleVersion`, Android `versionCode`) — 손으로 올린 빌드와 겹치지 않게 두 겹으로 정한다:
-
-- **바닥값** = run number + Variable `BUILD_NUMBER_OFFSET` (없으면 10). `plan` 이 정해 run 요약에 남기고 iOS·Android 가 같이
-  쓴다. 2026-12-01 러너를 못 받아 맥에서 1.0.0 (3) 을 올렸기 때문에 오프셋을 둔다 (run 1 → 빌드 1, run 2 취소). 워크플로
-  파일 이름을 바꾸면 run number 가 1 부터 다시 시작하니 바꾸지 않는다 (바꿔야 하면 오프셋을 그만큼 올린다).
-- **iOS 업로드** (`ios beta`·`ios beta_local`) 는 App Store Connect API 로 이 앱의 마지막 업로드(처리 중·실패 포함, 모든
-  버전) 빌드 번호를 읽어 `max(바닥값, 마지막 + 1)` 을 쓴다 (fastlane `latest_testflight_build_number`). 그래서 맥에서 몇 번을
-  올렸든 다음 CI 업로드가 그 위로 간다. 조회가 실패하면 짐작하지 않고 멈춘다. 실제 번호는 ios job 요약에 남는다.
-- **Android** 는 아직 Play 업로드가 없어(손으로 올린 것도 없다) 바닥값 그대로다. Play 업로드를 켜면 같은 방식(Play 의 마지막
-  `versionCode` + 1 과 큰 쪽)을 더한다.
-
-**iOS 서명** — match 를 쓰지 않는다 (인증서용 git 레포·스토리지가 없다):
-
-- 배포 인증서: Apple Distribution 인증서 하나를 `.p12` 로 Secret 에 둔다. 매 실행 같은 인증서를 임시 키체인에 넣어
-  인증서가 늘지 않는다. 원본은 1Password 항목 "Apple · Seedbook · 배포 인증서 (Apple Distribution .p12)" (로컬 릴리스와 같은
-  인증서 — 아래 "맥에서 바로 TestFlight 에 올리기") 이고 Secret 은 그 사본이다. 만료(1년)되면 새로 만들어 1Password 항목과
-  Secret 을 같이 바꾼다.
-- 프로필: App Store Connect API 키로 매 실행 받는다 (`get_provisioning_profile`, 유효한 것이 있으면 재사용, 레포에 두지 않음).
-- 쓰지 않은 방식: 자동 서명 archive 는 새 러너마다 Apple Development 인증서를 새로 만들어 한도에 걸린다. ad-hoc archive +
-  클라우드 관리 인증서 export 는 Xcode 27 SDK 가 SPM 타깃의 ad-hoc 서명을 거부하고, 서명 없는 archive 는 entitlements
-  (Sign in with Apple)가 빠진다.
-
-| 이름                                                                                  | 종류            | 용도                                                                         |
-| ------------------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------- |
-| `APP_STORE_CONNECT_API_KEY_BASE64` · `_KEY_ID` · `_ISSUER_ID`                         | Secret          | 프로필 발급, TestFlight 업로드. 키 역할은 App Manager 이상 (프로필을 만든다) |
-| `IOS_DIST_CERT_P12_BASE64` · `IOS_DIST_CERT_PASSWORD`                                 | Secret          | Apple Distribution 인증서 (`.p12` base64, 내보낼 때 정한 암호)               |
-| `APPLE_TEAM_ID`, `KAKAO_NATIVE_APP_KEY`                                               | Variable        | 팀, 카카오 SDK 로그인 (없으면 웹 OAuth 빌드)                                 |
-| `ANDROID_UPLOAD_KEYSTORE_BASE64` · `_STORE_PASSWORD` · `_KEY_ALIAS` · `_KEY_PASSWORD` | Secret          | Android 업로드 키. 없으면 서명하지 않은 `.aab`                               |
-| `PLAY_SERVICE_ACCOUNT_JSON` + Variable `ANDROID_PLAY_UPLOAD=true`                     | Secret·Variable | Play 내부 테스트 업로드 (Play 계정이 생기면)                                 |
-
-배포 인증서 만들기·교체 (맥에서): Xcode → Settings → Accounts → 팀 → Manage Certificates → `+` → Apple Distribution. 키체인
-접근 → 내 인증서 → "Apple Distribution: …" (개인 키 포함) 을 `.p12` 로 내보내고(암호 지정), base64 와 암호를 1Password 항목에
-넣은 뒤 그 항목에서 Secret 을 채운다 (값을 화면·파일에 남기지 않는다):
+맥에서 로컬 명령으로 낸다 — GitHub Actions 로는 앱을 빌드하지 않는다 (2026-12 결정, 워크플로는 `ci.yml`·`deploy-server.yml`·
+`deploy-site.yml` 셋만). `scripts/release-local.ts` 가 1Password 의 키를 `op run` 으로 fastlane(`fastlane/Fastfile`, `Gemfile`)
+프로세스 env 에만 넣는다 (참조 파일 `fastlane/release.op.env`·`fastlane/android-release.op.env` — `op://` 참조만 커밋). 처음에
+1Password 승인(Touch ID)이 뜬다. 1Password CLI(`brew install 1password-cli`)를 깔고 1Password 앱 → 설정 → 개발자 → "1Password
+CLI 와 연동" 을 켠다. 에이전트는 레포 스킬 `app-release`·`ios-release-local` 의 순서를 따른다.
 
 ```bash
-cd apps/mobile && op run --env-file=fastlane/release.op.env -- ruby -ropen3 -e '
-%w[IOS_DIST_CERT_P12_BASE64 IOS_DIST_CERT_PASSWORD].each { |n| Open3.capture2e("gh", "secret", "set", n, stdin_data: ENV.fetch(n)) }'
+cd apps/mobile && bundle install
+pnpm release:ios-local --no-upload   # iOS: 서명된 .ipa 까지만 (build/export-export/) — 먼저 이것으로 확인
+pnpm release:ios-local               # iOS: TestFlight 내부 테스트에 올린다 (빌드 번호가 하나 는다)
+pnpm release:android-local           # Android: 업로드 키로 서명한 .aab (build/) — Play 업로드는 아직 끔
 ```
 
-App Store Connect 에는 앱(`ing.boogie.seedbook`)이 만들어져 있어야 하고, 내부 테스트 그룹은 "자동 배포" 를 켜 둔다 (워크플로는
-빌드 처리를 기다리지 않는다). 암호화는 HTTPS 만 써서 `ITSAppUsesNonExemptEncryption = NO` (Info.plist) 로 수출 규정 질문을
-건너뛴다.
+**빌드 전 확인** (스크립트, 빌드 전에): 커밋 안 한 변경 없음(번들의 `SEEDBOOK_APP_BUILD` = HEAD sha), HEAD 가 `origin/main` 에
+들어 있음(머지돼 CI 를 통과한 커밋 — `git checkout --detach origin/main` 에서 낸다), 운영 서버가 이 커밋을 담고 있음
+(`scripts/check-server-first.mjs` — 서버 먼저). iOS 를 올릴 때는 하나라도 틀리면 멈추고, 올리지 않을 때(`--no-upload`·Android)는
+경고만 남긴다. 급할 때(서버가 안 바뀐 커밋인데 운영이 다른 이유로 뒤처짐 등) `--skip-server-check` 로 서버 먼저만 경고로 넘긴다.
 
-**Android 업로드 키** 만들기 (한 번, 잃어버리면 Play 에 재설정 요청이 필요하니 비밀번호 관리자에 같이 보관):
+**번들 빌드 값**: lane(`ios beta_local`·`android release_local`)이 `SEEDBOOK_APP_BUILD` = HEAD sha, `SEEDBOOK_API_BASE_URL`·
+`KAKAO_NATIVE_APP_KEY`·`SEEDBOOK_OTA_PUBLIC_KEY`(·iOS `APPLE_TEAM_ID`) 를 GitHub Variables(`BETTER_AUTH_URL`·
+`KAKAO_NATIVE_APP_KEY`·`APP_BUNDLE_PUBLIC_KEY`·`APPLE_TEAM_ID`)에서 `gh variable get` 으로 읽고 (env 에 있으면 그 값, `gh auth
+status` 필요) dev 값(`CAP_SERVER_URL`·`SEEDBOOK_DEV_APP`·`SEEDBOOK_OTA_CHANNEL`)을 뺀 뒤 `pnpm sync:<플랫폼>` → LiveUpdate 공개
+키 확인(없으면 멈춘다 — OTA 를 못 받는 바이너리를 내지 않는다) → 빌드한다.
+
+**버전**: marketing version = `package.json` `version` 하나. 프로젝트 파일의 `1.0`/`1` 은 로컬 개발용 기본값이라 고치지 않는다.
+
+**빌드 번호** (iOS `CFBundleVersion`, Android `versionCode`), 바닥값은 `--build-number <n>` (env `SEEDBOOK_BUILD_NUMBER`):
+
+- **iOS** 는 App Store Connect API 로 이 앱의 마지막 업로드(처리 중·실패 포함, 모든 버전) 빌드 번호를 읽어
+  `max(바닥값(기본 1), 마지막 + 1)` 을 쓴다 (fastlane `latest_testflight_build_number`). 조회가 실패하면 짐작하지 않고 멈춘다.
+  예전 워크플로 빌드(run number + 오프셋)도 App Store Connect 에 있으니 그 위로 간다.
+- **Android** 는 바닥값이 없으면 HEAD 의 커밋 수(`git rev-list --count HEAD`) — main 을 따라 늘기만 하고, 같은 커밋을 다시
+  빌드하면 같은 번호다. Play 업로드를 켜면 Play 의 마지막 `versionCode` + 1 과 큰 쪽을 더한다.
+
+**iOS** — 자세한 순서는 레포 스킬 `ios-release-local`.
+
+- **키**: `fastlane/release.op.env` 에 1Password 참조(`op://<금고 ID>/<항목 ID>/<필드>`)만 둔다 — 금고 "부기클럽" 의
+  - "Apple · Seedbook · App Store Connect API 키 (fastlane)": Key ID·Issuer ID·`.p8` 첨부 (App Manager — 프로필을 만든다).
+  - "Apple · Seedbook · 배포 인증서 (Apple Distribution .p12)": `.p12` base64·암호 (op run 은 텍스트만 넘긴다). 2026-12-01 에
+    API 키로 만든 인증서 (만료 2027-12-01).
+
+  값은 fastlane 프로세스의 env 로만 넘어가고 op run 이 출력에 나온 값을 가린다. `.p8`·`.p12` 는 xcodebuild·키체인이 파일만 받아서
+  실행 동안만 사용자 임시 폴더(0700)의 0600 파일로 두고 끝나면(실패해도) 지운다. 키를 바꾸면 1Password 항목과 이 파일의 참조를
+  같이 고친다.
+- **iOS 서명** — match 를 쓰지 않는다 (인증서용 git 레포·스토리지가 없다): 배포 인증서를 임시 폴더의 키체인에 넣고(끝나면
+  지운다, 매번 같은 인증서라 인증서가 늘지 않는다), App Store 프로필은 API 키로 받고(`get_provisioning_profile`, 유효한 것이 있으면
+  재사용, 레포에 두지 않음), App 타깃만 수동 서명으로 archive → `xcodebuild -exportArchive` (`method` app-store-connect,
+  `destination` upload — `--no-upload` 면 export, `manageAppVersionAndBuildNumber` false). 프로젝트 파일은 끝나면 되돌린다. Xcode 에
+  Apple 계정을 로그인할 필요가 없다. 쓰지 않은 방식: 자동 서명 archive 는 Apple Development 인증서를 새로 만들어 한도에 걸리고,
+  ad-hoc archive + 클라우드 관리 인증서 export 는 Xcode 27 SDK 가 SPM 타깃의 ad-hoc 서명을 거부하고, 서명 없는 archive 는
+  entitlements (Sign in with Apple)가 빠진다. 배포 인증서 없이 API 키만으로 자동 서명하면 export 가 "Cloud signing permission
+  error" 로 실패한다 — 클라우드 관리 배포 인증서는 Admin 권한이 필요하다.
+- **배포 인증서 만들기·교체** (만료 1년, 사용자 허락 뒤 — 팀의 배포 인증서 수에 한도가 있으니 쓰지 않는 것은 developer.apple.com
+  에서 지운다): Xcode → Settings → Accounts → 팀 → Manage Certificates → `+` → Apple Distribution. 키체인 접근 → 내 인증서 →
+  "Apple Distribution: …" (개인 키 포함) 을 `.p12` 로 내보내고(암호 지정) base64 와 암호를 1Password 항목에 넣는다. macOS
+  `security import` 는 OpenSSL 3 기본 `.p12` 를 못 읽으니 `/usr/bin/openssl pkcs12 -export` (LibreSSL) 이나 키체인 내보내기로 만든다.
+- **1Password 없이** (예전 방식): `bundle exec fastlane ios beta_local` 을 바로 부르면 (`IOS_DIST_CERT_*` 가 없으니) Xcode 에
+  로그인한 팀 Apple 계정으로 자동 서명·업로드한다. 이때는 `ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_KEY_PATH=<.p8>` 를 주거나
+  `SEEDBOOK_BUILD_NUMBER=<TestFlight 마지막 빌드 번호 + 1>` 을 직접 준다. 올리지 않으려면 `upload:false`. 빌드 전 확인은 없다.
+- **Xcode 27 이상** 으로 올린다: App Store Connect 경고 90725 — 2027-04 부터 iOS 27 SDK(Xcode 27+)로 빌드한 것만 받는다.
+  올릴 때 `xcodebuild -version` 이 27 미만이면 경고하고, 2027-04-01 부터는 실패한다 (`check_xcode_for_upload`).
+  Xcode 가 여러 개면 `DEVELOPER_DIR=/Applications/Xcode-27.app/Contents/Developer pnpm release:ios-local`.
+
+App Store Connect 에는 앱(`ing.boogie.seedbook`)이 만들어져 있어야 하고, 내부 테스트 그룹은 "자동 배포" 를 켜 둔다 (빌드 처리를
+기다리지 않는다). 암호화는 HTTPS 만 써서 `ITSAppUsesNonExemptEncryption = NO` (Info.plist) 로 수출 규정 질문을 건너뛴다.
+
+**Android** — `pnpm release:android-local` 이 JDK 21 (`brew install openjdk@21` 을 찾는다, 또는 `JAVA_HOME`; Capacitor 8 / Gradle
+8.14 는 25 에서 돌지 않는다)·Android SDK(`~/Library/Android/sdk` 또는 `ANDROID_HOME`)를 찾아 `op run
+--env-file=fastlane/android-release.op.env -- bundle exec fastlane android release_local` 을 부른다. keystore 는 실행 동안만 임시
+폴더의 0600 파일로 두고 지우며, 암호는 Gradle 명령줄 대신 env(`ORG_GRADLE_PROJECT_*`)로 넘긴다. 끝에 `jarsigner -verify` 로 서명을
+확인한다. Play 업로드(fastlane `android beta`, `PLAY_SERVICE_ACCOUNT_JSON`)는 아직 끔 — Play 계정이 생기면 붙인다.
+
+**Android 업로드 키** 만들기 (한 번, 사용자 — 잃어버리면 Play 에 재설정 요청이 필요하다). 1Password 금고 "부기클럽" 에 보안 메모
+항목 `seedbook-android-upload-key` 를 만들고 필드 `keystore_base64`·`store_password`·`key_alias`·`key_password` 를 넣는다 (이름에
+`·`·괄호가 없어 `fastlane/android-release.op.env` 가 이름으로 참조한다). 값은 화면·쉘 기록에 남기지 않는다:
 
 ```bash
-keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
-base64 -i upload.jks | gh secret set ANDROID_UPLOAD_KEYSTORE_BASE64
-gh secret set ANDROID_UPLOAD_STORE_PASSWORD; gh secret set ANDROID_UPLOAD_KEY_ALIAS; gh secret set ANDROID_UPLOAD_KEY_PASSWORD
+umask 077
+keytool -genkeypair -v -keystore ~/upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000   # 암호를 묻는다
+base64 -i ~/upload.jks | pbcopy   # 1Password 항목의 keystore_base64 에 붙여 넣고, 암호·alias 도 넣은 뒤 ~/upload.jks 를 지운다
 ```
 
 카카오 SDK 로그인을 쓰려면 업로드 키(와 Play App Signing 키)의 키 해시를 카카오 개발자 콘솔에 등록한다
 (`keytool -exportcert -alias upload -keystore upload.jks | openssl sha1 -binary | openssl base64`).
 
-**로컬에서** (Ruby 3.4+, `brew install ruby`): `apps/mobile` 에서 `bundle install` 뒤 `pnpm build && pnpm sync:ios` →
-`bundle exec fastlane ios build` (서명 없이 Release archive, Apple 계정 불필요). Android 는 `pnpm sync:android` →
-`JAVA_HOME=<JDK 21> ANDROID_HOME=~/Library/Android/sdk bundle exec fastlane android build`. 결과는 `build/` (gitignore).
-
-**맥에서 바로 TestFlight 에 올리기** (GitHub macOS 러너를 못 받을 때만 — 보통은 워크플로). App Store Connect API 키와
-배포 인증서는 1Password 에서 읽는다 — 1Password CLI(`brew install 1password-cli`)를 깔고 1Password 앱 → 설정 → 개발자 → "1Password CLI 와
-연동" 을 켠다 (실행할 때 Touch ID 로 승인). Xcode 에 Apple 계정을 로그인할 필요는 없다.
-
-```bash
-cd apps/mobile && bundle install
-pnpm release:ios-local --no-upload   # 서명된 .ipa 까지만 (build/export-export/) — 먼저 이것으로 확인
-pnpm release:ios-local               # TestFlight 에 올린다 (빌드 번호가 하나 는다)
-```
-
-에이전트는 레포 스킬 `ios-release-local` (`.claude/skills/ios-release-local/SKILL.md`) 의 순서를 따른다.
-
-- **키**: `fastlane/release.op.env` 에 1Password 참조(`op://<금고 ID>/<항목 ID>/<필드>`)만 둔다 — 금고 "부기클럽" 의
-  - "Apple · Seedbook · App Store Connect API 키 (fastlane)": Key ID·Issuer ID·`.p8` 첨부. GitHub Secret `APP_STORE_CONNECT_*` 와
-    같은 키 (App Manager).
-  - "Apple · Seedbook · 배포 인증서 (Apple Distribution .p12)": `.p12` base64·암호 (op run 은 텍스트만 넘긴다). 2026-12-01 에
-    API 키로 만든 인증서 (만료 2027-12-01). CI Secret `IOS_DIST_CERT_*` 도 같은 인증서다 (위 "iOS 서명").
-
-  `scripts/release-ios-local.ts` 가 op 가 있는지, 그 금고를 열 수 있는지 먼저 보고(없거나 잠겨 있으면 할 일을 알리고
-  멈춘다) `op run --env-file=fastlane/release.op.env -- bundle exec fastlane ios beta_local` 를 부른다. 값은 그 프로세스의 env 로만
-  넘어가고 op run 이 출력에 나온 값을 가린다. `.p8`·`.p12` 는 xcodebuild·키체인이 파일만 받아서 실행 동안만 사용자 임시 폴더
-  (0700)의 0600 파일로 두고 끝나면(실패해도) 지운다. 키를 바꾸면 1Password 항목과 이 파일의 참조를 같이 고친다.
-- **서명**: `beta` (CI) 와 같다 — 배포 인증서를 임시 폴더의 키체인에 넣고(끝나면 지운다), App Store 프로필은 API 키로 받고
-  (`get_provisioning_profile`), App 타깃만 수동 서명으로 archive·export 한다 (프로젝트 파일은 끝나면 되돌린다). Xcode 에 Apple
-  계정을 로그인할 필요가 없다. 배포 인증서 없이 API 키만으로 Xcode 자동 서명을 하면 archive 는 되지만 export 가 "Cloud signing
-  permission error" 로 실패한다 — 클라우드 관리 배포 인증서는 Admin 권한이 필요하다.
-- **인증서 만료·교체**: 위 "배포 인증서 만들기·교체" — 1Password 항목과 CI Secret 을 같이 바꾼다. 팀의 배포 인증서 수에는
-  한도가 있으니 쓰지 않는 것은 developer.apple.com 에서 지운다.
-- **1Password 없이** (예전 방식): `bundle exec fastlane ios beta_local` 을 바로 부르면 (`IOS_DIST_CERT_*` 가 없으니) Xcode 에
-  로그인한 팀 Apple 계정으로 자동 서명·업로드한다. 이때는 `ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_KEY_PATH=<.p8>` 를 주거나 `SEEDBOOK_BUILD_NUMBER=<TestFlight 마지막
-  빌드 번호 + 1>` 을 직접 준다. 올리지 않으려면 `upload:false`.
-
-`fastlane ios beta_local` 이 CI 와 같은 값으로 빌드한다: `SEEDBOOK_APP_BUILD` = HEAD sha (커밋 안 한 변경이 있으면 멈춘다 —
-main 을 받은 깨끗한 체크아웃에서 돌린다), `SEEDBOOK_API_BASE_URL`·`KAKAO_NATIVE_APP_KEY`·`SEEDBOOK_OTA_PUBLIC_KEY`·`APPLE_TEAM_ID`
-는 GitHub Variables(`BETTER_AUTH_URL`·`KAKAO_NATIVE_APP_KEY`·`APP_BUNDLE_PUBLIC_KEY`·`APPLE_TEAM_ID`)를 `gh variable get` 으로
-읽는다 (env 에 있으면 그 값). API 키가 있으면 빌드 번호를 `beta` 와 같은 규칙(App Store Connect 마지막 업로드 + 1)으로 정한다.
-그 뒤 `pnpm sync:ios` → LiveUpdate 공개 키 확인 → `xcodebuild archive` → `xcodebuild -exportArchive` (`method`
-app-store-connect, `destination` upload — `--no-upload`·`upload:false` 면 export, `manageAppVersionAndBuildNumber` false).
-결과는 `build/` 에 남는다. 올린 번호는 다음 CI 업로드가 App Store Connect 에서 읽어 넘기니 따로 적어 둘 필요는 없다.
-
-- **Xcode 27 이상** 으로 올린다: App Store Connect 경고 90725 — 2027-04 부터 iOS 27 SDK(Xcode 27+)로 빌드한 것만 받는다.
-  `beta`·`beta_local`(올릴 때) 은 `xcodebuild -version` 이 27 미만이면 경고하고, 2027-04-01 부터는 실패한다 (`check_xcode_for_upload`).
-  Xcode 가 여러 개면 `DEVELOPER_DIR=/Applications/Xcode-27.app/Contents/Developer pnpm release:ios-local`.
+**서명 없이 컴파일만** (Ruby 3.4+, `brew install ruby`, Apple 계정·키 불필요): `apps/mobile` 에서 `bundle install` 뒤
+`pnpm sync:ios` → `bundle exec fastlane ios build` (서명 없는 Release archive). Android 는 `pnpm sync:android` →
+`JAVA_HOME=<JDK 21> ANDROID_HOME=~/Library/Android/sdk bundle exec fastlane android build` (업로드 키 env 가 없으면 서명 없는 `.aab`).
+결과는 `build/` (gitignore).
 
 ## OTA 번들 (무심사 화면 업데이트)
 
@@ -412,7 +387,7 @@ pnpm --filter @seedbook/mobile bundle:local halt <id> --reason "…"
   "seedbook-ota-admin-token" (API 자격 증명, 필드 `credential` — Secret `APP_BUNDLE_ADMIN_TOKEN` 과 같은 값). 값을 출력하지 않는다.
 
 **키 만들기 (한 번, 사용자)** — 개인 키는 1Password 에만, 레포·로그에 남기지 않는다. 공개 키는 앱 바이너리에 들어가므로
-**첫 스토어 빌드 전에** 만든다 (`release-app.yml` 은 공개 키가 없으면 업로드 빌드를 막는다). 키를 바꾸면 옛 바이너리는
+**첫 스토어 빌드 전에** 만든다 (`release:*-local` 은 공개 키가 없으면 빌드를 멈춘다). 키를 바꾸면 옛 바이너리는
 새 키로 서명한 번들을 받지 못한다.
 
 ```bash
@@ -434,7 +409,7 @@ openssl rand -hex 32 | gh secret set APP_BUNDLE_ADMIN_TOKEN   # 운영자 API �
 | --------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | 계정      | Apple Developer Program (연 $99). 사업자(부기클럽) 명의면 D-U-N-S 번호 필요  | Play Console ($25). 신규 개인 계정은 테스터 12명 × 14일 비공개 테스트 후 프로덕션 |
 | 앱 ID     | `ing.boogie.seedbook` (App ID 에 Sign in with Apple 체크)                    | 같은 applicationId                                                                |
-| 서명      | 위 "릴리스" — 배포 인증서 Secret + API 키 프로필                             | 업로드 키 생성 → Play App Signing                                                 |
+| 서명      | 위 "릴리스" — 배포 인증서(1Password) + API 키 프로필                         | 업로드 키 생성 → Play App Signing                                                 |
 | 개인정보  | App Privacy 라벨, 개인정보처리방침 URL `https://seedbook.boogie.ing/privacy` | 데이터 보안 양식, 같은 URL, 계정 삭제 URL/설명                                    |
 | 심사 메모 | 송금·거래 기능 없는 자산 기록 도구, 테스트 계정, 앱 전용 기능(4.2) 설명      | 금융 기능 신고서: 해당 없음(기록 도구)                                            |
 | 계정 삭제 | 앱 안 하단 탭 "내 정보" → 탈퇴하기                                           | 동일 + 웹 URL                                                                     |

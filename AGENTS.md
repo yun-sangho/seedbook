@@ -15,8 +15,8 @@ This file provides guidance to coding agents (Claude Code, Codex 등) when worki
   - `notifications` — 알림·푸시·공지·알림함·알림 안내
   - `copy-catalog` — 문구 더하기·고치기·옮기기, 문구 검수 앱, 하드코딩 한글 가드·문구 규칙
   - `deploy-ops` — 배포·워크플로·Dockerfile·compose·Caddy·운영 환경변수, 운영 점검·롤백·운영 명령·backfill 실행
-  - `app-release` — 앱 스토어 릴리스(워크플로)·OTA 번들
-  - `ios-release-local` — 로컬 맥에서 iOS 릴리스
+  - `app-release` — 앱 스토어 릴리스(맥 로컬 — Android `.aab`, 버전·빌드 번호)·OTA 번들
+  - `ios-release-local` — 맥에서 iOS 릴리스 (TestFlight)
   - `local-qa` — 구현 뒤 로컬 QA (변경 종류별 확인 환경)
   - `seed-ui` — 화면에 SEED 에 없는 것을 직접 만들 때, SEED 예외·seed-ui 가드
   - `work-sessions` — 작업 세션 마무리(완료 조건)·머지 큐가 하는 일·큐 메시지·`--verify`/`--hold`
