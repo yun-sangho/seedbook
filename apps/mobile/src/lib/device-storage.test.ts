@@ -5,12 +5,39 @@ import { DEVICE_MIGRATIONS, migrateDeviceDatabase } from "./native/device-db/mig
 import type { SqlDriver, SqlStatement } from "./native/device-db/sql-driver";
 import { createMemorySnapshotStore } from "./native/device-db/testing/memory-snapshot-store";
 import { createNodeSqliteDriver } from "./native/device-db/testing/node-sqlite-driver";
+import type { RecordChange } from "./sync/v2/changes";
+import { createKvRecordStore } from "./sync/v2/device-record-store";
+import type { RecordMap } from "./sync/v2/records";
+import { emptySyncState } from "./sync/v2/sync-state";
+import { memoryKv } from "./sync/v2/testing";
 
 /** 계정 설정 envelope — SQLite 에 레코드(`settings`)로 두는 envelope. */
 const preferencesEnvelope = (accountSortOption: string) =>
   JSON.stringify({ state: { accountSortOption }, version: 1 });
 
 let driver: SqlDriver;
+
+const ACCOUNT = "11111111-1111-4111-8111-111111111111";
+const HOLDING_A = "33333333-3333-4333-8333-333333333333";
+const HOLDING_B = "44444444-4444-4444-8444-444444444444";
+
+const holding = (id: string, name: string): RecordChange => ({
+  op: "put",
+  type: "holding",
+  id,
+  parentId: ACCOUNT,
+  sortKey: "a0",
+  fields: { market: "KRX", ticker: id.slice(0, 6), name, currency: "KRW", quantity: 10, memo: "" },
+});
+
+/** 서버와 한 번 맞춘 동기화 상태 (커서·섀도가 있다). */
+const syncedState = () => ({
+  ...emptySyncState("2026-12-01T00:00:00.000Z"),
+  cursor: "cursor-1",
+  shadow: {
+    [`holding:${HOLDING_A}`]: { parentId: ACCOUNT, changeSeq: "1", sortKey: "a0", fields: {} },
+  },
+});
 
 /** 기기에 저장된 계정 설정의 계좌 정렬 (레코드). */
 const savedSorts = () =>
@@ -347,26 +374,136 @@ describe("createNativeDeviceStorage", () => {
     expect(await driver.query("SELECT * FROM device_kv")).toEqual([]);
   });
 
-  it("falls back to localStorage when the app build has no SQLite plugin", async () => {
+  it("blocks the app instead of using localStorage when the app build has no SQLite plugin", async () => {
     const storage = createNativeDeviceStorage(async () => null, window.localStorage);
     await storage.whenReady();
 
-    storage.setItem("seedbook.app-lock", "on");
-    await storage.writeEnvelope("investment-storage", "{}");
-
-    expect(window.localStorage.getItem("seedbook.app-lock")).toBe("on");
-    expect(await storage.readEnvelope("investment-storage")).toBe("{}");
+    expect(storage.isUnavailable()).toBe(true);
   });
 
-  it("falls back to localStorage when opening the database fails", async () => {
+  it("blocks the app and saves nothing when opening the database fails", async () => {
+    window.localStorage.setItem("seedbook.app-lock", "on");
     const storage = createNativeDeviceStorage(async () => {
       throw new Error("plugin not implemented");
     }, window.localStorage);
     await storage.whenReady();
 
-    storage.setItem("seedbook.app-lock", "on");
+    storage.setItem("seedbook.storageMode", "local");
+    await storage.writeEnvelope("investment-storage", "{}");
+    await storage.recordStore("").apply([holding(HOLDING_A, "삼성전자")]);
 
-    expect(storage.getItem("seedbook.app-lock")).toBe("on");
-    expect(window.localStorage.getItem("seedbook.app-lock")).toBe("on");
+    expect(storage.isUnavailable()).toBe(true);
+    expect(storage.getItem("seedbook.app-lock")).toBeNull();
+    expect(await storage.readEnvelope("investment-storage")).toBeNull();
+    expect(await storage.recordStore("").load()).toEqual(new Map());
+    expect(Object.keys(window.localStorage)).toEqual(["seedbook.app-lock"]);
+    expect(await storage.flush()).toBe(false);
+  });
+
+  it("blocks the app when the storage migration fails", async () => {
+    const failing: SqlDriver = {
+      query: driver.query,
+      batch: async () => {
+        throw new Error("disk I/O error");
+      },
+    };
+    const storage = createNativeDeviceStorage(async () => failing, window.localStorage);
+    await storage.whenReady();
+
+    expect(storage.isUnavailable()).toBe(true);
+  });
+
+  it("opens normally on the next try after a failed open", async () => {
+    let fail = true;
+    const open = async () => {
+      if (fail) throw new Error("busy");
+      return driver;
+    };
+    await createNativeDeviceStorage(open, window.localStorage).whenReady();
+
+    fail = false;
+    const retried = createNativeDeviceStorage(open, window.localStorage);
+    await retried.whenReady();
+    retried.setItem("seedbook.app-lock", "on");
+    await retried.flush();
+
+    expect(retried.isUnavailable()).toBe(false);
+    expect(
+      await driver.query("SELECT value FROM device_kv WHERE key = 'seedbook.app-lock'")
+    ).toEqual([{ value: "on" }]);
+  });
+});
+
+describe("createNativeDeviceStorage — records an earlier localStorage fallback left", () => {
+  /** 예전 대체 경로(localStorage)가 남긴 자산 레코드 문서 (`createKvRecordStore` 의 모양). */
+  function leaveFallbackRecords(prefix: string, changes: RecordChange[], sync?: string) {
+    const kv = memoryKv();
+    void createKvRecordStore(kv, `${prefix}seedbook.records`).apply(changes, sync);
+    const raw = kv.getItem(`${prefix}seedbook.records`);
+    if (raw === null) throw new Error("no document");
+    window.localStorage.setItem(`${prefix}seedbook.records`, raw);
+    return raw;
+  }
+
+  const names = (records: RecordMap) => [...records.values()].map((r) => r.fields.name).sort();
+
+  it("merges them into the records table, keeping the SQLite copy of a record both have", async () => {
+    const first = nativeStorage();
+    await first.whenReady();
+    await first.recordStore("").apply([holding(HOLDING_A, "SQLite 삼성전자")]);
+    leaveFallbackRecords("", [
+      holding(HOLDING_A, "대체 삼성전자"),
+      holding(HOLDING_B, "대체 SK하이닉스"),
+    ]);
+
+    const relaunched = nativeStorage();
+    await relaunched.whenReady();
+
+    expect(names(await relaunched.recordStore("").load())).toEqual([
+      "SQLite 삼성전자",
+      "대체 SK하이닉스",
+    ]);
+    expect(window.localStorage.length).toBe(0);
+  });
+
+  it("keeps the original document aside in device_kv", async () => {
+    const raw = leaveFallbackRecords("", [holding(HOLDING_B, "대체 SK하이닉스")]);
+
+    const storage = nativeStorage();
+    await storage.whenReady();
+
+    expect(storage.getItem("seedbook.records.fallback")).toBe(raw);
+  });
+
+  it("makes the next sync start over in recovery so the merged records reach the server", async () => {
+    const first = nativeStorage();
+    await first.whenReady();
+    await first
+      .recordStore("")
+      .apply([holding(HOLDING_A, "SQLite 삼성전자")], JSON.stringify(syncedState()));
+    leaveFallbackRecords("", [holding(HOLDING_B, "대체 SK하이닉스")]);
+
+    const relaunched = nativeStorage();
+    await relaunched.whenReady();
+
+    const state = JSON.parse(relaunched.recordStore("").readSyncState() ?? "null");
+    expect(state).toMatchObject({ cursor: null, recover: true, shadow: syncedState().shadow });
+  });
+
+  it("merges another account's leftover document into that account's document", async () => {
+    const prefix = "seedbook.account.user-2.";
+    const first = nativeStorage();
+    await first.whenReady();
+    await first.recordStore(prefix).apply([holding(HOLDING_A, "SQLite 삼성전자")]);
+    await first.flush();
+    leaveFallbackRecords(prefix, [holding(HOLDING_B, "대체 SK하이닉스")]);
+
+    const relaunched = nativeStorage();
+    await relaunched.whenReady();
+
+    expect(names(await relaunched.recordStore(prefix).load())).toEqual([
+      "SQLite 삼성전자",
+      "대체 SK하이닉스",
+    ]);
   });
 });

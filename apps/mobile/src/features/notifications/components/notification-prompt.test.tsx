@@ -5,6 +5,7 @@ import {
   accountStorage,
   activateAccount,
 } from "@mobile/lib/account-storage";
+import { getDeviceStorage } from "@mobile/lib/device-storage";
 import type { NotificationPermission } from "@mobile/lib/native/notifications";
 import { STORAGE_MODE_KEY } from "@mobile/lib/storage-mode";
 import {
@@ -27,6 +28,16 @@ const native = vi.hoisted(() => ({
   grant: true,
   requested: 0,
 }));
+// 네이티브 앱인 척하므로 기기 저장소는 SQLite 다 — 테스트용 메모리 SQLite 를 연다 (열지 못하면 앱이 막힌다).
+vi.mock("@mobile/lib/native/device-db/capacitor-driver", async () => {
+  const { createNodeSqliteDriver } = await import(
+    "@mobile/lib/native/device-db/testing/node-sqlite-driver"
+  );
+  return {
+    openCapacitorSqlDriver: async () => createNodeSqliteDriver(),
+    openCapacitorSnapshotStore: async () => null,
+  };
+});
 vi.mock("@mobile/lib/device", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@mobile/lib/device")>()),
   isNativeAppUserAgent: () => native.app,
@@ -68,6 +79,8 @@ const portfolio = ({ goalAmount, ...changes }: { goalAmount?: number } & Record<
   }) as never;
 
 beforeEach(async () => {
+  // 기기 저장소(테스트 SQLite)는 테스트 사이에 남는다 — 비우고 시작한다.
+  await getDeviceStorage().clear();
   localStorage.clear();
   __resetAccountForTests();
   await activateAccount("u-1");

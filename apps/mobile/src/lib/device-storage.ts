@@ -35,12 +35,14 @@ import {
   removeTableEnvelope,
   writeTableEnvelope,
 } from "./native/device-db/table-envelopes";
+import type { RecordChange } from "./sync/v2/changes";
 import {
   createKvRecordStore,
   createSqlRecordStore,
   type DeviceRecordStore,
   SYNC_STATE_KEY,
 } from "./sync/v2/device-record-store";
+import { recordKey, typeRank } from "./sync/v2/records";
 
 /**
  * 이 기기의 저장소. 브라우저는 localStorage, **네이티브 앱은 SQLite** 를 쓴다 — 앱에서는
@@ -77,6 +79,12 @@ export interface DeviceStorage {
   clear: () => void | Promise<void>;
   isReady: () => boolean;
   whenReady: () => Promise<void>;
+  /**
+   * 앱의 데이터베이스를 열거나 준비(저장 틀 마이그레이션)하지 못했다. 그러면 아무것도 읽거나 저장하지 않고
+   * 앱을 막는다 (`DeviceStorageGate`) — 다른 저장소(localStorage)로 대신하면 그동안 입력한 데이터가 다음
+   * 실행 때 보이지 않는다. 준비가 끝나기 전에는 false.
+   */
+  isUnavailable: () => boolean;
   /** 대기 중인 SQLite 쓰기가 끝날 때까지 기다린다. 모두 저장했으면 true, 남았으면 false. */
   flush: () => Promise<boolean>;
   /**
@@ -139,6 +147,7 @@ function createBrowserStorage(storage: LegacyStorage): DeviceStorage {
     clear: () => safe(() => storage.clear(), undefined),
     isReady: () => true,
     whenReady: () => Promise.resolve(),
+    isUnavailable: () => false,
     flush: () => Promise.resolve(true),
     snapshot: () => Promise.resolve(null),
     recordStore: (prefix) => kvRecordStore({ getItem, setItem }, prefix),
@@ -203,20 +212,71 @@ const sqlEnvelopes = {
       : removeTableEnvelope(driver, key),
 };
 
+/** 옛 대체 경로가 남긴 레코드 문서의 원본을 남겨 두는 키 (문서 키 뒤에 붙인다, `device_kv`). */
+const FALLBACK_RECORDS_SUFFIX = ".fallback";
+
+const isRecordDocumentKey = (key: string) => key.endsWith(RECORD_DOCUMENT_KEY);
+
+/**
+ * 예전 앱 빌드가 데이터베이스를 열지 못했을 때 localStorage 에 쓴 자산 레코드 문서(`legacy`)를 이 자리의
+ * 레코드 저장소(`target`)에 합친다. 이 기기에 이미 있는 레코드는 기기 값을 두고, 없는 레코드만 더한다.
+ * 그 레코드는 서버가 모를 수 있으니, 동기화 상태가 있으면 다음 동기화를 처음부터 복구 모드로 받게 한다 —
+ * 서버에 없는 레코드는 다시 만들고 다른 필드는 기기 값을 보낸다 (`applyPulled` 의 `recover`).
+ */
+async function mergeFallbackRecords(target: DeviceRecordStore, legacy: DeviceRecordStore) {
+  const existing = await target.load();
+  const missing: RecordChange[] = [...(await legacy.load()).values()]
+    .filter((record) => !existing.has(recordKey(record.type, record.id)))
+    .sort((a, b) => typeRank(a.type) - typeRank(b.type))
+    .map((record) => ({ op: "put", ...record }));
+  if (missing.length === 0) return;
+  await target.apply(missing, () => {
+    const raw = target.readSyncState();
+    if (raw === null) return undefined;
+    try {
+      return JSON.stringify({ ...JSON.parse(raw), cursor: null, recover: true });
+    } catch {
+      // 읽을 수 없는 동기화 상태는 기록 계층이 알아서 복구 모드로 시작한다.
+      return undefined;
+    }
+  });
+}
+
 /**
  * 이전 앱 빌드가 localStorage 에 남긴 값을 SQLite 로 옮긴다. `clear` 면 옮긴 뒤 localStorage 를
  * 비운다 (앱). 개발용 브라우저 SQLite 는 브라우저 데이터를 남겨 쿠키를 지우면 원래대로 돌아간다.
+ *
+ * 자산 레코드 문서(`…seedbook.records`)는 그 자리의 레코드에 합치고(`mergeFallbackRecords`) 원본도
+ * `device_kv` 에 남긴다 — 예전 빌드는 데이터베이스를 열지 못하면 localStorage 에 자산을 썼다. 합치지 못한
+ * 문서가 있으면 localStorage 를 비우지 않는다 (다음 실행 때 다시 합친다). 합치는 것은 옮긴 뒤 비울 때(앱)만.
  */
 async function moveLegacyStorage(
   driver: SqlDriver,
   legacy: LegacyStorage,
   memory: Map<string, string>,
-  clear: boolean
+  clear: boolean,
+  recordStoreAt: (prefix: string) => DeviceRecordStore
 ): Promise<void> {
+  let merged = true;
   for (const key of storageKeys(legacy)) {
     const value = safe(() => legacy.getItem(key), null);
     if (value === null) continue;
-    if (isSqlEnvelopeKey(key)) {
+    // 개발용 브라우저 SQLite(`clear` 아님)는 localStorage 를 비우지 않으므로 매번 합치지 않는다.
+    if (clear && isRecordDocumentKey(key)) {
+      const aside = `${key}${FALLBACK_RECORDS_SUFFIX}`;
+      if (memory.get(aside) !== value) {
+        memory.set(aside, value);
+        await driver.batch([kvWrite(aside, value)]);
+      }
+      const prefix = key.slice(0, -RECORD_DOCUMENT_KEY.length);
+      const fallback = createKvRecordStore({ getItem: () => value, setItem: () => undefined }, key);
+      try {
+        await mergeFallbackRecords(recordStoreAt(prefix), fallback);
+      } catch (error) {
+        console.warn(`[seedbook] could not merge ${key} left in localStorage`, error);
+        merged = false;
+      }
+    } else if (isSqlEnvelopeKey(key)) {
       if ((await sqlEnvelopes.read(driver, key)) === null) {
         await sqlEnvelopes.write(driver, key, value);
       }
@@ -225,7 +285,7 @@ async function moveLegacyStorage(
       await driver.batch([kvWrite(key, value)]);
     }
   }
-  if (clear) safe(() => legacy.clear(), undefined);
+  if (clear && merged) safe(() => legacy.clear(), undefined);
 }
 
 export interface NativeStorageOptions {
@@ -236,8 +296,8 @@ export interface NativeStorageOptions {
 }
 
 /**
- * 데이터베이스를 쓸 수 있게 준비한다. 스냅샷·무결성 검사가 실패해도 시작은 계속한다 — 그것 때문에
- * localStorage 로 돌아가면 기기 데이터가 안 보인다.
+ * 데이터베이스를 쓸 수 있게 준비한다. 스냅샷이 실패해도 시작은 계속한다 — 그것 때문에 앱을 막지 않는다.
+ * 저장 틀 마이그레이션이 실패하면 던진다 (앱이 막힌다, `isUnavailable`).
  */
 async function prepareDatabase(
   driver: SqlDriver,
@@ -275,7 +335,8 @@ const RETRY_MAX_MS = 60_000;
  * 네이티브 앱 저장소. SQLite 쓰기는 키마다 **마지막 값만** 대기열에 두고 차례로 저장한다 —
  * 같은 키를 여러 번 쓰면 마지막 것만 저장하고, 이미 저장한 값과 같으면 건너뛴다. 저장에
  * 실패한 값은 버리지 않고 대기열에 남겨 다음 쓰기·`flush`·재시도 타이머 때 다시 저장한다.
- * 데이터베이스를 열 수 없으면 (플러그인이 없는 예전 앱 빌드) localStorage 로 돌아간다.
+ * 데이터베이스를 열거나 준비하지 못하면 다른 저장소로 대신하지 않는다 — 아무것도 읽거나 저장하지 않고
+ * `isUnavailable()` 로 알려 앱을 막는다 (`DeviceStorageGate`, 다시 시도는 `reloadApp()`).
  */
 export function createNativeDeviceStorage(
   openDriver: () => Promise<SqlDriver | null>,
@@ -283,28 +344,28 @@ export function createNativeDeviceStorage(
   options: NativeStorageOptions = {}
 ): DeviceStorage {
   const memory = new Map<string, string>();
-  const fallback = createBrowserStorage(legacy);
   let driver: SqlDriver | null = null;
   let snapshots: DeviceSnapshotStore | null = null;
-  let usingFallback = false;
+  let unavailable = false;
   let ready = false;
 
   const opened = (async () => {
     try {
       const opened = await openDriver();
-      if (!opened) {
-        usingFallback = true;
-        return;
-      }
+      // copy-ignore: 개발자용 오류 (console.warn)
+      if (!opened) throw new Error("SQLite plugin is not available in this app build");
       snapshots = await prepareDatabase(opened, options);
       const saved = await loadDeviceState(opened);
       // 준비 전에 쓴 값이 이긴다 (그 쓰기는 대기열에서 곧 저장된다).
       for (const [key, value] of saved) if (!memory.has(key)) memory.set(key, value);
-      await moveLegacyStorage(opened, legacy, memory, options.clearLegacy ?? true);
+      await moveLegacyStorage(opened, legacy, memory, options.clearLegacy ?? true, (prefix) =>
+        recordStoreOn(opened, prefix)
+      );
       driver = opened;
     } catch (error) {
-      console.warn("[seedbook] SQLite unavailable, using localStorage", error);
-      usingFallback = true;
+      console.warn("[seedbook] could not open the device database", error);
+      unavailable = true;
+      memory.clear();
     } finally {
       ready = true;
     }
@@ -324,11 +385,6 @@ export function createNativeDeviceStorage(
     else await sqlEnvelopes.write(db, key, value);
   };
 
-  const saveToFallback = (key: string, value: string | null) => {
-    if (value === null) fallback.removeItem(key);
-    else fallback.setItem(key, value);
-  };
-
   const scheduleRetry = () => {
     if (retryTimer) return;
     retryTimer = setTimeout(() => {
@@ -340,14 +396,12 @@ export function createNativeDeviceStorage(
 
   const drainPending = async () => {
     await opened;
+    // 데이터베이스를 열지 못했으면 저장하지 않는다 (앱이 막혀 있다).
+    if (!driver) return;
     for (const [key, value] of pending) {
       pending.delete(key);
       // 저장하는 동안에는 저장된 값을 모른다 — 그 사이 이전 값으로 되돌리는 쓰기를 건너뛰면 안 된다.
       written.delete(key);
-      if (!driver) {
-        saveToFallback(key, value);
-        continue;
-      }
       try {
         await save(driver, key, value);
         written.set(key, value);
@@ -373,6 +427,7 @@ export function createNativeDeviceStorage(
   };
 
   const enqueue = (key: string, value: string | null): Promise<void> => {
+    if (unavailable) return Promise.resolve();
     if (!pending.has(key) && written.has(key) && written.get(key) === value) {
       return draining ?? Promise.resolve();
     }
@@ -382,38 +437,58 @@ export function createNativeDeviceStorage(
     return drain();
   };
 
+  /** 메모리에 두고 대기열로 저장하는 키 하나 (열지 못했으면 아무것도 하지 않는다). */
+  const setMemory = (key: string, value: string | null) => {
+    if (unavailable) return;
+    if (value === null) memory.delete(key);
+    else memory.set(key, value);
+    void enqueue(key, value);
+  };
+
+  /**
+   * 기본 자리는 레코드 테이블. 동기화 상태는 `device_kv` 행이지만 대기열을 거치지 않고 레코드와 같은
+   * 트랜잭션으로 쓴다 — 저장한 뒤 메모리 값을 맞추고, 대기 중인 옛 값은 버린다 (더 새 값이 저장됐다).
+   * 그 밖의 자리는 `device_kv` 의 키 하나에 JSON.
+   */
+  function recordStoreOn(db: SqlDriver, prefix: string): DeviceRecordStore {
+    if (prefix === "") {
+      return createSqlRecordStore(db, APP_BUILD, {
+        read: () => memory.get(SYNC_STATE_KEY) ?? null,
+        statement: (value) => kvWrite(SYNC_STATE_KEY, value),
+        saved: (value) => {
+          if (value === null) memory.delete(SYNC_STATE_KEY);
+          else memory.set(SYNC_STATE_KEY, value);
+          pending.delete(SYNC_STATE_KEY);
+          written.set(SYNC_STATE_KEY, value);
+        },
+      });
+    }
+    return kvRecordStore({ getItem: (key) => memory.get(key) ?? null, setItem: setMemory }, prefix);
+  }
+
   return {
-    getItem: (key) => {
-      if (usingFallback) return fallback.getItem(key);
-      return memory.get(key) ?? null;
-    },
-    setItem: (key, value) => {
-      if (usingFallback) return fallback.setItem(key, value);
-      memory.set(key, value);
-      void enqueue(key, value);
-    },
-    removeItem: (key) => {
-      if (usingFallback) return fallback.removeItem(key);
-      memory.delete(key);
-      void enqueue(key, null);
-    },
+    getItem: (key) => memory.get(key) ?? null,
+    setItem: setMemory,
+    removeItem: (key) => setMemory(key, null),
     readEnvelope: async (key) => {
       await drain();
-      if (!driver) return fallback.getItem(key);
+      if (!driver) return null;
       if (!isSqlEnvelopeKey(key)) return memory.get(key) ?? null;
       // 저장에 실패해 대기 중인 값이 테이블보다 최신이다.
       if (pending.has(key)) return pending.get(key) ?? null;
       return sqlEnvelopes.read(driver, key);
     },
     writeEnvelope: (key, value) => {
+      if (unavailable) return Promise.resolve();
       if (!isSqlEnvelopeKey(key)) memory.set(key, value);
       return enqueue(key, value);
     },
     removeEnvelope: (key) => {
+      if (unavailable) return Promise.resolve();
       if (!isSqlEnvelopeKey(key)) memory.delete(key);
       return enqueue(key, null);
     },
-    keys: () => (usingFallback ? fallback.keys() : [...memory.keys()]),
+    keys: () => [...memory.keys()],
     clear: async () => {
       memory.clear();
       pending.clear();
@@ -425,13 +500,15 @@ export function createNativeDeviceStorage(
         await clearDeviceTables(driver);
         await clearRecords(driver);
       }
-      fallback.clear();
+      // 예전 앱 빌드가 남긴 값까지.
+      safe(() => legacy.clear(), undefined);
     },
     isReady: () => ready,
     whenReady: () => opened,
+    isUnavailable: () => unavailable,
     flush: async () => {
       await drain();
-      return pending.size === 0;
+      return !unavailable && pending.size === 0;
     },
     snapshot: async (reason) => {
       await opened;
@@ -439,29 +516,10 @@ export function createNativeDeviceStorage(
       return takeSnapshot(driver, snapshots, reason);
     },
     recordStore: (prefix) => {
-      if (usingFallback) return fallback.recordStore(prefix);
-      // 기본 자리는 레코드 테이블. 동기화 상태는 `device_kv` 행이지만 대기열을 거치지 않고 레코드와 같은
-      // 트랜잭션으로 쓴다 — 저장한 뒤 메모리 값을 맞추고, 대기 중인 옛 값은 버린다 (더 새 값이 저장됐다).
-      if (driver && prefix === "") {
-        return createSqlRecordStore(driver, APP_BUILD, {
-          read: () => memory.get(SYNC_STATE_KEY) ?? null,
-          statement: (value) => kvWrite(SYNC_STATE_KEY, value),
-          saved: (value) => {
-            if (value === null) memory.delete(SYNC_STATE_KEY);
-            else memory.set(SYNC_STATE_KEY, value);
-            pending.delete(SYNC_STATE_KEY);
-            written.set(SYNC_STATE_KEY, value);
-          },
-        });
-      }
+      if (driver) return recordStoreOn(driver, prefix);
+      // 준비 전(또는 열지 못함): 메모리 자리. 열지 못했으면 쓰기는 버려진다 — 앱이 막혀 있다.
       return kvRecordStore(
-        {
-          getItem: (key) => memory.get(key) ?? null,
-          setItem: (key, value) => {
-            memory.set(key, value);
-            void enqueue(key, value);
-          },
-        },
+        { getItem: (key) => memory.get(key) ?? null, setItem: setMemory },
         prefix
       );
     },
@@ -480,6 +538,7 @@ const serverStorage: DeviceStorage = {
   clear: () => undefined,
   isReady: () => true,
   whenReady: () => Promise.resolve(),
+  isUnavailable: () => false,
   flush: () => Promise.resolve(true),
   snapshot: () => Promise.resolve(null),
 };
