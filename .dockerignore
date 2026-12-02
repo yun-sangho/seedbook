@@ -24,7 +24,7 @@
 # Docs are not needed at build time
 **/*.md
 
-# 네이티브 앱 프로젝트 — 웹 이미지는 앱 화면(apps/mobile 의 Vite SPA)만 빌드한다
+# 네이티브 앱 프로젝트 — 서버 이미지는 서버 번들만 빌드하고 앱 화면(apps/mobile)은 담지 않는다 (package.json 만 lockfile 설치용)
 apps/mobile/android
 apps/mobile/ios
 apps/mobile/www
