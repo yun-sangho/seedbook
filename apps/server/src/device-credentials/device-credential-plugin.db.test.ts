@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import { schema } from "@seedbook/database";
 import { noStoredEmail } from "@server/lib/auth-privacy";
 import { nativeAppAuthToken } from "@server/lib/native-auth-token";
+import { sessionBearer } from "@server/lib/session-bearer";
 import { openTestDb } from "@test/db/test-db";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { bearer } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { deviceCredentialPlugin } from "./device-credential-plugin";
@@ -26,7 +26,7 @@ const auth = betterAuth({
     },
   }),
   emailAndPassword: { enabled: true },
-  plugins: [noStoredEmail(), deviceCredentialPlugin({ db }), bearer(), nativeAppAuthToken()],
+  plugins: [noStoredEmail(), deviceCredentialPlugin({ db }), sessionBearer(), nativeAppAuthToken()],
 });
 
 const createdUserIds: string[] = [];
