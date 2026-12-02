@@ -106,9 +106,9 @@ jobs:
 
   deploy:
     needs: build
-    # build 와 동일한 arm runner. ssh 만 돌리는 단계라 arch 의존성은
-    # 없지만 일관성 + 큐 분리 회피 차원에서 같이 맞춘다.
-    runs-on: ubuntu-24.04-arm
+    # ssh 만 돌리는 단계라 arch 의존성이 없다. arm 러너(ubuntu-24.04-arm)에서는 ssh-keyscan 이 바로 실패해
+    # (run 46843478990) deploy-site 와 같은 x64 러너에서 돈다 — 운영 호스트 ssh 설정은 .github/actions/deploy-ssh.
+    runs-on: ubuntu-latest
     # 배포 잠금 대기(최대 10분) + 새 컨테이너 healthy 대기(3분) + 롤백(3분)
     timeout-minutes: 25
     permissions:
