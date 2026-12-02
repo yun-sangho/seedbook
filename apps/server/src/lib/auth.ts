@@ -17,9 +17,9 @@ import {
 import { NATIVE_APP_ORIGINS } from "@server/lib/cors";
 import { createKakaoIdTokenVerifier, kakaoIdTokenAudiences } from "@server/lib/kakao-id-token";
 import { nativeAppAuthToken } from "@server/lib/native-auth-token";
+import { sessionBearer } from "@server/lib/session-bearer";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { bearer } from "better-auth/plugins";
 
 // Sign in with Apple — 키 환경변수가 모두 있을 때만 켠다 (`lib/apple-auth.ts`).
 const appleConfig = readAppleConfig(process.env);
@@ -92,8 +92,9 @@ export const auth = betterAuth({
     // 네이티브 앱 생체 인증 로그인 (`server/device-credentials/`).
     deviceCredentialPlugin({ db }),
     // 네이티브 앱(앱 번들)은 쿠키 대신 `Authorization: Bearer <세션 토큰>` 으로 보낸다. 세션을 만드는
-    // 응답(로그인·생체 인증 로그인)에 `set-auth-token` 헤더로 토큰을 준다. 브라우저는 지금처럼 쿠키.
-    bearer(),
+    // 응답(로그인·생체 인증 로그인)에 `set-auth-token` 헤더로 서명된 토큰을 준다. 서명 없는 토큰은 받지
+    // 않는다 (`lib/session-bearer.ts`). 브라우저는 지금처럼 쿠키.
+    sessionBearer(),
     // 그 토큰은 앱 origin 요청의 응답에만 남긴다 — 브라우저 JS 는 세션 토큰을 읽지 못한다. bearer() 다음.
     nativeAppAuthToken(),
   ],
