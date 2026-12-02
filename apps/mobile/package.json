@@ -24,6 +24,7 @@
     "dev:android-device": "node ../../scripts/dev-app.mjs android",
     "dev:ota-publish": "node ../../scripts/dev-app.mjs ota-publish",
     "release:ios-local": "node scripts/release-ios-local.ts",
+    "bundle:local": "node scripts/bundle-local.ts",
     "open:ios": "cap open ios",
     "open:android": "cap open android"
   },

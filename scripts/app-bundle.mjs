@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-// OTA 앱 번들 운영 (`.github/workflows/deploy-bundle.yml` 이 부른다. 로컬 dev 서버 QA 에도 쓴다).
+// OTA 앱 번들 운영 (맥에서 `pnpm --filter @seedbook/mobile bundle:local` 이 1Password 키로 부른다 —
+// apps/mobile/scripts/bundle-local.ts. 로컬 dev 서버 QA(dev:ota-publish)에도 쓴다).
 //
 //   node scripts/app-bundle.mjs publish --server <URL> [--dist apps/mobile/dist] [--min-native 1.0.0]
-//       --build <커밋 sha> --run <run 번호>
+//       --build <커밋 sha> --run <번호> [--dry-run]
 //     Vite 빌드 결과(dist)를 zip → 체크섬·서명 → 앱 공개 키로 서명 확인 → 업로드 (beta 채널).
+//     --dry-run 은 서명 확인까지 하고 올리지 않는다 (운영자 토큰이 필요 없다).
 //   node scripts/app-bundle.mjs promote <id> --server <URL> --rollout <0~100>   production 채널로 (그 비율의 기기만)
 //   node scripts/app-bundle.mjs halt <id> --server <URL> [--reason "…"]           내린다
 //   node scripts/app-bundle.mjs list --server <URL>                               최근 번들과 기기 보고 수
@@ -71,6 +73,7 @@ const { values, positionals } = parseArgs({
     run: { type: "string" },
     rollout: { type: "string" },
     reason: { type: "string" },
+    "dry-run": { type: "boolean", default: false },
   },
 });
 const [command, id] = positionals;
@@ -99,26 +102,35 @@ if (command === "publish") {
     if (!verifyBundleSignature(zip, signature, publicKey)) {
       fail("서명 키와 앱 공개 키(APP_BUNDLE_PUBLIC_KEY)가 짝이 아니다 — 올리면 앱이 받지 못한다");
     }
-    const response = await fetch(
-      publishUrl(server, { id: bundleId, appVersion, minNative, build, checksum, signature }),
-      {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${env("APP_BUNDLE_ADMIN_TOKEN")}`,
-          "content-type": "application/zip",
-        },
-        body: zip,
-      }
-    );
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) fail(`업로드 실패 ${response.status} ${JSON.stringify(body)}`);
-    summary(
-      [
-        `### OTA 번들 \`${bundleId}\` 을 beta 채널에 올렸다`,
-        `- 앱 버전 ${appVersion}, 최소 바이너리 ${minNative}, ${(zip.length / 1024).toFixed(0)}KB`,
-        `- 확인 뒤 production 승격: \`gh workflow run deploy-bundle.yml -f action=promote -f bundle_id=${bundleId} -f rollout_percent=20\``,
-      ].join("\n")
-    );
+    if (values["dry-run"]) {
+      summary(
+        [
+          `### dry-run: OTA 번들 \`${bundleId}\` 을 만들고 서명을 확인했다 (올리지 않음)`,
+          `- 앱 버전 ${appVersion}, 최소 바이너리 ${minNative}, ${(zip.length / 1024).toFixed(0)}KB, sha256 ${checksum}`,
+        ].join("\n")
+      );
+    } else {
+      const response = await fetch(
+        publishUrl(server, { id: bundleId, appVersion, minNative, build, checksum, signature }),
+        {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${env("APP_BUNDLE_ADMIN_TOKEN")}`,
+            "content-type": "application/zip",
+          },
+          body: zip,
+        }
+      );
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) fail(`업로드 실패 ${response.status} ${JSON.stringify(body)}`);
+      summary(
+        [
+          `### OTA 번들 \`${bundleId}\` 을 beta 채널에 올렸다`,
+          `- 앱 버전 ${appVersion}, 최소 바이너리 ${minNative}, ${(zip.length / 1024).toFixed(0)}KB`,
+          `- 확인 뒤 production 승격: \`pnpm --filter @seedbook/mobile bundle:local promote ${bundleId} --rollout 20\``,
+        ].join("\n")
+      );
+    }
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
