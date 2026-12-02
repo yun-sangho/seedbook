@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 
 /**
- * OTA 번들 운영자 API (`/api/app-bundle/admin/*`) 의 인증. GitHub Actions(`.github/workflows/app-bundle.yml`)
+ * OTA 번들 운영자 API (`/api/app-bundle/admin/*`) 의 인증. GitHub Actions(`.github/workflows/deploy-bundle.yml`)
  * 만 부른다 — `Authorization: Bearer <APP_BUNDLE_ADMIN_TOKEN>` (GitHub Secret, 서버에는 배포가 env 로 넣는다).
  * 서버에 토큰이 없으면 운영자 API 는 꺼져 있다 (404).
  */

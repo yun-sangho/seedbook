@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 머지 큐 배포 확인 — `.hwt.json` mergeQueue.verify 로 hwt 가 머지 뒤 메인 체크아웃에서 부른다.
 // 머지 커밋(첫 인자, verify 는 "$HWT_MQ_SHA" 를 넘긴다)에서 바뀐 경로로 run 이 생겨야 하는 배포
-// 워크플로(deploy-web.yml·deploy-site.yml, 경로 필터라 커밋마다 다르다)를 고르고, 그 run 이 끝날 때까지 본다.
+// 워크플로(deploy-server.yml·deploy-site.yml, 경로 필터라 커밋마다 다르다)를 고르고, 그 run 이 끝날 때까지 본다.
 // 대기 중에 다음 push 로 취소된 run 은 그 뒤 run 의 결과를 따른다.
 // run 이 성공하면 워크플로마다 운영 버전 주소(서버 `/api/health`, 사이트 `/_site/version.json` — DEPLOY_WORKFLOWS
 // `versionPath`)의 version 이 머지 커밋(또는 그 뒤 main 커밋)인지 본다 — run 이 성공해도 다른 배포(수동 롤백 등)가
@@ -17,6 +17,7 @@ import {
   expectedWorkflows,
   failedStepNames,
   findDeployRun,
+  isWorkflowNotOnMainYet,
   runVerdict,
   successorRun,
   versionIncludes,
@@ -59,20 +60,27 @@ function changedFiles() {
 
 /** 이 워크플로의 최근 main push run 들 (머지 커밋 것과, 취소됐을 때 이어받은 뒤 run) */
 function listRuns(workflow) {
-  const out = gh([
-    "run",
-    "list",
-    "--workflow",
-    workflow,
-    "--branch",
-    "main",
-    "--event",
-    "push",
-    "--limit",
-    "30",
-    "--json",
-    RUN_FIELDS,
-  ]);
+  let out;
+  try {
+    out = gh([
+      "run",
+      "list",
+      "--workflow",
+      workflow,
+      "--branch",
+      "main",
+      "--event",
+      "push",
+      "--limit",
+      "30",
+      "--json",
+      RUN_FIELDS,
+    ]);
+  } catch (error) {
+    // 워크플로 파일을 더하거나 이름을 바꾼 머지 직후 — 등록되면 run 이 보인다 (그때까지 missing 으로 기다린다).
+    if (isWorkflowNotOnMainYet(String(error.stderr ?? ""))) return [];
+    throw error;
+  }
   return JSON.parse(out);
 }
 

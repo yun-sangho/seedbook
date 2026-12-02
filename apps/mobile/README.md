@@ -127,12 +127,12 @@ dev 서버의 Vite 는 CORS 를 서버(`apps/server/src/lib/cors.ts`)에 맡긴�
 Dev 앱은 OTA 기본 채널이 `beta` 이고, 번들을 **이 체크아웃의 dev 서버**(`/api/app-bundle`, 슬롯 DB)에서 받는다. 그래서
 운영 키가 아니라 **로컬 키 짝**으로 서명·확인한다:
 
-| 키                                     | 어디에                                 | 누가 쓰나                                                         |
-| -------------------------------------- | -------------------------------------- | ----------------------------------------------------------------- |
-| 로컬 서명 개인 키 `signing.pem`        | `~/.seedbook/ota-dev/` (레포 밖, 0600) | `dev:ota-publish` 가 번들을 서명                                  |
-| 로컬 공개 키 `public.pem`              | 같은 폴더                              | Dev 앱 빌드에 들어간다 (`SEEDBOOK_OTA_PUBLIC_KEY`)                |
-| 로컬 운영자 토큰 `admin-token`         | 같은 폴더 (0600)                       | `pnpm dev` 가 서버에 `APP_BUNDLE_ADMIN_TOKEN` 으로 넣는다         |
-| 운영 서명 키 / `APP_BUNDLE_PUBLIC_KEY` | 비밀번호 관리자·GitHub Secret/Variable | 운영 워크플로(`app-bundle.yml`)·출시 앱만. **로컬에 두지 않는다** |
+| 키                                     | 어디에                                 | 누가 쓰나                                                            |
+| -------------------------------------- | -------------------------------------- | -------------------------------------------------------------------- |
+| 로컬 서명 개인 키 `signing.pem`        | `~/.seedbook/ota-dev/` (레포 밖, 0600) | `dev:ota-publish` 가 번들을 서명                                     |
+| 로컬 공개 키 `public.pem`              | 같은 폴더                              | Dev 앱 빌드에 들어간다 (`SEEDBOOK_OTA_PUBLIC_KEY`)                   |
+| 로컬 운영자 토큰 `admin-token`         | 같은 폴더 (0600)                       | `pnpm dev` 가 서버에 `APP_BUNDLE_ADMIN_TOKEN` 으로 넣는다            |
+| 운영 서명 키 / `APP_BUNDLE_PUBLIC_KEY` | 비밀번호 관리자·GitHub Secret/Variable | 운영 워크플로(`deploy-bundle.yml`)·출시 앱만. **로컬에 두지 않는다** |
 
 - 키 폴더는 `dev:ios-sim`·`dev:ios-device`·`dev:android-device`·`dev:ota-publish` 가 처음 돌 때 만들고, 모든 체크아웃이
   같이 쓴다 (`SEEDBOOK_OTA_DEV_DIR` 로 바꿀 수 있다). 지우면 다시 만들고, 그 전에 깐 Dev 앱은 새 키의 번들을 받지 못하니
@@ -253,11 +253,11 @@ sqlite3 app.db "select id, accountName, portfolioId from investment_account;"
 
 ## 릴리스 (TestFlight · Play)
 
-`.github/workflows/mobile-release.yml` 이 fastlane(`fastlane/Fastfile`, `Gemfile`)으로 빌드·서명·업로드한다. main push 때는
+`.github/workflows/release-app.yml` 이 fastlane(`fastlane/Fastfile`, `Gemfile`)으로 빌드·서명·업로드한다. main push 때는
 돌지 않는다 (앱 화면 빌드·테스트는 `ci.yml`). macOS 러너는 비싸서 아래 두 경우에만 돈다.
 
-- **수동**: Actions → Mobile release → Run workflow (`platform`: ios / android / both, `upload` 를 끄면 iOS 는 서명 없이
-  빌드만). `gh workflow run mobile-release.yml -f platform=ios`
+- **수동**: Actions → Release app → Run workflow (`platform`: ios / android / both, `upload` 를 끄면 iOS 는 서명 없이
+  빌드만). `gh workflow run release-app.yml -f platform=ios`
 - **태그**: `apps/mobile/package.json` 의 `version` 을 올려 머지한 뒤 그 커밋에 `mobile-v<version>` 태그를 push 한다
   (`git tag mobile-v1.0.0 && git push origin mobile-v1.0.0`). 태그와 버전이 다르면 실패한다. 태그는 iOS·Android 둘 다.
 
@@ -389,18 +389,18 @@ app-store-connect, `destination` upload — `--no-upload`·`upload:false` 면 ex
   (`AppDelegate`·`MainActivity`·`capacitor.config.ts`)는 앱 시작 때 권한을 묻거나 푸시를 등록하지 않는다 — 그런 코드를 더하지
   않는다. 바이너리에 고정된 것은 Info.plist 의 `NSFaceIDUsageDescription` 문구, `aps-environment`, Android 권한 선언,
   포그라운드 푸시 표시(`PushNotifications.presentationOptions`)뿐이다.
-- **운영** (`.github/workflows/app-bundle.yml`, 수동, main 머지 때 자동 OTA 없음):
+- **운영** (`.github/workflows/deploy-bundle.yml`, 수동, main 머지 때 자동 OTA 없음):
 
 ```bash
-gh workflow run app-bundle.yml -f action=publish                       # 빌드 → 서명 → beta
-gh workflow run app-bundle.yml -f action=list                          # 번들·기기 보고 (run summary)
-gh workflow run app-bundle.yml -f action=promote -f bundle_id=<id> -f rollout_percent=20
-gh workflow run app-bundle.yml -f action=promote -f bundle_id=<id> -f rollout_percent=100
-gh workflow run app-bundle.yml -f action=halt -f bundle_id=<id> -f reason="…"
+gh workflow run deploy-bundle.yml -f action=publish                       # 빌드 → 서명 → beta
+gh workflow run deploy-bundle.yml -f action=list                          # 번들·기기 보고 (run summary)
+gh workflow run deploy-bundle.yml -f action=promote -f bundle_id=<id> -f rollout_percent=20
+gh workflow run deploy-bundle.yml -f action=promote -f bundle_id=<id> -f rollout_percent=100
+gh workflow run deploy-bundle.yml -f action=halt -f bundle_id=<id> -f reason="…"
 ```
 
 **키 만들기 (한 번, 사용자)** — 개인 키는 Secret 에만, 레포·로그에 남기지 않는다. 공개 키는 앱 바이너리에 들어가므로
-**첫 스토어 빌드 전에** 만든다 (`mobile-release.yml` 은 공개 키가 없으면 업로드 빌드를 막는다). 키를 바꾸면 옛 바이너리는
+**첫 스토어 빌드 전에** 만든다 (`release-app.yml` 은 공개 키가 없으면 업로드 빌드를 막는다). 키를 바꾸면 옛 바이너리는
 새 키로 서명한 번들을 받지 못한다.
 
 ```bash
@@ -412,7 +412,7 @@ openssl rand -hex 32 | gh secret set APP_BUNDLE_ADMIN_TOKEN   # 운영자 API �
 # 개인 키 파일은 비밀번호 관리자에 보관한 뒤 지운다
 ```
 
-`APP_BUNDLE_ADMIN_TOKEN` 은 다음 웹 배포(`deploy-web.yml`) 때 서버에 들어간다. 그 전에는 운영자 API 가 404 다.
+`APP_BUNDLE_ADMIN_TOKEN` 은 다음 서버 배포(`deploy-server.yml`) 때 서버에 들어간다. 그 전에는 운영자 API 가 404 다.
 
 **로컬 확인**: Seedbook Dev 와 로컬 키 짝으로 한다 — 위 "Seedbook Dev 의 OTA (로컬 beta 채널)". 운영 서명 키를 로컬에
 꺼내 쓰지 않는다.

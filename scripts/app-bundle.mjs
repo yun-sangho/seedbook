@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// OTA 앱 번들 운영 (`.github/workflows/app-bundle.yml` 이 부른다. 로컬 dev 서버 QA 에도 쓴다).
+// OTA 앱 번들 운영 (`.github/workflows/deploy-bundle.yml` 이 부른다. 로컬 dev 서버 QA 에도 쓴다).
 //
 //   node scripts/app-bundle.mjs publish --server <URL> [--dist apps/mobile/dist] [--min-native 1.0.0]
 //       --build <커밋 sha> --run <run 번호>
@@ -116,7 +116,7 @@ if (command === "publish") {
       [
         `### OTA 번들 \`${bundleId}\` 을 beta 채널에 올렸다`,
         `- 앱 버전 ${appVersion}, 최소 바이너리 ${minNative}, ${(zip.length / 1024).toFixed(0)}KB`,
-        `- 확인 뒤 production 승격: \`gh workflow run app-bundle.yml -f action=promote -f bundle_id=${bundleId} -f rollout_percent=20\``,
+        `- 확인 뒤 production 승격: \`gh workflow run deploy-bundle.yml -f action=promote -f bundle_id=${bundleId} -f rollout_percent=20\``,
       ].join("\n")
     );
   } finally {

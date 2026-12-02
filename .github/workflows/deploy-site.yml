@@ -1,7 +1,7 @@
 name: Deploy site
 
 # 소개 사이트(apps/site — 소개 `/`·이용약관·개인정보처리방침)를 운영 호스트에 올린다. 운영 Caddy 가 정적 파일로
-# 준다 (deploy/caddy/seedbook.caddy) — 서버 이미지(deploy-web.yml)와 따로 배포된다.
+# 준다 (deploy/caddy/seedbook.caddy) — 서버 이미지(deploy-server.yml)와 따로 배포된다.
 # 사이트가 쓰는 경로가 바뀐 main push 에만 돈다. 수동 실행(workflow_dispatch)은 고른 ref 의 사이트를 다시 올린다 (롤백).
 # paths 는 scripts/check-deploy-lib.mjs 의 DEPLOY_WORKFLOWS 와 같아야 한다 (테스트가 확인).
 #   - 소개 사이트(apps/site)
