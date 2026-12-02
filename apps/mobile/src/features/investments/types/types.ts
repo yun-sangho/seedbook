@@ -5,7 +5,7 @@ import type { AccountCountry, AccountKind } from "@seedbook/domain";
  * 보여 줄 이름 캐시다. 금액은 원 하나라 통화 칸이 없다.
  */
 export interface StockHolding {
-  id: string; // `crypto.randomUUID()` 로 생성된 UUID
+  id: string; // `uuidv7()` 로 생성된 UUID (옛 데이터는 v4)
   market: string; // "KOSPI" | "KOSDAQ" | 향후 "NASDAQ" 등
   ticker: string; // 종목 티커
   name: string; // 종목명
@@ -16,7 +16,7 @@ export interface StockHolding {
  * 현금성 자산 항목 (예수금, CMA, MMF 등)
  */
 export interface CashItem {
-  id: string; // `crypto.randomUUID()` 로 생성된 UUID
+  id: string; // `uuidv7()` 로 생성된 UUID (옛 데이터는 v4)
   label: string; // 사용자 편집 가능 (기본값: "예수금")
   amount: number; // 원 단위
 }
@@ -26,7 +26,7 @@ export interface CashItem {
  * 계산한다 (`liveAccountValue`). 하루 평가 기록은 계좌 기록(서버 `investment_account_snapshot`, 기기 기록)이다.
  */
 export interface InvestmentItem {
-  id: string; // `crypto.randomUUID()` 로 생성된 UUID
+  id: string; // `uuidv7()` 로 생성된 UUID (옛 데이터는 v4)
   accountName: string;
   country: AccountCountry; // 계좌가 있는 나라 (계좌 종류 표·통화를 정한다)
   accountKind: AccountKind;

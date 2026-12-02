@@ -6,7 +6,9 @@ import {
 import { SCHEMA_VERSION } from "@seedbook/domain";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSyncEngine } from "./engine";
+import type { LocalRecord } from "./records";
 import { INVESTMENT_STORE } from "./store-records";
+import { recordLocalChanges } from "./sync-state";
 import { memoryDevice } from "./testing";
 
 const EMPTY_PULL = { protocol: 2, records: [], cursor: "c1", hasMore: false, reset: false };
@@ -121,6 +123,78 @@ describe("sync engine", () => {
     await vi.advanceTimersByTimeAsync(15_000);
 
     expect(await outcome).toBe("retry");
+  });
+
+  it("splits a push the server will not take and sets aside only the op it rejects", async () => {
+    const ids = Array.from(
+      { length: 5 },
+      (_, i) => `33333333-3333-4333-8333-${String(i).padStart(12, "0")}`
+    );
+    const bad = ids[3];
+    let rejectBad = true;
+    const pushed: string[] = [];
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (!url.includes("push")) return json(EMPTY_PULL);
+      const { ops } = JSON.parse(String(init?.body)) as { ops: Array<{ id: string }> };
+      if (rejectBad && ops.some((op) => op.id === bad)) return json({ error: "bad" }, 400);
+      pushed.push(...ops.map((op) => op.id));
+      return json({ results: ops.map((_, i) => ({ status: "ok", changeSeq: `${i + 1}` })) });
+    });
+    const { layer } = memoryDevice();
+    const records = new Map(
+      ids.map((id): [string, LocalRecord] => [
+        `holding:${id}`,
+        {
+          type: "holding",
+          id,
+          parentId: "11111111-1111-4111-8111-111111111111",
+          sortKey: "a0",
+          fields: { market: "KR", ticker: "005930", name: "삼성전자", quantity: 1 },
+        },
+      ])
+    );
+    await layer.applySync((_local, state) => ({
+      state: recordLocalChanges(state, new Map(), records),
+      changes: [],
+      result: undefined,
+    }));
+    const engine = createSyncEngine({
+      layer,
+      fetchFn: fetch as unknown as typeof globalThis.fetch,
+      client: "test",
+    });
+
+    expect(await engine.sync()).toBe("ok");
+    expect(pushed.sort()).toEqual(ids.filter((id) => id !== bad).sort());
+    expect(Object.keys(layer.loadState().outbox)).toEqual([`holding:${bad}`]);
+    expect(engine.status().blockedChanges).toBe(1);
+
+    // 앱을 다시 열면 또 보낸다 (그 사이 서버가 받게 됐다).
+    rejectBad = false;
+    expect(await engine.start()).toBe("ok");
+    engine.stop();
+    expect(layer.loadState().outbox).toEqual({});
+    expect(engine.status().blockedChanges).toBe(0);
+  });
+
+  it("starts the pull over when the server does not take the cursor", async () => {
+    const fetch = vi.fn(async (url: string) =>
+      url.includes("cursor=") ? json({ error: "invalid cursor" }, 400) : json(EMPTY_PULL)
+    );
+    const { layer } = memoryDevice();
+    await layer.applySync((_local, state) => ({
+      state: { ...state, cursor: "broken" },
+      changes: [],
+      result: undefined,
+    }));
+    const engine = createSyncEngine({
+      layer,
+      fetchFn: fetch as unknown as typeof globalThis.fetch,
+      client: "test",
+    });
+
+    expect(await engine.sync()).toBe("ok");
+    expect(layer.loadState().cursor).toBe("c1");
   });
 
   it("records the time of the last successful sync", async () => {

@@ -45,6 +45,8 @@ import {
 
 export { SYNC_STATE_KEY };
 export const QUARANTINE_KEY = "seedbook.sync.v2.quarantine";
+/** 읽지 못한 동기화 상태의 원본 (처음 것만 둔다). */
+export const UNREADABLE_SYNC_STATE_KEY = `${SYNC_STATE_KEY}.unreadable`;
 /** 격리 기록은 진단용이라 최근 것만 둔다. */
 const MAX_QUARANTINE = 100;
 
@@ -64,6 +66,13 @@ interface QuarantineLog {
 }
 
 export type RecordLayer = ReturnType<typeof createRecordLayer>;
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+function isSyncState(value: unknown): value is SyncState {
+  return isObject(value) && value.v === 2 && isObject(value.outbox) && isObject(value.shadow);
+}
 
 export function createRecordLayer(deps: RecordLayerDeps) {
   const now = deps.now ?? (() => new Date().toISOString());
@@ -105,15 +114,33 @@ export function createRecordLayer(deps: RecordLayerDeps) {
     deps.kv.setItem(DEVICE_SCHEMA_KEY, String(SCHEMA_VERSION));
   }
 
+  /**
+   * 동기화 상태. 읽을 수 없거나(깨짐) 없으면 새로 시작하되 `recover` 로 표시한다 — 보내지 못한 변경이 있었는지
+   * 모르니 다음 전체 pull 이 기기 레코드를 서버 값으로 덮지 않고, 서버 값과 다른 필드로 outbox 를 다시 만든다.
+   * 깨진 원본은 지우지 않고 옆 키에 남긴다 (진단·복구용).
+   */
   function loadState(): SyncState {
+    let raw: string | null = null;
     try {
-      const raw = deps.store().readSyncState();
+      raw = deps.store().readSyncState();
       const parsed = raw ? (JSON.parse(raw) as SyncState) : null;
-      if (parsed?.v === 2 && parsed.outbox && parsed.shadow) return parsed;
+      if (isSyncState(parsed)) return parsed;
     } catch {
-      // 읽을 수 없으면 처음부터 (서버 전체 pull 이 다시 맞춘다).
+      // 아래에서 원본을 남긴다.
     }
-    return emptySyncState(now());
+    if (raw !== null) keepUnreadableState(raw);
+    return { ...emptySyncState(now()), recover: true };
+  }
+
+  function keepUnreadableState(raw: string) {
+    try {
+      if (deps.kv.getItem(UNREADABLE_SYNC_STATE_KEY) !== null) return;
+      deps.kv.setItem(UNREADABLE_SYNC_STATE_KEY, raw);
+      // copy-ignore: 로그 (console.warn)
+      console.warn(`[sync] 동기화 상태를 읽지 못해 ${UNREADABLE_SYNC_STATE_KEY} 에 남겼다`);
+    } catch {
+      // 남기지 못해도 동기화는 계속한다 (기기 레코드는 그대로다).
+    }
   }
 
   /** 동기화 상태만 저장한다 (레코드 변경 없이). */

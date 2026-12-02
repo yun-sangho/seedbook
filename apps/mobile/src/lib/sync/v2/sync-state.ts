@@ -39,6 +39,11 @@ export interface OutboxEntry {
   /** 바꾼 목록 순서. 바꾸지 않았으면 없다. */
   sortKey?: string;
   seq: number;
+  /**
+   * 서버가 요청째 받지 않아(400·413, 혼자 1MB 초과) 보내지 않고 남겨 둔 항목. 버리지 않는다 — 기기에는 그대로
+   * 있고, 다시 고치거나 앱을 다시 열면(`unblockOutbox`) 또 보낸다.
+   */
+  blocked?: true;
 }
 
 export interface ShadowEntry {
@@ -60,6 +65,11 @@ export interface SyncState {
   lastSuccessAt: string | null;
   /** 이 상태를 만든 시각 — 한 번도 성공하지 못했을 때 얼마나 오래됐는지 본다. */
   startedAt: string;
+  /**
+   * 저장된 동기화 상태를 읽지 못해(깨짐·없음) 새로 시작했다. 보내지 못한 변경이 있었는지 모르니, 다음 전체 pull
+   * 에서 기기 레코드가 서버 값과 다른 필드를 보내지 못한 변경으로 보고 outbox 를 다시 만든다 (`applyPulled`).
+   */
+  recover?: true;
 }
 
 export function emptySyncState(now: string): SyncState {
@@ -137,8 +147,9 @@ export function recordLocalChanges(
       continue;
     }
     if (entry && entry.op !== "delete") {
+      const { blocked: _blocked, ...waiting } = entry;
       outbox[k] = {
-        ...entry,
+        ...waiting,
         fields: { ...entry.fields, ...patch },
         ...(sortKey !== undefined ? { sortKey } : {}),
         seq,
@@ -217,11 +228,17 @@ export function toSyncOp(entry: OutboxEntry): SyncOp {
 /** 본문 크기 여유 (`{"ops":[…]}` 와 구분자). */
 const BODY_MARGIN = 1_000;
 
+const opBytes = (op: SyncOp) => new TextEncoder().encode(JSON.stringify(op)).length + 1;
+
+/** 혼자서도 본문 한도를 넘는 op — 서버가 413 으로 받지 않는다. */
+const isOversized = (entry: OutboxEntry) => BODY_MARGIN + opBytes(toSyncOp(entry)) > MAX_PUSH_BYTES;
+
 /**
  * 다음 push 묶음. 부모 타입이 먼저 (같은 요청 안에서 부모 create 뒤에 하위 create), 그다음 기록 순.
- * 최대 200 ops, 본문 1MB 를 넘지 않게 나눈다.
+ * 최대 `maxOps`(200) ops, 본문 1MB 를 넘지 않게 나눈다. 보류한 항목·혼자 1MB 를 넘는 항목은 빼고 나머지를
+ * 보낸다 — 하나 때문에 outbox 전체가 막히지 않게.
  */
-export function nextPushBatch(state: SyncState): SentOp[] {
+export function nextPushBatch(state: SyncState, maxOps: number = MAX_PUSH_OPS): SentOp[] {
   const entries = Object.entries(state.outbox).sort(([, a], [, b]) => {
     const rank = typeRank(a.type) - typeRank(b.type);
     return rank !== 0 ? rank : a.seq - b.seq;
@@ -229,14 +246,45 @@ export function nextPushBatch(state: SyncState): SentOp[] {
   const batch: SentOp[] = [];
   let bytes = BODY_MARGIN;
   for (const [key, entry] of entries) {
-    if (batch.length >= MAX_PUSH_OPS) break;
+    if (batch.length >= Math.min(maxOps, MAX_PUSH_OPS)) break;
+    if (entry.blocked) continue;
     const op = toSyncOp(entry);
-    const size = new TextEncoder().encode(JSON.stringify(op)).length + 1;
-    if (batch.length > 0 && bytes + size > MAX_PUSH_BYTES) break;
+    const size = opBytes(op);
+    if (BODY_MARGIN + size > MAX_PUSH_BYTES) continue;
+    if (bytes + size > MAX_PUSH_BYTES) break;
     bytes += size;
     batch.push({ key, seq: entry.seq, op });
   }
   return batch;
+}
+
+/** 보내지 못하고 남겨 둔 outbox 항목 수 (보류·혼자 1MB 초과). */
+export function blockedCount(state: SyncState): number {
+  return Object.values(state.outbox).filter((e) => e.blocked || isOversized(e)).length;
+}
+
+/**
+ * 서버가 요청째 받지 않은 op 를 보류한다 (그 사이 다시 바뀐 항목은 새 값으로 다시 보낸다). outbox 에서 빼지
+ * 않는다 — 기기 값도 그대로다.
+ */
+export function blockSent(state: SyncState, sent: SentOp[]): SyncState {
+  const outbox = { ...state.outbox };
+  for (const { key, seq } of sent) {
+    const entry = outbox[key];
+    if (entry?.seq === seq) outbox[key] = { ...entry, blocked: true };
+  }
+  return { ...state, outbox };
+}
+
+/** 보류한 항목을 다시 보낼 수 있게 한다 (앱을 열 때 — 앱·서버가 바뀌었을 수 있다). */
+export function unblockOutbox(state: SyncState): SyncState {
+  if (!Object.values(state.outbox).some((e) => e.blocked)) return state;
+  const outbox: Record<string, OutboxEntry> = {};
+  for (const [key, entry] of Object.entries(state.outbox)) {
+    const { blocked: _blocked, ...rest } = entry;
+    outbox[key] = rest;
+  }
+  return { ...state, outbox };
 }
 
 export interface PushOutcome {
@@ -405,9 +453,15 @@ export interface PullOutcome {
  * pull 로 받은 레코드를 반영한다. outbox 에 보내지 않은 변경이 있는 레코드는 그 변경을 서버 값 위에
  * 다시 얹는다 (필드 단위 — 서버의 다른 필드 변경은 받는다). 삭제는 이긴다 — 보내지 않은 변경도 버린다.
  *
- * `full` 이면 (커서 없이 처음부터 받았거나 서버가 데이터를 다시 만들었다) 받지 못한 레코드를 정리한다:
- * 전에 서버에 있었던 레코드는 지우고, 서버에 보낸 적 없는 레코드는 새로 만든다 (삭제된 레코드면
- * 서버가 `deleted` 로 거부해 지워진다).
+ * `full` 이면 (커서 없이 처음부터 받았거나 서버 데이터가 옛 시점으로 돌아갔다 — DB 복원) 기기 데이터를
+ * 지우지 않고 서버에 되살린다. 복원 시점 뒤에 쓴 데이터는 기기에만 남아 있을 수 있다:
+ *
+ * - 받지 못한 로컬 레코드는 다시 만든다 (`create`). 서버에 톰스톤이 있으면(정말 지운 레코드) 서버가
+ *   `deleted` 로 거부해 그때 지워진다 — 전체 pull 은 톰스톤을 주지 않으므로 지울지는 서버가 정한다.
+ * - 기기가 서버보다 새 값을 알면 (섀도의 `changeSeq` 가 받은 것보다 크다 — 번호는 레코드마다 늘기만 한다) 기기
+ *   값을 두고 서버 값과 다른 필드를 다시 보낸다.
+ * - 동기화 상태를 잃고 새로 시작했으면(`recover`) 보내지 못한 변경을 알 수 없으니, 서버 값과 다른 기기 필드를
+ *   모두 보내지 못한 변경으로 본다.
  */
 export function applyPulled(
   state: SyncState,
@@ -421,6 +475,7 @@ export function applyPulled(
   const changes: RecordChange[] = [];
   const received = new Set<string>();
   const deleted = new Set<string>();
+  let seq = state.seq;
 
   for (const record of records) {
     const k = recordKey(record.type, record.id);
@@ -440,6 +495,20 @@ export function applyPulled(
       sortKey: record.sortKey,
       fields: record.fields,
     };
+    const existing = local.get(k);
+    if (options.full && existing && outbox[k]?.op !== "delete") {
+      const known = previousShadow[k];
+      const deviceNewer =
+        state.recover === true ||
+        (known !== undefined && BigInt(known.changeSeq) > BigInt(record.changeSeq));
+      if (deviceNewer) {
+        const kept = keepDeviceValues(outbox[k], existing, record, seq + 1);
+        if (kept) {
+          seq += 1;
+          outbox[k] = kept;
+        }
+      }
+    }
     const entry = outbox[k];
     if (entry?.op === "delete") continue;
     if (entry?.op === "create") outbox[k] = { ...entry, op: "patch" };
@@ -451,7 +520,6 @@ export function applyPulled(
       sortKey: entry?.sortKey ?? record.sortKey,
       fields: { ...record.fields, ...entry?.fields },
     };
-    const existing = local.get(k);
     const same =
       existing &&
       existing.parentId === change.parentId &&
@@ -460,16 +528,43 @@ export function applyPulled(
     if (!same) changes.push(change);
   }
 
-  let next: SyncState = { ...state, outbox, shadow, cursor: options.cursor };
+  let next: SyncState = { ...state, outbox, shadow, seq, cursor: options.cursor };
   if (!options.full) return { state: next, changes };
 
-  // 처음부터 받았다 — 받지 못한 로컬 레코드 정리.
-  const orphans: LocalRecord[] = [];
+  // 처음부터 받았다 — 받지 못한 로컬 레코드는 지우지 않고 서버에 다시 만든다.
+  const missing: LocalRecord[] = [];
   for (const [k, record] of local) {
-    if (!isSynced(record.type) || received.has(k) || deleted.has(k) || outbox[k]) continue;
-    if (previousShadow[k]) changes.push({ op: "delete", type: record.type, id: record.id });
-    else orphans.push(record);
+    if (!isSynced(record.type) || received.has(k) || deleted.has(k)) continue;
+    const entry = outbox[k];
+    if (entry?.op === "create" || entry?.op === "delete") continue;
+    // 보내려던 패치는 서버에 레코드가 없으니 전체 필드로 다시 만든다.
+    if (entry) delete outbox[k];
+    missing.push(record);
   }
-  next = enqueueCreates(next, orphans);
-  return { state: next, changes };
+  next = enqueueCreates(next, missing);
+  const { recover: _recover, ...recovered } = next;
+  return { state: recovered, changes };
+}
+
+/**
+ * 전체 pull 에서 기기 값을 서버 값보다 새 것으로 볼 때의 outbox 항목: 서버 값과 다른 기기 필드(·순서)를 보내지
+ * 못한 변경 위에 더한다. 다를 것이 없으면 null.
+ */
+function keepDeviceValues(
+  entry: OutboxEntry | undefined,
+  local: LocalRecord,
+  server: PulledRecord,
+  seq: number
+): OutboxEntry | null {
+  const fields = changedKnownFields(local.type, server.fields, local.fields);
+  const changedSort = changedSortKey(server.sortKey, local);
+  if (Object.keys(fields).length === 0 && changedSort === undefined) return null;
+  const sortKey = changedSort ?? entry?.sortKey;
+  return {
+    ...base(local),
+    op: "patch",
+    fields: { ...fields, ...entry?.fields },
+    ...(sortKey !== undefined ? { sortKey } : {}),
+    seq,
+  };
 }

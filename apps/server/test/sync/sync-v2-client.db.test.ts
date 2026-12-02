@@ -8,9 +8,13 @@ import { finishCloudForLocal, mergeLocalIntoCloud } from "@mobile/lib/sync/v2/mo
 import { createRecordLayer } from "@mobile/lib/sync/v2/record-layer";
 import { composeStore, INVESTMENT_STORE, PORTFOLIO_STORE } from "@mobile/lib/sync/v2/store-records";
 import { memoryDevice } from "@mobile/lib/sync/v2/testing";
+import { schema } from "@seedbook/database";
 import { encodeCursor, handlePull } from "@server/sync/v2/pull";
 import { handlePush } from "@server/sync/v2/push";
+import { RECORD_TABLES } from "@server/sync/v2/record-tables";
 import { openTestDb } from "@test/db/test-db";
+import { eq } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
 import { afterAll, describe, expect, it } from "vitest";
 
 /**
@@ -21,9 +25,17 @@ import { afterAll, describe, expect, it } from "vitest";
 const { db, createTestUser, close } = openTestDb();
 afterAll(close);
 
+/** DB 세대 (복원하면 바뀐다 — `snapshotServer`). */
+let generation = 1;
+
 /** 한 사용자의 서버로 보내는 fetch (Next 라우트 대신 핸들러를 바로 부른다). */
 function serverFetch(userId: string): typeof fetch {
-  const deps = { db, resolveUserId: async () => userId, log: () => {} };
+  const deps = {
+    db,
+    resolveUserId: async () => userId,
+    log: () => {},
+    dbGeneration: async () => generation,
+  };
   return (async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(new URL(String(input), "http://localhost"), init);
     return String(input).includes("/push") ? handlePush(request, deps) : handlePull(request, deps);
@@ -95,6 +107,38 @@ async function appDevice(userId: string, sqlite: SqlDriver = createNodeSqliteDri
       allowed = writes;
     },
     reopen: () => appDevice(userId, sqlite),
+  };
+}
+
+/**
+ * 한 사용자의 서버 데이터를 지금 시점으로 떠 둔다. 돌려준 함수를 부르면 DB 를 그 시점으로 복원한 것처럼
+ * 레코드 표와 변경 번호(`user_sync_state`)를 되돌린다 (운영 DB 를 백업 시점으로 복원한 상황).
+ */
+async function snapshotServer(userId: string) {
+  const tables = [...RECORD_TABLES.values()];
+  const rows = new Map<PgTable, Record<string, unknown>[]>();
+  for (const rt of tables) {
+    rows.set(rt.table, (await db.select().from(rt.table).where(eq(rt.userId, userId))) as never);
+  }
+  const [sync] = await db
+    .select()
+    .from(schema.userSyncState)
+    .where(eq(schema.userSyncState.userId, userId));
+  return async () => {
+    await db.transaction(async (tx) => {
+      for (const rt of [...tables].reverse())
+        await tx.delete(rt.table).where(eq(rt.userId, userId));
+      for (const rt of tables) {
+        const saved = rows.get(rt.table) ?? [];
+        if (saved.length > 0) await tx.insert(rt.table).values(saved as never);
+      }
+      await tx
+        .update(schema.userSyncState)
+        .set({ seq: sync?.seq ?? 0 })
+        .where(eq(schema.userSyncState.userId, userId));
+    });
+    // 복원한 DB 는 다시 시작한다.
+    generation += 1;
   };
 }
 
@@ -246,6 +290,125 @@ describe("sync v2 client against the real handlers", () => {
     a.online.value = true;
 
     expect(await a.engine.sync()).toBe("ok");
+    const fresh = device(userId);
+    expect(await fresh.engine.sync()).toBe("ok");
+    expect((await fresh.investments())[0]?.holdings[0]).toMatchObject({ quantity: 30 });
+  });
+
+  it("keeps data written after the restore point when the server DB is restored to an older backup", async () => {
+    const userId = await createTestUser();
+    const i = ids();
+    const a = device(userId);
+    const b = device(userId);
+    await a.layer.saveStore(INVESTMENT_STORE, accountsEnvelope(i, { quantity2: null }));
+    expect(await a.engine.sync()).toBe("ok");
+    expect(await b.engine.sync()).toBe("ok");
+    const restore = await snapshotServer(userId);
+
+    // 백업 시점 뒤: 새 종목을 더하고 있던 종목 수량을 고친다. 두 기기 모두 받는다.
+    await a.layer.saveStore(INVESTMENT_STORE, accountsEnvelope(i, { quantity1: 12 }));
+    expect(await a.engine.sync()).toBe("ok");
+    expect(await b.engine.sync()).toBe("ok");
+
+    await restore();
+
+    // 서버가 되돌아갔다 — 기기들이 처음부터 다시 받는다 (reset).
+    expect(await b.engine.sync()).toBe("ok");
+    expect(await a.engine.sync()).toBe("ok");
+    const fresh = device(userId);
+    expect(await fresh.engine.sync()).toBe("ok");
+
+    for (const d of [a, b, fresh]) {
+      const [account] = await d.investments();
+      expect(account?.holdings).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: i.holding1, quantity: 12 }),
+          expect.objectContaining({ id: i.holding2, quantity: 5 }),
+        ])
+      );
+    }
+  });
+
+  it("notices the restore even after other devices pushed the change number past its cursor", async () => {
+    const userId = await createTestUser();
+    const i = ids();
+    const a = device(userId);
+    const b = device(userId);
+    await a.layer.saveStore(INVESTMENT_STORE, accountsEnvelope(i, { quantity2: null }));
+    expect(await a.engine.sync()).toBe("ok");
+    expect(await b.engine.sync()).toBe("ok");
+    const restore = await snapshotServer(userId);
+
+    // 백업 시점 뒤 B 가 종목을 더한다 (그 종목은 B 에게만 남는다).
+    await b.layer.saveStore(INVESTMENT_STORE, accountsEnvelope(i));
+    expect(await b.engine.sync()).toBe("ok");
+    await restore();
+
+    // 복원 뒤 A 가 여러 번 고쳐 서버 번호가 B 의 커서를 넘어선다.
+    for (const principal of [2_000_000, 3_000_000, 4_000_000, 5_000_000]) {
+      await a.layer.saveStore(
+        INVESTMENT_STORE,
+        accountsEnvelope(i, { quantity2: null, principal })
+      );
+      expect(await a.engine.sync()).toBe("ok");
+    }
+
+    expect(await b.engine.sync()).toBe("ok");
+    expect(await a.engine.sync()).toBe("ok");
+    for (const d of [a, b]) {
+      const [account] = await d.investments();
+      expect(account?.principal).toBe(5_000_000);
+      expect(account?.holdings.map((h) => h.id).sort()).toEqual([i.holding1, i.holding2].sort());
+    }
+  });
+
+  it("still deletes a record another device deleted after the server was restored", async () => {
+    const userId = await createTestUser();
+    const i = ids();
+    const a = device(userId);
+    const b = device(userId);
+    await a.layer.saveStore(INVESTMENT_STORE, accountsEnvelope(i));
+    expect(await a.engine.sync()).toBe("ok");
+    expect(await b.engine.sync()).toBe("ok");
+    const restore = await snapshotServer(userId);
+    await a.layer.saveStore(INVESTMENT_STORE, accountsEnvelope(i, { principal: 3_000_000 }));
+    expect(await a.engine.sync()).toBe("ok");
+    expect(await b.engine.sync()).toBe("ok");
+
+    await restore();
+    // 복원 뒤 A 가 두 번째 종목을 지운다 (A 는 reset 을 먼저 받는다).
+    expect(await a.engine.sync()).toBe("ok");
+    await a.layer.saveStore(
+      INVESTMENT_STORE,
+      accountsEnvelope(i, { quantity2: null, principal: 3_000_000 })
+    );
+    expect(await a.engine.sync()).toBe("ok");
+
+    // B 는 그 종목을 받지 못한 레코드로 다시 만들려 하지만 삭제가 이긴다.
+    expect(await b.engine.sync()).toBe("ok");
+    for (const d of [a, b]) {
+      const [account] = await d.investments();
+      expect(account?.principal).toBe(3_000_000);
+      expect(account?.holdings.map((h) => h.id)).toEqual([i.holding1]);
+    }
+  });
+
+  it("sends an unsent edit even after the sync state could not be read", async () => {
+    const userId = await createTestUser();
+    const i = ids();
+    const a = device(userId);
+    await a.layer.saveStore(INVESTMENT_STORE, accountsEnvelope(i));
+    expect(await a.engine.sync()).toBe("ok");
+
+    a.online.value = false;
+    await a.layer.saveStore(INVESTMENT_STORE, accountsEnvelope(i, { quantity1: 30 }));
+    // outbox 를 담은 동기화 상태가 깨졌다.
+    const doc = JSON.parse(a.kv.getItem("seedbook.records") ?? "{}");
+    a.kv.setItem("seedbook.records", JSON.stringify({ ...doc, sync: "{broken" }));
+    a.online.value = true;
+
+    expect(await a.engine.sync()).toBe("ok");
+    expect((await a.investments())[0]?.holdings[0]).toMatchObject({ quantity: 30 });
     const fresh = device(userId);
     expect(await fresh.engine.sync()).toBe("ok");
     expect((await fresh.investments())[0]?.holdings[0]).toMatchObject({ quantity: 30 });
