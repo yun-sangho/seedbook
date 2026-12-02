@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { createNativeDeviceStorage, type DeviceStorage } from "@mobile/lib/device-storage";
 import type { SqlDriver } from "@mobile/lib/native/device-db/sql-driver";
 import {

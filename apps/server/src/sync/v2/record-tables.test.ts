@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { RECORDS } from "@seedbook/domain";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";

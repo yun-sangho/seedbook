@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type { Database } from "@seedbook/database";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

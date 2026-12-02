@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { MAX_PUSH_OPS, MIN_SCHEMA, SCHEMA_VERSION } from "@seedbook/domain";
 import { describe, expect, it, vi } from "vitest";
 import { handlePull } from "./pull";

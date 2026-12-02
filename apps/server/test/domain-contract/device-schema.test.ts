@@ -1,5 +1,3 @@
-// @vitest-environment node
-
 import { migrateDeviceDatabase } from "@mobile/lib/native/device-db/migrations";
 import { readRecords, writeRecords } from "@mobile/lib/native/device-db/record-store";
 import { createNodeSqliteDriver } from "@mobile/lib/native/device-db/testing/node-sqlite-driver";

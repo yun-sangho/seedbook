@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { __resetAccountForTests, activateAccount } from "@mobile/lib/account-storage";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { downloadAllFromCloud, hasAnyLocalData, uploadAllToCloud } from "./storage-migration";

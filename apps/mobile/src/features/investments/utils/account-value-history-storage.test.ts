@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { __resetAccountForTests, activateAccount } from "@mobile/lib/account-storage";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AccountValueSnapshot, DailyClose, HoldingsByAccount } from "./account-value-history";
