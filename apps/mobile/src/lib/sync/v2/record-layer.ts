@@ -1,6 +1,11 @@
 import { SCHEMA_VERSION } from "@seedbook/domain";
 import { planStoreChanges, type RecordChange } from "./changes";
-import type { DeviceRecordStore, KeyValue } from "./device-record-store";
+import {
+  type DeviceRecordStore,
+  type KeyValue,
+  SYNC_STATE_KEY,
+  type SyncStateUpdate,
+} from "./device-record-store";
 import { withLegacyGoals } from "./legacy-goals";
 import type { RecordMap } from "./records";
 import {
@@ -33,10 +38,12 @@ import {
  *   pull·push 결과 → 기기 레코드 → 바뀐 store 를 다시 읽게 알림
  *
  * 기기 레코드와 동기화 상태를 읽고 쓰는 일은 모두 잠금 하나 안에서 차례로 한다 (앱 SQLite 는 비동기라
- * 저장과 pull 반영이 섞이면 서로의 결과를 덮는다).
+ * 저장과 pull 반영이 섞이면 서로의 결과를 덮는다). 동기화 상태(outbox·섀도·커서)는 기기 레코드 저장소에
+ * 두고 레코드와 **같은 쓰기**로 저장한다 — 레코드만 저장되고 앱이 죽으면 그 편집은 outbox 에 다시 들어갈
+ * 길이 없다 (다음 저장은 store ↔ 레코드 차이가 없어 아무것도 기록하지 않는다).
  */
 
-export const SYNC_STATE_KEY = "seedbook.sync.v2";
+export { SYNC_STATE_KEY };
 export const QUARANTINE_KEY = "seedbook.sync.v2.quarantine";
 /** 격리 기록은 진단용이라 최근 것만 둔다. */
 const MAX_QUARANTINE = 100;
@@ -44,8 +51,8 @@ const MAX_QUARANTINE = 100;
 export interface RecordLayerDeps {
   /** 계정 자리의 기기 레코드 저장소. */
   store: () => DeviceRecordStore;
-  /** 계정 자리의 작은 값 (동기화 상태·격리 기록). */
-  kv: KeyValue & { removeItem(key: string): void };
+  /** 계정 자리의 작은 값 (저장 틀 버전·격리 기록). */
+  kv: KeyValue;
   isCloud: () => boolean;
   now?: () => string;
 }
@@ -61,6 +68,9 @@ export type RecordLayer = ReturnType<typeof createRecordLayer>;
 export function createRecordLayer(deps: RecordLayerDeps) {
   const now = deps.now ?? (() => new Date().toISOString());
   let chain: Promise<unknown> = Promise.resolve();
+  /** 저장소 모드를 cloud 로 바꾸는 중 — 모드는 아직 local 이어도 편집을 outbox 에 기록한다. */
+  let cloudOverride = false;
+  const isCloud = () => cloudOverride || deps.isCloud();
   const pendingLinks = new Map<string, string | null>();
   const localListeners = new Set<() => void>();
   const remoteListeners = new Set<(stores: RecordStoreKey[]) => void>();
@@ -85,17 +95,19 @@ export function createRecordLayer(deps: RecordLayerDeps) {
     const store = deps.store();
     const changes = planRecordUpgrade(await store.loadForUpgrade(), from);
     if (changes.length > 0) {
-      addQuarantine((await store.apply(changes)).quarantined);
       const state = loadState();
-      const next = upgradeSyncState(state, from, await store.load());
-      if (next !== state) saveState(next);
+      const { quarantined } = await store.apply(changes, (after) => {
+        const next = upgradeSyncState(state, from, after);
+        return next === state ? undefined : JSON.stringify(next);
+      });
+      addQuarantine(quarantined);
     }
     deps.kv.setItem(DEVICE_SCHEMA_KEY, String(SCHEMA_VERSION));
   }
 
   function loadState(): SyncState {
     try {
-      const raw = deps.kv.getItem(SYNC_STATE_KEY);
+      const raw = deps.store().readSyncState();
       const parsed = raw ? (JSON.parse(raw) as SyncState) : null;
       if (parsed?.v === 2 && parsed.outbox && parsed.shadow) return parsed;
     } catch {
@@ -104,8 +116,9 @@ export function createRecordLayer(deps: RecordLayerDeps) {
     return emptySyncState(now());
   }
 
-  function saveState(state: SyncState) {
-    deps.kv.setItem(SYNC_STATE_KEY, JSON.stringify(state));
+  /** 동기화 상태만 저장한다 (레코드 변경 없이). */
+  async function writeState(update: SyncStateUpdate) {
+    await deps.store().apply([], update);
   }
 
   function readQuarantine(): QuarantineLog {
@@ -150,7 +163,6 @@ export function createRecordLayer(deps: RecordLayerDeps) {
   return {
     withLock,
     loadState,
-    saveState,
     /** 지금까지 들어온 저장·반영이 모두 끝날 때까지 기다린다. */
     idle: () => withLock(async () => undefined),
 
@@ -226,8 +238,9 @@ export function createRecordLayer(deps: RecordLayerDeps) {
         const store = deps.store();
         const local = await store.load();
         const out = fn(local, loadState());
-        if (out.changes.length > 0) addQuarantine((await store.apply(out.changes)).quarantined);
-        saveState(out.state);
+        // 받은 레코드와 새 섀도·커서를 함께 저장한다.
+        const { quarantined } = await store.apply(out.changes, JSON.stringify(out.state));
+        addQuarantine(quarantined);
         addQuarantine(out.quarantine ?? []);
         const stores = storesOf(out.changes);
         if (stores.length > 0) remoteListeners.forEach((listener) => listener(stores));
@@ -241,8 +254,29 @@ export function createRecordLayer(deps: RecordLayerDeps) {
       return withLock(async () => withLegacyGoals(await deps.store().load()));
     },
 
-    clearSyncState() {
-      deps.kv.removeItem(SYNC_STATE_KEY);
+    /** 동기화 상태를 지운다. */
+    clearSyncState(): Promise<void> {
+      return withLock(() => writeState(null));
+    },
+
+    /**
+     * 보내지 못한 변경이 없을 때만 동기화 상태를 지운다 (cloud → local). 확인과 지우기 사이에 편집이 끼지
+     * 않게 잠금 안에서 한다. 지웠으면 true.
+     */
+    clearSyncStateIfSent(): Promise<boolean> {
+      return withLock(async () => {
+        if (Object.keys(loadState().outbox).length > 0) return false;
+        await writeState(null);
+        return true;
+      });
+    },
+
+    /**
+     * cloud 로 바꾸는 중(`mode-switch.ts`)에는 모드가 아직 local 이어도 편집을 outbox 에 기록한다 — 합친
+     * 뒤 모드가 바뀌기 전에 한 편집이 서버로 가지 않고, 이어지는 전체 pull 에 덮이지 않게.
+     */
+    setCloudOverride(on: boolean) {
+      cloudOverride = on;
     },
 
     addQuarantine,
@@ -272,17 +306,21 @@ export function createRecordLayer(deps: RecordLayerDeps) {
   };
 
   async function commitLocal(store: DeviceRecordStore, before: RecordMap, changes: RecordChange[]) {
-    const { quarantined } = await store.apply(changes);
-    addQuarantine(quarantined);
-    if (!deps.isCloud()) return;
-    // 실제로 저장된 결과(정의의 normalize 를 거친 값)를 비교한다 — 기기 검증에 걸려 쓰지 않은 값은
-    // 보내지 않는다.
-    const after = await store.load();
-    const state = loadState();
-    const next = recordLocalChanges(state, before, after);
-    if (next !== state) {
-      saveState(next);
-      localListeners.forEach((listener) => listener());
+    if (!isCloud()) {
+      addQuarantine((await store.apply(changes)).quarantined);
+      return;
     }
+    // 실제로 저장된 결과(정의의 normalize 를 거친 값)를 비교한다 — 기기 검증에 걸려 쓰지 않은 값은
+    // 보내지 않는다. outbox 는 레코드와 같은 쓰기로 저장한다.
+    const state = loadState();
+    let recorded = false;
+    const { quarantined } = await store.apply(changes, (after) => {
+      const next = recordLocalChanges(state, before, after);
+      if (next === state) return undefined;
+      recorded = true;
+      return JSON.stringify(next);
+    });
+    addQuarantine(quarantined);
+    if (recorded) localListeners.forEach((listener) => listener());
   }
 }

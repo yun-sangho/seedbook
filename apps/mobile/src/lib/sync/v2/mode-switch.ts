@@ -22,6 +22,11 @@ import { emptySyncState, type OutboxEntry, type ShadowEntry } from "./sync-state
  *   서버 레코드 전체(모르는 필드 포함)를 담고 있으니, 최신까지 받은 뒤 outbox·섀도를 비운다.
  *
  * 어느 쪽도 레코드를 지우지 않는다 — 단, 서버에서 지워진 레코드를 만들려 하면 삭제가 이긴다.
+ *
+ * 전환하는 동안에도 화면은 편집할 수 있다. local → cloud 는 합칠 기기 레코드를 읽는 순간부터 레이어를
+ * cloud 로 보고 편집을 outbox 에 기록한다 (`setCloudOverride`) — 모드가 바뀌기 전 편집이 서버로 가고, 이어지는
+ * 전체 pull 에 덮이지 않는다. cloud → local 은 "보내지 못한 변경 없음" 확인과 동기화 상태 지우기를 잠금
+ * 하나 안에서 한다.
  */
 
 export class ModeSwitchError extends Error {
@@ -64,6 +69,8 @@ export async function mergeLocalIntoCloud(
   if (!Array.isArray(server)) throw new ModeSwitchError(m.settings_storage_error_pull_failed());
 
   await layer.applySync((local) => {
+    // 이 기기 레코드를 읽은 지금부터의 편집은 outbox 로 (잠금 안이라 그 사이에 낀 편집이 없다).
+    layer.setCloudOverride(true);
     const state = emptySyncState(now());
     for (const record of server) {
       state.shadow[recordKey(record.type, record.id)] = {
@@ -100,7 +107,8 @@ export async function mergeLocalIntoCloud(
     }
   } catch (error) {
     // 다시 시도하면 처음부터 다시 합친다 (몇 번을 해도 결과가 같다).
-    layer.clearSyncState();
+    layer.setCloudOverride(false);
+    await layer.clearSyncState();
     throw error;
   }
 }
@@ -108,8 +116,7 @@ export async function mergeLocalIntoCloud(
 /** cloud → local. 보내지 못한 변경이 남으면 막는다. */
 export async function finishCloudForLocal(engine: SyncEngine, layer: RecordLayer): Promise<void> {
   const outcome = await engine.sync();
-  if (outcome !== "ok" || Object.keys(layer.loadState().outbox).length > 0) {
+  if (outcome !== "ok" || !(await layer.clearSyncStateIfSent())) {
     throw new ModeSwitchError(m.settings_storage_error_pending_changes());
   }
-  layer.clearSyncState();
 }
