@@ -37,6 +37,7 @@ registerBundledCopy("ko", {
   accounts_detail_holdings_sort_title: "보유 종목 정렬",
   accounts_detail_holdings_summary: "{count}종목 · {value}",
   accounts_detail_not_found_title: "계좌를 찾을 수 없어요",
+  accounts_detail_portfolio_all_inside: "모두 기준 안이에요",
   accounts_detail_portfolio_create: "포트폴리오 만들기",
   accounts_detail_portfolio_link: "포트폴리오 연결하기",
   accounts_detail_portfolio_outside: "기준 벗어남 {count}개",
@@ -1128,6 +1129,9 @@ export const m = {
   /** 계좌를 찾을 수 없어요 */
   accounts_detail_not_found_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_not_found_title", inputs, options),
+  /** 모두 기준 안이에요 */
+  accounts_detail_portfolio_all_inside: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_portfolio_all_inside", inputs, options),
   /** 포트폴리오 만들기 */
   accounts_detail_portfolio_create: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_portfolio_create", inputs, options),
