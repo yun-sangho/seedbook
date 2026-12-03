@@ -142,3 +142,11 @@ describe("pruning legal versions before launch (real Postgres)", () => {
     });
   });
 });
+
+describe("pruning with invalid repo versions", () => {
+  it("refuses with an English developer message before reading the DB", async () => {
+    await expect(
+      pruneLegalDocuments(db, [version("terms", "2026-12-01", { title: "" })])
+    ).rejects.toThrow(/^Invalid legal document versions in repo:\nterms@2026-12-01: /);
+  });
+});
