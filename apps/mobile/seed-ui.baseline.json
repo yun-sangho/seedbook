@@ -1,8 +1,4 @@
 {
-  "app/_stack/screens.tsx": [
-    "mr-[6px]",
-    "size-[10px]"
-  ],
   "components/brand-mark.tsx": [
     "#33823e",
     "#3e9f4c",

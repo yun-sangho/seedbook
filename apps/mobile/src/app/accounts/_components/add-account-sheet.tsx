@@ -127,13 +127,6 @@ export function AddAccountSheet({ open, onOpenChange }: AddAccountSheetProps) {
                   {accountSources.map(({ inv, seeds }) => (
                     <ListButtonItem
                       key={inv.id}
-                      prefix={
-                        <span
-                          className="size-x3 block rounded-full"
-                          style={{ backgroundColor: inv.color }}
-                          aria-hidden
-                        />
-                      }
                       title={inv.accountName}
                       detail={m.accounts_add_from_account_detail({
                         count: seeds.length,

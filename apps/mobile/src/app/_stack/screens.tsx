@@ -134,8 +134,6 @@ interface DetailScreenProps {
   title: string;
   /** 제목 아래 보조 텍스트 (계좌 유형) */
   subtitle?: string;
-  /** 제목 앞 색상 점 (계좌·포트폴리오 색) */
-  dotColor?: string;
   /** 카드 섹션을 얹는 회색 바탕 (설정 메뉴). */
   basement?: boolean;
   children: ReactNode;
@@ -145,13 +143,7 @@ interface DetailScreenProps {
  * 상세 화면 (push). 오른쪽 앱바 버튼("수정" 등)은 화면 안쪽에서 `<HeaderAction>` 으로
  * 넣는다 — 버튼이 여는 시트 상태가 화면 컴포넌트에 남아 있어야 해서 portal 슬롯을 쓴다.
  */
-export function DetailScreen({
-  title,
-  subtitle,
-  dotColor,
-  basement = false,
-  children,
-}: DetailScreenProps) {
+export function DetailScreen({ title, subtitle, basement = false, children }: DetailScreenProps) {
   const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
   const [bottomSlot, setBottomSlot] = useState<HTMLElement | null>(null);
 
@@ -163,16 +155,7 @@ export function DetailScreen({
         </AppBarLeft>
         <SeedAppBar.Main layout={subtitle ? "withSubtitle" : "titleOnly"}>
           <VStack overflowX="auto">
-            <SeedAppBar.Title>
-              {dotColor && (
-                <span
-                  className="mr-[6px] inline-block size-[10px] rounded-full align-middle"
-                  style={{ backgroundColor: dotColor }}
-                  aria-hidden
-                />
-              )}
-              {title}
-            </SeedAppBar.Title>
+            <SeedAppBar.Title>{title}</SeedAppBar.Title>
             {subtitle ? <SeedAppBar.Subtitle>{subtitle}</SeedAppBar.Subtitle> : null}
           </VStack>
         </SeedAppBar.Main>

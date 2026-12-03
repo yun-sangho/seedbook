@@ -49,8 +49,6 @@ registerBundledCopy("ko", {
   accounts_detail_title_fallback: "계좌",
   accounts_detail_total_won: "{amount}원",
   accounts_edit_amount_negative: "모자란 금액이에요 (마이너스, 미수)",
-  accounts_edit_color_label: "색상",
-  accounts_edit_color_option: "색상 {color}",
   accounts_edit_delete: "삭제",
   accounts_edit_delete_confirm_description: "보유 종목, 현금, 기록이 모두 삭제됩니다.",
   accounts_edit_delete_confirm_title: "\"{name}\" 계좌를 삭제할까요?",
@@ -1145,12 +1143,6 @@ export const m = {
   /** 모자란 금액이에요 (마이너스, 미수) */
   accounts_edit_amount_negative: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_edit_amount_negative", inputs, options),
-  /** 색상 */
-  accounts_edit_color_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_edit_color_label", inputs, options),
-  /** 색상 {color} */
-  accounts_edit_color_option: (inputs: { color: CopyValue }, options?: CopyOptions): string =>
-    copyText("accounts_edit_color_option", inputs, options),
   /** 삭제 */
   accounts_edit_delete: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_edit_delete", inputs, options),

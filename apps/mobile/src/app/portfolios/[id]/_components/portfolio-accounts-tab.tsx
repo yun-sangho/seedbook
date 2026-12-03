@@ -169,13 +169,6 @@ function LinkAccountsSheet({
                   }
                   // 다른 포트폴리오에 연결된 계좌는 흐리게 — 체크하면 이동 확인 시트가 뜬다.
                   className={cn(other && "opacity-50")}
-                  prefix={
-                    <span
-                      className="size-x3 block rounded-full"
-                      style={{ backgroundColor: inv.color }}
-                      aria-hidden
-                    />
-                  }
                   suffix={
                     <div className="flex items-center gap-x2">
                       <Badge variant="weak">{accountKindLabel(inv.country, inv.accountKind)}</Badge>
