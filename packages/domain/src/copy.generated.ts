@@ -930,37 +930,14 @@ registerBundledCopy("ko", {
   settings_version_build: "빌드 {build}",
   settings_version_title: "버전 {version}",
   site_brand_name: "씨드북",
-  site_home_asset_installment: "적금",
-  site_home_asset_investment: "투자 포트폴리오",
-  site_home_asset_loan: "대출",
-  site_home_asset_savings: "저축",
-  site_home_assets_goal_label: "목표",
-  site_home_assets_installment_goal: "만기까지 모을 금액",
-  site_home_assets_installment_keep: "넣은 만큼 쌓이고, 만기에 이룬 목표로 남아요",
-  site_home_assets_installment_standard: "매달 넣을 금액",
-  site_home_assets_investment_goal: "모을 금액",
-  site_home_assets_investment_keep: "벗어나면 알려 주고, 맞출 매수·매도 수량을 계산해요",
-  site_home_assets_investment_standard: "자산을 나눌 비중",
-  site_home_assets_loan_goal: "다 갚는 날",
-  site_home_assets_loan_keep: "갚은 만큼 줄어드는 걸 보며 끝까지 가요",
-  site_home_assets_loan_standard: "매달 갚을 금액",
-  site_home_assets_not_ready: "준비 중",
-  site_home_assets_ready: "지금 쓸 수 있어요",
-  site_home_assets_savings_goal: "모으고 싶은 금액",
-  site_home_assets_savings_keep: "모인 만큼 목표에 가까워지는 걸 보며 이어 가요",
-  site_home_assets_savings_standard: "꾸준히 모을 금액",
-  site_home_assets_standard_label: "기준",
-  site_home_assets_title: "자산마다 목표와 기준을 정해요",
-  site_home_check_example_investment_action: "다시 맞추기",
-  site_home_check_example_investment_now: "주식 비중 68%",
-  site_home_check_example_investment_standard: "기준 60%",
-  site_home_check_example_loan_action: "기준 안",
-  site_home_check_example_loan_now: "이번 달 80만원 상환",
-  site_home_check_example_loan_standard: "기준 80만원",
-  site_home_check_example_savings_action: "10만원 더",
-  site_home_check_example_savings_now: "이번 달 40만원",
-  site_home_check_example_savings_standard: "기준 50만원",
-  site_home_check_example_title: "이번 달 기준 확인",
+  site_home_check_example_bond: "채권",
+  site_home_check_example_domestic_stock: "국내 주식",
+  site_home_check_example_domestic_stock_action: "240만원 줄이기",
+  site_home_check_example_foreign_stock: "해외 주식",
+  site_home_check_example_foreign_stock_action: "240만원 늘리기",
+  site_home_check_example_inside: "기준 안",
+  site_home_check_example_title: "노후 포트폴리오 비중 확인",
+  site_home_check_example_weights: "지금 {now}% · 기준 {standard}%",
   site_home_closing_title_line1: "어떤 목표부터",
   site_home_closing_title_line2: "정해 볼까요?",
   site_home_company_address_label: "주소",
@@ -981,19 +958,22 @@ registerBundledCopy("ko", {
   site_home_footer_terms: "이용약관",
   site_home_get_app_description: "App Store 출시를 준비하고 있어요.",
   site_home_get_app_title: "씨드북은 iPhone 앱으로 써요",
-  site_home_goal_example_investment_goal: "노후 자금 3억원",
-  site_home_goal_example_investment_standard: "주식 60% · 채권 40%",
-  site_home_goal_example_loan_goal: "전세 대출 다 갚기",
-  site_home_goal_example_loan_standard: "매달 80만원 갚기",
-  site_home_goal_example_savings_goal: "여행 자금 500만원",
-  site_home_goal_example_savings_standard: "매달 50만원 모으기",
+  site_home_goal_example_house_goal: "내 집 마련 1억원",
+  site_home_goal_example_house_name: "내 집 마련 포트폴리오",
+  site_home_goal_example_house_standard: "국내 주식 40% · 해외 주식 40% · 채권 20%",
+  site_home_goal_example_retirement_goal: "노후 자금 3억원",
+  site_home_goal_example_retirement_name: "노후 포트폴리오",
+  site_home_goal_example_retirement_standard: "주식 60% · 채권 40%",
   site_home_goal_example_standard: "기준 {standard}",
+  site_home_goal_example_travel_goal: "여행 자금 500만원",
+  site_home_goal_example_travel_name: "여행 포트폴리오",
+  site_home_goal_example_travel_standard: "주식 30% · 채권 70%",
   site_home_hero_description: "자산마다 목표와 기준을 정하면, 지금 어디쯤인지 보여 주고 이룬 목표는 쌓여 가요.",
   site_home_hero_garden_alt: "화분 세 개가 놓인 정원. 어린 묘목, 꽃이 피고 열매 맺은 나무, 막 돋은 고사리 새순이 있다",
   site_home_hero_garden_caption: "목표에 가까워질수록 식물이 자라요",
   site_home_hero_title_line1: "내 자산의 목표를,",
   site_home_hero_title_line2: "내 기준대로 이뤄 가요",
-  site_home_meta_description: "투자 포트폴리오, 저축, 적금, 대출처럼 자산마다 목표와 지킬 기준을 정하고 이뤄 가요. 지금 어디쯤인지 보여 주고, 기준에서 벗어나면 알려 주고, 이룬 목표는 눈에 보이게 쌓여요. 저축·적금·대출은 준비 중이에요.",
+  site_home_meta_description: "투자 포트폴리오마다 목표와 지킬 비중을 정하고 이뤄 가요. 지금 어디쯤인지 보여 주고, 비중이 기준에서 벗어나면 알려 주고, 이룬 목표는 눈에 보이게 쌓여요.",
   site_home_meta_title: "씨드북 - 내 자산의 목표를, 내 기준대로",
   site_home_record_example_done_label: "목표 달성",
   site_home_record_example_fern_goal: "1,000만원 모으기",
@@ -1004,13 +984,20 @@ registerBundledCopy("ko", {
   site_home_record_example_tree_wish: "가족과 제주도 여행 가기",
   site_home_record_example_wish_done: "✓ 했어요",
   site_home_record_example_wish_not_yet: "아직",
+  site_home_scope_accounts_description: "여러 증권사에 나뉜 계좌와 보유 종목을 한 화면에 모아 봐요.",
+  site_home_scope_accounts_title: "투자 계좌",
+  site_home_scope_portfolios_description: "모을 금액과 자산을 나눌 비중을 정하고, 지금 어디쯤인지 봐요.",
+  site_home_scope_portfolios_title: "포트폴리오",
+  site_home_scope_rebalance_description: "비중이 기준에서 벗어나면 알려 주고, 맞출 매수·매도 수량을 계산해요.",
+  site_home_scope_rebalance_title: "비중 맞추기",
+  site_home_scope_title: "씨드북으로 하는 일",
   site_home_step_check_before: "정해 둔 기준을 지키기 어려웠다면",
-  site_home_step_check_caption: "기준에서 벗어나면 기울고 ! 표시가 떠요 · 저축·대출은 준비 중이에요",
-  site_home_step_check_description: "비중이 한쪽으로 쏠리거나 매달 넣기로 한 금액이 모자라면 바로 알 수 있어요. 기준으로 돌아가려면 무엇을 얼마나 하면 되는지도 계산해 보여 줘요.",
+  site_home_step_check_caption: "기준에서 벗어나면 기울고 ! 표시가 떠요",
+  site_home_step_check_description: "비중이 한쪽으로 쏠리면 바로 알 수 있어요. 기준으로 돌아가려면 무엇을 얼마나 사고팔면 되는지도 계산해 보여 줘요.",
   site_home_step_check_garden_alt: "같은 크기의 나무 두 그루. 왼쪽은 똑바로 서 있고, 오른쪽은 기울어진 채 ! 표시가 떠 있다",
   site_home_step_check_title: "기준에서 벗어나면 알려 줘요",
   site_home_step_goal_before: "어떻게 모아야 할지 막막했다면",
-  site_home_step_goal_caption: "저축·대출은 준비 중이에요",
+  site_home_step_goal_caption: "포트폴리오마다 목표와 비중을 정해요",
   site_home_step_goal_description: "이루고 싶은 목표를 정하고, 거기까지 가는 동안 지킬 기준을 함께 정해요. 여러 계좌에 나뉜 자산도 한 화면에 모아 봐요.",
   site_home_step_goal_title: "목표와 기준부터 정해요",
   site_home_step_grow_before: "꾸준히 모아도 티가 나지 않았다면",
@@ -3808,99 +3795,30 @@ export const m = {
   /** 씨드북 */
   site_brand_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_brand_name", inputs, options),
-  /** 적금 */
-  site_home_asset_installment: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_asset_installment", inputs, options),
-  /** 투자 포트폴리오 */
-  site_home_asset_investment: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_asset_investment", inputs, options),
-  /** 대출 */
-  site_home_asset_loan: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_asset_loan", inputs, options),
-  /** 저축 */
-  site_home_asset_savings: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_asset_savings", inputs, options),
-  /** 목표 */
-  site_home_assets_goal_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_goal_label", inputs, options),
-  /** 만기까지 모을 금액 */
-  site_home_assets_installment_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_installment_goal", inputs, options),
-  /** 넣은 만큼 쌓이고, 만기에 이룬 목표로 남아요 */
-  site_home_assets_installment_keep: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_installment_keep", inputs, options),
-  /** 매달 넣을 금액 */
-  site_home_assets_installment_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_installment_standard", inputs, options),
-  /** 모을 금액 */
-  site_home_assets_investment_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_investment_goal", inputs, options),
-  /** 벗어나면 알려 주고, 맞출 매수·매도 수량을 계산해요 */
-  site_home_assets_investment_keep: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_investment_keep", inputs, options),
-  /** 자산을 나눌 비중 */
-  site_home_assets_investment_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_investment_standard", inputs, options),
-  /** 다 갚는 날 */
-  site_home_assets_loan_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_loan_goal", inputs, options),
-  /** 갚은 만큼 줄어드는 걸 보며 끝까지 가요 */
-  site_home_assets_loan_keep: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_loan_keep", inputs, options),
-  /** 매달 갚을 금액 */
-  site_home_assets_loan_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_loan_standard", inputs, options),
-  /** 준비 중 */
-  site_home_assets_not_ready: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_not_ready", inputs, options),
-  /** 지금 쓸 수 있어요 */
-  site_home_assets_ready: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_ready", inputs, options),
-  /** 모으고 싶은 금액 */
-  site_home_assets_savings_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_savings_goal", inputs, options),
-  /** 모인 만큼 목표에 가까워지는 걸 보며 이어 가요 */
-  site_home_assets_savings_keep: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_savings_keep", inputs, options),
-  /** 꾸준히 모을 금액 */
-  site_home_assets_savings_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_savings_standard", inputs, options),
-  /** 기준 */
-  site_home_assets_standard_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_standard_label", inputs, options),
-  /** 자산마다 목표와 기준을 정해요 */
-  site_home_assets_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_assets_title", inputs, options),
-  /** 다시 맞추기 */
-  site_home_check_example_investment_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_check_example_investment_action", inputs, options),
-  /** 주식 비중 68% */
-  site_home_check_example_investment_now: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_check_example_investment_now", inputs, options),
-  /** 기준 60% */
-  site_home_check_example_investment_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_check_example_investment_standard", inputs, options),
+  /** 채권 */
+  site_home_check_example_bond: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_bond", inputs, options),
+  /** 국내 주식 */
+  site_home_check_example_domestic_stock: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_domestic_stock", inputs, options),
+  /** 240만원 줄이기 */
+  site_home_check_example_domestic_stock_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_domestic_stock_action", inputs, options),
+  /** 해외 주식 */
+  site_home_check_example_foreign_stock: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_foreign_stock", inputs, options),
+  /** 240만원 늘리기 */
+  site_home_check_example_foreign_stock_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_foreign_stock_action", inputs, options),
   /** 기준 안 */
-  site_home_check_example_loan_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_check_example_loan_action", inputs, options),
-  /** 이번 달 80만원 상환 */
-  site_home_check_example_loan_now: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_check_example_loan_now", inputs, options),
-  /** 기준 80만원 */
-  site_home_check_example_loan_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_check_example_loan_standard", inputs, options),
-  /** 10만원 더 */
-  site_home_check_example_savings_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_check_example_savings_action", inputs, options),
-  /** 이번 달 40만원 */
-  site_home_check_example_savings_now: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_check_example_savings_now", inputs, options),
-  /** 기준 50만원 */
-  site_home_check_example_savings_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_check_example_savings_standard", inputs, options),
-  /** 이번 달 기준 확인 */
+  site_home_check_example_inside: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_check_example_inside", inputs, options),
+  /** 노후 포트폴리오 비중 확인 */
   site_home_check_example_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_check_example_title", inputs, options),
+  /** 지금 {now}% · 기준 {standard}% */
+  site_home_check_example_weights: (inputs: { now: CopyValue; standard: CopyValue }, options?: CopyOptions): string =>
+    copyText("site_home_check_example_weights", inputs, options),
   /** 어떤 목표부터 */
   site_home_closing_title_line1: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_closing_title_line1", inputs, options),
@@ -3961,27 +3879,36 @@ export const m = {
   /** 씨드북은 iPhone 앱으로 써요 */
   site_home_get_app_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_get_app_title", inputs, options),
+  /** 내 집 마련 1억원 */
+  site_home_goal_example_house_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_house_goal", inputs, options),
+  /** 내 집 마련 포트폴리오 */
+  site_home_goal_example_house_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_house_name", inputs, options),
+  /** 국내 주식 40% · 해외 주식 40% · 채권 20% */
+  site_home_goal_example_house_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_house_standard", inputs, options),
   /** 노후 자금 3억원 */
-  site_home_goal_example_investment_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_goal_example_investment_goal", inputs, options),
+  site_home_goal_example_retirement_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_retirement_goal", inputs, options),
+  /** 노후 포트폴리오 */
+  site_home_goal_example_retirement_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_retirement_name", inputs, options),
   /** 주식 60% · 채권 40% */
-  site_home_goal_example_investment_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_goal_example_investment_standard", inputs, options),
-  /** 전세 대출 다 갚기 */
-  site_home_goal_example_loan_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_goal_example_loan_goal", inputs, options),
-  /** 매달 80만원 갚기 */
-  site_home_goal_example_loan_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_goal_example_loan_standard", inputs, options),
-  /** 여행 자금 500만원 */
-  site_home_goal_example_savings_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_goal_example_savings_goal", inputs, options),
-  /** 매달 50만원 모으기 */
-  site_home_goal_example_savings_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_goal_example_savings_standard", inputs, options),
+  site_home_goal_example_retirement_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_retirement_standard", inputs, options),
   /** 기준 {standard} */
   site_home_goal_example_standard: (inputs: { standard: CopyValue }, options?: CopyOptions): string =>
     copyText("site_home_goal_example_standard", inputs, options),
+  /** 여행 자금 500만원 */
+  site_home_goal_example_travel_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_travel_goal", inputs, options),
+  /** 여행 포트폴리오 */
+  site_home_goal_example_travel_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_travel_name", inputs, options),
+  /** 주식 30% · 채권 70% */
+  site_home_goal_example_travel_standard: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_goal_example_travel_standard", inputs, options),
   /** 자산마다 목표와 기준을 정하면, 지금 어디쯤인지 보여 주고 이룬 목표는 쌓여 가요. */
   site_home_hero_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_hero_description", inputs, options),
@@ -3997,7 +3924,7 @@ export const m = {
   /** 내 기준대로 이뤄 가요 */
   site_home_hero_title_line2: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_hero_title_line2", inputs, options),
-  /** 투자 포트폴리오, 저축, 적금, 대출처럼 자산마다 목표와 지킬 기준을 정하고 이뤄 가요. 지금 어디쯤인지 보여 주고, 기준에서 벗어나면 알려 주고, 이룬 목표는 눈에 보이게 쌓여요. 저축·적금·대출은 준비 중이에요. */
+  /** 투자 포트폴리오마다 목표와 지킬 비중을 정하고 이뤄 가요. 지금 어디쯤인지 보여 주고, 비중이 기준에서 벗어나면 알려 주고, 이룬 목표는 눈에 보이게 쌓여요. */
   site_home_meta_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_meta_description", inputs, options),
   /** 씨드북 - 내 자산의 목표를, 내 기준대로 */
@@ -4030,13 +3957,34 @@ export const m = {
   /** 아직 */
   site_home_record_example_wish_not_yet: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_record_example_wish_not_yet", inputs, options),
+  /** 여러 증권사에 나뉜 계좌와 보유 종목을 한 화면에 모아 봐요. */
+  site_home_scope_accounts_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_scope_accounts_description", inputs, options),
+  /** 투자 계좌 */
+  site_home_scope_accounts_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_scope_accounts_title", inputs, options),
+  /** 모을 금액과 자산을 나눌 비중을 정하고, 지금 어디쯤인지 봐요. */
+  site_home_scope_portfolios_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_scope_portfolios_description", inputs, options),
+  /** 포트폴리오 */
+  site_home_scope_portfolios_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_scope_portfolios_title", inputs, options),
+  /** 비중이 기준에서 벗어나면 알려 주고, 맞출 매수·매도 수량을 계산해요. */
+  site_home_scope_rebalance_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_scope_rebalance_description", inputs, options),
+  /** 비중 맞추기 */
+  site_home_scope_rebalance_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_scope_rebalance_title", inputs, options),
+  /** 씨드북으로 하는 일 */
+  site_home_scope_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_scope_title", inputs, options),
   /** 정해 둔 기준을 지키기 어려웠다면 */
   site_home_step_check_before: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_step_check_before", inputs, options),
-  /** 기준에서 벗어나면 기울고 ! 표시가 떠요 · 저축·대출은 준비 중이에요 */
+  /** 기준에서 벗어나면 기울고 ! 표시가 떠요 */
   site_home_step_check_caption: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_step_check_caption", inputs, options),
-  /** 비중이 한쪽으로 쏠리거나 매달 넣기로 한 금액이 모자라면 바로 알 수 있어요. 기준으로 돌아가려면 무엇을 얼마나 하면 되는지도 계산해 보여 줘요. */
+  /** 비중이 한쪽으로 쏠리면 바로 알 수 있어요. 기준으로 돌아가려면 무엇을 얼마나 사고팔면 되는지도 계산해 보여 줘요. */
   site_home_step_check_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_step_check_description", inputs, options),
   /** 같은 크기의 나무 두 그루. 왼쪽은 똑바로 서 있고, 오른쪽은 기울어진 채 ! 표시가 떠 있다 */
@@ -4048,7 +3996,7 @@ export const m = {
   /** 어떻게 모아야 할지 막막했다면 */
   site_home_step_goal_before: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_step_goal_before", inputs, options),
-  /** 저축·대출은 준비 중이에요 */
+  /** 포트폴리오마다 목표와 비중을 정해요 */
   site_home_step_goal_caption: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_step_goal_caption", inputs, options),
   /** 이루고 싶은 목표를 정하고, 거기까지 가는 동안 지킬 기준을 함께 정해요. 여러 계좌에 나뉜 자산도 한 화면에 모아 봐요. */
