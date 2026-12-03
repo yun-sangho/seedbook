@@ -1,25 +1,37 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@server/lib/auth-server", () => ({ resolveUserId: async () => "user-1" }));
+const auth = vi.hoisted(() => ({ userId: "user-1" as string | null }));
+vi.mock("@server/lib/auth-server", () => ({ resolveUserId: async () => auth.userId }));
 
-const { POST } = await import("./route");
+const { GET, POST } = await import("./route");
 
+const URL = "http://localhost/api/account-snapshots";
 const post = (body: string) =>
-  POST(
-    new Request("http://localhost/api/account-snapshots", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body,
-    })
-  );
+  POST(new Request(URL, { method: "POST", headers: { "content-type": "application/json" }, body }));
 
-describe("POST /api/account-snapshots", () => {
-  it.each([
-    ["null", "null"],
-    ["a number", "1"],
-    ["a list", "[]"],
-    ["no snapshots", "{}"],
-  ])("answers 400 to a body that is %s", async (_, body) => {
-    expect((await post(body)).status).toBe(400);
+describe("/api/account-snapshots (retired)", () => {
+  it("answers an empty list", async () => {
+    auth.userId = "user-1";
+
+    const res = await GET(new Request(URL));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ snapshots: [] });
+  });
+
+  it("accepts an upload and keeps nothing", async () => {
+    auth.userId = "user-1";
+
+    const res = await post('{"snapshots":[{"anything":1}]}');
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ saved: 0 });
+  });
+
+  it("answers 401 without a signed-in user", async () => {
+    auth.userId = null;
+
+    expect((await GET(new Request(URL))).status).toBe(401);
+    expect((await post('{"snapshots":[]}')).status).toBe(401);
   });
 });

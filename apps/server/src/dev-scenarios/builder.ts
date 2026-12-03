@@ -89,6 +89,7 @@ export interface AccountInput {
 
 export interface ScenarioAccount {
   id: string;
+  name: string;
   /** 평가금액 (보유 종목 × 종가 + 예수금). */
   value: number;
   cash: number;
@@ -288,6 +289,7 @@ export class ScenarioRecords {
     }
     return {
       id,
+      name: input.name,
       value,
       cash: cashAmount,
       holdingCount: holdings.length,

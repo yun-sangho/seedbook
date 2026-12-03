@@ -386,11 +386,11 @@ describe("scenario states as the app sees them", () => {
     ]);
     expect(portfolios.map((p) => p.name)).toEqual(["안정형", "성장형", "배당형"]);
     const [{ n }] = (await db.execute(
-      sql`select count(*)::int as n from seedbook.investment_account_snapshot where "userId" = ${userOf("dev").userId}`
+      sql`select count(*)::int as n from seedbook.account_value_record where "userId" = ${userOf("dev").userId}`
     )) as unknown as [{ n: number }];
     expect(n).toBeGreaterThan(0);
     const [{ recorded }] = (await db.execute(
-      sql`select count(distinct "portfolioId")::int as recorded from seedbook.portfolio_snapshot where "userId" = ${userOf("dev").userId}`
+      sql`select count(distinct "portfolioId")::int as recorded from seedbook.portfolio_value_record where "userId" = ${userOf("dev").userId}`
     )) as unknown as [{ recorded: number }];
     // 계좌가 연결된 안정형·성장형만 (배당형은 연결 계좌가 없어 0원 — 남기지 않는다).
     expect(recorded).toBe(2);

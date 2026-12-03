@@ -5,29 +5,33 @@ vi.mock("@server/lib/auth-server", () => ({ resolveUserId: async () => auth.user
 
 const { GET, POST } = await import("./route");
 
+const URL = "http://localhost/api/account-value-events";
 const post = (body: string) =>
-  POST(
-    new Request("http://localhost/api/account-value-events", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body,
-    })
-  );
+  POST(new Request(URL, { method: "POST", headers: { "content-type": "application/json" }, body }));
 
-describe("/api/account-value-events", () => {
-  it.each([
-    ["null", "null"],
-    ["a number", "1"],
-    ["a list", "[]"],
-    ["no events", "{}"],
-  ])("answers 400 to a POST body that is %s", async (_, body) => {
+describe("/api/account-value-events (retired)", () => {
+  it("answers an empty list", async () => {
     auth.userId = "user-1";
-    expect((await post(body)).status).toBe(400);
+
+    const res = await GET(new Request(URL));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ events: [] });
+  });
+
+  it("accepts an upload and keeps nothing", async () => {
+    auth.userId = "user-1";
+
+    const res = await post('{"events":[{"anything":1}]}');
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ saved: 0 });
   });
 
   it("answers 401 without a signed-in user", async () => {
     auth.userId = null;
-    expect((await GET(new Request("http://localhost/api/account-value-events"))).status).toBe(401);
+
+    expect((await GET(new Request(URL))).status).toBe(401);
     expect((await post('{"events":[]}')).status).toBe(401);
   });
 });

@@ -1,7 +1,6 @@
 import {
+  recordDailyValueRecords,
   sendNotifications,
-  snapshotAccounts,
-  snapshotPortfolios,
   syncStockList,
   syncStockPrices,
 } from "@seedbook/database";
@@ -24,7 +23,7 @@ export async function runStockList(): Promise<void> {
 /**
  * 장 마감 뒤 — 종목 목록 → 일봉 시세 → 알림 (stock-crawler 오후 작업과 같은 순서). 알림은 그 날 시세로 판단하므로
  * 시세 수집이 실패하면 보내지 않는다. 알림이 실패하면 던져 `failed` 로 남긴다 — 다시 돌면 처음부터 돈다 (모두
- * upsert, 같은 알림은 한 번만 보낸다). 계좌·포트폴리오 일별 기록은 밤 작업(`runValueRecords`)이 한다.
+ * upsert, 같은 알림은 한 번만 보낸다). 계좌·포트폴리오 기록의 매일 자동 반영은 밤 작업(`runValueRecords`)이 한다.
  */
 export async function runDailyClose(): Promise<void> {
   await syncStockList();
@@ -35,15 +34,11 @@ export async function runDailyClose(): Promise<void> {
 }
 
 /**
- * 하루 끝(23:59) — 계좌 일별 기록 → 포트폴리오 일별 기록을 그 시점 시세(그날까지의 마지막 종가)로 `date` 에 남긴다.
- * 주말·휴일도 기록한다 (시세가 그대로면 같은 값). 낮에 사용자가 금액을 바꿔 남긴 그날 기록(동기화 push)을 덮어 그날의
- * 마지막 값이 된다. 둘 다 upsert 라 다시 돌아도 같다 — 하나라도 실패하면 던져 다시 돈다.
+ * 하루 끝(23:59) — 계좌·포트폴리오 기록의 매일 자동 반영. 그 시점 시세(그날까지의 마지막 종가)로 cloud 사용자의 계좌·
+ * 포트폴리오마다 그날 한 줄 (주말·휴일도, 값이 같아도). 같은 날 다시 돌면 같은 줄을 고쳐 쓴다 — 실패하면 던져 다시 돈다.
  */
 export async function runValueRecords(date: string): Promise<void> {
-  const accountsRecorded = await snapshotAccounts(date);
-  const portfoliosRecorded = await snapshotPortfolios(date);
-  if (!accountsRecorded) throw new Error("account snapshots failed");
-  if (!portfoliosRecorded) throw new Error("portfolio snapshots failed");
+  if (!(await recordDailyValueRecords(date))) throw new Error("value records failed");
 }
 
 export const DEFAULT_JOBS: readonly ScheduledJob[] = [

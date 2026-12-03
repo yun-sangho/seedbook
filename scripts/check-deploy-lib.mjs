@@ -52,7 +52,6 @@ export const DEPLOY_WORKFLOWS = [
       "apps/mobile/src/*.css",
       "apps/mobile/src/components/legal-*",
       "apps/mobile/src/features/garden/**",
-      "apps/mobile/src/features/investments/utils/account-value-history.ts",
       "apps/mobile/src/lib/api-client.ts",
       "apps/mobile/src/lib/art-colors.ts",
       "apps/mobile/src/lib/device-storage.ts",
