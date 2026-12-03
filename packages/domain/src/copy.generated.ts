@@ -112,8 +112,8 @@ registerBundledCopy("ko", {
   accounts_records_load_failed: "기록을 불러오지 못했어요.",
   accounts_records_month_as_of: "{date} 기준",
   accounts_records_more: "기록 {count}건 더 보기",
-  accounts_records_note: "바꿀 때와 매일 밤 기록돼요.",
-  accounts_records_note_local: "바꿀 때와 앱을 연 날 기록돼요.",
+  accounts_records_note_all: "모든 기록을 보여 줘요.",
+  accounts_records_note_monthly: "달마다 가장 마지막 기록을 보여 줘요.",
   accounts_records_portfolio_linked: "{portfolio}에 연결",
   accounts_records_portfolio_unlinked: "{portfolio} 연결 해제",
   accounts_records_quantity_changed: "{name} {before}주 → {after}주",
@@ -1353,12 +1353,12 @@ export const m = {
   /** 기록 {count}건 더 보기 */
   accounts_records_more: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_records_more", inputs, options),
-  /** 바꿀 때와 매일 밤 기록돼요. */
-  accounts_records_note: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_records_note", inputs, options),
-  /** 바꿀 때와 앱을 연 날 기록돼요. */
-  accounts_records_note_local: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_records_note_local", inputs, options),
+  /** 모든 기록을 보여 줘요. */
+  accounts_records_note_all: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_note_all", inputs, options),
+  /** 달마다 가장 마지막 기록을 보여 줘요. */
+  accounts_records_note_monthly: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_note_monthly", inputs, options),
   /** {portfolio}에 연결 */
   accounts_records_portfolio_linked: (inputs: { portfolio: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_records_portfolio_linked", inputs, options),

@@ -58,4 +58,26 @@ describe("PortfolioRecordsTab", () => {
     expect(screen.getByText("150만원")).toBeTruthy();
     expect(screen.getByText("120만원")).toBeTruthy();
   });
+
+  it("says which records each view shows", () => {
+    recordsState = {
+      status: "ready",
+      records: [
+        {
+          id: "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a53",
+          portfolioId: "p1",
+          occurredAt: "2026-11-20T05:00:00.000Z",
+          totalValue: 1_500_000,
+          detail: { kind: "rebalancing_completed", portfolioName: "노후" },
+        },
+      ],
+    };
+
+    render(<PortfolioRecordsTab portfolioId="p1" />);
+    expect(screen.getByText("달마다 가장 마지막 기록을 보여 줘요.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "월별" }));
+    fireEvent.click(screen.getByRole("button", { name: "전체" }));
+    expect(screen.getByText("모든 기록을 보여 줘요.")).toBeTruthy();
+  });
 });

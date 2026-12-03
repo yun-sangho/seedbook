@@ -13,7 +13,6 @@ import {
 } from "@mobile/features/investments/utils/account-value-records";
 import { accountRecordTitle } from "@mobile/features/investments/utils/value-record-text";
 import { useCopyVersion } from "@mobile/lib/live-copy";
-import { getStorageMode } from "@mobile/lib/storage-mode";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { List, ListItem } from "@mobile/seed-design/ui/list";
 import { prepareMonthlyInvestmentSummary } from "@mobile/utils/monthly-summary-utils";
@@ -59,7 +58,7 @@ function shortDay(date: string): string {
 
 /**
  * 계좌 상세 "기록" 탭 — 계좌의 기록을 월별(기본)·전체로. 기록은 사용자 행동마다 한 줄, 그리고 하루 한 줄 자동 반영이다
- * (cloud 는 서버가 매일 밤, local 은 앱을 연 날 — 안내 문구가 저장 방식을 따른다). 손으로 더하거나 지우지 않는다.
+ * (cloud 는 서버가 매일 밤, local 은 앱을 연 날). 손으로 더하거나 지우지 않는다.
  */
 export function AccountValueRecords({ accountId }: { accountId: string }) {
   const copyVersion = useCopyVersion();
@@ -78,9 +77,7 @@ export function AccountValueRecords({ accountId }: { accountId: string }) {
         : [],
     [state, copyVersion]
   );
-  const note =
-    getStorageMode() === "local" ? m.accounts_records_note_local() : m.accounts_records_note();
-  return <ValueRecordsList state={withRows(state, rows)} note={note} />;
+  return <ValueRecordsList state={withRows(state, rows)} />;
 }
 
 /** 읽기 상태에 목록 줄을 붙인다. */
@@ -93,15 +90,13 @@ export function withRows<T>(
 
 /**
  * 기록 목록 — 월별(기본)·전체 전환. 계좌 상세와 포트폴리오 상세 "기록" 탭이 같이 쓴다. 줄은 최근부터.
- * `note` 는 보기 전환 왼쪽의 한 줄 안내, `empty` 는 기록이 없을 때의 한 줄 (기본 "아직 기록이 없어요.").
+ * 보기 전환 왼쪽 한 줄은 지금 보기가 어떤 기록을 보여 주는지, `empty` 는 기록이 없을 때의 한 줄 (기본 "아직 기록이 없어요.").
  */
 export function ValueRecordsList({
   state,
-  note,
   empty,
 }: {
   state: ValueRecordsState<ValueRecordRow>;
-  note: string;
   empty?: string;
 }) {
   useCopyVersion();
@@ -115,8 +110,12 @@ export function ValueRecordsList({
 
   return (
     <>
-      {/* 보기 전환은 보유 종목 정렬과 같은 작은 버튼 + 시트 — 목록보다 눈에 띄지 않게. 기록이 언제 남는지는 그 왼쪽 한 줄로. */}
-      <TabToolbar meta={note}>
+      {/* 보기 전환은 보유 종목 정렬과 같은 작은 버튼 + 시트 — 목록보다 눈에 띄지 않게. 지금 보기가 무엇을 보여 주는지는 그 왼쪽 한 줄로. */}
+      <TabToolbar
+        meta={
+          view === "monthly" ? m.accounts_records_note_monthly() : m.accounts_records_note_all()
+        }
+      >
         <ActionButton
           variant="ghost"
           size="small"
