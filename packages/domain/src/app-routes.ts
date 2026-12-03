@@ -38,7 +38,9 @@ const APP_PAGE_PATTERNS = [
   /^\/accounts\/[^/]+$/,
   /^\/portfolios$/,
   /^\/portfolios\/[^/]+$/,
-  // 포트폴리오의 목표 하나 (목표 탭에서 누르면) · 목표 만들기(`/goals/new`).
+  // 포트폴리오의 지난 목표 목록 (목표 탭의 "지난 목표 보기").
+  /^\/portfolios\/[^/]+\/goals$/,
+  // 포트폴리오의 목표 하나 (지난 목표 목록에서 누르면) · 목표 만들기(`/goals/new`).
   /^\/portfolios\/[^/]+\/goals\/[^/]+$/,
   // 진행 중 목표의 목표 금액 고치기.
   /^\/portfolios\/[^/]+\/goals\/[^/]+\/edit$/,
