@@ -12,6 +12,7 @@ import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-s
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { exampleTargetPercent } from "@mobile/features/portfolio/utils/drift-percent";
 import { openGoalOf, progressOf } from "@mobile/features/portfolio/utils/goal-progress";
+import { pastGoals } from "@mobile/features/portfolio/utils/goal-seasons";
 import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { portfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { resolvePortfolioAccounts } from "@mobile/features/portfolio/utils/resolve-portfolio-accounts";
@@ -35,15 +36,14 @@ import { AddAllocationFlow, EditAllocationSheet } from "./allocation-sheets";
 import { ImportAllocationsSheet } from "./import-allocations-sheet";
 import { PortfolioAccountsTab } from "./portfolio-accounts-tab";
 import { EditDriftThresholdSheet, PortfolioSettingsSheet } from "./portfolio-edit-sheets";
-import { PortfolioGoalsTab } from "./portfolio-goals-tab";
+import { PortfolioGoalTab } from "./portfolio-goal-tab";
 import { EditPlantWishSheet, type PlantRowAction } from "./portfolio-plant-card";
-import { PortfolioProgressTab } from "./portfolio-progress-tab";
 import { PortfolioRecordsTab } from "./portfolio-records-tab";
 import { PortfolioRuleSection } from "./portfolio-rule-section";
 import { PortfolioStocksTab } from "./portfolio-stocks-tab";
 import { PortfolioSummaryHeader } from "./portfolio-summary-header";
 
-type Tab = "progress" | "stocks" | "accounts" | "goals" | "records";
+type Tab = "goal" | "stocks" | "accounts" | "records";
 
 /** 탭 내용의 위 간격 — 모든 탭이 같은 높이에서 시작한다 (탭 안쪽에는 따로 두지 않는다). */
 const TAB_PANEL_CLASS = "pt-x2";
@@ -86,7 +86,7 @@ export function PortfolioDetailMobile({ id }: { id: string }) {
 
 function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   const copyVersion = useCopyVersion();
-  const [tab, setTab] = useState<Tab>("progress");
+  const [tab, setTab] = useState<Tab>("goal");
   const [editing, setEditing] = useState<Editing | null>(null);
   const mutedPortfolioIds = useNotificationSettingsStore((s) => s.mutedPortfolioIds);
   const updateNotifications = useNotificationSettingsStore((s) => s.update);
@@ -131,7 +131,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   const linkedAccounts = useLiveAccounts(storedLinkedAccounts);
   const linkedCount = linkedAccounts.length;
   const linkedTotals = useMemo(() => summarizeAccounts(linkedAccounts), [linkedAccounts]);
-  // 계좌별 기준 안/기준 벗어남 — 목표 탭의 기준 줄과 계좌 탭의 목록이 같은 판정을 쓴다.
+  // 계좌별 기준 안/기준 벗어남 — 탭 위 기준 묶음과 계좌 탭의 목록이 같은 판정을 쓴다.
   const linkedHoldings = useMemo(
     () => linkedAccounts.flatMap((inv) => inv.holdings ?? []),
     [linkedAccounts]
@@ -157,8 +157,9 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
     () => portfolioPlantView(portfolio, linkedAccounts, prices, now),
     [portfolio, linkedAccounts, prices, now]
   );
-  // 목표 탭: 목표 하나 = 수확 주기 하나 (지금 목표 + 지난 수확).
-  const goals = useGoalSeasons(portfolio);
+  // 목표 탭의 "지난 목표 보기" 는 수확한 목표가 있을 때만.
+  const seasons = useGoalSeasons(portfolio);
+  const hasPastGoals = useMemo(() => pastGoals(seasons).length > 0, [seasons]);
   const { push } = useFlow();
   // 지금 식물의 진행 (진행 중 목표, 없으면 빈 화분) — 소원 시트가 이력을 본다.
   const progress = useMemo(() => progressOf(portfolio), [portfolio]);
@@ -226,22 +227,24 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
       >
         <div className="pt-x3">
           <ChipTabsList>
-            <ChipTabsTrigger value="progress">{m.portfolios_detail_tab_progress()}</ChipTabsTrigger>
+            <ChipTabsTrigger value="goal">{m.portfolios_detail_tab_goal()}</ChipTabsTrigger>
             <ChipTabsTrigger value="stocks">
               {m.portfolios_detail_tab_stocks({ count: portfolio.allocations.length })}
             </ChipTabsTrigger>
             <ChipTabsTrigger value="accounts">
               {m.portfolios_detail_tab_accounts({ count: linkedCount })}
             </ChipTabsTrigger>
-            <ChipTabsTrigger value="goals">
-              {m.portfolios_detail_tab_goals({ count: goals.length })}
-            </ChipTabsTrigger>
             <ChipTabsTrigger value="records">{m.portfolios_detail_tab_records()}</ChipTabsTrigger>
           </ChipTabsList>
         </div>
 
-        <ChipTabsContent value="progress" className={TAB_PANEL_CLASS}>
-          <PortfolioProgressTab plant={plant} onPlantAction={onPlantAction} />
+        <ChipTabsContent value="goal" className={TAB_PANEL_CLASS}>
+          <PortfolioGoalTab
+            plant={plant}
+            onPlantAction={onPlantAction}
+            hasPastGoals={hasPastGoals}
+            onOpenPastGoals={() => push("PortfolioGoals", { id: portfolio.id })}
+          />
         </ChipTabsContent>
 
         <ChipTabsContent value="stocks" className={TAB_PANEL_CLASS}>
@@ -261,13 +264,6 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
             portfolio={portfolio}
             linkedAccounts={linkedAccounts}
             accountStatuses={accountStatuses}
-          />
-        </ChipTabsContent>
-
-        <ChipTabsContent value="goals" className={TAB_PANEL_CLASS}>
-          <PortfolioGoalsTab
-            goals={goals}
-            onOpenGoal={(goal) => push("PortfolioGoal", { id: portfolio.id, goal })}
           />
         </ChipTabsContent>
 
