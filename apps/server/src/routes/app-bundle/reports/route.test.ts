@@ -1,56 +1,66 @@
-import type { BundleReport } from "@server/app-bundles/app-bundles";
-import { reportReporter } from "@server/app-bundles/report-source";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
+import { POST } from "./route";
 
-// 경계만 모킹한다: 세션, DB 저장.
-const session = vi.hoisted(() => ({ userId: null as string | null }));
-vi.mock("@server/lib/auth-server", () => ({
-  resolveSessionUserId: async () => session.userId,
-}));
-const recorded = vi.hoisted(() => [] as BundleReport[]);
-vi.mock("@server/app-bundles/app-bundles", () => ({
-  recordBundleReport: async (_db: unknown, report: BundleReport) => {
-    recorded.push(report);
-    return "recorded";
-  },
-}));
-vi.mock("@seedbook/database", () => ({ db: {} }));
+const INSTALL_ID = "device-0001";
+const IP = "203.0.113.7";
 
-const { POST } = await import("./route");
-
-const post = () =>
+const post = (body: unknown) =>
   POST(
     new Request("http://localhost/api/app-bundle/reports", {
       method: "POST",
-      headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.7" },
-      body: JSON.stringify({
-        bundleId: "abc123-1",
-        installId: "device-0001",
-        outcome: "rolled_back",
-      }),
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": IP,
+        authorization: "Bearer session-token",
+      },
+      body: JSON.stringify(body),
     })
   );
 
+const report = { bundleId: "abc123-1", installId: INSTALL_ID, outcome: "rolled_back" };
+
 describe("POST /api/app-bundle/reports", () => {
+  let log: MockInstance<typeof console.info>;
   beforeEach(() => {
-    session.userId = null;
-    recorded.length = 0;
+    log = vi.spyOn(console, "info").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    log.mockRestore();
   });
 
-  it("records a report without a session with no reporter (not counted for auto-halt)", async () => {
-    const response = await post();
+  it("answers like before so old apps keep working", async () => {
+    const response = await post(report);
 
     expect(response.status).toBe(200);
-    expect(recorded[0]?.reporter).toBeNull();
+    expect(await response.json()).toEqual({ result: "recorded" });
   });
 
-  it("records the signed-in user as a hashed reporter", async () => {
-    session.userId = "user-1";
+  it("logs one line with the bundle id and outcome", async () => {
+    await post(report);
 
-    await post();
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0]?.join(" ")).toBe("[app-bundle] report abc123-1 rolled_back");
+  });
 
-    expect(recorded[0]?.reporter).toBe(
-      reportReporter("user-1", process.env.BETTER_AUTH_SECRET ?? "")
-    );
+  it("does not log the install id, the network or the session", async () => {
+    await post(report);
+
+    const line = log.mock.calls.flat().join(" ");
+    expect(line).not.toContain(INSTALL_ID);
+    expect(line).not.toContain(IP);
+    expect(line).not.toContain("session-token");
+  });
+
+  it.each([
+    ["not an object", "nope"],
+    ["a bad bundle id", { ...report, bundleId: "Bad Id" }],
+    ["a missing install id", { ...report, installId: undefined }],
+    ["a malformed install id", { ...report, installId: "x" }],
+    ["an unknown outcome", { ...report, outcome: "exploded" }],
+  ])("rejects %s without logging", async (_, body) => {
+    const response = await post(body);
+
+    expect(response.status).toBe(400);
+    expect(log).not.toHaveBeenCalled();
   });
 });

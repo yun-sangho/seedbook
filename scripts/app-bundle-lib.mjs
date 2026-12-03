@@ -73,12 +73,11 @@ export function bundlesTable(bundles) {
       : b.promotedAt
         ? `production ${b.rolloutPercent}%`
         : "beta";
-    const r = b.reports;
-    return `| \`${b.id}\` | ${b.appVersion} (≥${b.minNative}) | ${state} | ${r.applied} / ${r.rolled_back} / ${r.verify_failed} / ${r.download_failed} | ${String(b.createdAt).slice(0, 16)} |`;
+    return `| \`${b.id}\` | ${b.appVersion} (≥${b.minNative}) | ${state} | ${String(b.createdAt).slice(0, 16)} |`;
   });
   return [
-    "| 번들 | 앱 버전 (최소 바이너리) | 상태 | 적용 / 롤백 / 검증 실패 / 받기 실패 | 올린 때 |",
-    "| --- | --- | --- | --- | --- |",
+    "| 번들 | 앱 버전 (최소 바이너리) | 상태 | 올린 때 |",
+    "| --- | --- | --- | --- |",
     ...rows,
   ].join("\n");
 }

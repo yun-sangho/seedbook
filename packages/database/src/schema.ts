@@ -904,7 +904,8 @@ export const appBundleFile = seedbook.table("app_bundle_file", {
 
 /**
  * 기기가 보고한 적용 결과 (domain `APP_BUNDLE_OUTCOMES`). 기기(`installId`, 앱 설치마다 무작위)·결과마다
- * 한 행 — 같은 기기가 여러 번 보내도 한 번만 센다. 사용자와 잇지 않는다.
+ * 한 행. **더 쓰지 않는다** (2026-12 — 보고는 서버 로그 한 줄만, `routes/app-bundle/reports/route.ts`).
+ * 표·기존 행은 지우기 전까지 남겨 둔다 (지우는 마이그레이션은 사용자 승인 뒤 따로).
  */
 export const appBundleReport = seedbook.table(
   "app_bundle_report",
@@ -917,12 +918,11 @@ export const appBundleReport = seedbook.table(
     createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
       .notNull()
       .defaultNow(),
-    // 보고가 온 네트워크 (IPv4 /24·IPv6 /48 의 HMAC, 서버 `app-bundles/report-source.ts`). IP 는 남기지
-    // 않는다. 자동 중단에 서로 다른 네트워크 수를 세고, 네트워크마다 보고 수를 제한하는 데 쓴다.
-    // 이 열 전의 행은 null.
+    // 보고가 온 네트워크 (IPv4 /24·IPv6 /48 의 HMAC). IP 는 남기지 않았다. 옛 자동 중단이 서로 다른
+    // 네트워크 수를 세는 데 썼다. 이 열 전의 행은 null.
     source: text("source"),
-    // 보고에 로그인 세션이 붙어 있었으면 그 사용자 (userId 의 HMAC, 서버 `app-bundles/report-source.ts`).
-    // 세션 없는 보고는 null — 기록만 하고 자동 중단 판단에는 넣지 않는다 (사용자당 하나로 센다).
+    // 보고에 로그인 세션이 붙어 있었으면 그 사용자 (userId 의 HMAC). 세션 없는 보고는 null.
+    // 옛 자동 중단이 사용자당 하나로 세는 데 썼다.
     reporter: text("reporter"),
   },
   (t) => [

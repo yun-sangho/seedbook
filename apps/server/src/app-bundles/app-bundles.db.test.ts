@@ -1,8 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { schema } from "@seedbook/database";
-import type { AppBundleOutcome } from "@seedbook/domain/app-bundle";
 import { openTestDb } from "@test/db/test-db";
-import { eq, like } from "drizzle-orm";
+import { like } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   bundleFileChecksum,
@@ -10,13 +9,9 @@ import {
   haltBundle,
   KEEP_RECENT_FILES,
   listBundles,
-  MAX_REPORTS_PER_BUNDLE,
-  MAX_REPORTS_PER_REPORTER,
-  MAX_REPORTS_PER_SOURCE,
   promoteBundle,
   publishBundle,
   readBundleFile,
-  recordBundleReport,
 } from "./app-bundles";
 
 const { db, close } = openTestDb();
@@ -228,191 +223,16 @@ describe("promotion", () => {
   });
 });
 
-describe("reports from devices", () => {
-  /** 기기 n 은 로그인한 사용자 n 이 네트워크 n 에서 보낸다 (기본). */
-  const report = (
-    bundleId: string,
-    n: number,
-    outcome: AppBundleOutcome,
-    source = `net-${n}`,
-    reporter: string | null = `user-${n}`
-  ) =>
-    recordBundleReport(
-      db,
-      { bundleId, installId: `device-${n}`, outcome, source, reporter },
-      tick()
-    );
-  /** 로그인 세션 없이 보낸 보고 (로그아웃한 기기 등). */
-  const anonymous = (bundleId: string, n: number, outcome: AppBundleOutcome) =>
-    report(bundleId, n, outcome, `net-${n}`, null);
-
-  it("does not halt on rollbacks without a session, even from several networks", async () => {
+describe("operator list", () => {
+  it("lists the newest bundle first with its state", async () => {
     const a = await publish("a");
-    await promoteBundle(db, a, 100, tick());
-    await anonymous(a, 1, "rolled_back");
-    await anonymous(a, 2, "rolled_back");
+    const b = await publish("b");
+    await promoteBundle(db, a, 20, tick());
+    await haltBundle(db, b, "broken", tick());
 
-    expect(await anonymous(a, 3, "rolled_back")).toBe("recorded");
-    const [summary] = await listBundles(db, 1);
-    expect(summary?.haltedAt).toBeNull();
-    expect(summary?.reports.rolled_back).toBe(3);
-  });
+    const [newest, older] = await listBundles(db, 2);
 
-  it("counts a signed-in user once however many device ids they report from", async () => {
-    const a = await publish("a");
-    await report(a, 1, "rolled_back", "net-1", "user-x");
-    await report(a, 2, "rolled_back", "net-2", "user-x");
-
-    expect(await report(a, 3, "rolled_back", "net-3", "user-x")).toBe("recorded");
-  });
-
-  it("halts on signed-in failures even when anonymous successes outnumber them", async () => {
-    const a = await publish("a");
-    for (let i = 0; i < 20; i++) await anonymous(a, 100 + i, "applied");
-    await report(a, 1, "rolled_back");
-    await report(a, 2, "rolled_back");
-
-    expect(await report(a, 3, "rolled_back")).toBe("halted");
-  });
-
-  it("keeps taking signed-in reports after anonymous ones fill the bundle", async () => {
-    const a = await publish("a");
-    await db.insert(schema.appBundleReport).values(
-      Array.from({ length: MAX_REPORTS_PER_BUNDLE }, (_, i) => ({
-        bundleId: a,
-        installId: `filler-${i}`,
-        outcome: "rolled_back",
-        source: `net-${i}`,
-      }))
-    );
-
-    expect(await anonymous(a, 1, "rolled_back")).toBe("limited");
-    expect(await report(a, 2, "applied")).toBe("recorded");
-  });
-
-  it("stops storing reports from one signed-in user past their limit", async () => {
-    const a = await publish("a");
-    for (let i = 0; i < MAX_REPORTS_PER_REPORTER; i++) {
-      await report(a, i, "applied", `net-${i}`, "user-x");
-    }
-
-    expect(await report(a, 999, "applied", "net-999", "user-x")).toBe("limited");
-  });
-
-  it("counts each device once per outcome", async () => {
-    const a = await publish("a");
-    await report(a, 1, "applied");
-    await report(a, 1, "applied");
-
-    const [summary] = await listBundles(db, 1);
-
-    expect(summary?.reports.applied).toBe(1);
-  });
-
-  it("halts the bundle when rollbacks cross the threshold", async () => {
-    const a = await publish("a");
-    await report(a, 1, "applied");
-    await report(a, 2, "rolled_back");
-    await report(a, 3, "rolled_back");
-
-    const result = await report(a, 4, "rolled_back");
-
-    expect(result).toBe("halted");
-    const [row] = await db
-      .select({ haltedAt: schema.appBundle.haltedAt })
-      .from(schema.appBundle)
-      .where(eq(schema.appBundle.id, a));
-    expect(row?.haltedAt).not.toBeNull();
-  });
-
-  it("does not halt on a few rollbacks among many successes", async () => {
-    const a = await publish("a");
-    for (let i = 0; i < 20; i++) await report(a, i, "applied");
-    await report(a, 100, "rolled_back");
-    await report(a, 101, "rolled_back");
-
-    expect(await report(a, 102, "rolled_back")).toBe("recorded");
-  });
-
-  it("does not halt on download failures (often just the network)", async () => {
-    const a = await publish("a");
-    for (let i = 0; i < 5; i++) await report(a, i, "download_failed");
-
-    const [summary] = await listBundles(db, 1);
-
-    expect(summary?.haltedAt).toBeNull();
-  });
-
-  it("does not halt on failure reports from random device ids on one network (abuse)", async () => {
-    const a = await publish("a");
-    const attack = () =>
-      recordBundleReport(
-        db,
-        {
-          bundleId: a,
-          installId: randomUUID(),
-          outcome: "rolled_back",
-          source: "one-network",
-          reporter: `user-${randomUUID()}`,
-        },
-        tick()
-      );
-    await attack();
-    await attack();
-
-    expect(await attack()).toBe("recorded");
-  });
-
-  it("counts a device that reports both a rollback and a verify failure once", async () => {
-    const a = await publish("a");
-    await report(a, 1, "rolled_back");
-    await report(a, 1, "verify_failed");
-
-    expect(await report(a, 2, "rolled_back")).toBe("recorded");
-  });
-
-  it("halts on real failures from several networks after an abuse attempt", async () => {
-    const a = await publish("a");
-    for (let i = 0; i < 5; i++) await report(a, 100 + i, "rolled_back", "one-network");
-    await report(a, 1, "rolled_back");
-
-    expect(await report(a, 2, "rolled_back")).toBe("halted");
-  });
-
-  it("stops storing reports from one network past its limit", async () => {
-    const a = await publish("a");
-    for (let i = 0; i < MAX_REPORTS_PER_SOURCE; i++) await report(a, i, "applied", "one-network");
-
-    const result = await report(a, 999, "applied", "one-network");
-
-    expect(result).toBe("limited");
-    const [summary] = await listBundles(db, 1);
-    expect(summary?.reports.applied).toBe(MAX_REPORTS_PER_SOURCE);
-  });
-
-  it("stops storing reports for a bundle past its limit", async () => {
-    const a = await publish("a");
-    await db.insert(schema.appBundleReport).values(
-      Array.from({ length: MAX_REPORTS_PER_BUNDLE }, (_, i) => ({
-        bundleId: a,
-        installId: `filler-${i}`,
-        outcome: "applied",
-        source: `net-${i}`,
-      }))
-    );
-
-    expect(await anonymous(a, 1, "rolled_back")).toBe("limited");
-  });
-
-  it("ignores a report for an unknown bundle", async () => {
-    expect(
-      await recordBundleReport(db, {
-        bundleId: `${prefix}-gone`,
-        installId: "device-1",
-        outcome: "applied",
-        source: "net-1",
-        reporter: null,
-      })
-    ).toBe("unknown");
+    expect(newest).toMatchObject({ id: b, haltReason: "broken", hasFile: true });
+    expect(older).toMatchObject({ id: a, rolloutPercent: 20, haltedAt: null, hasFile: true });
   });
 });
