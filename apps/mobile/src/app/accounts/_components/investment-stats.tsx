@@ -21,7 +21,7 @@ import type { HoldingsSortOption } from "@seedbook/domain/holdings-sort";
 import { holdingsSortOptions, SortSheet, sortOptionLabel } from "./investment-sheets";
 
 /**
- * 홈 "월별 내역" 탭: 계좌 하루 평가 기록(`useAccountValueRecords`)으로 각 달 말 평가금액과 직전 달 대비 변화 (최신순).
+ * 홈 "월별 내역" 탭: 계좌 기록(`useAccountValueRecords`)으로 각 달 마지막 값의 합과 직전 달 대비 변화 (최신순).
  * 지운 계좌의 기록은 뺀다.
  */
 export function MonthlySummaryList({ investments }: { investments: InvestmentItem[] }) {
@@ -30,7 +30,12 @@ export function MonthlySummaryList({ investments }: { investments: InvestmentIte
   const accountIds = useMemo(() => new Set(investments.map((inv) => inv.id)), [investments]);
   const monthly = useMemo(
     () =>
-      state.status === "ready" ? prepareMonthlyInvestmentSummary(state.records, accountIds) : [],
+      state.status === "ready"
+        ? prepareMonthlyInvestmentSummary(
+            state.records.map((r) => ({ ...r, subjectId: r.accountId })),
+            accountIds
+          )
+        : [],
     [state, accountIds]
   );
 

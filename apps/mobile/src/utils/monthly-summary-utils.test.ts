@@ -1,16 +1,15 @@
-import type { AccountValueSnapshot } from "@mobile/features/investments/utils/account-value-history";
 import { describe, expect, it } from "vitest";
-import { lastWeekdayOfMonth, prepareMonthlyInvestmentSummary } from "./monthly-summary-utils";
+import {
+  lastDayOfMonth,
+  type MonthlyInput,
+  prepareMonthlyInvestmentSummary,
+} from "./monthly-summary-utils";
 
-const snapshot = (accountId: string, date: string, totalValue: number): AccountValueSnapshot => ({
-  accountId,
-  date,
+/** 그날(KST) 밤 11:59 의 기록 한 줄. */
+const snapshot = (subjectId: string, date: string, totalValue: number): MonthlyInput => ({
+  subjectId,
+  occurredAt: `${date}T14:59:00.000Z`,
   totalValue,
-  stockValue: totalValue,
-  cashValue: 0,
-  holdingCount: 1,
-  missingPriceCount: 0,
-  oldestPriceDate: date,
 });
 
 describe("prepareMonthlyInvestmentSummary", () => {
@@ -59,28 +58,36 @@ describe("prepareMonthlyInvestmentSummary — which day the month's value is fro
     expect(november?.lastDate).toBe("2026-11-20");
   });
 
-  it("says the value is from before the month's end when the last record is earlier than its last weekday", () => {
-    const [november] = prepareMonthlyInvestmentSummary([snapshot("a", "2026-11-20", 120)]);
-    expect(november?.beforeMonthEnd).toBe(true);
-  });
-
-  it("treats the last weekday as the month's end (2026-10-31 is a Saturday, so 10-30 is the end)", () => {
-    const [october] = prepareMonthlyInvestmentSummary([snapshot("a", "2026-10-30", 100)]);
-    expect(october?.beforeMonthEnd).toBe(false);
+  it("says the value is from before the month's end when the last record is earlier than its last day", () => {
+    const [october] = prepareMonthlyInvestmentSummary([snapshot("a", "2026-10-30", 120)]);
+    expect(october?.beforeMonthEnd).toBe(true);
   });
 
   it("is at the month's end on its last day", () => {
     const [november] = prepareMonthlyInvestmentSummary([snapshot("a", "2026-11-30", 100)]);
     expect(november?.beforeMonthEnd).toBe(false);
   });
-});
 
-describe("lastWeekdayOfMonth", () => {
-  it("is the last day when it is a weekday", () => {
-    expect(lastWeekdayOfMonth("2026-11")).toBe("2026-11-30");
+  it("takes the latest line of a day with several lines", () => {
+    const [november] = prepareMonthlyInvestmentSummary([
+      { subjectId: "a", occurredAt: "2026-11-30T05:00:00.000Z", totalValue: 100 },
+      { subjectId: "a", occurredAt: "2026-11-30T06:00:00.000Z", totalValue: 130 },
+      { subjectId: "a", occurredAt: "2026-11-30T01:00:00.000Z", totalValue: 90 },
+    ]);
+    expect(november?.value).toBe(130);
   });
 
-  it("steps back over a weekend", () => {
-    expect(lastWeekdayOfMonth("2026-05")).toBe("2026-05-29");
+  it("puts a line in the KST month (Dec 1 00:30 KST is still Nov 30 in UTC)", () => {
+    const [december] = prepareMonthlyInvestmentSummary([
+      { subjectId: "a", occurredAt: "2026-11-30T15:30:00.000Z", totalValue: 100 },
+    ]);
+    expect(december?.yearMonth).toBe("2026-12");
+  });
+});
+
+describe("lastDayOfMonth", () => {
+  it("is the month's last calendar day", () => {
+    expect(lastDayOfMonth("2026-10")).toBe("2026-10-31");
+    expect(lastDayOfMonth("2028-02")).toBe("2028-02-29");
   });
 });

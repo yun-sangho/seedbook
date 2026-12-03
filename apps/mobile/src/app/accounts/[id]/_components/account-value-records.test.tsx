@@ -1,5 +1,5 @@
-import type { AccountValueSnapshot } from "@mobile/features/investments/utils/account-value-history";
 import type { AccountValueRecordsState } from "@mobile/features/investments/utils/account-value-records";
+import type { AccountRecordDetail, AccountValueRecord } from "@seedbook/domain/v1/value-record";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountValueRecords } from "./account-value-records";
@@ -12,25 +12,35 @@ vi.mock("@mobile/features/investments/utils/account-value-records", () => ({
 }));
 vi.mock("@mobile/lib/storage-mode", () => ({ getStorageMode: () => storageMode }));
 
-const snapshot = (date: string, totalValue: number): AccountValueSnapshot => ({
+const names = { accountName: "ISA", portfolioName: null };
+let seq = 0;
+const line = (
+  occurredAt: string,
+  totalValue: number,
+  detail: AccountRecordDetail = { kind: "auto", ...names }
+): AccountValueRecord => ({
+  id: `0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a${String(seq++).padStart(2, "0")}`,
   accountId: "a1",
-  date,
+  occurredAt,
   totalValue,
-  stockValue: totalValue,
-  cashValue: 0,
-  holdingCount: 1,
-  missingPriceCount: 0,
-  oldestPriceDate: date,
+  detail,
 });
 
 beforeEach(() => {
   storageMode = "cloud";
+  // 최근부터 (훅이 정렬해 준다).
   recordsState = {
     status: "ready",
     records: [
-      snapshot("2026-11-20", 1_200_000),
-      snapshot("2026-11-19", 1_150_000),
-      snapshot("2026-10-30", 1_000_000),
+      line("2026-11-20T05:14:00.000Z", 1_200_000, {
+        kind: "cash_changed",
+        name: "예수금",
+        before: 100_000,
+        after: 300_000,
+        ...names,
+      }),
+      line("2026-11-19T14:59:00.000Z", 1_150_000),
+      line("2026-10-31T14:59:00.000Z", 1_000_000),
     ],
   };
 });
@@ -48,7 +58,7 @@ describe("AccountValueRecords", () => {
     render(<AccountValueRecords accountId="a1" />);
 
     expect(screen.getByText("11/20 기준")).toBeTruthy();
-    expect(screen.queryByText("10/30 기준")).toBeNull();
+    expect(screen.queryByText("10/31 기준")).toBeNull();
   });
 
   it("shows the change from the month before", () => {
@@ -57,27 +67,28 @@ describe("AccountValueRecords", () => {
     expect(screen.getByText(/\+20만원/)).toBeTruthy();
   });
 
-  it("switches to the daily list", () => {
+  it("lists every line with what changed and the total after it", () => {
     render(<AccountValueRecords accountId="a1" />);
 
     fireEvent.click(screen.getByRole("button", { name: "월별" }));
-    fireEvent.click(screen.getByRole("button", { name: "일별" }));
+    fireEvent.click(screen.getByRole("button", { name: "전체" }));
     expect(screen.queryByText("2026년 11월")).toBeNull();
+    expect(screen.getByText("예수금 10만원 → 30만원")).toBeTruthy();
+    expect(screen.getAllByText("자동 반영")).toHaveLength(2);
     expect(screen.getByText("120만원")).toBeTruthy();
-    expect(screen.getByText("115만원")).toBeTruthy();
   });
 
-  it("explains cloud records are written once a day", () => {
+  it("explains cloud records are written on changes and every night", () => {
     render(<AccountValueRecords accountId="a1" />);
 
-    expect(screen.getByText("하루에 한 번 자동으로 기록돼요.")).toBeTruthy();
+    expect(screen.getByText("바꿀 때와 매일 밤 기록돼요.")).toBeTruthy();
   });
 
-  it("explains device records are written when the app opens", () => {
+  it("explains device records are written on changes and on days the app is opened", () => {
     storageMode = "local";
     render(<AccountValueRecords accountId="a1" />);
 
-    expect(screen.getByText("앱을 열면 자동으로 기록돼요.")).toBeTruthy();
+    expect(screen.getByText("바꿀 때와 앱을 연 날 기록돼요.")).toBeTruthy();
   });
 
   it("says there are no records yet", () => {

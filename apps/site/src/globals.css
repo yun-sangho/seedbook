@@ -5,7 +5,6 @@
 @import "../../mobile/src/globals.css";
 @source "../../mobile/src/components/legal-*";
 @source "../../mobile/src/features/garden";
-@source "../../mobile/src/features/investments/utils/account-value-history.ts";
 @source "../../mobile/src/lib/api-client.ts";
 @source "../../mobile/src/lib/art-colors.ts";
 @source "../../mobile/src/lib/device-storage.ts";

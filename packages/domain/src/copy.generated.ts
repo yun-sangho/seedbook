@@ -99,14 +99,25 @@ registerBundledCopy("ko", {
   accounts_list_unnamed: "이름 없는 계좌",
   accounts_monthly_month: "{year}년 {month}월",
   accounts_new_default_name: "{kind} {n}",
+  accounts_records_account_added: "계좌 추가",
+  accounts_records_account_removed: "계좌 삭제",
+  accounts_records_auto: "자동 반영",
+  accounts_records_cash_added: "{name} {after} 추가",
+  accounts_records_cash_changed: "{name} {before} → {after}",
+  accounts_records_cash_removed: "{name} {before} 삭제",
   accounts_records_empty: "아직 기록이 없어요.",
   accounts_records_fold: "접기",
+  accounts_records_holding_added: "{name} {after}주 추가",
+  accounts_records_holding_removed: "{name} {before}주 삭제",
   accounts_records_load_failed: "기록을 불러오지 못했어요.",
   accounts_records_month_as_of: "{date} 기준",
   accounts_records_more: "기록 {count}건 더 보기",
-  accounts_records_note: "하루에 한 번 자동으로 기록돼요.",
-  accounts_records_note_local: "앱을 열면 자동으로 기록돼요.",
-  accounts_records_view_daily: "일별",
+  accounts_records_note: "바꿀 때와 매일 밤 기록돼요.",
+  accounts_records_note_local: "바꿀 때와 앱을 연 날 기록돼요.",
+  accounts_records_portfolio_linked: "{portfolio}에 연결",
+  accounts_records_portfolio_unlinked: "{portfolio} 연결 해제",
+  accounts_records_quantity_changed: "{name} {before}주 → {after}주",
+  accounts_records_view_all: "전체",
   accounts_records_view_label: "기록 보기",
   accounts_records_view_monthly: "월별",
   accounts_sort_default: "기본 순서",
@@ -244,21 +255,16 @@ registerBundledCopy("ko", {
   error_login_email_not_found: "이메일을 받지 못해 로그인할 수 없어요. 다시 로그인할 때 이메일 제공에 동의해 주세요.",
   error_login_failed: "로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
   error_login_start_over: "로그인 시간이 지났거나 요청이 끊겼어요. 처음부터 다시 시도해 주세요.",
-  error_portfolio_snapshot_download_failed: "포트폴리오 총액 기록 다운로드 실패: {status}",
-  error_portfolio_snapshot_upload_failed: "포트폴리오 총액 기록 업로드 실패: {status}",
-  error_price_history_failed: "종가 이력을 받지 못했어요 ({status})",
   error_save_failed: "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
   error_screen_crashed_description: "화면을 그리는 중에 문제가 생겼어요. 저장한 데이터는 그대로 남아 있어요. 다시 시도해 주세요.",
   error_screen_crashed_title: "화면을 보여 주지 못했어요",
   error_server_unreachable: "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
-  error_snapshot_download_failed: "계좌 총액 기록 다운로드 실패: {status}",
-  error_snapshot_upload_failed: "계좌 총액 기록 업로드 실패: {status}",
   error_unknown: "알 수 없는 오류",
   error_update_required_action: "업데이트하기",
   error_update_required_description: "이 버전은 더 이상 쓸 수 없어요. 스토어에서 최신 버전으로 업데이트해 주세요. 기기에 저장한 데이터는 그대로 남아 있어요.",
   error_update_required_title: "업데이트가 필요해요",
-  error_value_event_download_failed: "금액 변경 기록 다운로드 실패: {status}",
-  error_value_event_upload_failed: "금액 변경 기록 업로드 실패: {status}",
+  error_value_records_download_failed: "계좌·포트폴리오 기록 다운로드 실패: {status}",
+  error_value_records_upload_failed: "계좌·포트폴리오 기록 업로드 실패: {status}",
   home_basket_done: "했어요",
   home_basket_done_label: "{wish} 했어요",
   home_basket_done_on: "✓ 했어요 · {date}",
@@ -505,7 +511,11 @@ registerBundledCopy("ko", {
   portfolios_plant_wilt_heavy: "많이 시들었어요",
   portfolios_plant_wilt_light: "시들기 시작했어요",
   portfolios_plant_wilt_medium: "시들해요",
-  portfolios_records_empty: "기록은 하루에 한 번 자동으로 쌓여요.",
+  portfolios_records_account_linked: "{account} 연결",
+  portfolios_records_account_unlinked: "{account} 연결 해제",
+  portfolios_records_criteria_changed: "기준 변경",
+  portfolios_records_empty: "연결한 계좌가 있으면 기록이 쌓여요.",
+  portfolios_records_rebalancing_completed: "리밸런싱 완료",
   portfolios_settings_delete: "삭제",
   portfolios_settings_delete_confirm_description: "목표 비중과 메모가 모두 삭제됩니다.",
   portfolios_settings_delete_confirm_title: "\"{name}\" 포트폴리오를 삭제할까요?",
@@ -1304,12 +1314,36 @@ export const m = {
   /** {kind} {n} */
   accounts_new_default_name: (inputs: { kind: CopyValue; n: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_new_default_name", inputs, options),
+  /** 계좌 추가 */
+  accounts_records_account_added: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_account_added", inputs, options),
+  /** 계좌 삭제 */
+  accounts_records_account_removed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_account_removed", inputs, options),
+  /** 자동 반영 */
+  accounts_records_auto: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_auto", inputs, options),
+  /** {name} {after} 추가 */
+  accounts_records_cash_added: (inputs: { name: CopyValue; after: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_records_cash_added", inputs, options),
+  /** {name} {before} → {after} */
+  accounts_records_cash_changed: (inputs: { name: CopyValue; before: CopyValue; after: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_records_cash_changed", inputs, options),
+  /** {name} {before} 삭제 */
+  accounts_records_cash_removed: (inputs: { name: CopyValue; before: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_records_cash_removed", inputs, options),
   /** 아직 기록이 없어요. */
   accounts_records_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_empty", inputs, options),
   /** 접기 */
   accounts_records_fold: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_fold", inputs, options),
+  /** {name} {after}주 추가 */
+  accounts_records_holding_added: (inputs: { name: CopyValue; after: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_records_holding_added", inputs, options),
+  /** {name} {before}주 삭제 */
+  accounts_records_holding_removed: (inputs: { name: CopyValue; before: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_records_holding_removed", inputs, options),
   /** 기록을 불러오지 못했어요. */
   accounts_records_load_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_load_failed", inputs, options),
@@ -1319,15 +1353,24 @@ export const m = {
   /** 기록 {count}건 더 보기 */
   accounts_records_more: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_records_more", inputs, options),
-  /** 하루에 한 번 자동으로 기록돼요. */
+  /** 바꿀 때와 매일 밤 기록돼요. */
   accounts_records_note: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_note", inputs, options),
-  /** 앱을 열면 자동으로 기록돼요. */
+  /** 바꿀 때와 앱을 연 날 기록돼요. */
   accounts_records_note_local: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_note_local", inputs, options),
-  /** 일별 */
-  accounts_records_view_daily: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_records_view_daily", inputs, options),
+  /** {portfolio}에 연결 */
+  accounts_records_portfolio_linked: (inputs: { portfolio: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_records_portfolio_linked", inputs, options),
+  /** {portfolio} 연결 해제 */
+  accounts_records_portfolio_unlinked: (inputs: { portfolio: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_records_portfolio_unlinked", inputs, options),
+  /** {name} {before}주 → {after}주 */
+  accounts_records_quantity_changed: (inputs: { name: CopyValue; before: CopyValue; after: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_records_quantity_changed", inputs, options),
+  /** 전체 */
+  accounts_records_view_all: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_view_all", inputs, options),
   /** 기록 보기 */
   accounts_records_view_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_view_label", inputs, options),
@@ -1739,15 +1782,6 @@ export const m = {
   /** 로그인 시간이 지났거나 요청이 끊겼어요. 처음부터 다시 시도해 주세요. */
   error_login_start_over: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_login_start_over", inputs, options),
-  /** 포트폴리오 총액 기록 다운로드 실패: {status} */
-  error_portfolio_snapshot_download_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
-    copyText("error_portfolio_snapshot_download_failed", inputs, options),
-  /** 포트폴리오 총액 기록 업로드 실패: {status} */
-  error_portfolio_snapshot_upload_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
-    copyText("error_portfolio_snapshot_upload_failed", inputs, options),
-  /** 종가 이력을 받지 못했어요 ({status}) */
-  error_price_history_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
-    copyText("error_price_history_failed", inputs, options),
   /** 저장하지 못했어요. 잠시 후 다시 시도해 주세요. */
   error_save_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_save_failed", inputs, options),
@@ -1760,12 +1794,6 @@ export const m = {
   /** 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요. */
   error_server_unreachable: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_server_unreachable", inputs, options),
-  /** 계좌 총액 기록 다운로드 실패: {status} */
-  error_snapshot_download_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
-    copyText("error_snapshot_download_failed", inputs, options),
-  /** 계좌 총액 기록 업로드 실패: {status} */
-  error_snapshot_upload_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
-    copyText("error_snapshot_upload_failed", inputs, options),
   /** 알 수 없는 오류 */
   error_unknown: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_unknown", inputs, options),
@@ -1778,12 +1806,12 @@ export const m = {
   /** 업데이트가 필요해요 */
   error_update_required_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_update_required_title", inputs, options),
-  /** 금액 변경 기록 다운로드 실패: {status} */
-  error_value_event_download_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
-    copyText("error_value_event_download_failed", inputs, options),
-  /** 금액 변경 기록 업로드 실패: {status} */
-  error_value_event_upload_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
-    copyText("error_value_event_upload_failed", inputs, options),
+  /** 계좌·포트폴리오 기록 다운로드 실패: {status} */
+  error_value_records_download_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
+    copyText("error_value_records_download_failed", inputs, options),
+  /** 계좌·포트폴리오 기록 업로드 실패: {status} */
+  error_value_records_upload_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
+    copyText("error_value_records_upload_failed", inputs, options),
   /** 했어요 */
   home_basket_done: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_basket_done", inputs, options),
@@ -2522,9 +2550,21 @@ export const m = {
   /** 시들해요 */
   portfolios_plant_wilt_medium: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_wilt_medium", inputs, options),
-  /** 기록은 하루에 한 번 자동으로 쌓여요. */
+  /** {account} 연결 */
+  portfolios_records_account_linked: (inputs: { account: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_records_account_linked", inputs, options),
+  /** {account} 연결 해제 */
+  portfolios_records_account_unlinked: (inputs: { account: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_records_account_unlinked", inputs, options),
+  /** 기준 변경 */
+  portfolios_records_criteria_changed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_records_criteria_changed", inputs, options),
+  /** 연결한 계좌가 있으면 기록이 쌓여요. */
   portfolios_records_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_records_empty", inputs, options),
+  /** 리밸런싱 완료 */
+  portfolios_records_rebalancing_completed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_records_rebalancing_completed", inputs, options),
   /** 삭제 */
   portfolios_settings_delete: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_settings_delete", inputs, options),

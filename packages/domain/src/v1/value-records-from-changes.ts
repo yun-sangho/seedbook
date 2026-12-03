@@ -3,15 +3,28 @@ import type {
   AccountValueRecord,
   PortfolioRecordAction,
   PortfolioValueRecord,
-} from "@seedbook/domain/v1/value-record";
-import type { RecordChange } from "@server/sync/v2/record-repo";
+} from "./value-record";
 
 /**
- * 동기화 push 가 실제로 바꾼 레코드(`RecordChange`) → 사용자 행동 줄 (`@seedbook/domain/v1/value-record` 의 목록만).
+ * 실제로 바뀐 레코드(`ValueChange`) → 사용자 행동 줄 (`./value-record` 의 목록만). cloud 는 서버가 동기화 push 의
+ * `RecordChange` 로, local 은 기기가 마지막으로 본 상태와 지금 상태의 차이로 부른다 — 두 곳이 같은 규칙으로 줄을 만든다.
  * 값이 그대로인 재전송은 바뀐 것이 없어 줄도 없다. 계좌 줄은 종목·현금·계좌·연결 변경, 포트폴리오 줄은 계좌 연결·해제,
  * 리밸런싱 완료, 기준(목표 비중·벗어남 기준) 변경 — 한 push 의 기준 변경은 포트폴리오마다 한 줄. 이름은 지금(push 뒤)
  * 값, 지운 계좌는 지우기 전 값. 총액은 지금 총액, 지운 계좌는 0. 포트폴리오 총액이 0원이면 그 줄은 남기지 않는다.
  */
+
+/** 레코드 하나의 변경 (서버 `RecordChange` 와 같은 모양). */
+export interface ValueChange {
+  /** 레코드 종류 (`account`·`holding`·`cash`·`portfolio`·`allocation`·`rebalancing`, 그 밖은 무시). */
+  type: string;
+  op: "create" | "patch" | "delete";
+  id: string;
+  parentId: string | null;
+  /** 바뀌기 전 값 (create 는 null). */
+  before: Record<string, unknown> | null;
+  /** 바뀐 필드 (create 는 모든 필드, delete 는 비어 있다). */
+  changed: Record<string, unknown>;
+}
 
 export interface RecordContext {
   occurredAt: Date;
@@ -38,7 +51,7 @@ const CRITERIA_PORTFOLIO_FIELDS = ["driftMode", "driftThresholdPercent"];
 const CRITERIA_ALLOCATION_FIELDS = ["market", "ticker", "targetPercent"];
 
 export function recordsFromChanges(
-  changes: readonly RecordChange[],
+  changes: readonly ValueChange[],
   context: RecordContext
 ): ValueRecordsFromChanges {
   const occurredAt = context.occurredAt.toISOString();

@@ -1,9 +1,9 @@
 import { computeAccountTotals, type Database, saveValueRecords, schema } from "@seedbook/database";
 import { uuidv7 } from "@seedbook/domain";
 import { kstDateString } from "@seedbook/domain/kst";
+import { recordsFromChanges } from "@seedbook/domain/v1/value-records-from-changes";
 import type { RecordChange } from "@server/sync/v2/record-repo";
 import { eq } from "drizzle-orm";
-import { recordsFromChanges } from "./records-from-changes";
 
 /**
  * 동기화 push 가 계좌·보유·현금·포트폴리오·목표 비중·리밸런싱을 실제로 바꾸면 cloud 모드 사용자에 한해 그 행동을 계좌·

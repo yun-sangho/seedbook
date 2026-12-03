@@ -1,7 +1,10 @@
-import { uuidv7 } from "@seedbook/domain";
-import type { RecordChange } from "@server/sync/v2/record-repo";
 import { describe, expect, it } from "vitest";
-import { type RecordContext, recordsFromChanges } from "./records-from-changes";
+import { uuidv7 } from "../uuid-v7";
+import {
+  type ValueChange as RecordChange,
+  type RecordContext,
+  recordsFromChanges,
+} from "./value-records-from-changes";
 
 const ACCOUNT = "11111111-1111-4111-8111-111111111111";
 const PORTFOLIO = "22222222-2222-4222-8222-222222222222";

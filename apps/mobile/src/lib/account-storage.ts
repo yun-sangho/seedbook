@@ -1,7 +1,3 @@
-import {
-  ACCOUNT_SNAPSHOT_STORAGE_KEY,
-  HOLDINGS_HISTORY_STORAGE_KEY,
-} from "@mobile/features/investments/utils/account-value-history";
 import { ACCOUNT_HEADER } from "@seedbook/domain/account-header";
 import type { StateStorage } from "zustand/middleware";
 import { apiFetch } from "./api-client";
@@ -17,6 +13,10 @@ import {
   BIOMETRIC_LOGIN_STORAGE_KEY,
   readBiometricLoginEnrollment,
 } from "./native/biometric-login";
+import {
+  ACCOUNT_SNAPSHOT_STORAGE_KEY,
+  HOLDINGS_HISTORY_STORAGE_KEY,
+} from "./native/device-db/table-envelopes";
 import type { DeviceRecordStore } from "./sync/v2/device-record-store";
 import { QUARANTINE_KEY, SYNC_STATE_KEY } from "./sync/v2/record-layer";
 import { RECORD_STORE_KEYS } from "./sync/v2/store-records";
@@ -52,6 +52,16 @@ const ACCOUNT_ENVELOPE_KEYS = [
   "seedbook.preferences",
   ACCOUNT_SNAPSHOT_STORAGE_KEY,
   HOLDINGS_HISTORY_STORAGE_KEY,
+  // 계좌·포트폴리오 기록 (`value-records-storage.ts` — 이름으로 둔다: 그 모듈이 이 모듈을 import 한다)과 예전 기록 키.
+  "account-value-records-storage",
+  "portfolio-value-records-storage",
+  "value-record-baseline",
+  "account-snapshot-filled-through",
+  "portfolio-snapshot-storage",
+  "portfolio-links-history-storage",
+  "portfolio-snapshot-filled-through",
+  "account-value-event-storage",
+  "account-value-event-baseline",
 ];
 const ACCOUNT_ITEM_KEYS = [
   ...SYNC_META_KEYS,
