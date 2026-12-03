@@ -89,11 +89,18 @@ describe("storeOpenUrlFor", () => {
 });
 
 describe("createStoreLauncher", () => {
-  function launcher(overrides: { bundled?: boolean; platform?: "ios" | "android" | null } = {}) {
+  function launcher(
+    overrides: {
+      bundled?: boolean;
+      platform?: "ios" | "android" | null;
+      openInApp?: () => Promise<boolean>;
+    } = {}
+  ) {
     const openUrl = vi.fn();
     const store = createStoreLauncher({
       bundled: () => overrides.bundled ?? true,
       platform: () => (overrides.platform === undefined ? "ios" : overrides.platform),
+      openInApp: overrides.openInApp ?? (async () => false),
       openUrl,
     });
     return { store, openUrl };
@@ -143,5 +150,32 @@ describe("createStoreLauncher", () => {
     await store.openOnLaunch();
 
     expect(openUrl).not.toHaveBeenCalled();
+  });
+
+  it("shows the in-app update (App Store sheet, Play in-app update) when the binary has it", async () => {
+    const openInApp = vi.fn(async () => true);
+    const { store, openUrl } = launcher({ openInApp });
+
+    await store.openOnLaunch();
+
+    expect(openInApp).toHaveBeenCalledTimes(1);
+    expect(openUrl).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the store page when the in-app update is not there (older binary)", async () => {
+    const { store, openUrl } = launcher({ openInApp: async () => false });
+
+    await store.open();
+
+    expect(openUrl).toHaveBeenCalledWith("itms-apps://apps.apple.com/app/id6840283633");
+  });
+
+  it("does not try the in-app update outside the bundled app", async () => {
+    const openInApp = vi.fn(async () => true);
+    const { store } = launcher({ bundled: false, openInApp });
+
+    await store.openOnLaunch();
+
+    expect(openInApp).not.toHaveBeenCalled();
   });
 });
