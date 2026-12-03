@@ -23,6 +23,7 @@ import * as meNotifications from "@server/routes/me/notifications/route";
 import * as mePreferences from "@server/routes/me/preferences/route";
 import * as mePushDevices from "@server/routes/me/push-devices/route";
 import * as meStorageMode from "@server/routes/me/storage-mode/route";
+import * as portfolioSnapshots from "@server/routes/portfolio-snapshots/route";
 import * as stocksPriceHistory from "@server/routes/stocks/price-history/route";
 import * as stocksPrices from "@server/routes/stocks/prices/route";
 import * as stocksSearch from "@server/routes/stocks/search/route";
@@ -80,6 +81,7 @@ export const ROUTES: RouteTable = [
   ["/me/preferences", mePreferences],
   ["/me/push-devices", mePushDevices],
   ["/me/storage-mode", meStorageMode],
+  ["/portfolio-snapshots", portfolioSnapshots],
   ["/stocks/price-history", stocksPriceHistory],
   ["/stocks/prices", stocksPrices],
   ["/stocks/search", stocksSearch],

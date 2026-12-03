@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   syncStockList: vi.fn(),
   syncStockPrices: vi.fn(),
   snapshotAccounts: vi.fn(),
+  snapshotPortfolios: vi.fn(),
   sendNotifications: vi.fn(),
 }));
 
@@ -17,6 +18,7 @@ beforeEach(() => {
   mocks.syncStockList.mockReset().mockResolvedValue(undefined);
   mocks.syncStockPrices.mockReset().mockResolvedValue(undefined);
   mocks.snapshotAccounts.mockReset().mockResolvedValue(true);
+  mocks.snapshotPortfolios.mockReset().mockResolvedValue(true);
   mocks.sendNotifications.mockReset().mockResolvedValue(true);
 });
 
@@ -38,12 +40,16 @@ describe("runStockList", () => {
 });
 
 describe("runDailyClose", () => {
-  it("syncs the list, then prices, then records accounts, then notifies", async () => {
+  it("syncs the list, then prices, then records accounts and portfolios, then notifies", async () => {
     const order: string[] = [];
     mocks.syncStockList.mockImplementation(async () => void order.push("list"));
     mocks.syncStockPrices.mockImplementation(async () => void order.push("prices"));
     mocks.snapshotAccounts.mockImplementation(async () => {
       order.push("snapshots");
+      return true;
+    });
+    mocks.snapshotPortfolios.mockImplementation(async () => {
+      order.push("portfolio-snapshots");
       return true;
     });
     mocks.sendNotifications.mockImplementation(async () => {
@@ -52,13 +58,19 @@ describe("runDailyClose", () => {
     });
 
     await runDailyClose();
-    expect(order).toEqual(["list", "prices", "snapshots", "notifications"]);
+    expect(order).toEqual(["list", "prices", "snapshots", "portfolio-snapshots", "notifications"]);
   });
 
   it("does not notify when recording accounts failed, and fails the job", async () => {
     mocks.snapshotAccounts.mockResolvedValue(false);
     await expect(runDailyClose()).rejects.toThrow("account snapshots failed");
     expect(mocks.sendNotifications).not.toHaveBeenCalled();
+  });
+
+  it("still notifies when recording portfolios failed, then fails the job so it runs again", async () => {
+    mocks.snapshotPortfolios.mockResolvedValue(false);
+    await expect(runDailyClose()).rejects.toThrow("portfolio snapshots failed");
+    expect(mocks.sendNotifications).toHaveBeenCalledOnce();
   });
 
   it("does not record accounts when fetching prices failed (no stale closes)", async () => {

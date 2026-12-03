@@ -6,6 +6,7 @@ import {
   scrubPersonalInfo,
   sendNotifications,
   snapshotAccounts,
+  snapshotPortfolios,
   syncStockList,
   syncStockPrices,
 } from "@seedbook/database";
@@ -47,6 +48,7 @@ export const USAGE = `usage: cli <command> [args]
   crawl:stocks                             sync the stock list (Naver)
   crawl:prices [YYYY-MM-DD]                fetch daily prices (default: today, KST)
   snapshot:accounts [YYYY-MM-DD]           record account totals (investment_account_snapshot)
+  snapshot:portfolios [YYYY-MM-DD]         record portfolio totals (portfolio_snapshot)
   notify [YYYY-MM-DD]                      send the daily push notifications (APNs keys required)
   migrate                                  apply drizzle migrations (the server also does this on start)
   backfill:scrub-personal-info             one-off: scrub stored OAuth tokens, session IPs
@@ -110,6 +112,8 @@ export async function runCli(args: string[], deps: CliDeps): Promise<number> {
       }
       case "snapshot:accounts":
         return (await snapshotAccounts(optionalDate(rest[0]))) ? 0 : 1;
+      case "snapshot:portfolios":
+        return (await snapshotPortfolios(optionalDate(rest[0]))) ? 0 : 1;
       case "notify":
         return (await sendNotifications(optionalDate(rest[0]))) ? 0 : 1;
       case "migrate":

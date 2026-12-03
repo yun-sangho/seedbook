@@ -42,6 +42,12 @@ export interface AccountValueSnapshot extends AccountSnapshotValues {
   date: string;
 }
 
+/**
+ * 기록 목록(`ValueRecordsList`)·월별 요약이 읽는 칸 — 계좌 기록과 포트폴리오 기록(`accountId` 자리에 포트폴리오 id)이
+ * 같이 쓴다.
+ */
+export type ValueRecord = Pick<AccountValueSnapshot, "accountId" | "date" | "totalValue">;
+
 /** 한 종목의 거래일 종가 (KST 날짜). */
 export interface DailyClose {
   date: string;
@@ -95,9 +101,12 @@ export function appendHoldingsEntry(
   return [...entries, { date, accounts }];
 }
 
-/** 채울 날짜 범위: 마지막 기록 다음 날(이력 시작 전이면 이력 시작일)부터 어제까지. 없으면 null. */
-export function fillRange(
-  entries: readonly HoldingsEntry[],
+/**
+ * 채울 날짜 범위: 마지막 기록 다음 날(이력 시작 전이면 이력 시작일)부터 어제까지. 없으면 null. 이력은 날짜만 본다 —
+ * 포트폴리오 연결 이력도 같이 쓴다.
+ */
+export function fillRange<T extends Pick<HoldingsEntry, "date">>(
+  entries: readonly T[],
   snapshots: readonly Pick<AccountValueSnapshot, "date">[],
   today: string
 ): DateRange | null {
@@ -221,7 +230,7 @@ export function earlierDate(a: string, b: string): string {
   return b;
 }
 
-function isWeekday(date: string): boolean {
+export function isWeekday(date: string): boolean {
   const day = new Date(`${date}T00:00:00Z`).getUTCDay();
   return day !== 0 && day !== 6;
 }

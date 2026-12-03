@@ -1,5 +1,7 @@
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { readHoldingsHistory } from "@mobile/features/investments/utils/account-value-history-storage";
+import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import { readPortfolioLinksHistory } from "@mobile/features/portfolio/utils/portfolio-value-history-storage";
 import {
   __resetAccountForTests,
   accountStorage,
@@ -93,5 +95,54 @@ describe("AccountValueHistoryRunner", () => {
 
     expect((await readHoldingsHistory()).at(-1)!.accounts).toBe(null);
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("AccountValueHistoryRunner — portfolio links", () => {
+  const PORTFOLIO = "22222222-2222-4222-8222-222222222222";
+
+  function linkPortfolio(id: string) {
+    usePortfolioStore.setState({
+      portfolios: [
+        {
+          id,
+          name: "포트폴리오",
+          color: "#000000",
+          allocations: [],
+          accountIds: [ACCOUNT],
+          driftMode: "relative",
+          driftThresholdPercent: 5,
+          goals: [],
+          driftSince: null,
+          createdAt: "2026-11-01T00:00:00.000Z",
+          updatedAt: "2026-11-01T00:00:00.000Z",
+        },
+      ],
+    });
+  }
+
+  it("records which accounts each portfolio links when the app opens in local mode", async () => {
+    setHoldings(3);
+    linkPortfolio(PORTFOLIO);
+
+    render(<AccountValueHistoryRunner />);
+    await settle();
+
+    expect((await readPortfolioLinksHistory()).at(-1)!.portfolios).toEqual({
+      [PORTFOLIO]: [ACCOUNT],
+    });
+  });
+
+  it("only marks the links history as stopped in cloud mode", async () => {
+    setHoldings(3);
+    linkPortfolio(PORTFOLIO);
+    render(<AccountValueHistoryRunner />);
+    await settle();
+    accountStorage.setItem("seedbook.storageMode", "cloud");
+
+    render(<AccountValueHistoryRunner />);
+    await settle();
+
+    expect((await readPortfolioLinksHistory()).at(-1)!.portfolios).toBe(null);
   });
 });

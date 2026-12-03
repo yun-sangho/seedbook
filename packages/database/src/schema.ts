@@ -607,6 +607,37 @@ export const portfolio = seedbook.table(
   ]
 );
 
+/**
+ * 포트폴리오별 하루 총액 기록. 서버 스케줄러(장 마감 작업)가 계좌 기록 다음에 cloud 모드 사용자의 삭제되지 않은
+ * 포트폴리오마다 그날 연결된 계좌의 총액(보유 종목 × 그날 종가 + 현금, 포트폴리오 화면 총액과 같은 식)을 더해 넣는다
+ * (`src/portfolio-snapshots.ts`, 같은 날 다시 돌면 덮어씀). 총액이 0원인 날은 남기지 않는다. 금액은 원.
+ * 지운 포트폴리오(톰스톤)의 기록은 계좌 기록처럼 남는다.
+ */
+export const portfolioSnapshot = seedbook.table(
+  "portfolio_snapshot",
+  {
+    portfolioId: uuid("portfolioId")
+      .notNull()
+      .references(() => portfolio.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    // 기록한 KST 날짜.
+    date: date("date", { mode: "string" }).notNull(),
+    totalValue: bigint("totalValue", { mode: "number" }).notNull(),
+    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.portfolioId, t.date], name: "portfolio_snapshot_pkey" }),
+    index("portfolio_snapshot_userId_date_idx").on(t.userId, t.date),
+  ]
+);
+
 export const portfolioAllocation = seedbook.table(
   "portfolio_allocation",
   {

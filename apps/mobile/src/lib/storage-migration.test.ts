@@ -279,3 +279,68 @@ describe("account value history on a mode switch", () => {
     await expect(downloadAllFromCloud()).rejects.toThrow(/계좌 총액 기록/);
   });
 });
+
+describe("portfolio value history on a mode switch", () => {
+  const PORTFOLIO = "22222222-2222-4222-8222-222222222222";
+  const record = (date: string, totalValue: number) => ({
+    portfolioId: PORTFOLIO,
+    date,
+    totalValue,
+  });
+
+  beforeEach(() => window.localStorage.clear());
+  afterEach(() => {
+    // biome-ignore lint/suspicious/noExplicitAny: 테스트 대역 — 전역·store 내부 API 에 접근한다.
+    delete (globalThis as any).fetch;
+  });
+
+  it("uploads the device records after the assets", async () => {
+    window.localStorage.setItem(
+      "portfolio-snapshot-storage",
+      JSON.stringify({ state: { snapshots: [record("2026-11-24", 1)] }, version: 1 })
+    );
+    const { calls } = fakeSyncServer();
+
+    await uploadAllToCloud();
+
+    const urls = calls.map((c) => c.url);
+    const post = calls.findIndex(
+      (c) => c.url === "/api/portfolio-snapshots" && c.init?.method === "POST"
+    );
+    expect(post).toBeGreaterThan(urls.lastIndexOf("/api/sync/v2/push"));
+    expect(JSON.parse(String(calls[post]!.init?.body))).toEqual({
+      snapshots: [record("2026-11-24", 1)],
+    });
+  });
+
+  it("merges the server records into the device when switching to local", async () => {
+    window.localStorage.setItem(
+      "portfolio-snapshot-storage",
+      JSON.stringify({ state: { snapshots: [record("2026-11-24", 1)] }, version: 1 })
+    );
+    mockFetch((call) =>
+      call.url === "/api/portfolio-snapshots"
+        ? jsonResponse({ snapshots: [record("2026-11-23", 9), record("2026-11-24", 9)] })
+        : call.url === "/api/account-snapshots"
+          ? jsonResponse({ snapshots: [] })
+          : jsonResponse({ protocol: 2, records: [], cursor: "c", hasMore: false, reset: false })
+    );
+
+    await downloadAllFromCloud();
+
+    const stored = JSON.parse(window.localStorage.getItem("portfolio-snapshot-storage") ?? "null");
+    expect(stored.state.snapshots.map((s: { totalValue: number }) => s.totalValue)).toEqual([9, 1]);
+  });
+
+  it("fails the switch when the records cannot be downloaded", async () => {
+    mockFetch((call) =>
+      call.url === "/api/portfolio-snapshots"
+        ? jsonResponse({}, 500)
+        : call.url === "/api/account-snapshots"
+          ? jsonResponse({ snapshots: [] })
+          : jsonResponse({ protocol: 2, records: [], cursor: "c", hasMore: false, reset: false })
+    );
+
+    await expect(downloadAllFromCloud()).rejects.toThrow(/포트폴리오 총액 기록/);
+  });
+});

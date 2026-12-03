@@ -63,6 +63,10 @@ export const SEED_PLAN: Record<string, SeedPlanEntry> = {
   cash_item: { by: "scenarios", note: "예수금" },
   investment_account_snapshot: { by: "scenarios", note: "dev: 30일 평일 계좌 총액 기록" },
   portfolio: { by: "scenarios", note: "빈 화분·씨앗·자란 식물·이탈·비" },
+  portfolio_snapshot: {
+    by: "scenarios",
+    note: "dev: 30일 평일 포트폴리오 총액 기록 (계좌 기록의 합)",
+  },
   portfolio_allocation: { by: "scenarios", note: "목표 비중" },
   portfolio_goal: {
     by: "scenarios",

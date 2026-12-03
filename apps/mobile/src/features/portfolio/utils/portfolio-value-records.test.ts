@@ -1,89 +1,64 @@
-import type { AccountValueSnapshot } from "@mobile/features/investments/utils/account-value-history";
-import { describe, expect, it } from "vitest";
-import { sumPortfolioValueRecords } from "./portfolio-value-records";
+// @vitest-environment jsdom
+import { __resetAccountForTests, activateAccount } from "@mobile/lib/account-storage";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readPortfolioValueRecords } from "./portfolio-value-records";
 
-const snap = (
-  accountId: string,
-  date: string,
-  stockValue: number,
-  cashValue = 0
-): AccountValueSnapshot => ({
-  accountId,
-  date,
-  stockValue,
-  cashValue,
-  totalValue: stockValue + cashValue,
-  holdingCount: stockValue > 0 ? 1 : 0,
-  missingPriceCount: 0,
-  oldestPriceDate: stockValue > 0 ? date : null,
+const P1 = "22222222-2222-4222-8222-222222222222";
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+beforeEach(async () => {
+  localStorage.clear();
+  __resetAccountForTests();
+  await activateAccount("user-1");
 });
 
-const totals = (records: AccountValueSnapshot[]) => records.map((r) => [r.date, r.totalValue]);
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
-describe("sumPortfolioValueRecords", () => {
-  it("returns nothing when no account is linked", () => {
-    const records = [snap("a1", "2026-11-20", 100)];
+describe("readPortfolioValueRecords", () => {
+  it("reads the device records in local mode, newest first", async () => {
+    localStorage.setItem(
+      "portfolio-snapshot-storage",
+      JSON.stringify({
+        state: {
+          snapshots: [
+            { portfolioId: P1, date: "2026-11-23", totalValue: 1 },
+            { portfolioId: P1, date: "2026-11-24", totalValue: 2 },
+          ],
+        },
+        version: 1,
+      })
+    );
+    vi.stubGlobal("fetch", vi.fn());
 
-    expect(sumPortfolioValueRecords("p1", records, [])).toEqual([]);
-  });
-
-  it("uses a single linked account's records as they are, newest first", () => {
-    const records = [snap("a1", "2026-11-19", 100), snap("a1", "2026-11-20", 120)];
-
-    const result = sumPortfolioValueRecords("p1", records, ["a1"]);
-
-    expect(totals(result)).toEqual([
-      ["2026-11-20", 120],
-      ["2026-11-19", 100],
+    expect((await readPortfolioValueRecords("local")).map((s) => s.date)).toEqual([
+      "2026-11-24",
+      "2026-11-23",
     ]);
-    expect(result.every((r) => r.accountId === "p1")).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("adds linked accounts' records of the same day", () => {
-    const records = [snap("a1", "2026-11-20", 100), snap("a2", "2026-11-20", 50)];
+  it("reads the server records in cloud mode", async () => {
+    const fetchMock = vi.fn(async (_url: string) =>
+      json({ snapshots: [{ portfolioId: P1, date: "2026-11-24", totalValue: 5 }] })
+    );
+    vi.stubGlobal("fetch", fetchMock);
 
-    expect(totals(sumPortfolioValueRecords("p1", records, ["a1", "a2"]))).toEqual([
-      ["2026-11-20", 150],
+    expect(await readPortfolioValueRecords("cloud")).toEqual([
+      { portfolioId: P1, date: "2026-11-24", totalValue: 5 },
     ]);
+    expect(fetchMock.mock.calls[0]![0]).toMatch(/\/api\/portfolio-snapshots$/);
   });
 
-  it("ignores accounts that are not linked now", () => {
-    const records = [snap("a1", "2026-11-20", 100), snap("other", "2026-11-20", 999)];
+  it("fails when the server refuses", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json({}, 500))
+    );
 
-    expect(totals(sumPortfolioValueRecords("p1", records, ["a1"]))).toEqual([["2026-11-20", 100]]);
-  });
-
-  it("carries an account's latest earlier record into a day it has no record", () => {
-    const records = [
-      snap("a1", "2026-11-19", 100),
-      snap("a2", "2026-11-19", 50),
-      snap("a1", "2026-11-20", 110),
-    ];
-
-    expect(totals(sumPortfolioValueRecords("p1", records, ["a1", "a2"]))).toEqual([
-      ["2026-11-20", 160],
-      ["2026-11-19", 150],
-    ]);
-  });
-
-  it("counts an account only from its first record", () => {
-    const records = [
-      snap("a1", "2026-11-18", 100),
-      snap("a1", "2026-11-19", 100),
-      snap("a2", "2026-11-19", 50),
-    ];
-
-    expect(totals(sumPortfolioValueRecords("p1", records, ["a1", "a2"]))).toEqual([
-      ["2026-11-19", 150],
-      ["2026-11-18", 100],
-    ]);
-  });
-
-  it("counts a cash-only account by its cash", () => {
-    const records = [snap("a1", "2026-11-20", 100), snap("cash", "2026-11-20", 0, 30)];
-
-    const [day] = sumPortfolioValueRecords("p1", records, ["a1", "cash"]);
-
-    expect(day).toMatchObject({ totalValue: 130, stockValue: 100, cashValue: 30, holdingCount: 1 });
+    await expect(readPortfolioValueRecords("cloud")).rejects.toThrow("500");
   });
 });

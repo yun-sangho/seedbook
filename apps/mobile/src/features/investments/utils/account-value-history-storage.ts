@@ -51,7 +51,8 @@ export function kstToday(now: Date = new Date()): string {
   return kstDateString(now);
 }
 
-async function readEnvelopeList(key: string, field: string): Promise<unknown[]> {
+/** envelope `{ state: { [field]: list } }` 의 목록 (포트폴리오 기록도 같은 모양으로 쓴다). */
+export async function readEnvelopeList(key: string, field: string): Promise<unknown[]> {
   const raw = await accountStorage.readEnvelope(key);
   if (raw === null) return [];
   try {
@@ -62,7 +63,11 @@ async function readEnvelopeList(key: string, field: string): Promise<unknown[]> 
   }
 }
 
-async function writeEnvelopeList(key: string, field: string, list: unknown[]): Promise<void> {
+export async function writeEnvelopeList(
+  key: string,
+  field: string,
+  list: unknown[]
+): Promise<void> {
   await accountStorage.writeEnvelope(
     key,
     JSON.stringify({ state: { [field]: list }, version: ENVELOPE_VERSION })
