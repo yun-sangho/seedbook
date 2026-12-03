@@ -7,7 +7,7 @@ vi.mock("@mobile/features/garden/components/garden-canvas", () => ({
   GardenCanvas: () => <div data-testid="plant-3d" />,
 }));
 
-import { PortfolioProgressTab } from "./portfolio-progress-tab";
+import { PortfolioGoalTab } from "./portfolio-goal-tab";
 
 function plant(partial: Partial<PortfolioPlantView> = {}): PortfolioPlantView {
   return {
@@ -41,17 +41,28 @@ function plant(partial: Partial<PortfolioPlantView> = {}): PortfolioPlantView {
 function renderTab({
   plantView = plant(),
   onPlantAction = vi.fn(),
+  hasPastGoals = false,
+  onOpenPastGoals = vi.fn(),
 }: {
   plantView?: PortfolioPlantView;
   onPlantAction?: () => void;
+  hasPastGoals?: boolean;
+  onOpenPastGoals?: () => void;
 } = {}) {
-  return render(<PortfolioProgressTab plant={plantView} onPlantAction={onPlantAction} />);
+  return render(
+    <PortfolioGoalTab
+      plant={plantView}
+      onPlantAction={onPlantAction}
+      hasPastGoals={hasPastGoals}
+      onOpenPastGoals={onOpenPastGoals}
+    />
+  );
 }
 
 /** 그 제목 행의 글자 전체 (제목 + 옆 값). */
 const rowText = (title: string) => screen.getByText(title).closest("li")?.textContent;
 
-describe("PortfolioProgressTab", () => {
+describe("PortfolioGoalTab", () => {
   it("shows the stage name and fills the bar toward the goal", () => {
     renderTab();
     expect(screen.getByText("새싹")).toBeTruthy();
@@ -193,5 +204,27 @@ describe("PortfolioProgressTab", () => {
   it("needs no 지금 목표 heading — the tab itself is the goal in progress", () => {
     renderTab();
     expect(screen.queryByText("지금 목표")).toBeNull();
+  });
+
+  it("hides the past goals row when no goal has been harvested yet", () => {
+    renderTab({ hasPastGoals: false });
+    expect(screen.queryByRole("button", { name: /지난 목표 보기/ })).toBeNull();
+  });
+
+  it("opens the past goals page from the row below the goal", () => {
+    const onOpenPastGoals = vi.fn();
+    renderTab({ hasPastGoals: true, onOpenPastGoals });
+    fireEvent.click(screen.getByRole("button", { name: /지난 목표 보기/ }));
+    expect(onOpenPastGoals).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the past goals row on a ripe plant and an empty pot", () => {
+    const ripe = plant({ goalState: "ripe", ripe: true, stage: 4 });
+    const { unmount } = renderTab({ plantView: ripe, hasPastGoals: true });
+    expect(screen.getByRole("button", { name: /지난 목표 보기/ })).toBeTruthy();
+    unmount();
+    const empty = plant({ stage: 0, goalState: "needs-goal", empty: true, finalGoalAmount: null });
+    renderTab({ plantView: empty, hasPastGoals: true });
+    expect(screen.getByRole("button", { name: /지난 목표 보기/ })).toBeTruthy();
   });
 });

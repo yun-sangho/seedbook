@@ -32,9 +32,17 @@ export function lastDayOfMonth(yearMonth: string): string {
   return new Date(Date.UTC(year ?? 1970, month ?? 1, 0)).toISOString().slice(0, 10);
 }
 
+/** `YYYY-MM` 의 바로 앞 달 (`YYYY-MM`). */
+function previousYearMonth(yearMonth: string): string {
+  const [year, month] = yearMonth.split("-").map(Number);
+  return new Date(Date.UTC(year ?? 1970, (month ?? 1) - 2, 1)).toISOString().slice(0, 7);
+}
+
 /**
  * 기록을 월별 요약으로 (최근 달부터). 계좌·포트폴리오마다 그달(KST) 마지막 줄의 값을 더하고 직전 달과 비교한다.
  * `subjectIds` 를 주면 그 계좌·포트폴리오만 센다 (지운 계좌의 기록은 빼고 본다).
+ * 그달에 있던 대상(첫 기록이 그달이나 그 전) 중 하나라도 그달 기록이 없으면 그 달은 빼고 — 합계가 줄어 보이지 않게,
+ * 직전 값을 이어 쓰지도 않는다. 직전 달 대비는 바로 앞 달력 달이 보일 때만 계산한다.
  */
 export function prepareMonthlyInvestmentSummary(
   records: readonly MonthlyInput[],
@@ -52,14 +60,20 @@ export function prepareMonthlyInvestmentSummary(
   }
 
   const rows: MonthlySummaryRow[] = [];
-  let previous: number | null = null;
+  // 지금까지 기록이 나온 대상 — 그달에 있던 대상.
+  const started = new Set<string>();
+  let previous: { yearMonth: string; value: number } | null = null;
   for (const yearMonth of [...months.keys()].sort()) {
-    const lasts = [...(months.get(yearMonth) as Map<string, MonthlyInput>).values()];
+    const bySubject = months.get(yearMonth) as Map<string, MonthlyInput>;
+    for (const subjectId of bySubject.keys()) started.add(subjectId);
+    if (bySubject.size < started.size) continue;
+    const lasts = [...bySubject.values()];
     const value = lasts.reduce((sum, r) => sum + r.totalValue, 0);
     const lastDate = lasts.reduce((latest, r) => {
       const date = kstDateString(new Date(r.occurredAt));
       return date > latest ? date : latest;
     }, "");
+    const before = previous?.yearMonth === previousYearMonth(yearMonth) ? previous.value : null;
     const [year, month] = yearMonth.split("-");
     rows.push({
       yearMonth,
@@ -68,12 +82,12 @@ export function prepareMonthlyInvestmentSummary(
         month: parseInt(month ?? "1", 10),
       }),
       value,
-      change: previous === null ? null : value - previous,
-      changeRate: previous === null ? null : calculateReturnRate(value, previous),
+      change: before === null ? null : value - before,
+      changeRate: before === null ? null : calculateReturnRate(value, before),
       lastDate,
       beforeMonthEnd: lastDate < lastDayOfMonth(yearMonth),
     });
-    previous = value;
+    previous = { yearMonth, value };
   }
   return rows.reverse();
 }
