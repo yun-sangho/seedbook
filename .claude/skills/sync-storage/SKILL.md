@@ -17,6 +17,7 @@ description: seedbook 저장소·동기화 v2 구현 상세 — store 저장 →
 - 동기화 v1(`/api/sync/mutations`·`/api/sync/pull`·`/api/storage/[key]`)은 지웠다 — 옛 JS 를 캐시한 클라이언트에 426 으로 답한다 (`server/sync/v1-retired.ts`).
 - 계정 화면 설정(정렬·접힘)은 동기화 밖이다 — `/api/me/preferences` (기기에는 `settings` 레코드).
 - **계좌 총액 일별 기록**: cloud 모드는 서버 스케줄러(장 마감 작업)가 평일마다 서버 `investment_account_snapshot` 에 쓴다. local 모드는 기기가 쓴다 — 보유 종목·현금이 바뀌면 그 날의 보유 내역을 이력(`holdings-history-storage`)에 남기고, 앱을 열거나 다시 볼 때 마지막 기록 이후 빠진 평일(어제까지)을 그 날 보유 × 그 날(없으면 직전) 종가(`/api/stocks/price-history`)로 채운다 (`account-snapshot-storage`, `components/account-value-history-runner.tsx`, 계산은 `@seedbook/domain/account-snapshot-values` 공용). cloud 모드로 있던 기간은 "기록 중단" 표시로 채우지 않는다. 모드 전환 때 기기 ↔ 서버 기록을 합친다 (`/api/account-snapshots`, 같은 계좌·날짜는 기기 우선). 파생 데이터라 동기화 v2 에 넣지 않는다.
+- **포트폴리오 총액 일별 기록**: 계좌 기록과 같은 구조다 — cloud 는 장 마감 작업이 계좌 기록 다음에 서버 `portfolio_snapshot` 에 쓰고(`snapshotPortfolios`, 그날 연결된 계좌 총액의 합, 0원인 날은 남기지 않음), local 은 기기가 포트폴리오 연결 이력(`portfolio-links-history-storage`)을 남기고 계좌 기록을 채운 뒤 빠진 평일을 그날 연결된 계좌 기록의 합으로 채운다 (`features/portfolio/utils/portfolio-value-history*.ts`, 기기는 `device_kv`). 읽기·모드 전환은 `/api/portfolio-snapshots`. 동기화 v2 밖이다.
 
 ## 도메인을 동기화에 추가하는 방법
 
