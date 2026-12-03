@@ -1,7 +1,6 @@
 import { Fragment } from "react";
 import { IconMobileLine } from "@karrotmarket/react-monochrome-icon";
 import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
-import { Badge } from "@mobile/seed-design/ui/badge";
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { Divider, HStack, Text } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
@@ -12,58 +11,55 @@ import { SiteBrand } from "./components/site-brand";
 import { SiteHeader } from "./components/site-header";
 
 /**
- * 목표 예시 — 자산마다 목표·기준·지금까지 온 정도(%). 저축·대출은 아직 없는 기능이라 그림 설명에 "준비 중" 을
- * 적는다. 문구는 그릴 때 읽는다 (모듈 상수에 두면 처음 한 번만 채워진다).
+ * 목표 예시 — 포트폴리오마다 목표·비중 기준·지금까지 온 정도(%). 씨드북이 다루는 것(투자 계좌·포트폴리오·비중
+ * 맞추기)만 예로 든다. 문구는 그릴 때 읽는다 (모듈 상수에 두면 처음 한 번만 채워진다).
  */
 function exampleGoals() {
   return [
     {
-      asset: m.site_home_asset_investment(),
-      goal: m.site_home_goal_example_investment_goal(),
-      standard: m.site_home_goal_example_investment_standard(),
+      name: m.site_home_goal_example_retirement_name(),
+      goal: m.site_home_goal_example_retirement_goal(),
+      standard: m.site_home_goal_example_retirement_standard(),
       progress: 42,
     },
     {
-      asset: m.site_home_asset_savings(),
-      goal: m.site_home_goal_example_savings_goal(),
-      standard: m.site_home_goal_example_savings_standard(),
+      name: m.site_home_goal_example_house_name(),
+      goal: m.site_home_goal_example_house_goal(),
+      standard: m.site_home_goal_example_house_standard(),
       progress: 60,
     },
     {
-      asset: m.site_home_asset_loan(),
-      goal: m.site_home_goal_example_loan_goal(),
-      standard: m.site_home_goal_example_loan_standard(),
+      name: m.site_home_goal_example_travel_name(),
+      goal: m.site_home_goal_example_travel_goal(),
+      standard: m.site_home_goal_example_travel_standard(),
       progress: 35,
     },
   ];
 }
 
 /**
- * 기준 확인 예시 — 자산마다 정한 기준과 지금 상태, 맞추려면 할 일. 저축·대출은 아직 없는 기능이라 그림 설명에
- * "준비 중" 을 적는다. 종목 이름은 쓰지 않는다 (투자 권유로 읽히지 않게).
+ * 기준 확인 예시 — 한 포트폴리오(3,000만원)의 자산별 지금 비중과 기준, 맞추려면 할 일. 8%p 는 240만원이다.
+ * 종목 이름은 쓰지 않는다 (투자 권유로 읽히지 않게).
  */
 function exampleChecks() {
   return [
     {
-      asset: m.site_home_asset_investment(),
-      now: m.site_home_check_example_investment_now(),
-      standard: m.site_home_check_example_investment_standard(),
-      action: m.site_home_check_example_investment_action(),
-      off: true,
+      name: m.site_home_check_example_domestic_stock(),
+      now: 38,
+      standard: 30,
+      action: m.site_home_check_example_domestic_stock_action(),
     },
     {
-      asset: m.site_home_asset_savings(),
-      now: m.site_home_check_example_savings_now(),
-      standard: m.site_home_check_example_savings_standard(),
-      action: m.site_home_check_example_savings_action(),
-      off: true,
+      name: m.site_home_check_example_foreign_stock(),
+      now: 22,
+      standard: 30,
+      action: m.site_home_check_example_foreign_stock_action(),
     },
     {
-      asset: m.site_home_asset_loan(),
-      now: m.site_home_check_example_loan_now(),
-      standard: m.site_home_check_example_loan_standard(),
-      action: m.site_home_check_example_loan_action(),
-      off: false,
+      name: m.site_home_check_example_bond(),
+      now: 40,
+      standard: 40,
+      action: m.site_home_check_example_inside(),
     },
   ];
 }
@@ -93,36 +89,20 @@ function exampleHarvests() {
   ] as const;
 }
 
-/** 다루는 자산과 각각의 목표·기준. 아직 없는 것은 `ready: false` 로 "준비 중" 을 붙인다. */
-function assetKinds() {
+/** 씨드북이 하는 일 — 서비스 범위(투자 계좌·포트폴리오·비중 맞추기) 세 가지. */
+function scopes() {
   return [
     {
-      name: m.site_home_asset_investment(),
-      ready: true,
-      goal: m.site_home_assets_investment_goal(),
-      standard: m.site_home_assets_investment_standard(),
-      keep: m.site_home_assets_investment_keep(),
+      title: m.site_home_scope_accounts_title(),
+      description: m.site_home_scope_accounts_description(),
     },
     {
-      name: m.site_home_asset_savings(),
-      ready: false,
-      goal: m.site_home_assets_savings_goal(),
-      standard: m.site_home_assets_savings_standard(),
-      keep: m.site_home_assets_savings_keep(),
+      title: m.site_home_scope_portfolios_title(),
+      description: m.site_home_scope_portfolios_description(),
     },
     {
-      name: m.site_home_asset_installment(),
-      ready: false,
-      goal: m.site_home_assets_installment_goal(),
-      standard: m.site_home_assets_installment_standard(),
-      keep: m.site_home_assets_installment_keep(),
-    },
-    {
-      name: m.site_home_asset_loan(),
-      ready: false,
-      goal: m.site_home_assets_loan_goal(),
-      standard: m.site_home_assets_loan_standard(),
-      keep: m.site_home_assets_loan_keep(),
+      title: m.site_home_scope_rebalance_title(),
+      description: m.site_home_scope_rebalance_description(),
     },
   ];
 }
@@ -212,10 +192,10 @@ function GoalExample() {
     <ul className="mx-auto flex w-full max-w-[420px] flex-col gap-x3">
       {exampleGoals().map((item) => (
         <li
-          key={item.asset}
+          key={item.name}
           className="bg-bg-layer-default border-stroke-neutral-subtle rounded-r5 border p-x5 shadow-[0_16px_32px_-24px_rgba(0,0,0,0.35)]"
         >
-          <p className="t3-medium text-fg-neutral-subtle">{item.asset}</p>
+          <p className="t3-medium text-fg-neutral-subtle">{item.name}</p>
           <p className="t6-bold mt-x1">{item.goal}</p>
           <p className="t4-regular text-fg-neutral-muted mt-x1">
             {m.site_home_goal_example_standard({ standard: item.standard })}
@@ -244,15 +224,15 @@ function StandardCheckExample({ className }: { className?: string }) {
       <p className="t4-medium text-fg-neutral-muted">{m.site_home_check_example_title()}</p>
       <ul className="border-stroke-neutral-subtle mt-x3 flex flex-col gap-x3 border-t pt-x3">
         {exampleChecks().map((check) => (
-          <li key={check.asset} className="flex items-center justify-between gap-x4">
+          <li key={check.name} className="flex items-center justify-between gap-x4">
             <div className="min-w-0">
-              <p className="t4-bold">{check.asset}</p>
+              <p className="t4-bold">{check.name}</p>
               <p className="t3-regular text-fg-neutral-muted tabular-nums">
-                {check.now} · {check.standard}
+                {m.site_home_check_example_weights({ now: check.now, standard: check.standard })}
               </p>
             </div>
             <span
-              className={`t4-bold shrink-0 tabular-nums ${check.off ? "text-fg-critical" : "text-fg-positive"}`}
+              className={`t4-bold shrink-0 tabular-nums ${check.now === check.standard ? "text-fg-positive" : "text-fg-critical"}`}
             >
               {check.action}
             </span>
@@ -406,32 +386,14 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* 3. 다루는 자산 — 자산마다 목표와 기준. 아직 없는 것은 준비 중 */}
+        {/* 3. 씨드북이 하는 일 — 투자 계좌·포트폴리오·비중 맞추기 */}
         <section className={`${SECTION} py-x12 md:py-16`}>
-          <h2 className="t6-bold text-fg-neutral-muted">{m.site_home_assets_title()}</h2>
-          <ul className="mt-x4 grid gap-x4 md:grid-cols-2 lg:grid-cols-4">
-            {assetKinds().map((kind) => (
-              <li
-                key={kind.name}
-                className={`rounded-r5 p-x6 ${kind.ready ? "landing-mint" : "border-stroke-neutral-muted border border-dashed"}`}
-              >
-                {kind.ready ? (
-                  <Badge tone="brand" variant="solid" size="large">
-                    {m.site_home_assets_ready()}
-                  </Badge>
-                ) : (
-                  <Badge tone="neutral" variant="weak" size="large">
-                    {m.site_home_assets_not_ready()}
-                  </Badge>
-                )}
-                <h3 className="t7-bold mt-x3">{kind.name}</h3>
-                <dl className="t5-regular mt-x5 grid grid-cols-[auto_1fr] gap-x-x4 gap-y-x2">
-                  <dt className="text-fg-neutral-subtle">{m.site_home_assets_goal_label()}</dt>
-                  <dd>{kind.goal}</dd>
-                  <dt className="text-fg-neutral-subtle">{m.site_home_assets_standard_label()}</dt>
-                  <dd>{kind.standard}</dd>
-                </dl>
-                <p className="t4-regular text-fg-neutral-muted mt-x4">{kind.keep}</p>
+          <h2 className="t6-bold text-fg-neutral-muted">{m.site_home_scope_title()}</h2>
+          <ul className="mt-x4 grid gap-x4 md:grid-cols-3">
+            {scopes().map((scope) => (
+              <li key={scope.title} className="landing-mint rounded-r5 p-x6">
+                <h3 className="t7-bold">{scope.title}</h3>
+                <p className="t5-regular text-fg-neutral-muted mt-x3">{scope.description}</p>
               </li>
             ))}
           </ul>
