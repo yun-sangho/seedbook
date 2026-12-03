@@ -49,6 +49,90 @@ describe("prepareMonthlyInvestmentSummary", () => {
   });
 });
 
+describe("prepareMonthlyInvestmentSummary — only months every account recorded", () => {
+  it("shows a month when every account has a record that month", () => {
+    const rows = prepareMonthlyInvestmentSummary([
+      snapshot("a", "2026-10-31", 100),
+      snapshot("b", "2026-10-31", 50),
+    ]);
+    expect(rows.map((r) => [r.yearMonth, r.value])).toEqual([["2026-10", 150]]);
+  });
+
+  it("hides a month an account already there has no record for", () => {
+    const rows = prepareMonthlyInvestmentSummary([
+      snapshot("a", "2026-10-31", 100),
+      snapshot("b", "2026-10-31", 50),
+      snapshot("a", "2026-11-30", 110),
+      snapshot("a", "2026-12-31", 120),
+      snapshot("b", "2026-12-31", 60),
+    ]);
+    expect(rows.map((r) => r.yearMonth)).toEqual(["2026-12", "2026-10"]);
+  });
+
+  it("keeps earlier months when an account is added later", () => {
+    const rows = prepareMonthlyInvestmentSummary([
+      snapshot("a", "2026-10-31", 100),
+      snapshot("a", "2026-11-30", 110),
+      snapshot("new", "2026-11-30", 40),
+    ]);
+    expect(rows.map((r) => [r.yearMonth, r.value])).toEqual([
+      ["2026-11", 150],
+      ["2026-10", 100],
+    ]);
+  });
+
+  it("does not hide months for a deleted account's missing records", () => {
+    const rows = prepareMonthlyInvestmentSummary(
+      [
+        snapshot("a", "2026-10-31", 100),
+        snapshot("gone", "2026-10-31", 999),
+        snapshot("a", "2026-11-30", 110),
+      ],
+      new Set(["a"])
+    );
+    expect(rows.map((r) => [r.yearMonth, r.value])).toEqual([
+      ["2026-11", 110],
+      ["2026-10", 100],
+    ]);
+  });
+
+  it("leaves the comparison empty when the month before is hidden", () => {
+    const [december] = prepareMonthlyInvestmentSummary([
+      snapshot("a", "2026-10-31", 100),
+      snapshot("b", "2026-10-31", 50),
+      snapshot("a", "2026-11-30", 110),
+      snapshot("a", "2026-12-31", 120),
+      snapshot("b", "2026-12-31", 60),
+    ]);
+    expect(december).toMatchObject({ yearMonth: "2026-12", change: null, changeRate: null });
+  });
+
+  it("leaves the comparison empty when no account recorded the month before", () => {
+    const [december] = prepareMonthlyInvestmentSummary([
+      snapshot("a", "2026-10-31", 100),
+      snapshot("a", "2026-12-31", 120),
+    ]);
+    expect(december).toMatchObject({ yearMonth: "2026-12", change: null, changeRate: null });
+  });
+
+  it("compares January with the December before", () => {
+    const [january] = prepareMonthlyInvestmentSummary([
+      snapshot("a", "2026-12-31", 100),
+      snapshot("a", "2027-01-31", 110),
+    ]);
+    expect(january).toMatchObject({ yearMonth: "2027-01", change: 10 });
+  });
+
+  it("always shows the earliest month (every account there started that month)", () => {
+    const rows = prepareMonthlyInvestmentSummary([
+      snapshot("a", "2026-10-31", 100),
+      snapshot("b", "2026-11-30", 50),
+      snapshot("a", "2026-12-31", 110),
+    ]);
+    expect(rows.map((r) => r.yearMonth)).toEqual(["2026-10"]);
+  });
+});
+
 describe("prepareMonthlyInvestmentSummary — which day the month's value is from", () => {
   it("keeps the last recorded day of the month", () => {
     const [november] = prepareMonthlyInvestmentSummary([
