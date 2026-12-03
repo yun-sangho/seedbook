@@ -15,10 +15,6 @@ beforeEach(() => {
   liveUpdate.check.mockClear();
 });
 
-function fakeLauncher() {
-  return { open: vi.fn(async () => undefined), openOnLaunch: vi.fn(async () => undefined) };
-}
-
 describe("UpdateGate", () => {
   it("renders the app in a browser without checking for updates", () => {
     render(
@@ -33,34 +29,33 @@ describe("UpdateGate", () => {
 
 describe("UpdateRequiredScreen", () => {
   it("tells the user the app must be updated to keep using it", () => {
-    render(<UpdateRequiredScreen launcher={fakeLauncher()} />);
+    render(<UpdateRequiredScreen openStore={vi.fn()} />);
 
     expect(
       screen.getByRole("heading", { name: "앱을 업데이트해야 계속 쓸 수 있어요" })
     ).toBeInTheDocument();
   });
 
-  it("opens the store once as soon as it shows", () => {
-    const launcher = fakeLauncher();
+  it("does not open the store by itself when it shows", () => {
+    const openStore = vi.fn();
 
-    render(<UpdateRequiredScreen launcher={launcher} />);
+    render(<UpdateRequiredScreen openStore={openStore} />);
 
-    expect(launcher.openOnLaunch).toHaveBeenCalledTimes(1);
-    expect(launcher.open).not.toHaveBeenCalled();
+    expect(openStore).not.toHaveBeenCalled();
   });
 
-  it("opens the store again when the user taps the update button", () => {
-    const launcher = fakeLauncher();
-    render(<UpdateRequiredScreen launcher={launcher} />);
+  it("opens the store when the user taps the update button", () => {
+    const openStore = vi.fn();
+    render(<UpdateRequiredScreen openStore={openStore} />);
 
     fireEvent.click(screen.getByRole("button", { name: "스토어에서 업데이트" }));
 
-    expect(launcher.open).toHaveBeenCalledTimes(1);
+    expect(openStore).toHaveBeenCalledTimes(1);
   });
 
   it("keeps checking for app bundles so a bundle update can still unblock the app", async () => {
     await act(async () => {
-      render(<UpdateRequiredScreen launcher={fakeLauncher()} />);
+      render(<UpdateRequiredScreen openStore={vi.fn()} />);
     });
 
     expect(liveUpdate.markReady).toHaveBeenCalledTimes(1);

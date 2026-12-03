@@ -1,6 +1,5 @@
 import { type AppConfig, isAppVersionBlocked, parseAppConfig } from "@seedbook/domain/app-version";
 import { apiFetch } from "./api-client";
-import { openInAppUpdate } from "./native/app-update-sheet";
 import { isBundledApp } from "./native/bundled-app";
 
 /**
@@ -11,12 +10,9 @@ import { isBundledApp } from "./native/bundled-app";
 /** 이 번들의 버전 (`package.json` `version`, vite.config.ts 가 빌드 때 넣는다). 테스트·dev 는 빈 문자열. */
 export const APP_VERSION = process.env.SEEDBOOK_APP_VERSION ?? "";
 
-/** App Store Connect 의 앱 id (씨드북, `ing.boogie.seedbook`). */
-export const IOS_APP_STORE_ID = "6840283633";
-
-/** 스토어 주소. Android 는 Play 패키지 이름 (`android/app/build.gradle` `applicationId`). */
+/** 스토어 주소. iOS 는 App Store Connect 의 앱 id (씨드북, `ing.boogie.seedbook`). */
 export const APP_STORE_URLS: Record<"ios" | "android", string | null> = {
-  ios: `https://apps.apple.com/app/id${IOS_APP_STORE_ID}`,
+  ios: "https://apps.apple.com/app/id6840283633",
   android: "https://play.google.com/store/apps/details?id=ing.boogie.seedbook",
 };
 
@@ -62,38 +58,22 @@ export function storeOpenUrlFor(platform: StorePlatform): string {
   return APP_STORE_URLS.android ?? "";
 }
 
-interface StoreLauncherDeps {
+interface StoreOpenerDeps {
   /** 번들 앱인지 — 브라우저·dev 서버에서는 스토어를 열지 않는다. */
   bundled: () => boolean;
   /** 이 기기의 플랫폼. 모르면 null. */
   platform: () => StorePlatform | null;
-  /** 앱 안 업데이트(App Store 시트·Play 인앱 업데이트)를 띄운다. 띄웠으면 true, 플러그인이 없는 바이너리 등은 false. */
-  openInApp: (platform: StorePlatform) => Promise<boolean>;
   /** 주소를 앱 밖(스토어 앱)으로 연다. */
   openUrl: (url: string) => void;
 }
 
-/**
- * 업데이트 화면의 스토어 열기. `openOnLaunch` 는 앱을 켠 뒤 업데이트 화면이 처음 뜰 때 **한 번만** 스토어를 연다 —
- * 스토어에서 돌아올 때마다 다시 열면 사용자가 스토어와 앱 사이에 갇힌다. `open` 은 버튼으로 언제든 연다.
- * 바이너리에 업데이트 플러그인이 있으면 앱 안(App Store 시트·Play 인앱 업데이트)으로, 없으면 스토어 주소로 연다.
- */
-export function createStoreLauncher(deps: StoreLauncherDeps) {
-  let launched = false;
-  const open = async (): Promise<void> => {
+/** 업데이트 화면의 [스토어에서 업데이트] — 이 기기의 스토어에서 이 앱 페이지를 연다. 번들 앱이 아니면 아무것도 하지 않는다. */
+export function createStoreOpener(deps: StoreOpenerDeps): () => void {
+  return () => {
     if (!deps.bundled()) return;
     const platform = deps.platform();
     if (!platform) return;
-    if (await deps.openInApp(platform)) return;
     deps.openUrl(storeOpenUrlFor(platform));
-  };
-  return {
-    open,
-    openOnLaunch: async (): Promise<void> => {
-      if (launched) return;
-      launched = true;
-      await open();
-    },
   };
 }
 
@@ -108,11 +88,10 @@ function currentPlatform(): StorePlatform | null {
   return platform === "ios" || platform === "android" ? platform : null;
 }
 
-/** 이 앱의 스토어 열기 (한 번만 열기 상태는 앱 실행 동안 유지된다). */
-export const storeLauncher = createStoreLauncher({
+/** 이 앱의 스토어 열기. */
+export const openStore = createStoreOpener({
   bundled: isBundledApp,
   platform: currentPlatform,
-  openInApp: () => openInAppUpdate(IOS_APP_STORE_ID),
   // 앱 셸은 앱 밖 주소로 가는 이동을 막고 시스템(스토어 앱)으로 연다 (`lib/native/notifications.ts` 의 `app-settings:` 와 같다).
   openUrl: (url) => {
     window.location.href = url;
