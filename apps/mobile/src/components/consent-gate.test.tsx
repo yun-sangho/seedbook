@@ -1,5 +1,10 @@
-import { accountFetch } from "@mobile/lib/account-storage";
-import { CONSENT_CHECK_TIMEOUT_MS } from "@mobile/lib/consent-client";
+import {
+  __resetAccountForTests,
+  accountFetch,
+  accountStorage,
+  activateAccount,
+} from "@mobile/lib/account-storage";
+import { CONSENT_AGREED_KEY, CONSENT_CHECK_TIMEOUT_MS } from "@mobile/lib/consent-client";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConsentGate } from "./consent-gate";
@@ -51,7 +56,10 @@ let status: () => Response;
 let submit: () => Response;
 let dataResponse: () => Response;
 
-beforeEach(() => {
+beforeEach(async () => {
+  localStorage.clear();
+  __resetAccountForTests();
+  await activateAccount("u-1");
   refreshSession.mockClear();
   requests.length = 0;
   status = () => required(true);
@@ -102,6 +110,41 @@ describe("ConsentGate", () => {
     await open();
     expect(screen.queryByText("앱 콘텐츠")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "다시 시도" })).toBeInTheDocument();
+  });
+
+  it("opens the app without a failure screen when this account agreed on this device", async () => {
+    accountStorage.setItem(CONSENT_AGREED_KEY, "1");
+    status = () => new Response(null, { status: 500 });
+    await open();
+    expect(screen.getByText("앱 콘텐츠")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "다시 시도" })).not.toBeInTheDocument();
+  });
+
+  it("checks again right away after opening on a remembered agreement, and asks for consent then", async () => {
+    accountStorage.setItem(CONSENT_AGREED_KEY, "1");
+    status = () => new Response(null, { status: 500 });
+    await open();
+    status = () => required(false);
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "약관에 동의해 주세요" })).toBeInTheDocument()
+    );
+  });
+
+  it("shows the consent screen when the server says consent is required, even if agreed before", async () => {
+    accountStorage.setItem(CONSENT_AGREED_KEY, "1");
+    status = () => required(false);
+    await open();
+    expect(screen.queryByText("앱 콘텐츠")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "약관에 동의해 주세요" })).toBeInTheDocument();
+  });
+
+  it("does not mention the terms while loading", async () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => undefined));
+    await open();
+    expect(screen.getByRole("status")).not.toHaveTextContent(/약관/);
   });
 
   it("retries after a failure", async () => {

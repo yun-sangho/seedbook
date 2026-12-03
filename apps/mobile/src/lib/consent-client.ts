@@ -68,20 +68,19 @@ export async function fetchConsentStatus(): Promise<ConsentStatus> {
   }
 }
 
-/** 이 계정이 현재 약관에 동의했다고 서버가 마지막으로 답했는지 (계정 자리, 오프라인 시작용). */
+/** 이 계정이 현재 약관에 동의했다고 서버가 마지막으로 답했는지 (계정 자리, 이 기기). */
 export const CONSENT_AGREED_KEY = "seedbook.consentAgreed";
 
 /**
- * 오프라인 시작 (네이티브 앱, `lib/offline-session.ts`): 동의를 확인하지 못하면 (네트워크 오류·5xx)
- * 서버가 마지막으로 "동의함" 이라 답한 계정은 연다. 서버는 동의 전에는 데이터 API 를 거절하므로
- * (`lib/auth-server.ts`) 화면만 열린다. `enabled` 가 false (브라우저) 면 그대로 돌려준다.
+ * 동의를 확인하지 못하면 (오프라인·서버 오류·시간 초과) 서버가 이 기기에서 마지막으로 "동의함" 이라
+ * 답한 계정은 연다 — 확인 실패를 사용자에게 드러내지 않는다. 연 뒤에는 게이트가 다시 확인해 동의가
+ * 필요하면 동의 화면을 보인다. 서버는 동의 전에는 데이터 API 를 거절하므로 (`lib/auth-server.ts`)
+ * 화면만 열린다. 서버가 동의가 필요하다고 답하면 기억을 지운다.
  */
 export function withRememberedConsent(
   status: ConsentStatus,
-  enabled: boolean,
   storage: Pick<typeof accountStorage, "getItem" | "setItem" | "removeItem"> = accountStorage
 ): ConsentStatus {
-  if (!enabled) return status;
   if (status.kind === "agreed") storage.setItem(CONSENT_AGREED_KEY, "1");
   else if (status.kind === "required") storage.removeItem(CONSENT_AGREED_KEY);
   else if (storage.getItem(CONSENT_AGREED_KEY) === "1") return { kind: "agreed", notices: [] };
