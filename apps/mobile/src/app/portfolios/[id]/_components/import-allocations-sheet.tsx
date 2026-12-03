@@ -31,8 +31,8 @@ type SourceKind = "account" | "portfolio";
 interface SourceGroup {
   id: string;
   name: string;
-  /** 계좌는 색 점, 포트폴리오는 정원과 같은 식물로 나타낸다. */
-  marker: { kind: "color"; color: string } | { kind: "plant"; portfolio: PortfolioPlantLook };
+  /** 포트폴리오는 정원과 같은 식물로 나타낸다 (계좌는 이름만). */
+  plant: PortfolioPlantLook | null;
   candidates: AllocationImportCandidate[];
 }
 
@@ -77,7 +77,7 @@ export function ImportAllocationsSheet({
         .map((inv) => ({
           id: inv.id,
           name: inv.accountName || m.portfolios_import_unnamed_account(),
-          marker: { kind: "color" as const, color: inv.color },
+          plant: null,
           candidates: candidatesFromAccount(inv, prices, existingKeys),
         }))
         .filter((g) => g.candidates.length > 0),
@@ -90,7 +90,7 @@ export function ImportAllocationsSheet({
         .map((p) => ({
           id: p.id,
           name: p.name,
-          marker: { kind: "plant" as const, portfolio: p },
+          plant: p,
           candidates: candidatesFromPortfolio(p, existingKeys),
         }))
         .filter((g) => g.candidates.length > 0),
@@ -169,15 +169,7 @@ export function ImportAllocationsSheet({
                   groups.map((group) => (
                     <section key={group.id} className="pb-x2">
                       <div className="flex items-center gap-x2 pt-x3 pb-x1">
-                        {group.marker.kind === "plant" ? (
-                          <PortfolioPlantAvatar portfolio={group.marker.portfolio} size={24} />
-                        ) : (
-                          <span
-                            className="size-x3 shrink-0 rounded-full"
-                            style={{ backgroundColor: group.marker.color }}
-                            aria-hidden
-                          />
-                        )}
+                        {group.plant && <PortfolioPlantAvatar portfolio={group.plant} size={24} />}
                         <h3 className="t4-bold min-w-0 truncate">{group.name}</h3>
                       </div>
                       <List as="fieldset">

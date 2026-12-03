@@ -672,8 +672,6 @@
   "accounts_edit_title": "계좌 수정",
   "accounts_edit_name_label": "계좌 이름",
   "accounts_edit_name_placeholder": "계좌 이름",
-  "accounts_edit_color_label": "색상",
-  "accounts_edit_color_option": "색상 {color}",
   "accounts_edit_delete_confirm_title": "\"{name}\" 계좌를 삭제할까요?",
   "accounts_edit_delete_confirm_description": "보유 종목, 현금, 기록이 모두 삭제됩니다.",
   "home_tab_label": "홈",

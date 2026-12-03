@@ -111,25 +111,20 @@ export function RebalancingListMobile() {
                         ? push("RebalancingSession", { id: inProgress.id })
                         : push("RebalancingDetail", { id: account.id })
                     }
-                    prefix={
+                    title={
                       <>
+                        {/* 리밸런싱이 필요한 행 왼쪽 끝 표시 — 행 기준 absolute 라 제목 위치를 밀지 않는다
+                            (prefix 에 두면 이 행만 앞 칸이 생겨 제목이 어긋난다). */}
                         {needsRebalancing && (
                           <span
                             className="bg-bg-warning-solid absolute inset-y-[var(--seed-dimension-x3)] left-0 w-x1 rounded-r-full"
                             aria-hidden
                           />
                         )}
-                        <span
-                          className="size-x3 block rounded-full"
-                          style={{ backgroundColor: account.color }}
-                          aria-hidden
-                        />
+                        <span className="t5-bold block truncate">
+                          {account.accountName || m.rebalancing_list_unnamed_account()}
+                        </span>
                       </>
-                    }
-                    title={
-                      <span className="t5-bold block truncate">
-                        {account.accountName || m.rebalancing_list_unnamed_account()}
-                      </span>
                     }
                     detail={
                       <span className="block">

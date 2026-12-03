@@ -391,7 +391,6 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
         {...sheetProps(editing?.kind === "settings")}
         item={item}
         onRename={(name) => updateInvestment(item.id, "accountName", name)}
-        onColorChange={(color) => updateInvestment(item.id, "color", color)}
         onDelete={deleteAccount}
       />
       <AddHoldingFlow

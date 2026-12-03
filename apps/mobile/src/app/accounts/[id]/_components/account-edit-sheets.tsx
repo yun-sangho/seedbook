@@ -1,8 +1,7 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { ConfirmDialog } from "@mobile/components/mobile/confirm-dialog";
 import { formatMoneyDraft, signMoneyDraft } from "@mobile/components/mobile/input-format";
 import { MoneyField } from "@mobile/components/mobile/money-field";
-import { ACCOUNT_COLORS } from "@mobile/features/investments/types/constants";
 import type { InvestmentItem, StockHolding } from "@mobile/features/investments/types/types";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
@@ -15,7 +14,6 @@ import {
 import { Checkbox } from "@mobile/seed-design/ui/checkbox";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { numberToKorean, parseNumericString } from "@mobile/utils/number-format";
-import { RadioGroup, RadioGroupField } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 
 /*
@@ -162,64 +160,34 @@ export function EditHoldingSheet({
   );
 }
 
-/** 계좌 이름 / 색상 / 삭제. */
+/** 계좌 이름 / 삭제. */
 export function AccountSettingsSheet({
   open,
   onOpenChange,
   item,
   onRename,
-  onColorChange,
   onDelete,
 }: SheetProps & {
   item: InvestmentItem;
   onRename: (name: string) => void;
-  onColorChange: (color: string) => void;
   onDelete: () => void;
 }) {
   useCopyVersion();
   const [name, setName] = useState(item.accountName);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const colorLabelId = useId();
 
   return (
     <>
       <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
         <BottomSheetContent title={m.accounts_edit_title()} showHandle>
           <BottomSheetBody>
-            <div className="flex flex-col gap-x5">
-              <TextField
-                label={m.accounts_edit_name_label()}
-                value={name}
-                onValueChange={({ value }) => setName(value)}
-              >
-                <TextFieldInput placeholder={m.accounts_edit_name_placeholder()} />
-              </TextField>
-              <div>
-                <p id={colorLabelId} className="t4-medium text-fg-neutral mb-x2">
-                  {m.accounts_edit_color_label()}
-                </p>
-                {/* SEED 에 색 견본 고르기가 없어 RadioGroup 프리미티브에 견본 모양만 입힌다. */}
-                <RadioGroupField.Root.Primitive
-                  value={item.color}
-                  onValueChange={onColorChange}
-                  aria-labelledby={colorLabelId}
-                  className="flex flex-wrap gap-x2"
-                >
-                  {ACCOUNT_COLORS.map((color) => (
-                    <RadioGroup.Item.Primitive
-                      key={color}
-                      value={color}
-                      className="data-checked:border-stroke-neutral-contrast data-focus-visible:outline-stroke-focus-ring size-x8 rounded-full border-2 border-transparent data-focus-visible:outline-2"
-                      style={{ backgroundColor: color }}
-                    >
-                      <RadioGroup.ItemHiddenInput
-                        aria-label={m.accounts_edit_color_option({ color })}
-                      />
-                    </RadioGroup.Item.Primitive>
-                  ))}
-                </RadioGroupField.Root.Primitive>
-              </div>
-            </div>
+            <TextField
+              label={m.accounts_edit_name_label()}
+              value={name}
+              onValueChange={({ value }) => setName(value)}
+            >
+              <TextFieldInput placeholder={m.accounts_edit_name_placeholder()} />
+            </TextField>
           </BottomSheetBody>
           <BottomSheetFooter>
             <SheetActions

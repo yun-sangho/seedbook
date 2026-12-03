@@ -91,7 +91,7 @@ export const RebalancingNewActivity: StaticActivityComponentType<"RebalancingNew
   );
 };
 
-/** 계좌 상세와 리밸런싱 상세는 계좌 단위라 같은 제목(계좌명·색·유형)을 쓴다. */
+/** 계좌 상세와 리밸런싱 상세는 계좌 단위라 같은 제목(계좌명·유형)을 쓴다. */
 function AccountScreen({ id, children }: { id: string; children: ReactNode }) {
   useCopyVersion();
   // 계좌 객체 자체를 고른다 (새 객체를 만들지 않아 리렌더가 안정적).
@@ -100,7 +100,6 @@ function AccountScreen({ id, children }: { id: string; children: ReactNode }) {
     <DetailScreen
       title={account?.accountName || m.accounts_detail_title_fallback()}
       subtitle={account ? accountKindLabel(account.country, account.accountKind) : undefined}
-      dotColor={account?.color}
     >
       {children}
     </DetailScreen>
@@ -153,7 +152,6 @@ export function RebalancingSessionActivity({ params }: DetailActivityProps) {
         sessionAccountEntry?.accountName ||
         m.rebalancing_session_title_fallback()
       }
-      dotColor={account?.color}
     >
       <RebalancingSessionMobile id={params.id} />
     </DetailScreen>
@@ -175,7 +173,6 @@ export function RebalancingTradeActivity({ params }: { params: { id: string; tas
     <DetailScreen
       title={task ? task.name || task.ticker : m.rebalancing_trade_title_fallback()}
       subtitle={account?.accountName || sessionAccountEntry?.accountName}
-      dotColor={account?.color}
     >
       <TradeEntryMobile sessionId={params.id} taskId={params.taskId} />
     </DetailScreen>

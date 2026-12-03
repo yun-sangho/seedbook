@@ -4,10 +4,9 @@ import { MoneyField } from "@mobile/components/mobile/money-field";
 import { PriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { useStockPriceStore } from "@mobile/features/investments/stores/stock-price-store";
 import type { InvestmentItem, StockHolding } from "@mobile/features/investments/types/types";
-import { stockPriceKey, useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
+import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
 import { DriftValue, PercentLine } from "@mobile/features/portfolio/components/drift-row-parts";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
-import { buildAllocationColors } from "@mobile/features/portfolio/utils/allocation-colors";
 import { computeActualAllocation } from "@mobile/features/portfolio/utils/compute-actual-allocation";
 import {
   computeDriftAlert,
@@ -62,10 +61,6 @@ import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 import { StartRebalancingSheet } from "./start-rebalancing-sheet";
 
-/** 포트폴리오 밖 종목·현금의 점 색 (종목 색은 `buildAllocationColors`). */
-const OTHER_HOLDING_COLOR = "var(--seed-color-palette-gray-600)";
-const CASH_COLOR = "var(--seed-color-palette-gray-400)";
-
 /**
  * 리밸런싱 단계. 정보가 한 화면에 몰리지 않게 둘로 나눈다.
  * - `status`: 이격 기준을 넘은 종목 (왜 리밸런싱하는지) → "리밸런싱 계산"
@@ -100,18 +95,6 @@ export function AccountRebalancingMobile({
     [portfolio.allocations]
   );
   const { prices: allocationPrices } = useStockPrices(allocationHoldings);
-
-  const colors = useMemo(
-    () => buildAllocationColors(portfolio.allocations.length),
-    [portfolio.allocations.length]
-  );
-  const colorMap = useMemo(() => {
-    const m = new Map<string, string>();
-    portfolio.allocations.forEach((a, i) =>
-      m.set(stockPriceKey(a.market, a.ticker), colors[i] ?? OTHER_HOLDING_COLOR)
-    );
-    return m;
-  }, [portfolio.allocations, colors]);
 
   const actual = useMemo(() => computeActualAllocation([account], prices), [account, prices]);
   // 예수금도 리밸런싱 대상 (목표 0원 — 목표 비중대로 모두 투자).
@@ -185,7 +168,7 @@ export function AccountRebalancingMobile({
       {step === "status" &&
         (pricesKnown ? (
           <div className="pb-x4">
-            <DriftRows drift={drift} summary={summary} colorMap={colorMap} rule={portfolio} />
+            <DriftRows drift={drift} summary={summary} rule={portfolio} />
           </div>
         ) : (
           <p className="t4-regular text-fg-neutral-subtle px-x4 py-x6 text-center">
@@ -467,12 +450,10 @@ function requestableKeys(unpriced: UnpricedStock[]): string[] {
 function DriftRows({
   drift,
   summary,
-  colorMap,
   rule,
 }: {
   drift: DriftAlert;
   summary: RebalancingSummary;
-  colorMap: Map<string, string>;
   rule: DriftRule;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -483,15 +464,9 @@ function DriftRows({
 
   const renderRow = (row: RebalancingGapRow) => {
     const isCash = row === cashRow;
-    const color = isCash
-      ? CASH_COLOR
-      : (colorMap.get(stockPriceKey(row.market, row.ticker)) ?? OTHER_HOLDING_COLOR);
     return (
       <ListItem
         key={row.allocationId}
-        prefix={
-          <span className="size-x2_5 block rounded-full" style={{ backgroundColor: color }} />
-        }
         title={
           isCash ? m.rebalancing_account_tradable_title() : row.name || m.rebalancing_task_unnamed()
         }
