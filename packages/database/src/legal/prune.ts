@@ -39,7 +39,7 @@ export async function pruneLegalDocuments(
 ): Promise<PruneResult> {
   const invalid = findVersionProblems(versions);
   if (invalid.length > 0)
-    throw new Error(`레포의 약관 버전에 문제가 있어요:\n${invalid.join("\n")}`);
+    throw new Error(`Invalid legal document versions in repo:\n${invalid.join("\n")}`);
   const documents = [...LEGAL_DOCUMENT_IDS];
 
   return db.transaction(async (tx) => {
