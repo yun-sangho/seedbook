@@ -100,6 +100,18 @@ export async function findLatestBundle(
   return { bundle: null, reset: current?.haltedAt != null };
 }
 
+/**
+ * 번들 zip 의 SHA-256 (본문은 읽지 않는다 — ETag 확인용). 없거나 내려진 번들이면 null.
+ */
+export async function bundleFileChecksum(db: Database, id: string): Promise<string | null> {
+  const [row] = await db
+    .select({ checksum: appBundle.checksum })
+    .from(appBundle)
+    .innerJoin(appBundleFile, eq(appBundleFile.bundleId, appBundle.id))
+    .where(and(eq(appBundle.id, id), isNull(appBundle.haltedAt)));
+  return row?.checksum ?? null;
+}
+
 /** 번들 zip. 없거나 내려진 번들이면 null. */
 export async function readBundleFile(db: Database, id: string): Promise<Buffer | null> {
   const [row] = await db

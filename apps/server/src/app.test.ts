@@ -15,6 +15,7 @@ vi.mock("@server/health/deep-health", async (importOriginal) => ({
 }));
 
 const { app, createApp, ROUTES, serverVersion } = await import("./app");
+const { createRateLimiter, RATE_LIMITS } = await import("./lib/rate-limit");
 const { DEV_ROUTES } = await import("./dev-routes");
 
 const ROUTES_DIR = resolve(__dirname, "routes");
@@ -131,6 +132,55 @@ describe("CORS", () => {
       headers: { origin: "https://evil.example" },
     });
     expect(response.headers.get("access-control-allow-origin")).toBeNull();
+  });
+});
+
+describe("request rate limits", () => {
+  /** `/api/health/deep` 을 두 번만 받는 앱. */
+  const limitedApp = () =>
+    createApp({
+      rateLimiter: createRateLimiter({
+        limits: { ...RATE_LIMITS, healthDeep: { burst: 2, perSecond: 0.1 } },
+        now: () => 0,
+      }),
+    });
+  const from = (ip: string, extra: Record<string, string> = {}) => ({
+    headers: { "x-forwarded-for": ip, ...extra },
+  });
+
+  it("answers 429 with Retry-After once an address uses up its limit", async () => {
+    const limited = limitedApp();
+    await limited.request("/api/health/deep", from("203.0.113.7"));
+    await limited.request("/api/health/deep", from("203.0.113.7"));
+
+    const response = await limited.request("/api/health/deep", from("203.0.113.7"));
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("10");
+    expect(await response.json()).toEqual({ error: "too many requests" });
+  });
+
+  it("keeps other addresses and unlimited routes going", async () => {
+    const limited = limitedApp();
+    for (let i = 0; i < 3; i++) await limited.request("/api/health/deep", from("203.0.113.7"));
+
+    expect((await limited.request("/api/health/deep", from("198.51.100.1"))).status).not.toBe(429);
+    expect((await limited.request("/api/health", from("203.0.113.7"))).status).toBe(200);
+  });
+
+  it("keeps CORS headers on a 429 so the native app can read it", async () => {
+    const limited = limitedApp();
+    const native = from("203.0.113.7", { origin: "capacitor://localhost" });
+    for (let i = 0; i < 2; i++) await limited.request("/api/health/deep", native);
+
+    const response = await limited.request("/api/health/deep", native);
+    expect(response.status).toBe(429);
+    expect(response.headers.get("access-control-allow-origin")).toBe("capacitor://localhost");
+  });
+
+  it("is off in tests unless an app is given a limiter", async () => {
+    for (let i = 0; i < RATE_LIMITS.healthDeep.burst + 1; i++) {
+      expect((await app.request("/api/health/deep", from("203.0.113.7"))).status).not.toBe(429);
+    }
   });
 });
 
