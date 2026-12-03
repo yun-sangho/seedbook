@@ -3,7 +3,7 @@
  *
  *   pnpm db:seed:scenarios            없는 시나리오 사용자를 만든다 (있으면 그대로) — `pnpm dev` 가 시작할 때도 부른다
  *   pnpm db:seed:reset [이름…]        시나리오를 처음 상태로 (이름이 없으면 모두)
- *   pnpm db:seed:backup <이름> [파일]  시나리오 레코드를 백업 파일로 (local 모드 → 설정 > 데이터 가져오기)
+ *   pnpm db:seed:backup <이름> [파일]  시나리오 레코드를 백업 파일 `.seedbook` 으로 (local 모드 → 설정 > 데이터 가져오기)
  *   pnpm db:seed:list                 시나리오 목록
  *
  * 로컬 dev·테스트 DB 에서만 돈다 (`guard.ts`).
@@ -12,7 +12,7 @@
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { db } from "@seedbook/database";
-import { scenarioBackup } from "@server/dev-scenarios/backup";
+import { scenarioBackupFile, scenarioBackupFileName } from "@server/dev-scenarios/backup";
 import { assertDevDatabase } from "@server/dev-scenarios/guard";
 import { DEV_SCENARIOS, findScenario } from "@server/dev-scenarios/scenarios";
 import { ensureScenario, resetScenario } from "@server/dev-scenarios/seed";
@@ -55,14 +55,15 @@ async function main(): Promise<void> {
   if (command === "backup") {
     const [name, file] = args;
     if (!name) throw new Error("backup <시나리오> [파일]");
-    const backup = await scenarioBackup(db, namesOrAll([name])[0] as string);
+    const scenario = namesOrAll([name])[0] as string;
+    const { bytes, recordCount } = await scenarioBackupFile(db, scenario);
     // pnpm 이 스크립트를 패키지 폴더에서 돌리므로, 상대 경로는 명령을 친 곳 기준.
     const out = resolve(
       process.env.INIT_CWD ?? process.cwd(),
-      file ?? `seedbook-${name}-backup.json`
+      file ?? scenarioBackupFileName(scenario)
     );
-    writeFileSync(out, `${JSON.stringify(backup, null, 2)}\n`);
-    console.log(`[dev-scenarios] ${name}: 레코드 ${backup.records.length}개를 ${out} 에 썼다`);
+    writeFileSync(out, bytes);
+    console.log(`[dev-scenarios] ${name}: 레코드 ${recordCount}개를 ${out} 에 썼다`);
     console.log(
       `  ${name} 로 빠른 로그인 → 설정 > 데이터 가져오기 로 넣는다 (같은 계정의 백업이라 id 를 그대로 쓴다).`
     );

@@ -29,10 +29,11 @@ import {
   type PullResponse,
   SCHEMA_VERSION,
 } from "@seedbook/domain";
+import { decodeBackupFile } from "@seedbook/domain/backup-file";
 import { kstDateString } from "@seedbook/domain/kst";
 import { kstDaysBetween } from "@seedbook/domain/notifications";
 import { consentStatus } from "@server/consents/consents";
-import { scenarioBackup } from "@server/dev-scenarios/backup";
+import { scenarioBackupFile } from "@server/dev-scenarios/backup";
 import { DEV_SCENARIOS, type DevScenario, findScenario } from "@server/dev-scenarios/scenarios";
 import {
   buildScenario,
@@ -264,8 +265,10 @@ describe("local scenario", () => {
   });
 
   it("exports a backup file the app can import for that account", async () => {
-    const backup = await scenarioBackup(db, "local", now);
-    const parsed = parseBackupFile(JSON.parse(JSON.stringify(backup)));
+    const { bytes } = await scenarioBackupFile(db, "local", now);
+    const decoded = await decodeBackupFile(bytes);
+    if (!decoded.ok) throw new Error(`백업 파일을 열지 못했다: ${decoded.reason}`);
+    const parsed = parseBackupFile(decoded.content);
     const { records } = await buildScenario(db, scenario("local"), userOf("local").userId, now);
     expect(parsed).toMatchObject({ kind: "records", schemaVersion: SCHEMA_VERSION });
     expect(parsed.kind === "records" && parsed.records.length).toBe(records.length);
