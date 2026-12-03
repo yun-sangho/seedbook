@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkUpdateRequired, fetchAppConfig, storeUrlFor } from "./app-update";
+import {
+  checkUpdateRequired,
+  createStoreOpener,
+  fetchAppConfig,
+  storeOpenUrlFor,
+} from "./app-update";
 
 const config = { minSupportedVersion: "1.2.0", latestVersion: "1.3.0" };
 
@@ -71,18 +76,60 @@ describe("fetchAppConfig", () => {
   });
 });
 
-describe("storeUrlFor", () => {
-  it("sends Android to Google Play", () => {
-    expect(storeUrlFor("Mozilla/5.0 (Linux; Android 15) SeedbookApp/1")).toContain(
-      "play.google.com"
+describe("storeOpenUrlFor", () => {
+  it("opens the App Store app directly on iPhone", () => {
+    expect(storeOpenUrlFor("ios")).toBe("itms-apps://apps.apple.com/app/id6840283633");
+  });
+
+  it("opens the Play Store page on Android (the Play app takes the link)", () => {
+    expect(storeOpenUrlFor("android")).toBe(
+      "https://play.google.com/store/apps/details?id=ing.boogie.seedbook"
+    );
+  });
+});
+
+describe("createStoreOpener", () => {
+  function opener(overrides: { bundled?: boolean; platform?: "ios" | "android" | null } = {}) {
+    const openUrl = vi.fn();
+    const open = createStoreOpener({
+      bundled: () => overrides.bundled ?? true,
+      platform: () => (overrides.platform === undefined ? "ios" : overrides.platform),
+      openUrl,
+    });
+    return { open, openUrl };
+  }
+
+  it("opens the App Store page of this app on iPhone", () => {
+    const { open, openUrl } = opener();
+
+    open();
+
+    expect(openUrl).toHaveBeenCalledWith("itms-apps://apps.apple.com/app/id6840283633");
+  });
+
+  it("opens the Play Store page on Android", () => {
+    const { open, openUrl } = opener({ platform: "android" });
+
+    open();
+
+    expect(openUrl).toHaveBeenCalledWith(
+      "https://play.google.com/store/apps/details?id=ing.boogie.seedbook"
     );
   });
 
-  it("sends iPhone to the App Store page of this app", () => {
-    expect(
-      storeUrlFor(
-        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 SeedbookApp/1"
-      )
-    ).toBe("https://apps.apple.com/app/id6840283633");
+  it("never opens the store in the browser or dev server (not the bundled app)", () => {
+    const { open, openUrl } = opener({ bundled: false });
+
+    open();
+
+    expect(openUrl).not.toHaveBeenCalled();
+  });
+
+  it("does nothing on an unknown platform", () => {
+    const { open, openUrl } = opener({ platform: null });
+
+    open();
+
+    expect(openUrl).not.toHaveBeenCalled();
   });
 });

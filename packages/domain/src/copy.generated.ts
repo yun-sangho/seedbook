@@ -260,9 +260,9 @@ registerBundledCopy("ko", {
   error_screen_crashed_title: "화면을 보여 주지 못했어요",
   error_server_unreachable: "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
   error_unknown: "알 수 없는 오류",
-  error_update_required_action: "업데이트하기",
-  error_update_required_description: "이 버전은 더 이상 쓸 수 없어요. 스토어에서 최신 버전으로 업데이트해 주세요. 기기에 저장한 데이터는 그대로 남아 있어요.",
-  error_update_required_title: "업데이트가 필요해요",
+  error_update_required_action: "스토어에서 업데이트",
+  error_update_required_description: "지금 버전은 더 이상 쓸 수 없어요. 최신 버전으로 업데이트해 주세요. 기기에 저장한 데이터는 그대로 남아 있어요.",
+  error_update_required_title: "앱을 업데이트해야 계속 쓸 수 있어요",
   error_value_records_download_failed: "계좌·포트폴리오 기록 다운로드 실패: {status}",
   error_value_records_upload_failed: "계좌·포트폴리오 기록 업로드 실패: {status}",
   home_basket_done: "했어요",
@@ -1797,13 +1797,13 @@ export const m = {
   /** 알 수 없는 오류 */
   error_unknown: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_unknown", inputs, options),
-  /** 업데이트하기 */
+  /** 스토어에서 업데이트 */
   error_update_required_action: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_update_required_action", inputs, options),
-  /** 이 버전은 더 이상 쓸 수 없어요. 스토어에서 최신 버전으로 업데이트해 주세요. 기기에 저장한 데이터는 그대로 남아 있어요. */
+  /** 지금 버전은 더 이상 쓸 수 없어요. 최신 버전으로 업데이트해 주세요. 기기에 저장한 데이터는 그대로 남아 있어요. */
   error_update_required_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_update_required_description", inputs, options),
-  /** 업데이트가 필요해요 */
+  /** 앱을 업데이트해야 계속 쓸 수 있어요 */
   error_update_required_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_update_required_title", inputs, options),
   /** 계좌·포트폴리오 기록 다운로드 실패: {status} */

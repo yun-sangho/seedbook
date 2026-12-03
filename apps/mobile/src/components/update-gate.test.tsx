@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UpdateGate, UpdateRequiredScreen } from "./update-gate";
 
@@ -28,25 +28,34 @@ describe("UpdateGate", () => {
 });
 
 describe("UpdateRequiredScreen", () => {
-  it("links to the store when the address is known", () => {
-    render(<UpdateRequiredScreen storeUrl="https://play.google.com/store/apps/details?id=x" />);
+  it("tells the user the app must be updated to keep using it", () => {
+    render(<UpdateRequiredScreen openStore={vi.fn()} />);
 
-    expect(screen.getByRole("link", { name: "업데이트하기" })).toHaveAttribute(
-      "href",
-      "https://play.google.com/store/apps/details?id=x"
-    );
+    expect(
+      screen.getByRole("heading", { name: "앱을 업데이트해야 계속 쓸 수 있어요" })
+    ).toBeInTheDocument();
   });
 
-  it("still explains the update when the store address is not known yet", () => {
-    render(<UpdateRequiredScreen storeUrl={null} />);
+  it("does not open the store by itself when it shows", () => {
+    const openStore = vi.fn();
 
-    expect(screen.getByRole("heading", { name: "업데이트가 필요해요" })).toBeInTheDocument();
-    expect(screen.queryByRole("link")).toBeNull();
+    render(<UpdateRequiredScreen openStore={openStore} />);
+
+    expect(openStore).not.toHaveBeenCalled();
+  });
+
+  it("opens the store when the user taps the update button", () => {
+    const openStore = vi.fn();
+    render(<UpdateRequiredScreen openStore={openStore} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "스토어에서 업데이트" }));
+
+    expect(openStore).toHaveBeenCalledTimes(1);
   });
 
   it("keeps checking for app bundles so a bundle update can still unblock the app", async () => {
     await act(async () => {
-      render(<UpdateRequiredScreen storeUrl={null} />);
+      render(<UpdateRequiredScreen openStore={vi.fn()} />);
     });
 
     expect(liveUpdate.markReady).toHaveBeenCalledTimes(1);
