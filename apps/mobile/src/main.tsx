@@ -7,6 +7,7 @@ import { MobileStack } from "@mobile/app/_stack/mobile-stack";
 import { AuthGate } from "@mobile/components/auth-gate";
 import { DevTools } from "@mobile/components/dev-tools/dev-tools";
 import { DeviceStorageGate } from "@mobile/components/device-storage-gate";
+import { ErrorBoundary } from "@mobile/components/error-boundary";
 import { HydrationGate } from "@mobile/components/hydration-gate";
 import { LiveCopyRunner } from "@mobile/components/live-copy-runner";
 import { LiveUpdateRunner } from "@mobile/components/live-update-runner";
@@ -68,6 +69,9 @@ const container = document.getElementById("root");
 if (!container) throw new Error("#root 가 없다 (index.html)");
 createRoot(container).render(
   <StrictMode>
-    <App />
+    {/* 렌더 오류가 나면 흰 화면 대신 오류 화면과 다시 시도 (화면 하나의 오류는 `app/_stack/screens.tsx` 가 잡는다). */}
+    <ErrorBoundary scope="app">
+      <App />
+    </ErrorBoundary>
   </StrictMode>
 );
