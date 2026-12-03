@@ -130,12 +130,6 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   // 저장된 평가금액이 아니라 지금 시세로 다시 계산한 금액을 보여준다 (계좌 상세와 같은 값).
   const linkedAccounts = useLiveAccounts(storedLinkedAccounts);
   const linkedCount = linkedAccounts.length;
-  // 기록 탭은 계좌 id 만 본다 — 시세가 바뀌어도 다시 더하지 않게 id 로만 다시 만든다.
-  const linkedIdsKey = storedLinkedAccounts.map((inv) => inv.id).join(",");
-  const linkedAccountIds = useMemo(
-    () => (linkedIdsKey ? linkedIdsKey.split(",") : []),
-    [linkedIdsKey]
-  );
   const linkedTotals = useMemo(() => summarizeAccounts(linkedAccounts), [linkedAccounts]);
   // 계좌별 기준 안/기준 벗어남 — 목표 탭의 기준 줄과 계좌 탭의 목록이 같은 판정을 쓴다.
   const linkedHoldings = useMemo(
@@ -278,7 +272,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
         </ChipTabsContent>
 
         <ChipTabsContent value="records" className={TAB_PANEL_CLASS}>
-          <PortfolioRecordsTab portfolioId={portfolio.id} linkedAccountIds={linkedAccountIds} />
+          <PortfolioRecordsTab portfolioId={portfolio.id} />
         </ChipTabsContent>
       </ChipTabsRoot>
 

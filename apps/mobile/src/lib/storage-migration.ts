@@ -3,6 +3,11 @@ import {
   fillMissingSnapshots,
   uploadAccountSnapshots,
 } from "@mobile/features/investments/utils/account-value-history-storage";
+import {
+  downloadPortfolioSnapshots,
+  fillMissingPortfolioSnapshots,
+  uploadPortfolioSnapshots,
+} from "@mobile/features/portfolio/utils/portfolio-value-history-storage";
 import { getRecordLayer, getSyncEngine } from "./sync/record-sync";
 import { finishCloudForLocal, mergeLocalIntoCloud } from "./sync/v2/mode-switch";
 
@@ -12,8 +17,8 @@ import { finishCloudForLocal, mergeLocalIntoCloud } from "./sync/v2/mode-switch"
  * 원칙:
  *   - **전환으로 데이터를 잃지 않는다.** 덮어쓰지 않고 로컬과 클라우드를 합친다 (같은 항목은 로컬 우선,
  *     포트폴리오 식물은 더 자란 쪽). 다른 기기에서 지운 항목은 되살리지 않는다 (삭제가 이긴다).
- *   - 계좌 총액 일별 기록(local 은 기기, cloud 는 서버가 기록)도 합친다 — 자산을 옮긴 뒤(서버에 계좌가
- *     생긴 뒤) 마지막에 한다.
+ *   - 계좌·포트폴리오 총액 일별 기록(local 은 기기, cloud 는 서버가 기록)도 합친다 — 자산을 옮긴 뒤(서버에
+ *     계좌·포트폴리오가 생긴 뒤) 마지막에 한다.
  *   - 실패하면 에러를 던진다 — 호출자는 모드를 바꾸지 않고 다시 시도하게 한다 (몇 번을 해도 결과가 같다).
  */
 
@@ -28,7 +33,9 @@ export async function uploadAllToCloud(onProgress?: (p: MigrationProgress) => vo
   onProgress?.({ step: "history" });
   // 올리기 전에 빠진 날을 채운다. 종가를 못 받아도 전환은 막지 않는다 (있는 기록만 올린다).
   await fillMissingSnapshots().catch(() => 0);
+  await fillMissingPortfolioSnapshots().catch(() => 0);
   await uploadAccountSnapshots();
+  await uploadPortfolioSnapshots();
 }
 
 /**
@@ -42,6 +49,7 @@ export async function downloadAllFromCloud(
   await finishCloudForLocal(getSyncEngine(), getRecordLayer());
   onProgress?.({ step: "history" });
   await downloadAccountSnapshots();
+  await downloadPortfolioSnapshots();
 }
 
 /**

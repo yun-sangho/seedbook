@@ -9,6 +9,7 @@ import {
 } from "@seedbook/domain/notifications";
 import type { SeedAvatarVariant } from "@seedbook/domain/seed-identity/seed-avatar";
 import type { AccountSnapshotPayload } from "@seedbook/domain/v1/account-snapshot-record";
+import type { PortfolioSnapshotPayload } from "@seedbook/domain/v1/portfolio-snapshot-record";
 import {
   type AllocationInput,
   addRebalancing,
@@ -44,6 +45,8 @@ export interface ScenarioServerState {
   driftStates?: ScenarioDriftState[];
   /** 계좌 총액 일별 기록 (`investment_account_snapshot`, cloud 모드는 서버가 매일 쓴다). */
   accountSnapshots?: AccountSnapshotPayload[];
+  /** 포트폴리오 총액 일별 기록 (`portfolio_snapshot`, cloud 모드는 서버가 매일 쓴다). */
+  portfolioSnapshots?: PortfolioSnapshotPayload[];
 }
 
 export interface DevScenario {
@@ -176,6 +179,24 @@ function valueHistory(
     }
   }
   return snapshots;
+}
+
+/** 계좌 기록을 그날 연결된 포트폴리오별로 더한 기록 (장 마감 작업과 같은 식, 0원인 날은 뺀다). */
+function portfolioHistory(
+  accounts: ScenarioAccount[],
+  accountSnapshots: AccountSnapshotPayload[]
+): PortfolioSnapshotPayload[] {
+  const portfolioOf = new Map(accounts.map((a) => [a.id, a.portfolioId]));
+  const totals = new Map<string, PortfolioSnapshotPayload>();
+  for (const s of accountSnapshots) {
+    const portfolioId = portfolioOf.get(s.accountId);
+    if (!portfolioId) continue;
+    const key = `${portfolioId}|${s.date}`;
+    const row = totals.get(key) ?? { portfolioId, date: s.date, totalValue: 0 };
+    row.totalValue += s.totalValue;
+    totals.set(key, row);
+  }
+  return [...totals.values()].filter((row) => row.totalValue !== 0);
 }
 
 /** 목표 비중대로 산 보유 종목 (금액 → 종가로 나눠 내림). */
@@ -346,7 +367,8 @@ const DEV_USER: DevScenario = {
         ],
       }),
     ];
-    return { accountSnapshots: valueHistory(b.ctx, accounts, 30) };
+    const accountSnapshots = valueHistory(b.ctx, accounts, 30);
+    return { accountSnapshots, portfolioSnapshots: portfolioHistory(accounts, accountSnapshots) };
   },
 };
 

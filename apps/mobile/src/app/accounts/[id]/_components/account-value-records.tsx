@@ -7,10 +7,10 @@ import {
 } from "@mobile/app/accounts/_components/investment-sheets";
 import { EmptyLine, TabToolbar } from "@mobile/components/mobile/detail-layout";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
-import type { AccountValueSnapshot } from "@mobile/features/investments/utils/account-value-history";
+import type { ValueRecord } from "@mobile/features/investments/utils/account-value-history";
 import {
-  type AccountValueRecordsState,
   useAccountValueRecords,
+  type ValueRecordsState,
 } from "@mobile/features/investments/utils/account-value-records";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { getStorageMode } from "@mobile/lib/storage-mode";
@@ -54,15 +54,17 @@ export function AccountValueRecords({ accountId }: { accountId: string }) {
 }
 
 /**
- * 하루 평가 기록 목록 — 월별(기본)·일별 전환. 계좌 상세와 포트폴리오 상세(연결 계좌 합) "기록" 탭이 같이 쓴다.
- * `note` 는 보기 전환 왼쪽의 한 줄 안내.
+ * 하루 평가 기록 목록 — 월별(기본)·일별 전환. 계좌 상세와 포트폴리오 상세 "기록" 탭이 같이 쓴다.
+ * `note` 는 보기 전환 왼쪽의 한 줄 안내, `empty` 는 기록이 없을 때의 한 줄 (기본 "아직 기록이 없어요.").
  */
 export function ValueRecordsList({
   state,
   note,
+  empty,
 }: {
-  state: AccountValueRecordsState;
+  state: ValueRecordsState;
   note: string;
+  empty?: string;
 }) {
   useCopyVersion();
   const [view, setView] = useState<RecordsView>("monthly");
@@ -90,7 +92,7 @@ export function ValueRecordsList({
       {state.status === "error" ? (
         <EmptyLine>{m.accounts_records_load_failed()}</EmptyLine>
       ) : state.status === "ready" && records.length === 0 ? (
-        <EmptyLine>{m.accounts_records_empty()}</EmptyLine>
+        <EmptyLine>{empty ?? m.accounts_records_empty()}</EmptyLine>
       ) : view === "monthly" ? (
         <MonthlyRecords records={records} />
       ) : (
@@ -109,7 +111,7 @@ export function ValueRecordsList({
 }
 
 /** 월별 — 그달 마지막 기록의 평가금액과 직전 달 대비. 달 말 전 기록이면 그 날짜를 붙인다. */
-function MonthlyRecords({ records }: { records: AccountValueSnapshot[] }) {
+function MonthlyRecords({ records }: { records: ValueRecord[] }) {
   const months = useMemo(() => prepareMonthlyInvestmentSummary(records), [records]);
   return (
     <List>
@@ -141,7 +143,7 @@ function MonthlyRecords({ records }: { records: AccountValueSnapshot[] }) {
 }
 
 /** 일별 — 날짜별 평가금액 (최근부터, 10개 + 더 보기). */
-function DailyRecords({ records }: { records: AccountValueSnapshot[] }) {
+function DailyRecords({ records }: { records: ValueRecord[] }) {
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? records : records.slice(0, RECORDS_PREVIEW);
   return (

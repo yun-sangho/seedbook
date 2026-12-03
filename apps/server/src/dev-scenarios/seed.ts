@@ -7,7 +7,9 @@ import { consentDocuments } from "@seedbook/domain/legal/catalog";
 import { parseNotificationSettings } from "@seedbook/domain/notifications";
 import { seedAvatarKey } from "@seedbook/domain/seed-identity/seed-avatar";
 import { parseSnapshotPayloads } from "@seedbook/domain/v1/account-snapshot-record";
+import { parsePortfolioSnapshotPayloads } from "@seedbook/domain/v1/portfolio-snapshot-record";
 import { saveAccountSnapshots } from "@server/account-snapshots/account-snapshot-transfer";
+import { savePortfolioSnapshots } from "@server/account-snapshots/portfolio-snapshot-transfer";
 import { recordConsents } from "@server/consents/consents";
 import { loadLegalVersions } from "@server/legal/legal-versions";
 import { chooseStorageMode } from "@server/preferences/storage-mode";
@@ -208,6 +210,14 @@ async function writeServerState(
       throw new Error("[dev-scenarios] 계좌 총액 기록이 맞지 않는다");
     }
     await saveAccountSnapshots(db, userId, snapshots);
+  }
+  if (server.portfolioSnapshots?.length) {
+    // `/api/portfolio-snapshots` 와 같은 검사·저장.
+    const snapshots = parsePortfolioSnapshotPayloads(server.portfolioSnapshots);
+    if (!snapshots || snapshots.length !== server.portfolioSnapshots.length) {
+      throw new Error("[dev-scenarios] 포트폴리오 총액 기록이 맞지 않는다");
+    }
+    await savePortfolioSnapshots(db, userId, snapshots);
   }
   if (server.driftStates?.length) {
     await db

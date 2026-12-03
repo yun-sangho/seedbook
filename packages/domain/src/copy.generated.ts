@@ -242,6 +242,8 @@ registerBundledCopy("ko", {
   error_login_email_not_found: "이메일을 받지 못해 로그인할 수 없어요. 다시 로그인할 때 이메일 제공에 동의해 주세요.",
   error_login_failed: "로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
   error_login_start_over: "로그인 시간이 지났거나 요청이 끊겼어요. 처음부터 다시 시도해 주세요.",
+  error_portfolio_snapshot_download_failed: "포트폴리오 총액 기록 다운로드 실패: {status}",
+  error_portfolio_snapshot_upload_failed: "포트폴리오 총액 기록 업로드 실패: {status}",
   error_price_history_failed: "종가 이력을 받지 못했어요 ({status})",
   error_save_failed: "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
   error_screen_crashed_description: "화면을 그리는 중에 문제가 생겼어요. 저장한 데이터는 그대로 남아 있어요. 다시 시도해 주세요.",
@@ -499,8 +501,7 @@ registerBundledCopy("ko", {
   portfolios_plant_wilt_heavy: "많이 시들었어요",
   portfolios_plant_wilt_light: "시들기 시작했어요",
   portfolios_plant_wilt_medium: "시들해요",
-  portfolios_records_no_accounts: "연결된 계좌가 없어요.",
-  portfolios_records_note: "지금 연결된 계좌들의 기록을 더했어요.",
+  portfolios_records_empty: "기록은 매일 장 마감 뒤에 쌓여요.",
   portfolios_settings_delete: "삭제",
   portfolios_settings_delete_confirm_description: "목표 비중과 메모가 모두 삭제됩니다.",
   portfolios_settings_delete_confirm_title: "\"{name}\" 포트폴리오를 삭제할까요?",
@@ -1726,6 +1727,12 @@ export const m = {
   /** 로그인 시간이 지났거나 요청이 끊겼어요. 처음부터 다시 시도해 주세요. */
   error_login_start_over: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_login_start_over", inputs, options),
+  /** 포트폴리오 총액 기록 다운로드 실패: {status} */
+  error_portfolio_snapshot_download_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
+    copyText("error_portfolio_snapshot_download_failed", inputs, options),
+  /** 포트폴리오 총액 기록 업로드 실패: {status} */
+  error_portfolio_snapshot_upload_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
+    copyText("error_portfolio_snapshot_upload_failed", inputs, options),
   /** 종가 이력을 받지 못했어요 ({status}) */
   error_price_history_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
     copyText("error_price_history_failed", inputs, options),
@@ -2497,12 +2504,9 @@ export const m = {
   /** 시들해요 */
   portfolios_plant_wilt_medium: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_wilt_medium", inputs, options),
-  /** 연결된 계좌가 없어요. */
-  portfolios_records_no_accounts: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_records_no_accounts", inputs, options),
-  /** 지금 연결된 계좌들의 기록을 더했어요. */
-  portfolios_records_note: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_records_note", inputs, options),
+  /** 기록은 매일 장 마감 뒤에 쌓여요. */
+  portfolios_records_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_records_empty", inputs, options),
   /** 삭제 */
   portfolios_settings_delete: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_settings_delete", inputs, options),

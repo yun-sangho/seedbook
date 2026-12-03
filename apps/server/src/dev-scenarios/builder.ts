@@ -93,6 +93,8 @@ export interface ScenarioAccount {
   value: number;
   cash: number;
   holdingCount: number;
+  /** 연결한 포트폴리오. */
+  portfolioId: string | null;
 }
 
 export interface AllocationInput {
@@ -284,7 +286,13 @@ export class ScenarioRecords {
         fields: { label: "예수금", amount: cashAmount },
       });
     }
-    return { id, value, cash: cashAmount, holdingCount: holdings.length };
+    return {
+      id,
+      value,
+      cash: cashAmount,
+      holdingCount: holdings.length,
+      portfolioId: input.portfolioId ?? null,
+    };
   }
 }
 
