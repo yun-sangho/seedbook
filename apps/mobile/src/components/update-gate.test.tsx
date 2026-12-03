@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UpdateGate, UpdateRequiredScreen } from "./update-gate";
 
@@ -15,6 +15,10 @@ beforeEach(() => {
   liveUpdate.check.mockClear();
 });
 
+function fakeLauncher() {
+  return { open: vi.fn(async () => undefined), openOnLaunch: vi.fn(async () => undefined) };
+}
+
 describe("UpdateGate", () => {
   it("renders the app in a browser without checking for updates", () => {
     render(
@@ -28,25 +32,35 @@ describe("UpdateGate", () => {
 });
 
 describe("UpdateRequiredScreen", () => {
-  it("links to the store when the address is known", () => {
-    render(<UpdateRequiredScreen storeUrl="https://play.google.com/store/apps/details?id=x" />);
+  it("tells the user the app must be updated to keep using it", () => {
+    render(<UpdateRequiredScreen launcher={fakeLauncher()} />);
 
-    expect(screen.getByRole("link", { name: "업데이트하기" })).toHaveAttribute(
-      "href",
-      "https://play.google.com/store/apps/details?id=x"
-    );
+    expect(
+      screen.getByRole("heading", { name: "앱을 업데이트해야 계속 쓸 수 있어요" })
+    ).toBeInTheDocument();
   });
 
-  it("still explains the update when the store address is not known yet", () => {
-    render(<UpdateRequiredScreen storeUrl={null} />);
+  it("opens the store once as soon as it shows", () => {
+    const launcher = fakeLauncher();
 
-    expect(screen.getByRole("heading", { name: "업데이트가 필요해요" })).toBeInTheDocument();
-    expect(screen.queryByRole("link")).toBeNull();
+    render(<UpdateRequiredScreen launcher={launcher} />);
+
+    expect(launcher.openOnLaunch).toHaveBeenCalledTimes(1);
+    expect(launcher.open).not.toHaveBeenCalled();
+  });
+
+  it("opens the store again when the user taps the update button", () => {
+    const launcher = fakeLauncher();
+    render(<UpdateRequiredScreen launcher={launcher} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "스토어에서 업데이트" }));
+
+    expect(launcher.open).toHaveBeenCalledTimes(1);
   });
 
   it("keeps checking for app bundles so a bundle update can still unblock the app", async () => {
     await act(async () => {
-      render(<UpdateRequiredScreen storeUrl={null} />);
+      render(<UpdateRequiredScreen launcher={fakeLauncher()} />);
     });
 
     expect(liveUpdate.markReady).toHaveBeenCalledTimes(1);

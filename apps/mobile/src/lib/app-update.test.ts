@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkUpdateRequired, fetchAppConfig, storeUrlFor } from "./app-update";
+import {
+  checkUpdateRequired,
+  createStoreLauncher,
+  fetchAppConfig,
+  storeOpenUrlFor,
+} from "./app-update";
 
 const config = { minSupportedVersion: "1.2.0", latestVersion: "1.3.0" };
 
@@ -71,18 +76,72 @@ describe("fetchAppConfig", () => {
   });
 });
 
-describe("storeUrlFor", () => {
-  it("sends Android to Google Play", () => {
-    expect(storeUrlFor("Mozilla/5.0 (Linux; Android 15) SeedbookApp/1")).toContain(
-      "play.google.com"
+describe("storeOpenUrlFor", () => {
+  it("opens the App Store app directly on iPhone", () => {
+    expect(storeOpenUrlFor("ios")).toBe("itms-apps://apps.apple.com/app/id6840283633");
+  });
+
+  it("opens the Play Store page on Android (the Play app takes the link)", () => {
+    expect(storeOpenUrlFor("android")).toBe(
+      "https://play.google.com/store/apps/details?id=ing.boogie.seedbook"
+    );
+  });
+});
+
+describe("createStoreLauncher", () => {
+  function launcher(overrides: { bundled?: boolean; platform?: "ios" | "android" | null } = {}) {
+    const openUrl = vi.fn();
+    const store = createStoreLauncher({
+      bundled: () => overrides.bundled ?? true,
+      platform: () => (overrides.platform === undefined ? "ios" : overrides.platform),
+      openUrl,
+    });
+    return { store, openUrl };
+  }
+
+  it("opens the store right away the first time the update screen shows", async () => {
+    const { store, openUrl } = launcher();
+
+    await store.openOnLaunch();
+
+    expect(openUrl).toHaveBeenCalledWith("itms-apps://apps.apple.com/app/id6840283633");
+  });
+
+  it("does not open the store again when the user comes back to the app", async () => {
+    const { store, openUrl } = launcher();
+
+    await store.openOnLaunch();
+    await store.openOnLaunch();
+
+    expect(openUrl).toHaveBeenCalledTimes(1);
+  });
+
+  it("still opens the store whenever the user taps the update button", async () => {
+    const { store, openUrl } = launcher({ platform: "android" });
+
+    await store.openOnLaunch();
+    await store.open();
+
+    expect(openUrl).toHaveBeenCalledTimes(2);
+    expect(openUrl).toHaveBeenLastCalledWith(
+      "https://play.google.com/store/apps/details?id=ing.boogie.seedbook"
     );
   });
 
-  it("sends iPhone to the App Store page of this app", () => {
-    expect(
-      storeUrlFor(
-        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 SeedbookApp/1"
-      )
-    ).toBe("https://apps.apple.com/app/id6840283633");
+  it("never opens the store in the browser or dev server (not the bundled app)", async () => {
+    const { store, openUrl } = launcher({ bundled: false });
+
+    await store.openOnLaunch();
+    await store.open();
+
+    expect(openUrl).not.toHaveBeenCalled();
+  });
+
+  it("does nothing on an unknown platform", async () => {
+    const { store, openUrl } = launcher({ platform: null });
+
+    await store.openOnLaunch();
+
+    expect(openUrl).not.toHaveBeenCalled();
   });
 });

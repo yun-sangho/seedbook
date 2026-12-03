@@ -48,7 +48,64 @@ export async function checkUpdateRequired(
   return isAppVersionBlocked(appVersion, await fetchConfig());
 }
 
-/** 이 기기의 스토어 주소. 모르면 null. */
-export function storeUrlFor(userAgent: string): string | null {
-  return /android/i.test(userAgent) ? APP_STORE_URLS.android : APP_STORE_URLS.ios;
+export type StorePlatform = "ios" | "android";
+
+/** 스토어를 바로 여는 주소. iOS 는 App Store 앱(`itms-apps`), Android 는 Play 주소 (Play 앱이 받는다). */
+export function storeOpenUrlFor(platform: StorePlatform): string {
+  if (platform === "ios") {
+    return (APP_STORE_URLS.ios ?? "").replace(/^https:/, "itms-apps:");
+  }
+  return APP_STORE_URLS.android ?? "";
 }
+
+interface StoreLauncherDeps {
+  /** 번들 앱인지 — 브라우저·dev 서버에서는 스토어를 열지 않는다. */
+  bundled: () => boolean;
+  /** 이 기기의 플랫폼. 모르면 null. */
+  platform: () => StorePlatform | null;
+  /** 주소를 앱 밖(스토어 앱)으로 연다. */
+  openUrl: (url: string) => void;
+}
+
+/**
+ * 업데이트 화면의 스토어 열기. `openOnLaunch` 는 앱을 켠 뒤 업데이트 화면이 처음 뜰 때 **한 번만** 스토어를 연다 —
+ * 스토어에서 돌아올 때마다 다시 열면 사용자가 스토어와 앱 사이에 갇힌다. `open` 은 버튼으로 언제든 연다.
+ */
+export function createStoreLauncher(deps: StoreLauncherDeps) {
+  let launched = false;
+  const open = async (): Promise<void> => {
+    if (!deps.bundled()) return;
+    const platform = deps.platform();
+    if (!platform) return;
+    deps.openUrl(storeOpenUrlFor(platform));
+  };
+  return {
+    open,
+    openOnLaunch: async (): Promise<void> => {
+      if (launched) return;
+      launched = true;
+      await open();
+    },
+  };
+}
+
+interface CapacitorPlatformGlobal {
+  getPlatform?: () => string;
+}
+
+function currentPlatform(): StorePlatform | null {
+  const platform = (
+    window as Window & { Capacitor?: CapacitorPlatformGlobal }
+  ).Capacitor?.getPlatform?.();
+  return platform === "ios" || platform === "android" ? platform : null;
+}
+
+/** 이 앱의 스토어 열기 (한 번만 열기 상태는 앱 실행 동안 유지된다). */
+export const storeLauncher = createStoreLauncher({
+  bundled: isBundledApp,
+  platform: currentPlatform,
+  // 앱 셸은 앱 밖 주소로 가는 이동을 막고 시스템(스토어 앱)으로 연다 (`lib/native/notifications.ts` 의 `app-settings:` 와 같다).
+  openUrl: (url) => {
+    window.location.href = url;
+  },
+});
