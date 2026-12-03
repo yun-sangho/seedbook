@@ -4,13 +4,14 @@ import { buildRecordBackup, type RecordBackup } from "@mobile/lib/sync/v2/backup
 import { isSortable, type RecordMap, recordKey } from "@mobile/lib/sync/v2/records";
 import type { Database } from "@seedbook/database";
 import { sortKeysAfter } from "@seedbook/domain";
+import { BACKUP_FILE_EXTENSION, encodeBackupFile } from "@seedbook/domain/backup-file";
 import { backupAccountTag } from "@seedbook/domain/backup-ids";
 import type { ScenarioRecord } from "./builder";
 import { findScenario } from "./scenarios";
 import { buildScenario, ensureScenario } from "./seed";
 
 /**
- * 시나리오의 레코드를 백업 파일(설정 > 데이터 내보내기와 같은 모양, `buildRecordBackup`)로 만든다. local 모드의
+ * 시나리오의 레코드를 백업 내용(설정 > 데이터 내보내기와 같은 모양, `buildRecordBackup`)으로 만든다 — 파일은 `scenarioBackupFile`. local 모드의
  * 데이터는 기기에 있어 서버 시드로 채울 수 없으므로, 이 파일을 설정 > 데이터 가져오기로 넣는다. 같은 시나리오
  * 사용자로 내보낸 것으로 표시해(`accountTag`) 가져올 때 id 를 그대로 쓴다.
  */
@@ -28,6 +29,24 @@ export async function scenarioBackup(
     records.map((r) => [recordKey(r.type, r.id), { ...r, sortKey: sortKeys.get(r) ?? null }])
   );
   return buildRecordBackup(map, await backupAccountTag(userId), now);
+}
+
+/**
+ * 시나리오 백업을 앱의 데이터 내보내기와 같은 `.seedbook` 파일 바이트로 (잠그지 않는다). 데이터 가져오기는
+ * 이 형식만 받는다.
+ */
+export async function scenarioBackupFile(
+  db: Database,
+  name: string,
+  now = new Date()
+): Promise<{ bytes: Uint8Array; recordCount: number }> {
+  const backup = await scenarioBackup(db, name, now);
+  return { bytes: await encodeBackupFile(backup), recordCount: backup.records.length };
+}
+
+/** 기본 파일 이름 — 확장자는 앱이 여는 `.seedbook`. */
+export function scenarioBackupFileName(name: string): string {
+  return `seedbook-${name}-backup${BACKUP_FILE_EXTENSION}`;
 }
 
 /** 정렬하는 레코드의 목록 순서 — 형제(같은 타입·부모) 안에서 시나리오가 넣은 순서. 서버는 쓸 때 매긴다. */
