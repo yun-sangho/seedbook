@@ -348,9 +348,10 @@ base64 -i ~/upload.jks | pbcopy   # 1Password 항목의 keystore_base64 에 붙�
 `@capawesome/capacitor-live-update` (MIT, 무료, Capawesome Cloud 없이 우리 서버에서 받는다). 앱은 시작·복귀 때
 `GET /api/app-bundle/latest?native=<바이너리 버전>&channel=<beta|production>` 를 묻고, 받을 번들이 있으면 내려받아
 체크섬·RSA 서명(앱에 내장한 공개 키)을 확인한 뒤 **다음 실행 때** 그 번들로 뜬다 (`src/lib/native/live-update.ts`).
-새 번들이 15초 안에 `ready()` 를 못 부르면 내장 번들로 자동 롤백한다. 결과(적용·롤백·검증 실패)를 서버에 보고하고, 실패가
-쌓이면(3대 이상이면서 20% 이상) 서버가 그 번들을 내린다. 번들은 DB(`app_bundle*`)에 두고 서버가 준다
-(`apps/server/src/app-bundles/`).
+새 번들이 15초 안에 `ready()` 를 못 부르면 내장 번들로 자동 롤백한다. 결과(적용·롤백·검증 실패)를 서버에 보고하지만
+서버는 저장하지 않고 로그에 번들 id·결과만 한 줄 남긴다 (`[app-bundle] report <id> <결과>` — 계정·설치 번호·IP 는 남기지
+않는다). 서버가 번들을 스스로 내리지 않는다 — 롤백이 보이면 운영자가 `halt` 로 내린다. 번들은 DB(`app_bundle`·`app_bundle_file`)에
+두고 서버가 준다 (`apps/server/src/app-bundles/`).
 
 - **채널**: 올린 번들은 `beta` (Dev 앱·내부 테스터), 승격하면 `production` (승격 때 정한 비율의 기기부터). 바이너리의
   기본 채널은 빌드 env `SEEDBOOK_OTA_CHANNEL` (기본 production, Dev 앱 빌드는 `beta`). 설정 > 정보의 "버전" 줄을
@@ -371,7 +372,7 @@ base64 -i ~/upload.jks | pbcopy   # 1Password 항목의 keystore_base64 에 붙�
 ```bash
 pnpm --filter @seedbook/mobile bundle:local publish --dry-run            # 확인 → 빌드 → 서명·서명 확인까지 (올리지 않음)
 pnpm --filter @seedbook/mobile bundle:local publish [--min-native 1.0.0] # 확인 → 빌드 → 서명 → beta 채널에 올림
-pnpm --filter @seedbook/mobile bundle:local list                         # 번들·기기 보고 (읽기만)
+pnpm --filter @seedbook/mobile bundle:local list                         # 번들 목록·상태 (읽기만)
 pnpm --filter @seedbook/mobile bundle:local promote <id> --rollout 20    # production 20% (나중에 100 으로 다시)
 pnpm --filter @seedbook/mobile bundle:local halt <id> --reason "…"
 ```
