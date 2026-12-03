@@ -11,7 +11,7 @@ This file provides guidance to coding agents (Claude Code, Codex 등) when worki
   - `dev-env` — dev 서버 띄우기·끄기, 워크트리 슬롯·포트·dev DB, 슬롯 로그인, dev 브라우저 흉내(WASM SQLite·알림 권한), 개발용 FAB
   - `dev-seed` — dev 시드: 종목 fixture 캡처/재생, dev 사용자 시나리오(목록·명령·되돌리기·쓰는 길)
   - `app-structure` — 앱 경로·앱 시작점·번들 앱, 서버 라우트·진입점, 운영 웹 서빙(redirect), 소개 사이트
-  - `sync-storage` — store 저장·동기화 v2 구현·모드 전환·백업, 계좌 일별 기록, 도메인을 동기화에 추가, 기기 레코드 저장소(SQLite)
+  - `sync-storage` — store 저장·동기화 v2 구현·모드 전환·백업, 계좌·포트폴리오 기록, 도메인을 동기화에 추가, 기기 레코드 저장소(SQLite)
   - `notifications` — 알림·푸시·공지·알림함·알림 안내
   - `copy-catalog` — 문구 더하기·고치기·옮기기, 문구 검수 앱, 하드코딩 한글 가드·문구 규칙
   - `deploy-ops` — 배포·워크플로·Dockerfile·compose·Caddy·운영 환경변수, 운영 점검·롤백·운영 명령·backfill 실행
@@ -36,7 +36,7 @@ pnpm --filter @seedbook/server test   # 서버·대조·스크립트 Vitest (app
 pnpm --filter @seedbook/server build  # 운영 서버 파일 하나 (apps/server/dist/server.js)
 pnpm --filter @seedbook/site test     # 소개 사이트 Vitest (apps/site)
 pnpm job <stock-list|daily-close>    # 스케줄러 작업을 손으로 한 번 (슬롯 DB, job_run 기록 — dev 는 스케줄러가 꺼져 있다)
-pnpm server:cli <명령>                 # 서버 운영 명령 (crawl:*·snapshot:accounts·notify·migrate·backfill:*·legal:publish·notice:* — `apps/server/src/cli/commands.ts`)
+pnpm server:cli <명령>                 # 서버 운영 명령 (crawl:*·snapshot:values·notify·migrate·backfill:*·legal:publish·notice:* — `apps/server/src/cli/commands.ts`)
 pnpm --filter @seedbook/server test:watch
 pnpm --filter @seedbook/server test:db   # DB integration tests (*.db.test.ts) — needs `pnpm db:dev:up`
 pnpm docker:dev                       # Dev infra in Docker (postgres 하나, 예전 stock-crawler 컨테이너가 남아 있으면 지운다)
@@ -80,7 +80,7 @@ Web 은 **호스트에서** `pnpm dev` 로 직접 띄운다. Docker 안에서는
 
 **Storage & sync** (동기화 v2): 로그인(카카오) 필수. 저장소 모드는 사용자가 고른다 — `local` (이 기기에만) / `cloud` (서버 동기화).
 
-- 자산은 모드와 상관없이 기기 레코드에 두고, cloud 모드는 바뀐 필드를 동기화 v2(`/api/sync/v2/push`·`pull`)로 주고받는다. store 저장 경로·push/pull 규칙·모드 전환·백업·계좌 총액 일별 기록은 `sync-storage` 스킬.
+- 자산은 모드와 상관없이 기기 레코드에 두고, cloud 모드는 바뀐 필드를 동기화 v2(`/api/sync/v2/push`·`pull`)로 주고받는다. store 저장 경로·push/pull 규칙·모드 전환·백업·계좌·포트폴리오 기록은 `sync-storage` 스킬.
 - **알림**: 알림(알림함 기록)과 푸시(전달 수단)를 나눈다. 자산 알림은 cloud 모드만, 공지는 모든 사용자 — 자세한 것은 `notifications` 스킬.
 
 **동기화 규칙 (데이터 모양을 바꿀 때 반드시 지킨다)**: 레코드 모양의 원본은 `packages/domain/src/records/*.ts` 의 정의(DSL) 하나다. 서버 컬럼(`schema.ts`)·클라이언트 store·기기 저장은 정의를 따르고, 대조 테스트(`apps/server/test/domain-contract/`)가 어긋남을 막는다. 손으로 쓴 사본을 두지 않는다.

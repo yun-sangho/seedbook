@@ -5,8 +5,7 @@
 const mocks = vi.hoisted(() => ({
   syncStockList: vi.fn(),
   syncStockPrices: vi.fn(),
-  snapshotAccounts: vi.fn(),
-  snapshotPortfolios: vi.fn(),
+  recordDailyValueRecords: vi.fn(),
   sendNotifications: vi.fn(),
 }));
 
@@ -17,8 +16,7 @@ const { DEFAULT_JOBS, runDailyClose, runStockList, runValueRecords } = await imp
 beforeEach(() => {
   mocks.syncStockList.mockReset().mockResolvedValue(undefined);
   mocks.syncStockPrices.mockReset().mockResolvedValue(undefined);
-  mocks.snapshotAccounts.mockReset().mockResolvedValue(true);
-  mocks.snapshotPortfolios.mockReset().mockResolvedValue(true);
+  mocks.recordDailyValueRecords.mockReset().mockResolvedValue(true);
   mocks.sendNotifications.mockReset().mockResolvedValue(true);
 });
 
@@ -52,8 +50,7 @@ describe("runDailyClose", () => {
 
     await runDailyClose();
     expect(order).toEqual(["list", "prices", "notifications"]);
-    expect(mocks.snapshotAccounts).not.toHaveBeenCalled();
-    expect(mocks.snapshotPortfolios).not.toHaveBeenCalled();
+    expect(mocks.recordDailyValueRecords).not.toHaveBeenCalled();
   });
 
   it("does not notify when fetching prices failed (no stale closes)", async () => {
@@ -69,30 +66,16 @@ describe("runDailyClose", () => {
 });
 
 describe("runValueRecords", () => {
-  it("records accounts, then portfolios, for the slot's day", async () => {
-    const order: string[] = [];
-    mocks.snapshotAccounts.mockImplementation(async (date: string) => {
-      order.push(`accounts ${date}`);
-      return true;
-    });
-    mocks.snapshotPortfolios.mockImplementation(async (date: string) => {
-      order.push(`portfolios ${date}`);
-      return true;
-    });
-
+  it("records the day's values for the slot's day", async () => {
     await runValueRecords("2026-12-06");
-    expect(order).toEqual(["accounts 2026-12-06", "portfolios 2026-12-06"]);
+
+    expect(mocks.recordDailyValueRecords).toHaveBeenCalledWith("2026-12-06");
     expect(mocks.syncStockPrices).not.toHaveBeenCalled();
   });
 
-  it("still records portfolios when recording accounts failed, then fails the job so it runs again", async () => {
-    mocks.snapshotAccounts.mockResolvedValue(false);
-    await expect(runValueRecords("2026-12-01")).rejects.toThrow("account snapshots failed");
-    expect(mocks.snapshotPortfolios).toHaveBeenCalledWith("2026-12-01");
-  });
+  it("fails the job so it runs again when recording failed", async () => {
+    mocks.recordDailyValueRecords.mockResolvedValue(false);
 
-  it("fails the job when recording portfolios failed", async () => {
-    mocks.snapshotPortfolios.mockResolvedValue(false);
-    await expect(runValueRecords("2026-12-01")).rejects.toThrow("portfolio snapshots failed");
+    await expect(runValueRecords("2026-12-01")).rejects.toThrow("value records failed");
   });
 });

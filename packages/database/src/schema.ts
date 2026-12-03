@@ -9,6 +9,7 @@ import type {
   REBALANCING_TASK_ACTIONS,
   STOCK_PRICE_KINDS,
 } from "@seedbook/domain/records/rebalancing-task";
+import type { AccountRecordDetail, PortfolioRecordDetail } from "@seedbook/domain/v1/value-record";
 import { relations, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -534,83 +535,30 @@ export const cashItem = seedbook.table(
 );
 
 /**
- * 계좌별 하루 평가 기록 (주말·휴일 포함 하루 하나). cloud 모드 사용자의 서버 계좌로 계산해 넣는다 — 서버 스케줄러의
- * 매일 23:59 작업과, 동기화 push 가 금액을 바꾼 뒤 그 사용자만 (`src/account-snapshots.ts`, 같은 날 다시 돌면 덮어써
- * 23:59 값이 그날 마지막 값). 왜 바뀌었는지는 `account_value_event`. 사용자 합계는 계좌를 더해 구한다. 금액은 원.
+ * 계좌 기록 — 계좌 금액이 어떻게 바뀌어 왔는지 한 줄씩 쌓는다 (모양·행동 목록은 `@seedbook/domain/v1/value-record`).
+ * 줄은 자동 반영(`detail.kind = "auto"`, 하루 한 줄 — id 가 (계좌, 날짜)로 정해져 같은 날은 고쳐 쓴다)과 사용자 행동
+ * (덮어쓰지 않는다) 두 종류다. cloud 모드는 서버가 쓰고(매일 23:59 작업·동기화 push 뒤 — `src/value-records.ts`), local
+ * 모드 기기의 줄은 모드를 바꿀 때 올라온다 (`/api/value-records`). `accountId` 는 외래 키가 아니다 — 지운 계좌의 줄도
+ * 남는다. 그때 이름은 `detail` 에 있다. 금액은 원.
  */
-export const investmentAccountSnapshot = seedbook.table(
-  "investment_account_snapshot",
-  {
-    accountId: uuid("accountId")
-      .notNull()
-      .references(() => investmentAccount.id, { onDelete: "cascade", onUpdate: "cascade" }),
-    userId: text("userId")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
-    // 기록한 KST 날짜.
-    date: date("date", { mode: "string" }).notNull(),
-    // 보유 종목 × 그날(없으면 직전) 종가 합. 가격을 못 찾은 종목은 빠진다.
-    stockValue: bigint("stockValue", { mode: "number" }).notNull(),
-    // 현금 항목 합. 강제 매수 등으로 음수일 수 있다.
-    cashValue: bigint("cashValue", { mode: "number" }).notNull(),
-    totalValue: bigint("totalValue", { mode: "number" }).notNull(),
-    // 종목코드가 있는 보유 종목 수와 그중 가격을 못 찾은 수.
-    holdingCount: integer("holdingCount").notNull(),
-    missingPriceCount: integer("missingPriceCount").notNull(),
-    // 쓴 종가 중 가장 오래된 날짜. `date` 보다 이르면 일부 종목은 직전 종가로 계산했다. 종목이 없으면 null.
-    oldestPriceDate: date("oldestPriceDate", { mode: "string" }),
-    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
-      .notNull()
-      .defaultNow(),
-    updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" })
-      .notNull()
-      .defaultNow(),
-  },
-  (t) => [
-    primaryKey({ columns: [t.accountId, t.date], name: "investment_account_snapshot_pkey" }),
-    index("investment_account_snapshot_userId_date_idx").on(t.userId, t.date),
-  ]
-);
-
-/**
- * 계좌 금액을 바꾼 사용자 행동 하나 (변경 이벤트 기록, 모양·종류는 `@seedbook/domain/v1/account-value-event-record`).
- * 일별 기록과 달리 덮어쓰지 않고 쌓인다 — 그날 기록이 왜 바뀌었는지 남긴다. cloud 모드에서 동기화 push 가 실제로
- * 바꾼 계좌·보유·현금에서 만들고(`apps/server/src/account-snapshots/value-events.ts`), local 모드 기기의 이벤트는
- * 모드를 바꿀 때 올라온다 (`/api/account-value-events`, 같은 id 는 한 번). `accountId`·`portfolioId` 는 외래 키를 두지
- * 않는다 — 기기에서 지운 계좌의 이벤트도 남는다. 수량은 소수일 수 있어 `before`·`after` 는 double, 금액은 원.
- */
-export const accountValueEvent = seedbook.table(
-  "account_value_event",
+export const accountValueRecord = seedbook.table(
+  "account_value_record",
   {
     id: uuid("id").primaryKey(),
     userId: text("userId")
       .notNull()
       .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
     accountId: uuid("accountId").notNull(),
-    portfolioId: uuid("portfolioId"),
-    // 일어난 KST 날짜.
-    date: date("date", { mode: "string" }).notNull(),
     occurredAt: timestamp("occurredAt", {
       withTimezone: true,
       precision: 3,
       mode: "date",
     }).notNull(),
-    kind: text("kind").notNull(),
-    market: text("market"),
-    ticker: text("ticker"),
-    name: text("name"),
-    before: doublePrecision("before"),
-    after: doublePrecision("after"),
-    totalValue: bigint("totalValue", { mode: "number" }),
-    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
-      .notNull()
-      .defaultNow(),
+    // 그 뒤 계좌 총액.
+    totalValue: bigint("totalValue", { mode: "number" }).notNull(),
+    detail: jsonb("detail").$type<AccountRecordDetail>().notNull(),
   },
-  (t) => [
-    index("account_value_event_userId_date_idx").on(t.userId, t.date),
-    index("account_value_event_accountId_date_idx").on(t.accountId, t.date),
-    index("account_value_event_portfolioId_date_idx").on(t.portfolioId, t.date),
-  ]
+  (t) => [index("account_value_record_userId_occurredAt_idx").on(t.userId, t.occurredAt)]
 );
 
 // ─── Portfolios ─────────────────────────────────────────────────────────────
@@ -649,34 +597,28 @@ export const portfolio = seedbook.table(
 );
 
 /**
- * 포트폴리오별 하루 총액 기록. 계좌 기록과 같은 때(매일 23:59 작업·금액을 바꾼 push 뒤) 계좌 기록 다음에 cloud 모드
- * 사용자의 삭제되지 않은 포트폴리오마다 그날 연결된 계좌의 총액(보유 종목 × 그날 종가 + 현금, 포트폴리오 화면 총액과 같은 식)을 더해 넣는다
- * (`src/portfolio-snapshots.ts`, 같은 날 다시 돌면 덮어씀). 총액이 0원인 날은 남기지 않는다. 금액은 원.
- * 지운 포트폴리오(톰스톤)의 기록은 계좌 기록처럼 남는다.
+ * 포트폴리오 기록 — 계좌 기록(`account_value_record`)과 같은 모양. 자동 반영(그날 연결된 계좌 총액의 합)과 포트폴리오
+ * 행동(계좌 연결·해제, 리밸런싱 완료, 기준 변경)만 담고, 계좌 안의 종목·현금 변경은 담지 않는다. 총액이 0원이면 줄을
+ * 남기지 않는다. `portfolioId` 는 외래 키가 아니다.
  */
-export const portfolioSnapshot = seedbook.table(
-  "portfolio_snapshot",
+export const portfolioValueRecord = seedbook.table(
+  "portfolio_value_record",
   {
-    portfolioId: uuid("portfolioId")
-      .notNull()
-      .references(() => portfolio.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    id: uuid("id").primaryKey(),
     userId: text("userId")
       .notNull()
       .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
-    // 기록한 KST 날짜.
-    date: date("date", { mode: "string" }).notNull(),
+    portfolioId: uuid("portfolioId").notNull(),
+    occurredAt: timestamp("occurredAt", {
+      withTimezone: true,
+      precision: 3,
+      mode: "date",
+    }).notNull(),
+    // 그 뒤 포트폴리오 총액.
     totalValue: bigint("totalValue", { mode: "number" }).notNull(),
-    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
-      .notNull()
-      .defaultNow(),
-    updatedAt: timestamp("updatedAt", { withTimezone: true, precision: 3, mode: "date" })
-      .notNull()
-      .defaultNow(),
+    detail: jsonb("detail").$type<PortfolioRecordDetail>().notNull(),
   },
-  (t) => [
-    primaryKey({ columns: [t.portfolioId, t.date], name: "portfolio_snapshot_pkey" }),
-    index("portfolio_snapshot_userId_date_idx").on(t.userId, t.date),
-  ]
+  (t) => [index("portfolio_value_record_userId_occurredAt_idx").on(t.userId, t.occurredAt)]
 );
 
 export const portfolioAllocation = seedbook.table(

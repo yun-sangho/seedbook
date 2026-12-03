@@ -1,5 +1,4 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { AccountValueHistoryRunner } from "@mobile/components/account-value-history-runner";
 import { AppLinkRunner } from "@mobile/components/app-link-runner";
 import { AppLoading } from "@mobile/components/app-loading";
 import { sessionStorageOrNull } from "@mobile/components/biometric-sign-in-button";
@@ -10,6 +9,7 @@ import { PortfolioPlantGrowthRunner } from "@mobile/components/portfolio-plant-g
 import { PreferencesSync } from "@mobile/components/preferences-sync";
 import { RecordSyncRunner } from "@mobile/components/record-sync-runner";
 import { StorageModeSync } from "@mobile/components/storage-mode-sync";
+import { ValueRecordsRunner } from "@mobile/components/value-records-runner";
 import { NotificationRunner } from "@mobile/features/notifications/components/notification-runner";
 import { OnboardingGate } from "@mobile/features/onboarding/components/onboarding-gate";
 import { useSession } from "@mobile/lib/auth-client";
@@ -78,7 +78,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
           <StorageModeSync />
           <PreferencesSync />
           <RecordSyncRunner />
-          <AccountValueHistoryRunner />
+          <ValueRecordsRunner />
           <PortfolioPlantGrowthRunner />
           <NotificationRunner />
           <AppLinkRunner />

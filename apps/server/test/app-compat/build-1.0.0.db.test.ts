@@ -145,3 +145,29 @@ describe("iOS 1.0.0 requests replayed against this server (sync excluded)", () =
     expect(problems).toEqual([]);
   });
 });
+
+describe("retired value record APIs (1.0.0 still calls them)", () => {
+  it("옛 기록 API 가 1.0.0 이 기대하는 응답을 준다 — upload succeeds, the list is empty", async () => {
+    const app = createApp({ rateLimiter: null });
+    const headers = {
+      authorization: `Bearer ${token}`,
+      [ACCOUNT_HEADER]: userId,
+      "content-type": "application/json",
+    };
+    const upload = BUILD_1_0_0_CALLS.find(
+      (call) => call.name === "account-snapshots" && call.method === "POST"
+    );
+    const body = upload?.bodyFrom?.({ responses: {}, stock: STOCK, accountId, installId: "" });
+
+    const posted = await app.request("/api/account-snapshots", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+    const listed = await app.request("/api/account-snapshots", { headers });
+
+    expect(posted.status).toBe(200);
+    expect(listed.status).toBe(200);
+    expect(await listed.json()).toEqual({ snapshots: [] });
+  });
+});

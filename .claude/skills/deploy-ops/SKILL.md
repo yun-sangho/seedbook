@@ -31,7 +31,7 @@ description: seedbook 운영 배포·인프라 상세 — Docker Compose + Caddy
   2. 복원한다. 연결 문자열이 바뀌었으면 Secret `DATABASE_URL` 을 고친다. 서버를 다시 띄우면 시작할 때 마이그레이션이 옛 시점 뒤의 것을 다시 적용한다.
   3. 기기는 스스로 처음부터 다시 받는다: pull 커서가 DB 세대(`pg_postmaster_start_time()`, 복원하면 DB 가 다시 시작한다)와 사용자 변경 번호를 담고 있어 둘 중 하나라도 어긋나면 서버가 `reset` 을 준다 (`apps/server/src/sync/v2/pull.ts`). 전체 pull 은 기기 레코드를 지우지 않는다 — 서버에 없는 레코드는 다시 만들고, 기기가 더 새 값을 알면(섀도 `changeSeq` 가 더 큼) 다시 보낸다. 지운 레코드는 서버 톰스톤이 `deleted` 로 거부해 지워진다 (`apps/mobile/src/lib/sync/v2/sync-state.ts` `applyPulled`).
   4. 한계: 이 동작은 이 고침(2026-12)이 들어간 앱 번들부터다 — 그 전 번들은 reset 때 서버에 없는 레코드를 지운다. 복원 전에 옛 번들 비율을 보고, 많으면 `minSupportedVersion` 을 먼저 올려 옛 앱을 막는다 (`app-structure` 스킬). 커서에 세대가 없는 옛 커서는 번호로만 알아채므로 복원 뒤 다른 기기가 번호를 다시 넘기 전에 동기화해야 reset 을 받는다. 같은 필드를 복원 뒤 다른 기기가 고쳤다면 나중에 보낸 쪽이 이긴다.
-  5. local 모드 자산은 서버에 없으니 영향이 없다. 계좌·포트폴리오 일별 기록(`investment_account_snapshot`·`portfolio_snapshot`)은 다음 23:59 작업이 이어 쓰고, 빠진 날은 `pnpm server:cli snapshot:accounts <YYYY-MM-DD>`·`snapshot:portfolios <YYYY-MM-DD>` 로 날마다 채운다.
+  5. local 모드 자산은 서버에 없으니 영향이 없다. 계좌·포트폴리오 기록의 자동 반영 줄(`account_value_record`·`portfolio_value_record`)은 다음 23:59 작업이 이어 쓰고, 빠진 날은 `pnpm server:cli snapshot:values <YYYY-MM-DD>` 로 날마다 채운다 (그날까지의 마지막 종가, 지금 보유 기준).
 
 로컬에서 Caddy 설정 확인: 사이트를 빌드해 `deploy-site.sh` 로 임시 폴더에 올리고(`SITE_ROOT=<폴더>`, macOS 는 `flock` 이 없어 가짜를 PATH 에), 예시의 `seedbook.boogie.ing` → `:80`·`localhost:3001` → `host.docker.internal:<프로덕션 이미지 포트>` 로 바꾼 사본을 `caddy:2.11.9` 컨테이너에 `/etc/caddy/Caddyfile`, 그 폴더를 `/srv/seedbook-site` 로 마운트해 curl 로 주소별 상태·헤더를 본다.
 

@@ -25,9 +25,9 @@ import {
   reachedStageCount,
 } from "@seedbook/domain/plant-goal-check";
 import { and, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { loadPrices } from "../account-snapshots";
 import type { Database } from "../client";
 import * as schema from "../schema";
+import { loadPrices } from "../value-records";
 import type { PushSender } from "./apns";
 
 /**

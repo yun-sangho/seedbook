@@ -1,9 +1,4 @@
 import {
-  ACCOUNT_SNAPSHOT_STORAGE_KEY,
-  HOLDINGS_HISTORY_STORAGE_KEY,
-  type HoldingsEntry,
-} from "@mobile/features/investments/utils/account-value-history";
-import {
   type AccountSnapshotPayload,
   isDateString,
   parseSnapshotPayloads,
@@ -11,14 +6,27 @@ import {
 import type { SqlDriver, SqlStatement } from "./sql-driver";
 
 /**
- * 계좌 총액 일별 기록 envelope (`{ state, version }`) ↔ 기기 SQLite 테이블
+ * 예전 계좌 총액 일별 기록 envelope (`{ state, version }`) ↔ 기기 SQLite 테이블
  * (`investment_account_snapshot`·`investment_holding_history`). 레코드가 아닌 기기 상태다 — 자산은
  * `records` (`record-store.ts`), 계정 설정은 `settings-envelope.ts`, 그 밖은 `device_kv`.
  */
 
+/**
+ * 예전 기록 키 — 지금 앱은 이 키를 읽지도 쓰지도 않는다 (계좌·포트폴리오 기록은 `value-records-storage.ts`, `device_kv`).
+ * 기기 데이터를 지우지 않으려고(되돌린 옛 번들이 읽는다) 표와 이 변환을 그대로 둔다.
+ */
+export const ACCOUNT_SNAPSHOT_STORAGE_KEY = "account-snapshot-storage";
+export const HOLDINGS_HISTORY_STORAGE_KEY = "holdings-history-storage";
+
+/** 예전 보유 내역 이력 한 줄 (그날의 계좌별 보유, `null` 은 기록 중단). */
+interface HoldingsEntry {
+  date: string;
+  accounts: Record<string, unknown> | null;
+}
+
 const TABLE_ENVELOPE_KEYS = [ACCOUNT_SNAPSHOT_STORAGE_KEY, HOLDINGS_HISTORY_STORAGE_KEY];
 
-/** `account-value-history-storage.ts` 의 persist version 과 같다. */
+/** 예전 `account-value-history-storage.ts` 의 persist version 과 같다. */
 const ACCOUNT_SNAPSHOT_VERSION = 1;
 const HOLDINGS_HISTORY_VERSION = 1;
 

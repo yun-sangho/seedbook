@@ -61,17 +61,12 @@ export const SEED_PLAN: Record<string, SeedPlanEntry> = {
   investment_account: { by: "scenarios", note: "계좌 (dev·화분 시나리오 모두, 나라는 모두 KR)" },
   stock_holding: { by: "scenarios", note: "보유 종목 (종가로 금액을 맞춘 수량)" },
   cash_item: { by: "scenarios", note: "예수금" },
-  investment_account_snapshot: { by: "scenarios", note: "dev: 30일 평일 계좌 총액 기록" },
-  account_value_event: {
-    by: "none",
-    reason:
-      "금액을 바꾼 이유 기록 — 화면에 보이지 않는 저장만이고, cloud 사용자가 금액을 바꾸면(동기화 push) 쌓인다",
+  account_value_record: {
+    by: "scenarios",
+    note: "dev: 30일 매일 자동 반영 + 예수금 변경 한 줄",
   },
   portfolio: { by: "scenarios", note: "빈 화분·씨앗·자란 식물·이탈·비" },
-  portfolio_snapshot: {
-    by: "scenarios",
-    note: "dev: 30일 평일 포트폴리오 총액 기록 (계좌 기록의 합)",
-  },
+  portfolio_value_record: { by: "scenarios", note: "dev: 30일 매일 자동 반영 (연결된 계좌의 합)" },
   portfolio_allocation: { by: "scenarios", note: "목표 비중" },
   portfolio_goal: {
     by: "scenarios",

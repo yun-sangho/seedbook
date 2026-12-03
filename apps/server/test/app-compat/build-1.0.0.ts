@@ -350,7 +350,9 @@ export const BUILD_1_0_0_CALLS: readonly CompatCall[] = [
     status: 204,
     skipReplay: "Apple 서버에 code 를 바꾸러 간다 (외부 연동)",
   },
-  // 계좌 총액 일별 기록 (`account-value-history-storage.ts` — POST 는 `parseSnapshotPayloads` 가 낸 8칸 그대로)
+  // 계좌 총액 일별 기록 (`account-value-history-storage.ts` — POST 는 `parseSnapshotPayloads` 가 낸 8칸 그대로).
+  // 서버는 이 표를 지우고 껍데기만 남겼다 (`value-records/retired-routes.ts`): POST 는 받기만 하고 200, GET 은 빈 목록 —
+  // 앱은 목록을 기기 기록과 합칠 뿐이라 빈 목록이어도 모드 전환이 끝난다.
   {
     name: "account-snapshots-save",
     method: "POST",
@@ -378,7 +380,7 @@ export const BUILD_1_0_0_CALLS: readonly CompatCall[] = [
     path: "/api/account-snapshots",
     account: true,
     status: 200,
-    response: obj({ snapshots: arrayOf(accountSnapshot, { min: 1 }) }),
+    response: obj({ snapshots: arrayOf(accountSnapshot) }),
   },
   // 시세 (`stock-price-store.ts`, 계정 헤더 없음 — 검증 없이 cast 해 기기에 캐시한다)
   {

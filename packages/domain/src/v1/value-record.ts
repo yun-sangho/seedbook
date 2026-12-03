@@ -1,0 +1,263 @@
+import { kstDateString } from "../kst";
+import { uuidv5 } from "../uuid-v5";
+
+/**
+ * 계좌·포트폴리오 기록 (`account_value_record`·`portfolio_value_record`). 금액이 어떻게 바뀌어 왔는지를 한 줄씩 쌓는다 —
+ * 사용자 행동 줄은 덮어쓰지 않는다. 서버(cloud)·기기(local)·모드 전환 API(`/api/value-records`)가 같은 모양과 검사를 쓴다.
+ * 클라이언트도 쓰므로 DB 를 import 하지 않는다.
+ *
+ * 줄은 두 종류다.
+ *   - **자동 반영 (`auto`)**: 하루 한 줄, 그날 총액. 키가 (대상, KST 날짜)로 정해져(`autoRecordId`) 같은 날은 한 줄을 고쳐
+ *     쓴다 — cloud 는 서버가 매일 23:59 (값이 같아도), local 은 앱을 열 때마다 지금 값으로.
+ *   - **사용자 행동**: 아래 목록의 행동마다 한 줄, 그 뒤 총액과 함께. **목록에 없는 행동은 기록하지 않는다** — 서버·기기·
+ *     API 모두 이 목록으로 검사하고 목록 밖이거나 모양이 틀린 줄은 버린다. 행동을 더하려면 여기 목록·타입·`*_FIELDS`
+ *     에 한 줄씩 더한다 (만드는 코드와 화면 문구는 `switch` 가 빠짐없이 다루게 되어 있어 타입 오류가 고칠 곳을 알려준다).
+ *
+ * 이름(계좌·포트폴리오·종목·현금)은 그때 값을 복사해 둔다 — 나중에 지우거나 이름을 바꿔도 그 줄만으로 읽힌다. id 는
+ * 모으고 거르는 데만 쓰고 외래 키가 아니다. 금액은 원, 수량은 소수일 수 있다.
+ */
+
+/** 계좌 기록의 줄 종류. */
+export const ACCOUNT_RECORD_KINDS = [
+  "auto",
+  "account_added",
+  "account_removed",
+  "holding_added",
+  "holding_removed",
+  "quantity_changed",
+  "cash_added",
+  "cash_removed",
+  "cash_changed",
+  "portfolio_linked",
+  "portfolio_unlinked",
+] as const;
+
+/** 포트폴리오 기록의 줄 종류. 계좌 안의 종목·현금 변경은 담지 않는다. */
+export const PORTFOLIO_RECORD_KINDS = [
+  "auto",
+  "account_linked",
+  "account_unlinked",
+  "rebalancing_completed",
+  "criteria_changed",
+] as const;
+
+export type AccountRecordKind = (typeof ACCOUNT_RECORD_KINDS)[number];
+export type PortfolioRecordKind = (typeof PORTFOLIO_RECORD_KINDS)[number];
+
+interface Stock {
+  market: string;
+  ticker: string;
+  name: string;
+}
+
+/** 계좌 기록 한 줄이 무엇인지 (종류별 모양). */
+export type AccountRecordAction =
+  | { kind: "auto" }
+  | { kind: "account_added" }
+  | { kind: "account_removed" }
+  | ({ kind: "holding_added"; after: number } & Stock)
+  | ({ kind: "holding_removed"; before: number } & Stock)
+  | ({ kind: "quantity_changed"; before: number; after: number } & Stock)
+  | { kind: "cash_added"; name: string; after: number }
+  | { kind: "cash_removed"; name: string; before: number }
+  | { kind: "cash_changed"; name: string; before: number; after: number }
+  /** `portfolioName` 은 연결한 포트폴리오. */
+  | { kind: "portfolio_linked" }
+  /** `portfolioName` 은 연결을 끊은 포트폴리오. */
+  | { kind: "portfolio_unlinked" };
+
+/** 계좌 기록의 `detail` — 종류별 모양 + 그때 계좌 이름·연결된 포트폴리오 이름. */
+export type AccountRecordDetail = AccountRecordAction & {
+  accountName: string;
+  portfolioName: string | null;
+};
+
+/** 포트폴리오 기록 한 줄이 무엇인지. 계좌 연결·해제는 그 계좌 이름을 남긴다. */
+export type PortfolioRecordAction =
+  | { kind: "auto" }
+  | { kind: "account_linked"; accountName: string }
+  | { kind: "account_unlinked"; accountName: string }
+  | { kind: "rebalancing_completed" }
+  /** 리밸런싱 기준(목표 비중·벗어남 기준)이 바뀜. 전→후는 남기지 않는다. */
+  | { kind: "criteria_changed" };
+
+export type PortfolioRecordDetail = PortfolioRecordAction & { portfolioName: string };
+
+export interface AccountValueRecord {
+  id: string;
+  accountId: string;
+  /** 일어난 시각 (ISO). KST 날짜는 `recordDate`. */
+  occurredAt: string;
+  /** 그 뒤 계좌 총액 (원). */
+  totalValue: number;
+  detail: AccountRecordDetail;
+}
+
+export interface PortfolioValueRecord {
+  id: string;
+  portfolioId: string;
+  occurredAt: string;
+  /** 그 뒤 포트폴리오 총액 (연결된 계좌 총액의 합, 원). 0원이면 줄을 남기지 않는다. */
+  totalValue: number;
+  detail: PortfolioRecordDetail;
+}
+
+/** 한 요청에서 받는 줄 수 상한 (계좌·포트폴리오 각각). 클라이언트는 이보다 작게 나눠 보낸다. */
+export const MAX_VALUE_RECORDS_PER_REQUEST = 1000;
+
+// ─── 검사 ───────────────────────────────────────────────────────────────────
+
+type FieldType = "text" | "number";
+
+/** 종류별 `detail` 칸 (공통 칸 밖). 타입(`AccountRecordAction`)과 같아야 한다 — `value-record.test.ts` 가 종류마다 본다. */
+const ACCOUNT_FIELDS: { [K in AccountRecordKind]: Record<string, FieldType> } = {
+  auto: {},
+  account_added: {},
+  account_removed: {},
+  holding_added: { market: "text", ticker: "text", name: "text", after: "number" },
+  holding_removed: { market: "text", ticker: "text", name: "text", before: "number" },
+  quantity_changed: {
+    market: "text",
+    ticker: "text",
+    name: "text",
+    before: "number",
+    after: "number",
+  },
+  cash_added: { name: "text", after: "number" },
+  cash_removed: { name: "text", before: "number" },
+  cash_changed: { name: "text", before: "number", after: "number" },
+  portfolio_linked: {},
+  portfolio_unlinked: {},
+};
+
+const PORTFOLIO_FIELDS: { [K in PortfolioRecordKind]: Record<string, FieldType> } = {
+  auto: {},
+  account_linked: { accountName: "text" },
+  account_unlinked: { accountName: "text" },
+  rebalancing_completed: {},
+  criteria_changed: {},
+};
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_TEXT = 200;
+
+const isText = (value: unknown): value is string =>
+  typeof value === "string" && value.length <= MAX_TEXT;
+const isNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+/** 종류가 목록에 있고 그 종류의 칸이 모두 맞으면 그 칸만 남긴 값, 아니면 null. */
+function pickFields(
+  detail: Record<string, unknown>,
+  fieldsByKind: Record<string, Record<string, FieldType>>
+): Record<string, unknown> | null {
+  const kind = detail.kind;
+  if (typeof kind !== "string" || !Object.hasOwn(fieldsByKind, kind)) return null;
+  const picked: Record<string, unknown> = { kind };
+  for (const [field, type] of Object.entries(fieldsByKind[kind]!)) {
+    const value = detail[field];
+    if (type === "text" ? !isText(value) : !isNumber(value)) return null;
+    picked[field] = value;
+  }
+  return picked;
+}
+
+function parseCommon(item: unknown, subjectKey: "accountId" | "portfolioId") {
+  if (typeof item !== "object" || item === null) return null;
+  const r = item as Record<string, unknown>;
+  const subjectId = r[subjectKey];
+  if (
+    typeof r.id !== "string" ||
+    !UUID_RE.test(r.id) ||
+    typeof subjectId !== "string" ||
+    !UUID_RE.test(subjectId) ||
+    typeof r.occurredAt !== "string" ||
+    Number.isNaN(Date.parse(r.occurredAt)) ||
+    !Number.isSafeInteger(r.totalValue) ||
+    typeof r.detail !== "object" ||
+    r.detail === null
+  ) {
+    return null;
+  }
+  return {
+    id: r.id.toLowerCase(),
+    subjectId: subjectId.toLowerCase(),
+    occurredAt: new Date(r.occurredAt).toISOString(),
+    totalValue: r.totalValue as number,
+    detail: r.detail as Record<string, unknown>,
+  };
+}
+
+/** 모양이 맞는 계좌 기록만 남긴다 (목록 밖 종류·틀린 칸은 버린다). 배열이 아니면 null. */
+export function parseAccountValueRecords(value: unknown): AccountValueRecord[] | null {
+  if (!Array.isArray(value)) return null;
+  return value.flatMap((item): AccountValueRecord[] => {
+    const common = parseCommon(item, "accountId");
+    if (!common) return [];
+    const picked = pickFields(common.detail, ACCOUNT_FIELDS);
+    const { accountName, portfolioName = null } = common.detail;
+    if (!picked || !isText(accountName) || (portfolioName !== null && !isText(portfolioName))) {
+      return [];
+    }
+    return [
+      {
+        id: common.id,
+        accountId: common.subjectId,
+        occurredAt: common.occurredAt,
+        totalValue: common.totalValue,
+        detail: { ...picked, accountName, portfolioName } as AccountRecordDetail,
+      },
+    ];
+  });
+}
+
+/** 모양이 맞는 포트폴리오 기록만 남긴다. 배열이 아니면 null. */
+export function parsePortfolioValueRecords(value: unknown): PortfolioValueRecord[] | null {
+  if (!Array.isArray(value)) return null;
+  return value.flatMap((item): PortfolioValueRecord[] => {
+    const common = parseCommon(item, "portfolioId");
+    if (!common) return [];
+    const picked = pickFields(common.detail, PORTFOLIO_FIELDS);
+    const { portfolioName } = common.detail;
+    if (!picked || !isText(portfolioName)) return [];
+    return [
+      {
+        id: common.id,
+        portfolioId: common.subjectId,
+        occurredAt: common.occurredAt,
+        totalValue: common.totalValue,
+        detail: { ...picked, portfolioName } as PortfolioRecordDetail,
+      },
+    ];
+  });
+}
+
+// ─── 자동 반영 ──────────────────────────────────────────────────────────────
+
+/** 자동 반영 줄 id 의 uuidv5 namespace. 바꾸면 같은 날 줄이 둘이 된다. */
+const AUTO_RECORD_NAMESPACE = "6f1c2d4e-8a3b-5c7d-9e0f-1a2b3c4d5e6f";
+
+/** 대상(계좌·포트폴리오 id)의 `date`(KST) 자동 반영 줄 id — 서버·기기가 같은 값을 만들어 같은 날은 한 줄이다. */
+export function autoRecordId(subjectId: string, date: string): string {
+  return uuidv5(AUTO_RECORD_NAMESPACE, `${subjectId.toLowerCase()}|${date}`);
+}
+
+/** 서버 매일 자동 반영의 시각 — 그날 KST 23:59. */
+export function dailyAutoRecordTime(date: string): string {
+  return new Date(`${date}T23:59:00+09:00`).toISOString();
+}
+
+/** 줄의 KST 날짜. */
+export function recordDate(record: { occurredAt: string }): string {
+  return kstDateString(new Date(record.occurredAt));
+}
+
+/** 시간 순 (같으면 id 순 — uuidv7 은 만든 순서). */
+export function compareRecords(
+  a: { occurredAt: string; id: string },
+  b: { occurredAt: string; id: string }
+): number {
+  return compare(a.occurredAt, b.occurredAt) || compare(a.id, b.id);
+}
+
+const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

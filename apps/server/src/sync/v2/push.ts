@@ -6,7 +6,7 @@ import {
   SYNC_PROTOCOL,
   type SyncOpResult,
 } from "@seedbook/domain";
-import { recordValuesAfterPush } from "@server/account-snapshots/record-after-push";
+import { recordValuesAfterPush } from "@server/value-records/record-after-push";
 import { checkSyncHeaders, hashUserId, type SyncDeps, writeLog } from "./http";
 import { type AppliedOp, applyOp, type RecordChange, type Tx } from "./record-repo";
 
@@ -48,8 +48,8 @@ export async function handlePush(request: Request, deps: SyncDeps): Promise<Resp
       await lockChangeSeqs(tx, userId);
       for (const op of ops) applied.push(await applyOpInSavepoint(tx, userId, op, changes));
     });
-    // 커밋한 뒤 — 금액이 바뀌었으면 그 사용자의 그날 계좌·포트폴리오 기록과 변경 이벤트를 남긴다 (실패해도 push 는
-    // 성공).
+    // 커밋한 뒤 — 기록할 행동(금액 변경·연결·리밸런싱 완료·기준 변경)이면 계좌·포트폴리오 기록에 한 줄씩 쌓는다
+    // (실패해도 push 는 성공).
     await recordValuesAfterPush(deps.db, userId, changes);
   }
 

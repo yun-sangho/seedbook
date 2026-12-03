@@ -2,14 +2,18 @@ import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constan
 import type { PlantKind, PlantProgress } from "@mobile/features/portfolio/types/types";
 import { planStageGoals, setSeasonGoal } from "@mobile/features/portfolio/utils/plant-season";
 import { settings } from "@seedbook/domain";
-import { kstDateString, kstDayOfWeek } from "@seedbook/domain/kst";
+import { kstDateString } from "@seedbook/domain/kst";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
   type NotificationSettings,
 } from "@seedbook/domain/notifications";
 import type { SeedAvatarVariant } from "@seedbook/domain/seed-identity/seed-avatar";
-import type { AccountSnapshotPayload } from "@seedbook/domain/v1/account-snapshot-record";
-import type { PortfolioSnapshotPayload } from "@seedbook/domain/v1/portfolio-snapshot-record";
+import {
+  type AccountValueRecord,
+  autoRecordId,
+  dailyAutoRecordTime,
+  type PortfolioValueRecord,
+} from "@seedbook/domain/v1/value-record";
 import {
   type AllocationInput,
   addRebalancing,
@@ -43,10 +47,10 @@ export interface ScenarioDriftState {
 export interface ScenarioServerState {
   notificationSettings?: NotificationSettings;
   driftStates?: ScenarioDriftState[];
-  /** 계좌 총액 일별 기록 (`investment_account_snapshot`, cloud 모드는 서버가 매일 쓴다). */
-  accountSnapshots?: AccountSnapshotPayload[];
-  /** 포트폴리오 총액 일별 기록 (`portfolio_snapshot`, cloud 모드는 서버가 매일 쓴다). */
-  portfolioSnapshots?: PortfolioSnapshotPayload[];
+  /** 계좌 기록 (`account_value_record`, cloud 모드는 서버가 매일·행동마다 쓴다). */
+  accountRecords?: AccountValueRecord[];
+  /** 포트폴리오 기록 (`portfolio_value_record`). */
+  portfolioRecords?: PortfolioValueRecord[];
 }
 
 export interface DevScenario {
@@ -149,54 +153,80 @@ const midPlant = (ctx: ScenarioContext, value: number, plant: PlantInput) =>
   });
 
 /**
- * 어제까지 `days` 일 동안의 평일 계좌 총액 기록. 지금 금액에서 거꾸로 하루 0.3% 씩 낮추고 조금 흔든다 (그래프가
- * 보이게). 예수금은 그대로다.
+ * 어제까지 `days` 일 동안의 기록 — 매일 23:59 자동 반영 한 줄씩 (주말 포함, 서버 작업과 같다). 지금 금액에서 거꾸로 하루
+ * 0.3% 씩 낮추고 조금 흔든다 (목록에 변화가 보이게). 예수금은 그대로다. 열흘 전에는 첫 계좌의 예수금을 10만원 더한
+ * 사용자 행동 한 줄을 넣는다.
  */
 function valueHistory(
   ctx: ScenarioContext,
   accounts: ScenarioAccount[],
-  days: number
-): AccountSnapshotPayload[] {
-  const snapshots: AccountSnapshotPayload[] = [];
+  portfolioNames: Record<string, string>,
+  days: number,
+  recordId: (key: string) => string
+): { accountRecords: AccountValueRecord[]; portfolioRecords: PortfolioValueRecord[] } {
+  const accountRecords: AccountValueRecord[] = [];
+  const portfolioRecords: PortfolioValueRecord[] = [];
+  const portfolioName = (id: string | null) => (id ? (portfolioNames[id] ?? null) : null);
   for (let back = days; back >= 1; back -= 1) {
-    const day = daysAgo(ctx.now, back);
-    const weekday = kstDayOfWeek(day);
-    if (weekday === 0 || weekday === 6) continue;
-    const date = kstDateString(day);
+    const date = kstDateString(daysAgo(ctx.now, back));
+    const occurredAt = dailyAutoRecordTime(date);
     const factor = 1 - 0.003 * back + 0.01 * Math.sin(back);
+    const portfolioTotals = new Map<string, number>();
     for (const account of accounts) {
-      const stockValue = Math.round((account.value - account.cash) * factor);
-      snapshots.push({
+      const totalValue = Math.round((account.value - account.cash) * factor) + account.cash;
+      accountRecords.push({
+        id: autoRecordId(account.id, date),
         accountId: account.id,
-        date,
-        stockValue,
-        cashValue: account.cash,
-        totalValue: stockValue + account.cash,
-        holdingCount: account.holdingCount,
-        missingPriceCount: 0,
-        oldestPriceDate: account.holdingCount > 0 ? date : null,
+        occurredAt,
+        totalValue,
+        detail: {
+          kind: "auto",
+          accountName: account.name,
+          portfolioName: portfolioName(account.portfolioId),
+        },
+      });
+      if (account.portfolioId) {
+        portfolioTotals.set(
+          account.portfolioId,
+          (portfolioTotals.get(account.portfolioId) ?? 0) + totalValue
+        );
+      }
+    }
+    for (const [portfolioId, totalValue] of portfolioTotals) {
+      if (totalValue === 0) continue;
+      portfolioRecords.push({
+        id: autoRecordId(portfolioId, date),
+        portfolioId,
+        occurredAt,
+        totalValue,
+        detail: { kind: "auto", portfolioName: portfolioName(portfolioId) ?? "" },
       });
     }
   }
-  return snapshots;
-}
 
-/** 계좌 기록을 그날 연결된 포트폴리오별로 더한 기록 (장 마감 작업과 같은 식, 0원인 날은 뺀다). */
-function portfolioHistory(
-  accounts: ScenarioAccount[],
-  accountSnapshots: AccountSnapshotPayload[]
-): PortfolioSnapshotPayload[] {
-  const portfolioOf = new Map(accounts.map((a) => [a.id, a.portfolioId]));
-  const totals = new Map<string, PortfolioSnapshotPayload>();
-  for (const s of accountSnapshots) {
-    const portfolioId = portfolioOf.get(s.accountId);
-    if (!portfolioId) continue;
-    const key = `${portfolioId}|${s.date}`;
-    const row = totals.get(key) ?? { portfolioId, date: s.date, totalValue: 0 };
-    row.totalValue += s.totalValue;
-    totals.set(key, row);
+  const first = accounts[0];
+  if (first && days >= 10) {
+    const changedAt = new Date(daysAgo(ctx.now, 10).getTime());
+    changedAt.setUTCHours(5, 14, 0, 0);
+    const day = accountRecords.find(
+      (r) => r.id === autoRecordId(first.id, kstDateString(changedAt))
+    );
+    accountRecords.push({
+      id: recordId("value-record:cash"),
+      accountId: first.id,
+      occurredAt: changedAt.toISOString(),
+      totalValue: (day?.totalValue ?? first.value) - 100_000,
+      detail: {
+        kind: "cash_changed",
+        name: "예수금",
+        before: first.cash - 100_000,
+        after: first.cash,
+        accountName: first.name,
+        portfolioName: portfolioName(first.portfolioId),
+      },
+    });
   }
-  return [...totals.values()].filter((row) => row.totalValue !== 0);
+  return { accountRecords, portfolioRecords };
 }
 
 /** 목표 비중대로 산 보유 종목 (금액 → 종가로 나눠 내림). */
@@ -367,8 +397,13 @@ const DEV_USER: DevScenario = {
         ],
       }),
     ];
-    const accountSnapshots = valueHistory(b.ctx, accounts, 30);
-    return { accountSnapshots, portfolioSnapshots: portfolioHistory(accounts, accountSnapshots) };
+    return valueHistory(
+      b.ctx,
+      accounts,
+      { [stableId]: "안정형", [growthId]: "성장형" },
+      30,
+      (key) => b.id(key)
+    );
   },
 };
 
