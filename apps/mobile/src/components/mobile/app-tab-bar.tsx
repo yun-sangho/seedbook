@@ -10,6 +10,7 @@ import {
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { nativeTabBar, type TabBarItem, type TabIcon } from "@mobile/lib/native/tab-bar";
 import { cn } from "@mobile/lib/utils";
+import { SnackbarAvoidOverlap } from "@mobile/seed-design/ui/snackbar";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 
@@ -68,38 +69,41 @@ export function AppTabBar({ items, current, active, onSelect }: AppTabBarProps) 
   if (mode === "native") return null;
 
   return (
-    <nav
-      aria-label={m.common_tab_bar_label()}
-      className="bg-bg-layer-default border-stroke-neutral-subtle absolute inset-x-0 bottom-0 border-t"
-      // 앱 스크린의 콘텐츠 레이어보다 위 (AppBar 와 같은 층).
-      style={{ paddingBottom: "var(--seed-safe-area-bottom)", zIndex: "var(--z-index-app-bar)" }}
-    >
-      <ul className="mx-auto flex max-w-[480px]" style={{ height: WEB_TAB_BAR_HEIGHT }}>
-        {items.map((item) => {
-          const selected = item.key === current;
-          return (
-            <li key={item.key} className="flex-1">
-              <button
-                type="button"
-                aria-current={selected ? "page" : undefined}
-                aria-haspopup={item.action ? "dialog" : undefined}
-                onClick={() => {
-                  if (!selected) onSelect(item.key);
-                }}
-                className={cn(
-                  "flex h-full w-full flex-col items-center justify-center gap-x1",
-                  selected
-                    ? "t1-static-bold text-fg-neutral"
-                    : "t1-static-medium text-fg-neutral-subtle"
-                )}
-              >
-                <Icon svg={ICONS[item.icon]} size="x6" />
-                {item.label}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    // 알림 막대(SEED Snackbar)는 웹 탭바 위에 뜬다 (네이티브 탭바는 `SnackbarProvider` 가 높이로 피한다).
+    <SnackbarAvoidOverlap>
+      <nav
+        aria-label={m.common_tab_bar_label()}
+        className="bg-bg-layer-default border-stroke-neutral-subtle absolute inset-x-0 bottom-0 border-t"
+        // 앱 스크린의 콘텐츠 레이어보다 위 (AppBar 와 같은 층).
+        style={{ paddingBottom: "var(--seed-safe-area-bottom)", zIndex: "var(--z-index-app-bar)" }}
+      >
+        <ul className="mx-auto flex max-w-[480px]" style={{ height: WEB_TAB_BAR_HEIGHT }}>
+          {items.map((item) => {
+            const selected = item.key === current;
+            return (
+              <li key={item.key} className="flex-1">
+                <button
+                  type="button"
+                  aria-current={selected ? "page" : undefined}
+                  aria-haspopup={item.action ? "dialog" : undefined}
+                  onClick={() => {
+                    if (!selected) onSelect(item.key);
+                  }}
+                  className={cn(
+                    "flex h-full w-full flex-col items-center justify-center gap-x1",
+                    selected
+                      ? "t1-static-bold text-fg-neutral"
+                      : "t1-static-medium text-fg-neutral-subtle"
+                  )}
+                >
+                  <Icon svg={ICONS[item.icon]} size="x6" />
+                  {item.label}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </SnackbarAvoidOverlap>
   );
 }

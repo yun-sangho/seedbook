@@ -114,6 +114,7 @@ registerBundledCopy("ko", {
   common_app_lock_unlock: "{kind, select, faceId {Face ID로 잠금 해제} touchId {Touch ID로 잠금 해제} fingerprint {지문으로 잠금 해제} biometric {생체 인증으로 잠금 해제} other {잠금 해제}}",
   common_app_name: "씨드북",
   common_back: "뒤로",
+  common_beta_badge: "베타",
   common_biometric_enroll_reason: "생체 인증 로그인을 켭니다",
   common_biometric_enroll_title: "생체 인증 로그인 켜기",
   common_biometric_offer_enable: "사용하기",
@@ -904,7 +905,8 @@ registerBundledCopy("ko", {
   settings_theme_system: "기기 설정에 맞추기",
   settings_theme_system_detail: "기기가 어두운 모드면 어둡게 보여요",
   settings_theme_title: "화면 모드",
-  settings_version_beta: "베타 업데이트 받는 중",
+  settings_version_beta_off: "정식 업데이트로 돌아왔어요",
+  settings_version_beta_on: "베타 업데이트를 받아요. 앱을 다시 열면 적용돼요",
   settings_version_build: "빌드 {build}",
   settings_version_title: "버전 {version}",
   site_brand_name: "씨드북",
@@ -1338,6 +1340,9 @@ export const m = {
   /** 뒤로 */
   common_back: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_back", inputs, options),
+  /** 베타 */
+  common_beta_badge: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_beta_badge", inputs, options),
   /** 생체 인증 로그인을 켭니다 */
   common_biometric_enroll_reason: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_biometric_enroll_reason", inputs, options),
@@ -3708,9 +3713,12 @@ export const m = {
   /** 화면 모드 */
   settings_theme_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_theme_title", inputs, options),
-  /** 베타 업데이트 받는 중 */
-  settings_version_beta: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("settings_version_beta", inputs, options),
+  /** 정식 업데이트로 돌아왔어요 */
+  settings_version_beta_off: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_version_beta_off", inputs, options),
+  /** 베타 업데이트를 받아요. 앱을 다시 열면 적용돼요 */
+  settings_version_beta_on: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_version_beta_on", inputs, options),
   /** 빌드 {build} */
   settings_version_build: (inputs: { build: CopyValue }, options?: CopyOptions): string =>
     copyText("settings_version_build", inputs, options),
