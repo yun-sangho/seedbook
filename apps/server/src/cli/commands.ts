@@ -3,10 +3,9 @@ import {
   createApnsSender,
   type Database,
   type PushSender,
+  recordDailyValueRecords,
   scrubPersonalInfo,
   sendNotifications,
-  snapshotAccounts,
-  snapshotPortfolios,
   syncStockList,
   syncStockPrices,
 } from "@seedbook/database";
@@ -32,7 +31,7 @@ import { jobsFromEnv } from "@server/scheduler/scheduler";
 import { slotDate, slotKey } from "@server/scheduler/slots";
 
 /**
- * 서버 운영 명령 — 예전 stock-crawler 의 수동 실행(`crawl:*`·`snapshot:accounts`·`send-notifications`)과
+ * 서버 운영 명령 — 예전 stock-crawler 의 수동 실행(`crawl:*`·`snapshot:values`·`send-notifications`)과
  * `docker compose exec stock-crawler pnpm … db:*` 로 돌리던 스크립트를 서버 코드 하나로 모았다.
  *
  *   운영: docker compose exec web node apps/server/dist/cli.js <명령> [인자…]
@@ -47,8 +46,7 @@ export const USAGE = `usage: cli <command> [args]
                                            names: stock-list (06:00), daily-close (16:30), value-records (23:59 daily)
   crawl:stocks                             sync the stock list (Naver)
   crawl:prices [YYYY-MM-DD]                fetch daily prices (default: today, KST)
-  snapshot:accounts [YYYY-MM-DD]           record account totals (investment_account_snapshot)
-  snapshot:portfolios [YYYY-MM-DD]         record portfolio totals (portfolio_snapshot)
+  snapshot:values [YYYY-MM-DD]             record the day's account and portfolio values (auto lines)
   notify [YYYY-MM-DD]                      send the daily push notifications (APNs keys required)
   migrate                                  apply drizzle migrations (the server also does this on start)
   backfill:scrub-personal-info             one-off: scrub stored OAuth tokens, session IPs
@@ -110,10 +108,8 @@ export async function runCli(args: string[], deps: CliDeps): Promise<number> {
         await syncStockPrices(date === undefined ? undefined : new Date(date));
         return 0;
       }
-      case "snapshot:accounts":
-        return (await snapshotAccounts(optionalDate(rest[0]))) ? 0 : 1;
-      case "snapshot:portfolios":
-        return (await snapshotPortfolios(optionalDate(rest[0]))) ? 0 : 1;
+      case "snapshot:values":
+        return (await recordDailyValueRecords(optionalDate(rest[0]))) ? 0 : 1;
       case "notify":
         return (await sendNotifications(optionalDate(rest[0]))) ? 0 : 1;
       case "migrate":

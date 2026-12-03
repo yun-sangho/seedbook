@@ -114,7 +114,7 @@ describe("runCli", () => {
 
   it("rejects a malformed date before touching the DB", async () => {
     const { deps } = setup();
-    expect(await runCli(["snapshot:accounts", "2026/12/01"], deps)).toBe(2);
+    expect(await runCli(["snapshot:values", "2026/12/01"], deps)).toBe(2);
   });
 
   it("migrates with the direct connection when there is one", async () => {

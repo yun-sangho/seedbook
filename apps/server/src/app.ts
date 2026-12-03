@@ -33,6 +33,7 @@ import * as syncMutations from "@server/routes/sync/mutations/route";
 import * as syncPull from "@server/routes/sync/pull/route";
 import * as syncV2Pull from "@server/routes/sync/v2/pull/route";
 import * as syncV2Push from "@server/routes/sync/v2/push/route";
+import * as valueRecords from "@server/routes/value-records/route";
 import { serverVersion } from "@server/server-version";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -92,6 +93,7 @@ export const ROUTES: RouteTable = [
   ["/sync/pull", syncPull],
   ["/sync/v2/pull", syncV2Pull],
   ["/sync/v2/push", syncV2Push],
+  ["/value-records", valueRecords],
 ];
 
 export { serverVersion };

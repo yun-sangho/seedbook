@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { type Database, lockChangeSeqs, schema } from "@seedbook/database";
+import { type Database, lockChangeSeqs, saveValueRecords, schema } from "@seedbook/database";
 import { RECORDS } from "@seedbook/domain";
 import { ANONYMOUS_USER_NAME } from "@seedbook/domain/anonymous-identity";
 import { kstDateString } from "@seedbook/domain/kst";
 import { consentDocuments } from "@seedbook/domain/legal/catalog";
 import { parseNotificationSettings } from "@seedbook/domain/notifications";
 import { seedAvatarKey } from "@seedbook/domain/seed-identity/seed-avatar";
-import { parseSnapshotPayloads } from "@seedbook/domain/v1/account-snapshot-record";
-import { parsePortfolioSnapshotPayloads } from "@seedbook/domain/v1/portfolio-snapshot-record";
-import { saveAccountSnapshots } from "@server/account-snapshots/account-snapshot-transfer";
-import { savePortfolioSnapshots } from "@server/account-snapshots/portfolio-snapshot-transfer";
+import {
+  parseAccountValueRecords,
+  parsePortfolioValueRecords,
+} from "@seedbook/domain/v1/value-record";
 import { recordConsents } from "@server/consents/consents";
 import { loadLegalVersions } from "@server/legal/legal-versions";
 import { chooseStorageMode } from "@server/preferences/storage-mode";
@@ -203,21 +203,17 @@ async function writeServerState(
     if (!settings) throw new Error("[dev-scenarios] 알림 설정이 맞지 않는다");
     await writeNotificationSettings(db, userId, settings, now);
   }
-  if (server.accountSnapshots?.length) {
-    // `/api/account-snapshots` 와 같은 검사·저장.
-    const snapshots = parseSnapshotPayloads(server.accountSnapshots);
-    if (!snapshots || snapshots.length !== server.accountSnapshots.length) {
-      throw new Error("[dev-scenarios] 계좌 총액 기록이 맞지 않는다");
+  if (server.accountRecords?.length || server.portfolioRecords?.length) {
+    // `/api/value-records` 와 같은 검사·저장.
+    const accounts = parseAccountValueRecords(server.accountRecords ?? []) ?? [];
+    const portfolios = parsePortfolioValueRecords(server.portfolioRecords ?? []) ?? [];
+    if (
+      accounts.length !== (server.accountRecords?.length ?? 0) ||
+      portfolios.length !== (server.portfolioRecords?.length ?? 0)
+    ) {
+      throw new Error("[dev-scenarios] 계좌·포트폴리오 기록이 맞지 않는다");
     }
-    await saveAccountSnapshots(db, userId, snapshots);
-  }
-  if (server.portfolioSnapshots?.length) {
-    // `/api/portfolio-snapshots` 와 같은 검사·저장.
-    const snapshots = parsePortfolioSnapshotPayloads(server.portfolioSnapshots);
-    if (!snapshots || snapshots.length !== server.portfolioSnapshots.length) {
-      throw new Error("[dev-scenarios] 포트폴리오 총액 기록이 맞지 않는다");
-    }
-    await savePortfolioSnapshots(db, userId, snapshots);
+    await saveValueRecords(db, userId, { accounts, portfolios });
   }
   if (server.driftStates?.length) {
     await db

@@ -41,7 +41,7 @@ export interface AppliedOp {
 }
 
 /**
- * op 가 실제로 바꾼 레코드 하나 (변경 이벤트 기록 — `account-snapshots/value-events.ts`). 값이 그대로인 쓰기(재전송)와
+ * op 가 실제로 바꾼 레코드 하나 (계좌·포트폴리오 기록 — `value-records/records-from-changes.ts`). 값이 그대로인 쓰기(재전송)와
  * 부모 삭제로 함께 지운 하위 레코드는 없다. 칸 이름은 정의의 필드 이름이다.
  */
 export interface RecordChange {
