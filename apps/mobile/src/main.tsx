@@ -17,6 +17,7 @@ import { UpdateGate } from "@mobile/components/update-gate";
 import { NotificationPrompt } from "@mobile/features/notifications/components/notification-prompt";
 import { startAppLinks } from "@mobile/lib/native/app-url-open";
 import { bundledAppPath, isBundledApp } from "@mobile/lib/native/bundled-app";
+import { SnackbarProvider } from "@mobile/seed-design/ui/snackbar";
 import { createRoot } from "react-dom/client";
 
 /**
@@ -33,22 +34,25 @@ function App() {
       <LiveCopyRunner />
       {/* 개발용 FAB — dev 빌드에서만, 로그인·가입 단계를 포함한 모든 화면 위 (운영 빌드에서는 빠진다). */}
       <DevTools />
-      <UpdateGate>
-        {/* 기기 저장소를 열지 못하면 앱 대신 오류 화면 — 다른 저장소로 대신하지 않는다. */}
-        <DeviceStorageGate>
-          <HydrationGate>
-            {/* 앱이 여기까지 떠야 OTA 번들이 정상으로 떴다고 알린다 (못 알리면 자동 롤백). */}
-            <LiveUpdateRunner />
-            <AuthGate>
-              <Suspense fallback={null}>
-                <MobileStack />
-              </Suspense>
-              {/* 목표·목표 비중을 저장하거나 리밸런싱을 시작한 바로 뒤 한 번, 그 알림을 받을지 묻는다 (네이티브 앱·클라우드 저장). */}
-              <NotificationPrompt />
-            </AuthGate>
-          </HydrationGate>
-        </DeviceStorageGate>
-      </UpdateGate>
+      {/* 알림 막대(SEED Snackbar) — 화면 어디서나 `useSnackbarAdapter` 로 띄운다. */}
+      <SnackbarProvider>
+        <UpdateGate>
+          {/* 기기 저장소를 열지 못하면 앱 대신 오류 화면 — 다른 저장소로 대신하지 않는다. */}
+          <DeviceStorageGate>
+            <HydrationGate>
+              {/* 앱이 여기까지 떠야 OTA 번들이 정상으로 떴다고 알린다 (못 알리면 자동 롤백). */}
+              <LiveUpdateRunner />
+              <AuthGate>
+                <Suspense fallback={null}>
+                  <MobileStack />
+                </Suspense>
+                {/* 목표·목표 비중을 저장하거나 리밸런싱을 시작한 바로 뒤 한 번, 그 알림을 받을지 묻는다 (네이티브 앱·클라우드 저장). */}
+                <NotificationPrompt />
+              </AuthGate>
+            </HydrationGate>
+          </DeviceStorageGate>
+        </UpdateGate>
+      </SnackbarProvider>
     </ThemeProvider>
   );
 }

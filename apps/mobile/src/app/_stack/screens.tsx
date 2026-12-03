@@ -3,6 +3,7 @@ import { ErrorBoundary } from "@mobile/components/error-boundary";
 import { AppTabBar, TAB_BAR_CONTENT_INSET } from "@mobile/components/mobile/app-tab-bar";
 import { BottomActionSlotContext } from "@mobile/components/mobile/bottom-action";
 import { HeaderActionSlotContext } from "@mobile/components/mobile/header-action";
+import { OtaBetaBadge } from "@mobile/components/mobile/ota-beta-badge";
 import { NotificationBell } from "@mobile/features/notifications/components/notification-bell";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { notificationsSupported } from "@mobile/lib/native/dev-notifications";
@@ -93,6 +94,8 @@ export function TabsScreen({ current, screens, fixedHeight = [], basement = [] }
           </>
         )}
         <AppBarRight>
+          {/* OTA beta 채널인 동안 모든 앱바에 (production·웹은 없다). */}
+          <OtaBetaBadge />
           {isRoot && showBell && <NotificationBell onClick={() => push("NotificationInbox", {})} />}
         </AppBarRight>
       </AppBar>
@@ -160,6 +163,7 @@ export function DetailScreen({ title, subtitle, basement = false, children }: De
           </VStack>
         </SeedAppBar.Main>
         <AppBarRight>
+          <OtaBetaBadge />
           <div ref={setActionSlot} className="flex items-center" />
         </AppBarRight>
       </AppBar>
