@@ -5,12 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountValueRecords } from "./account-value-records";
 
 let recordsState: AccountValueRecordsState = { status: "loading" };
-let storageMode: "local" | "cloud" = "cloud";
 
 vi.mock("@mobile/features/investments/utils/account-value-records", () => ({
   useAccountValueRecords: () => recordsState,
 }));
-vi.mock("@mobile/lib/storage-mode", () => ({ getStorageMode: () => storageMode }));
 
 const names = { accountName: "ISA", portfolioName: null };
 let seq = 0;
@@ -27,7 +25,6 @@ const line = (
 });
 
 beforeEach(() => {
-  storageMode = "cloud";
   // 최근부터 (훅이 정렬해 준다).
   recordsState = {
     status: "ready",
@@ -78,17 +75,20 @@ describe("AccountValueRecords", () => {
     expect(screen.getByText("120만원")).toBeTruthy();
   });
 
-  it("explains cloud records are written on changes and every night", () => {
+  it("says the monthly view shows each month's last record", () => {
     render(<AccountValueRecords accountId="a1" />);
 
-    expect(screen.getByText("바꿀 때와 매일 밤 기록돼요.")).toBeTruthy();
+    expect(screen.getByText("달마다 가장 마지막 기록을 보여 줘요.")).toBeTruthy();
+    expect(screen.queryByText("모든 기록을 보여 줘요.")).toBeNull();
   });
 
-  it("explains device records are written on changes and on days the app is opened", () => {
-    storageMode = "local";
+  it("says the all view shows every record once switched", () => {
     render(<AccountValueRecords accountId="a1" />);
 
-    expect(screen.getByText("바꿀 때와 앱을 연 날 기록돼요.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "월별" }));
+    fireEvent.click(screen.getByRole("button", { name: "전체" }));
+    expect(screen.getByText("모든 기록을 보여 줘요.")).toBeTruthy();
+    expect(screen.queryByText("달마다 가장 마지막 기록을 보여 줘요.")).toBeNull();
   });
 
   it("says there are no records yet", () => {
