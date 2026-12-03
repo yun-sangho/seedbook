@@ -49,7 +49,7 @@ function renderHeader() {
   );
 }
 
-const toggle = () => screen.getByRole("button", { name: /식물 크게 보기/ });
+const toggle = () => screen.getByRole("button", { name: "식물 크게 보기" });
 
 describe("PortfolioSummaryHeader", () => {
   it("starts folded, without drawing the 3D plant", () => {
@@ -58,12 +58,19 @@ describe("PortfolioSummaryHeader", () => {
     expect(screen.queryByTestId("plant-3d")).toBeNull();
   });
 
-  it("shows the total of the linked accounts on the pressable row", () => {
+  it("makes only the plant avatar pressable — the total sits beside it, outside the button", () => {
     renderHeader();
-    expect(toggle().textContent).toContain("8,000,000원");
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(toggle().textContent).not.toContain("8,000,000원");
+    expect(screen.getByText("8,000,000원")).toBeTruthy();
   });
 
-  it("unfolds the 3D plant when pressed, and folds it again", () => {
+  it("marks the avatar with a zoom badge", () => {
+    renderHeader();
+    expect(toggle().querySelector("[data-zoom-badge]")).not.toBeNull();
+  });
+
+  it("unfolds the 3D plant when the avatar is pressed, and folds it again", () => {
     renderHeader();
     fireEvent.click(toggle());
     expect(toggle().getAttribute("aria-expanded")).toBe("true");
