@@ -5,6 +5,7 @@ import {
 import { ACCOUNT_HEADER } from "@seedbook/domain/account-header";
 import type { StateStorage } from "zustand/middleware";
 import { apiFetch } from "./api-client";
+import { noticeDataResponse } from "./consent-recheck";
 import {
   afterDeviceStorageReady,
   type DeviceStorage,
@@ -255,14 +256,17 @@ export async function releaseAccountSlot(): Promise<void> {
 
 /**
  * 계정 데이터를 주고받는 요청. 이 페이지의 계정을 알려, 다른 탭에서 계정이 바뀐 뒤(쿠키는 새
- * 계정)에는 서버가 거절하게 한다.
+ * 계정)에는 서버가 거절하게 한다. 401 이면 동의·세션을 다시 확인하게 한다 (`consent-recheck.ts`).
  */
-export const accountFetch: typeof fetch = (input, init) => {
-  if (!requestAccount) return apiFetch(input, init);
-  return apiFetch(input, {
-    ...init,
-    headers: { ...(init?.headers as Record<string, string>), [ACCOUNT_HEADER]: requestAccount },
-  });
+export const accountFetch: typeof fetch = async (input, init) => {
+  const response = await (requestAccount
+    ? apiFetch(input, {
+        ...init,
+        headers: { ...(init?.headers as Record<string, string>), [ACCOUNT_HEADER]: requestAccount },
+      })
+    : apiFetch(input, init));
+  noticeDataResponse(input, response);
+  return response;
 };
 
 /** 테스트 전용: 새로고침한 것처럼 계정을 모르는 상태로 되돌린다. */

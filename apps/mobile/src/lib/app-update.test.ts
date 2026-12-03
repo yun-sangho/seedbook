@@ -77,4 +77,12 @@ describe("storeUrlFor", () => {
       "play.google.com"
     );
   });
+
+  it("sends iPhone to the App Store page of this app", () => {
+    expect(
+      storeUrlFor(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 SeedbookApp/1"
+      )
+    ).toBe("https://apps.apple.com/app/id6840283633");
+  });
 });

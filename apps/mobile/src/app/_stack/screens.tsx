@@ -1,4 +1,5 @@
 import { Activity, type ReactNode, useEffect, useState } from "react";
+import { ErrorBoundary } from "@mobile/components/error-boundary";
 import { AppTabBar, TAB_BAR_CONTENT_INSET } from "@mobile/components/mobile/app-tab-bar";
 import { BottomActionSlotContext } from "@mobile/components/mobile/bottom-action";
 import { HeaderActionSlotContext } from "@mobile/components/mobile/header-action";
@@ -100,13 +101,15 @@ export function TabsScreen({ current, screens, fixedHeight = [], basement = [] }
           <Activity key={key} mode={key === current ? "visible" : "hidden"}>
             {fixedHeight.includes(key) ? (
               <div className="flex h-full flex-col" style={{ paddingBottom: bottomInset }}>
-                {screens[key]}
+                <ErrorBoundary scope="screen">{screens[key]}</ErrorBoundary>
               </div>
             ) : (
               <div
                 className={`h-full overflow-y-auto [&::-webkit-scrollbar]:hidden ${basement.includes(key) ? "bg-bg-layer-basement" : ""}`}
               >
-                <div style={{ paddingBottom: bottomInset }}>{screens[key]}</div>
+                <div style={{ paddingBottom: bottomInset }}>
+                  <ErrorBoundary scope="screen">{screens[key]}</ErrorBoundary>
+                </div>
               </div>
             )}
           </Activity>
@@ -183,7 +186,9 @@ export function DetailScreen({
             <div
               className={`group flex min-h-full flex-col ${basement ? "bg-bg-layer-basement" : ""}`}
             >
-              <div className="min-w-0 flex-1">{children}</div>
+              <div className="min-w-0 flex-1">
+                <ErrorBoundary scope="screen">{children}</ErrorBoundary>
+              </div>
               {/* 비어 있으면 안전 영역 여백만, 입력 중에는 키보드 위를 가리지 않게 고정하지 않는다. */}
               <div
                 ref={setBottomSlot}

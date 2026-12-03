@@ -10,9 +10,9 @@ import { isBundledApp } from "./native/bundled-app";
 /** 이 번들의 버전 (`package.json` `version`, vite.config.ts 가 빌드 때 넣는다). 테스트·dev 는 빈 문자열. */
 export const APP_VERSION = process.env.SEEDBOOK_APP_VERSION ?? "";
 
-/** 스토어 주소. App Store 는 출시 전이라 앱 ID 가 없다 — 정해지면 넣는다. */
+/** 스토어 주소. iOS 는 App Store Connect 의 앱 id (씨드북, `ing.boogie.seedbook`). */
 export const APP_STORE_URLS: Record<"ios" | "android", string | null> = {
-  ios: null,
+  ios: "https://apps.apple.com/app/id6840283633",
   android: "https://play.google.com/store/apps/details?id=ing.boogie.seedbook",
 };
 
