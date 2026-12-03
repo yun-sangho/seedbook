@@ -88,6 +88,8 @@ function Linked({
   // 진행 중이면 포트폴리오 행 아래에, 벗어난 개수는 비중 목록 위 정렬 줄 왼쪽에.
   const breachedCount =
     !inProgress && result?.drift.hasBreach ? result.drift.breachedRows.length : 0;
+  // 판정한 결과가 있을 때만 "모두 기준 안" — 시세를 모르거나 값을 매길 게 없으면(result null) 말하지 않는다.
+  const allInside = !inProgress && result !== null && !result.drift.hasBreach;
   const sortOption = usePreferencesStore((s) => s.portfolioStockSortOption);
   const [sortOpen, setSortOpen] = useState(false);
   // 현금성 자산 행은 정렬과 상관없이 맨 아래.
@@ -132,6 +134,8 @@ function Linked({
                 <span className="text-fg-warning">
                   {m.accounts_detail_portfolio_outside({ count: breachedCount })}
                 </span>
+              ) : allInside ? (
+                m.accounts_detail_portfolio_all_inside()
               ) : undefined
             }
           >

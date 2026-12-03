@@ -81,6 +81,49 @@ describe("AccountPortfolioTab", () => {
     expect(count.closest("div")?.textContent).toContain("기준에서 먼 순");
   });
 
+  it("says every stock is inside the rule in the same place, in a neutral color", () => {
+    usePortfolioStore.setState({ portfolios: [portfolio({ driftThresholdPercent: 20 })] });
+    render(<AccountPortfolioTab account={account} prices={prices} />);
+
+    const ok = screen.getByText("모두 기준 안이에요");
+    expect(ok.className).not.toContain("text-fg-warning");
+    expect(ok.closest("div")?.textContent).toContain("기준에서 먼 순");
+    expect(screen.queryByText(/기준 벗어남/)).toBeNull();
+  });
+
+  it("does not say inside the rule while a rebalancing is in progress", () => {
+    usePortfolioStore.setState({ portfolios: [portfolio({ driftThresholdPercent: 20 })] });
+    useRebalancingStore.setState({
+      sessions: [
+        {
+          id: "s1",
+          status: "in_progress",
+          accounts: [{ accountId: "acc-1" }],
+        } as unknown as RebalancingSession,
+      ],
+    });
+    render(<AccountPortfolioTab account={account} prices={prices} />);
+
+    expect(screen.queryByText("모두 기준 안이에요")).toBeNull();
+    expect(screen.queryByText(/기준 벗어남/)).toBeNull();
+  });
+
+  it("does not say inside the rule when prices are unknown", () => {
+    usePortfolioStore.setState({ portfolios: [portfolio({ driftThresholdPercent: 20 })] });
+    render(<AccountPortfolioTab account={account} prices={new Map()} />);
+
+    expect(screen.queryByText("모두 기준 안이에요")).toBeNull();
+  });
+
+  it("does not say inside the rule when there is nothing to weigh", () => {
+    usePortfolioStore.setState({ portfolios: [portfolio({ driftThresholdPercent: 20 })] });
+    render(
+      <AccountPortfolioTab account={{ ...account, holdings: [], cashItems: [] }} prices={prices} />
+    );
+
+    expect(screen.queryByText("모두 기준 안이에요")).toBeNull();
+  });
+
   it("compares each stock's target and current weight", () => {
     usePortfolioStore.setState({ portfolios: [portfolio()] });
     render(<AccountPortfolioTab account={account} prices={prices} />);

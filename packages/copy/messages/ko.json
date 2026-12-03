@@ -661,6 +661,7 @@
   "accounts_detail_tab_records": "기록",
   "accounts_detail_tab_portfolio": "포트폴리오",
   "accounts_detail_portfolio_outside": "기준 벗어남 {count}개",
+  "accounts_detail_portfolio_all_inside": "모두 기준 안이에요",
   "accounts_detail_portfolio_link": "포트폴리오 연결하기",
   "accounts_detail_portfolio_create": "포트폴리오 만들기",
   "accounts_detail_holdings_summary": "{count}종목 · {value}",
