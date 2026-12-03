@@ -22,7 +22,7 @@ import { holdingsSortOptions, SortSheet, sortOptionLabel } from "./investment-sh
 
 /**
  * 홈 "월별 내역" 탭: 계좌 기록(`useAccountValueRecords`)으로 각 달 마지막 값의 합과 직전 달 대비 변화 (최신순).
- * 지운 계좌의 기록은 뺀다.
+ * 지운 계좌의 기록은 뺀다. 그달에 있던 계좌 중 하나라도 기록이 없는 달은 보이지 않는다.
  */
 export function MonthlySummaryList({ investments }: { investments: InvestmentItem[] }) {
   useCopyVersion();

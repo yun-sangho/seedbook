@@ -89,7 +89,7 @@ registerBundledCopy("ko", {
   accounts_list_holdings_no_price: "시세 없음",
   accounts_list_holdings_price: "주당 {price}원",
   accounts_list_holdings_sort_title: "보유 종목 정렬",
-  accounts_list_monthly_empty: "기록이 없습니다.",
+  accounts_list_monthly_empty: "아직 기록이 없어요.",
   accounts_list_row_in_progress: "리밸런싱 진행 중",
   accounts_list_sort_title: "계좌 정렬",
   accounts_list_sort_value_asc: "평가액 낮은 순",
@@ -1285,7 +1285,7 @@ export const m = {
   /** 보유 종목 정렬 */
   accounts_list_holdings_sort_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_list_holdings_sort_title", inputs, options),
-  /** 기록이 없습니다. */
+  /** 아직 기록이 없어요. */
   accounts_list_monthly_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_list_monthly_empty", inputs, options),
   /** 리밸런싱 진행 중 */
