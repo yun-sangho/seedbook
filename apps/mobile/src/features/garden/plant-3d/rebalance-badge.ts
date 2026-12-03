@@ -1,27 +1,34 @@
 import * as THREE from "three";
-import { REBALANCE_BADGE_COLOR, REBALANCE_BADGE_HIT_PX, REBALANCE_BADGE_PX } from "./plant-options";
+import { REBALANCE_BADGE_HIT_PX, REBALANCE_BADGE_PX } from "./plant-options";
 
 /** `userData` 표시. 렌더러가 탭한 것이 배지인지 볼 때 쓴다. */
 export const REBALANCE_BADGE_KEY = "rebalanceBadge";
 
-/** 산호색 원 + 흰 `!` (128×128, 투명 배경). */
+/** SEED `IconExclamationmarkTriangleFill` 의 path (viewBox 24) — 2D `RebalanceMark` 와 같은 모양. */
+const WARNING_TRIANGLE_PATH =
+  "M 9.399 3.516 C 10.553 1.511 13.447 1.511 14.601 3.516 L 22.643 17.505 C 23.793 19.505 22.35 21.999 20.043 22 H 3.957 C 1.65 21.999 0.207 19.504 1.356 17.505 L 9.399 3.516 Z M 12 16.011 C 11.313 16.011 10.75 16.567 10.75 17.261 C 10.75 17.953 11.313 18.51 12 18.511 C 12.687 18.511 13.249 17.953 13.25 17.261 C 13.25 16.567 12.687 16.011 12 16.011 Z M 12 7.057 C 11.448 7.057 11 7.505 11 8.057 V 13.258 C 11 13.81 11.448 14.258 12 14.258 C 12.552 14.258 13 13.81 13 13.258 V 8.057 C 13 7.505 12.552 7.057 12 7.057 Z";
+const ICON_VIEWBOX = 24;
+const CANVAS_PX = 128;
+/** 테마 변수를 못 읽을 때 (테스트·그리기 전) 쓰는 값 — SEED 라이트 테마 값과 비슷하게. */
+const FALLBACK_WARNING = "#c26a00";
+
+/** 지금 테마의 SEED `fg.warning`. 캔버스는 CSS 변수를 못 쓰니 값을 읽는다. */
+export function rebalanceBadgeColor(): string {
+  if (typeof document === "undefined") return FALLBACK_WARNING;
+  return (
+    getComputedStyle(document.documentElement).getPropertyValue("--seed-color-fg-warning").trim() ||
+    FALLBACK_WARNING
+  );
+}
+
+/** 경고 삼각형 하나 (128×128, 투명 배경) — 2D 배지처럼 원 없이. */
 function drawBadge(ctx: CanvasRenderingContext2D) {
-  ctx.fillStyle = "rgba(0,0,0,0.14)";
-  ctx.beginPath();
-  ctx.arc(64, 68, 52, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = REBALANCE_BADGE_COLOR;
-  ctx.beginPath();
-  ctx.arc(64, 62, 52, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#FFFFFF";
-  ctx.lineWidth = 6;
-  ctx.stroke();
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "900 78px system-ui, -apple-system, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("!", 64, 66);
+  const scale = CANVAS_PX / ICON_VIEWBOX;
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.fillStyle = rebalanceBadgeColor();
+  ctx.fill(new Path2D(WARNING_TRIANGLE_PATH), "evenodd");
+  ctx.restore();
 }
 
 /**
@@ -31,8 +38,8 @@ function drawBadge(ctx: CanvasRenderingContext2D) {
  */
 export function createRebalanceBadge(y: number) {
   const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = CANVAS_PX;
+  canvas.height = CANVAS_PX;
   const ctx = canvas.getContext("2d");
   if (ctx) drawBadge(ctx);
   const texture = new THREE.CanvasTexture(canvas);
