@@ -34,7 +34,6 @@
     "주말(${} KST), 시세 수집 스킵",
     "활성 종목 ${}개 시세 수집 시작"
   ],
-  "packages/database/src/legal/prune.ts": ["레포의 약관 버전에 문제가 있어요:\\n${}"],
   "packages/database/src/legal/publish.ts": [
     "공개한 버전(${})보다 시행일이 늦어야 해요",
     "시행일(${})이 이미 지났어요",
