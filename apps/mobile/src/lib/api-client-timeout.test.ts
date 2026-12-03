@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { withTimeout } from "./request-timeout";
+import { withTimeout } from "./api-client";
 
 /** 답하지 않는 서버 — 요청이 취소될 때만 끝난다. */
 const neverAnswers = vi.fn(

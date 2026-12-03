@@ -1,6 +1,6 @@
 import type { StorageMode } from "@seedbook/domain/storage-mode";
 import { accountFetch } from "./account-storage";
-import { withTimeout } from "./request-timeout";
+import { withTimeout } from "./api-client";
 import { downloadAllFromCloud, uploadAllToCloud } from "./storage-migration";
 import { saveStorageMode } from "./storage-mode";
 import { rehydrateAllRecordStores } from "./sync/record-sync-stores";
