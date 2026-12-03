@@ -29,6 +29,7 @@ import {
   PortfolioGoalEditMobile,
   PortfolioGoalNewMobile,
 } from "../portfolios/[id]/goals/_components/goal-form-mobile";
+import { PastGoalsMobile } from "../portfolios/[id]/goals/_components/past-goals-mobile";
 import { PortfolioGoalMobile } from "../portfolios/[id]/goals/_components/portfolio-goal-mobile";
 import { RebalancingHomeMobile } from "../rebalancing/_components/rebalancing-home-mobile";
 import { RebalancingListMobile } from "../rebalancing/_components/rebalancing-list-mobile";
@@ -189,7 +190,18 @@ export function PortfolioDetailActivity({ params }: DetailActivityProps) {
   );
 }
 
-/** 포트폴리오 목표 탭 → 목표 하나 (이룬 목표 또는 진행 중). */
+/** 포트폴리오 목표 탭 → 지난 목표 보기: 수확한 목표 목록. */
+export function PortfolioGoalsActivity({ params }: { params: { id: string } }) {
+  useCopyVersion();
+  const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === params.id));
+  return (
+    <DetailScreen title={m.portfolios_past_goals_title()} subtitle={portfolio?.name || undefined}>
+      <PastGoalsMobile id={params.id} />
+    </DetailScreen>
+  );
+}
+
+/** 지난 목표 목록 → 목표 하나. */
 export function PortfolioGoalActivity({ params }: { params: { id: string; goal: string } }) {
   useCopyVersion();
   const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === params.id));
@@ -200,7 +212,7 @@ export function PortfolioGoalActivity({ params }: { params: { id: string; goal: 
   );
 }
 
-/** 포트폴리오 진행 상황 → 목표 만들기 (씨앗 심기, 수확 뒤 다시 심기). 심으면 닫는다. */
+/** 포트폴리오 목표 탭 → 목표 만들기 (씨앗 심기, 수확 뒤 다시 심기). 심으면 닫는다. */
 export function PortfolioGoalNewActivity({
   params,
 }: {
@@ -218,7 +230,7 @@ export function PortfolioGoalNewActivity({
   );
 }
 
-/** 포트폴리오 진행 상황 → 목표 금액 고치기. 저장하면 닫는다. */
+/** 포트폴리오 목표 탭 → 목표 금액 고치기. 저장하면 닫는다. */
 export function PortfolioGoalEditActivity({ params }: { params: { id: string; goal: string } }) {
   useCopyVersion();
   const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === params.id));

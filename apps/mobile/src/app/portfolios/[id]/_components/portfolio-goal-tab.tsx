@@ -37,23 +37,38 @@ function plantButton(plant: PortfolioPlantView): { label: string; action: PlantR
 }
 
 /**
- * 포트폴리오 상세 "진행 상황" 탭 (첫 탭) — 지금 목표를 늘 보여준다 (탭 이름이 곧 제목이라 머리글은 두지 않는다): 식물
+ * 포트폴리오 상세 "목표" 탭 (첫 탭) — 지금 목표를 늘 보여준다 (탭 이름이 곧 제목이라 머리글은 두지 않는다): 식물
  * 이름·단계·상태·진행률과 목표 도달 막대(바로 아래 남은 금액), 목표 상태에 맞는 버튼, 목표 금액(누르면 고치기)·
- * 이루면 하고 싶은 일(누르면 고치기·이력). 열매가 열렸으면 수확만. 목표 목록(진행 중·이룬 목표)은 "목표" 탭, 3D 식물은 맨 위 2D 식물을 누르면 펼쳐지고(`PortfolioSummaryHeader`),
- * 포트폴리오 기준은 탭 위(`PortfolioRuleSection`)에 있다.
+ * 이루면 하고 싶은 일(누르면 고치기·이력). 열매가 열렸으면 수확만. 수확한 목표가 있으면 맨 아래 "지난 목표 보기"
+ * 가 지난 목표 목록(`/portfolios/:id/goals`)을 연다. 3D 식물은 맨 위 2D 식물을 누르면 펼쳐지고
+ * (`PortfolioSummaryHeader`), 포트폴리오 기준은 탭 위(`PortfolioRuleSection`)에 있다.
  */
-export function PortfolioProgressTab({
+export function PortfolioGoalTab({
   plant,
   onPlantAction,
+  hasPastGoals,
+  onOpenPastGoals,
 }: {
   plant: PortfolioPlantView;
   onPlantAction: (action: PlantRowAction) => void;
+  /** 수확한 목표가 있는지 — 없으면 "지난 목표 보기" 를 숨긴다. */
+  hasPastGoals: boolean;
+  onOpenPastGoals: () => void;
 }) {
   useCopyVersion();
   return (
     <div className="pb-x4">
       <PlantSummary plant={plant} onAction={onPlantAction} />
       {!plant.ripe && <PlantGoalList plant={plant} onAction={onPlantAction} />}
+      {hasPastGoals && (
+        <List>
+          <ListButtonItem
+            title={m.portfolios_detail_past_goals()}
+            suffix={chevron}
+            onClick={onOpenPastGoals}
+          />
+        </List>
+      )}
     </div>
   );
 }

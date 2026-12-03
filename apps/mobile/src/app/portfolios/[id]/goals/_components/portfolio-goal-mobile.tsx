@@ -15,7 +15,7 @@ import { numberToKorean } from "@mobile/utils/number-format";
 import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
-/** 목표 하나 (`/portfolios/:id/goals/:goal`, 목표 탭에서 누르면 — 지금 목표는 `current`). */
+/** 목표 하나 (`/portfolios/:id/goals/:goal`, 지난 목표 목록에서 누르면). */
 export function PortfolioGoalMobile({ id, goalKey }: { id: string; goalKey: string }) {
   useCopyVersion();
   const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === id));
@@ -29,7 +29,8 @@ function PortfolioGoalBody({ portfolio, goalKey }: { portfolio: PortfolioItem; g
   return <GoalDetail goal={goal} portfolioId={portfolio.id} />;
 }
 
-function NotFound({ title }: { title: string }) {
+/** 포트폴리오·목표가 없을 때 (지운 뒤 주소로 들어오면). */
+export function NotFound({ title }: { title: string }) {
   useCopyVersion();
   const { pop } = useFlow();
   return (

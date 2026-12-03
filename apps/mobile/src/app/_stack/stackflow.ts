@@ -21,6 +21,7 @@ import {
   PortfolioGoalActivity,
   PortfolioGoalEditActivity,
   PortfolioGoalNewActivity,
+  PortfolioGoalsActivity,
   PrivacyActivity,
   ProfileActivity,
   RebalancingDetailActivity,
@@ -57,6 +58,7 @@ declare module "@stackflow/config" {
     RebalancingSession: { id: string };
     RebalancingTrade: { id: string; taskId: string };
     PortfolioDetail: { id: string };
+    PortfolioGoals: { id: string };
     PortfolioGoal: { id: string; goal: string };
     /** `harvested` 가 있으면 방금 수확한 뒤 다시 심기 (`?harvested=1`). */
     PortfolioGoalNew: { id: string; harvested?: string };
@@ -154,6 +156,11 @@ const config = defineConfig({
       route: { path: "/portfolios/:id/goals/:goal/edit", defaultHistory: underPortfolio },
     },
     {
+      // 포트폴리오의 지난 목표 목록 (목표 탭의 "지난 목표 보기").
+      name: "PortfolioGoals",
+      route: { path: "/portfolios/:id/goals", defaultHistory: underPortfolio },
+    },
+    {
       // 포트폴리오의 이룬 목표 하나. 바로 들어와도 뒤로가기가 그 포트폴리오로 간다.
       name: "PortfolioGoal",
       route: {
@@ -246,6 +253,7 @@ export const { Stack, actions } = stackflow({
     RebalancingSession: RebalancingSessionActivity,
     RebalancingTrade: RebalancingTradeActivity,
     PortfolioDetail: PortfolioDetailActivity,
+    PortfolioGoals: PortfolioGoalsActivity,
     PortfolioGoal: PortfolioGoalActivity,
     PortfolioGoalNew: PortfolioGoalNewActivity,
     PortfolioGoalEdit: PortfolioGoalEditActivity,

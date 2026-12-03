@@ -371,6 +371,7 @@ registerBundledCopy("ko", {
   portfolios_detail_edit_label: "포트폴리오 수정",
   portfolios_detail_no_linked_account_hint: "연결된 계좌가 없어요. 계좌 탭에서 연결하세요.",
   portfolios_detail_not_found_title: "포트폴리오를 찾을 수 없어요",
+  portfolios_detail_past_goals: "지난 목표 보기",
   portfolios_detail_plant_3d_toggle: "식물 크게 보기",
   portfolios_detail_plant_action_harvest: "수확하기",
   portfolios_detail_plant_action_set_fruit_goal: "열매 목표 정하기",
@@ -409,8 +410,7 @@ registerBundledCopy("ko", {
   portfolios_detail_stocks_total: "비중 합계 {percent}%",
   portfolios_detail_stocks_unselected: "(종목 미선택)",
   portfolios_detail_tab_accounts: "계좌 {count}",
-  portfolios_detail_tab_goals: "목표 {count}",
-  portfolios_detail_tab_progress: "진행 상황",
+  portfolios_detail_tab_goal: "목표",
   portfolios_detail_tab_records: "기록",
   portfolios_detail_tab_stocks: "종목 {count}",
   portfolios_detail_title_fallback: "포트폴리오",
@@ -459,7 +459,6 @@ registerBundledCopy("ko", {
   portfolios_goal_wish_empty: "아직 적지 않았어요",
   portfolios_goal_wish_none: "적지 않았어요",
   portfolios_goal_wish_past: "이루면 하고 싶었던 일",
-  portfolios_goals_empty: "아직 정한 목표가 없어요",
   portfolios_import_candidate_added: "{ticker} · 이미 추가됨",
   portfolios_import_candidate_percent: "{ticker} · 비중 {percent}%",
   portfolios_import_candidate_picked: "{ticker} · 다른 곳에서 선택됨",
@@ -488,6 +487,8 @@ registerBundledCopy("ko", {
   portfolios_move_title: "정말 이동하시겠습니까?",
   portfolios_move_unlinked_after: "{target}(으)로 옮기면 {portfolio}와의 연결은 해제돼요.",
   portfolios_new_default_name: "포트폴리오 {n}",
+  portfolios_past_goals_empty: "아직 지난 목표가 없어요",
+  portfolios_past_goals_title: "지난 목표",
   portfolios_plant_bar_blocked_by_drift: "비중을 맞추면 자라요",
   portfolios_plant_bar_bloom: "꽃이 피었어요",
   portfolios_plant_bar_goal_reached: "목표 달성!",
@@ -2131,6 +2132,9 @@ export const m = {
   /** 포트폴리오를 찾을 수 없어요 */
   portfolios_detail_not_found_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_not_found_title", inputs, options),
+  /** 지난 목표 보기 */
+  portfolios_detail_past_goals: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_past_goals", inputs, options),
   /** 식물 크게 보기 */
   portfolios_detail_plant_3d_toggle: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_plant_3d_toggle", inputs, options),
@@ -2245,12 +2249,9 @@ export const m = {
   /** 계좌 {count} */
   portfolios_detail_tab_accounts: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_detail_tab_accounts", inputs, options),
-  /** 목표 {count} */
-  portfolios_detail_tab_goals: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
-    copyText("portfolios_detail_tab_goals", inputs, options),
-  /** 진행 상황 */
-  portfolios_detail_tab_progress: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_detail_tab_progress", inputs, options),
+  /** 목표 */
+  portfolios_detail_tab_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_tab_goal", inputs, options),
   /** 기록 */
   portfolios_detail_tab_records: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_tab_records", inputs, options),
@@ -2395,9 +2396,6 @@ export const m = {
   /** 이루면 하고 싶었던 일 */
   portfolios_goal_wish_past: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_wish_past", inputs, options),
-  /** 아직 정한 목표가 없어요 */
-  portfolios_goals_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_goals_empty", inputs, options),
   /** {ticker} · 이미 추가됨 */
   portfolios_import_candidate_added: (inputs: { ticker: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_import_candidate_added", inputs, options),
@@ -2482,6 +2480,12 @@ export const m = {
   /** 포트폴리오 {n} */
   portfolios_new_default_name: (inputs: { n: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_new_default_name", inputs, options),
+  /** 아직 지난 목표가 없어요 */
+  portfolios_past_goals_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_past_goals_empty", inputs, options),
+  /** 지난 목표 */
+  portfolios_past_goals_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_past_goals_title", inputs, options),
   /** 비중을 맞추면 자라요 */
   portfolios_plant_bar_blocked_by_drift: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_bar_blocked_by_drift", inputs, options),
