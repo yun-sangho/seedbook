@@ -132,7 +132,6 @@ registerBundledCopy("ko", {
   common_consent_agree_all: "전체 동의",
   common_consent_agree_document: "{title} 동의 (필수)",
   common_consent_change_date: "{date}부터",
-  common_consent_checking: "약관 동의를 확인하는 중...",
   common_consent_decline: "동의하지 않기",
   common_consent_decline_cancel_sign_up: "가입 취소",
   common_consent_decline_existing: "동의하기 전에는 서비스를 쓸 수 없어 로그아웃해요. 계정과 자산은 지우지 않아요.",
@@ -1392,9 +1391,6 @@ export const m = {
   /** {date}부터 */
   common_consent_change_date: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
     copyText("common_consent_change_date", inputs, options),
-  /** 약관 동의를 확인하는 중... */
-  common_consent_checking: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("common_consent_checking", inputs, options),
   /** 동의하지 않기 */
   common_consent_decline: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_consent_decline", inputs, options),

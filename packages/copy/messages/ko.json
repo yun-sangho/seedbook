@@ -850,7 +850,6 @@
   "error_server_unreachable": "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
   "common_login_checking": "로그인 상태를 확인하는 중...",
   "common_data_loading": "데이터를 불러오는 중...",
-  "common_consent_checking": "약관 동의를 확인하는 중...",
   "common_onboarding_checking": "가입 단계를 확인하는 중...",
   "common_storage_choice_checking": "저장 방식을 확인하는 중...",
   "common_login_screen_label": "씨드북 로그인",
