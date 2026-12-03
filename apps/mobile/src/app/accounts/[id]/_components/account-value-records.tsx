@@ -8,7 +8,10 @@ import {
 import { EmptyLine, TabToolbar } from "@mobile/components/mobile/detail-layout";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import type { AccountValueSnapshot } from "@mobile/features/investments/utils/account-value-history";
-import { useAccountValueRecords } from "@mobile/features/investments/utils/account-value-records";
+import {
+  type AccountValueRecordsState,
+  useAccountValueRecords,
+} from "@mobile/features/investments/utils/account-value-records";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { getStorageMode } from "@mobile/lib/storage-mode";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
@@ -45,6 +48,23 @@ function shortDay(date: string): string {
 export function AccountValueRecords({ accountId }: { accountId: string }) {
   useCopyVersion();
   const state = useAccountValueRecords(accountId);
+  const note =
+    getStorageMode() === "local" ? m.accounts_records_note_local() : m.accounts_records_note();
+  return <ValueRecordsList state={state} note={note} />;
+}
+
+/**
+ * 하루 평가 기록 목록 — 월별(기본)·일별 전환. 계좌 상세와 포트폴리오 상세(연결 계좌 합) "기록" 탭이 같이 쓴다.
+ * `note` 는 보기 전환 왼쪽의 한 줄 안내.
+ */
+export function ValueRecordsList({
+  state,
+  note,
+}: {
+  state: AccountValueRecordsState;
+  note: string;
+}) {
+  useCopyVersion();
   const [view, setView] = useState<RecordsView>("monthly");
   const [viewSheetOpen, setViewSheetOpen] = useState(false);
   const viewOptions: SortOptionList<RecordsView> = [
@@ -52,8 +72,6 @@ export function AccountValueRecords({ accountId }: { accountId: string }) {
     { value: "daily", label: m.accounts_records_view_daily() },
   ];
   const records = state.status === "ready" ? state.records : [];
-  const note =
-    getStorageMode() === "local" ? m.accounts_records_note_local() : m.accounts_records_note();
 
   return (
     <>
