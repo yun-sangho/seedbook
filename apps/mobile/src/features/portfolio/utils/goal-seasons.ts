@@ -84,6 +84,11 @@ export function goalSeasons(portfolio: Pick<PortfolioItem, "id" | "goals">): Sea
   return [...open, ...ended].map((g) => seasonGoal(portfolio.id, g));
 }
 
+/** 지난 목표 — 수확해 끝난 목표만, 최근 것부터 (열매가 열렸어도 아직 수확하지 않았으면 지금 목표다). */
+export function pastGoals(goals: SeasonGoal[]): SeasonGoal[] {
+  return goals.filter((goal) => goal.status === "harvested");
+}
+
 /** 목표의 기간 — "2026.09.01 ~ 진행 중" / "2026.01.01 ~ 2026.06.03". 시작을 모르면 끝만. */
 export function goalPeriod(goal: Pick<SeasonGoal, "startDay" | "endDay" | "status">): string {
   const end =

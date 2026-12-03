@@ -18,7 +18,7 @@ import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { m } from "@seedbook/domain/copy";
 
 /**
- * 진행 상황 탭의 지금 목표에서 누를 수 있는 것 — 목표(열매 목표) 정하기, 리밸런싱 보기, 수확, 씨앗 심기(종류·목표·소원),
+ * 목표 탭의 지금 목표에서 누를 수 있는 것 — 목표(열매 목표) 정하기, 리밸런싱 보기, 수확, 씨앗 심기(종류·목표·소원),
  * 소원 고치기(이력 보기). 목표 정하기·씨앗 심기는 화면(`goals/_components/goal-form-mobile.tsx`), 소원은 이 시트.
  */
 export type PlantRowAction = "goal" | "rebalance" | "harvest" | "season" | "wish";

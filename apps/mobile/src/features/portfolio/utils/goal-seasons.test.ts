@@ -2,7 +2,7 @@ import { kindForPortfolio } from "@mobile/features/garden/utils/garden-home";
 import type { GoalItem } from "@mobile/features/portfolio/types/types";
 import { goalIdOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { describe, expect, it } from "vitest";
-import { goalPeriod, goalSeasons } from "./goal-seasons";
+import { goalPeriod, goalSeasons, pastGoals } from "./goal-seasons";
 
 const P = "0b5e4e8c-5f3a-4c7e-9a51-6f0f2d1e8a11";
 
@@ -151,6 +151,24 @@ describe("goalSeasons", () => {
     const rows = goalSeasons(portfolio([first, second, current]));
 
     expect(rows.map((row) => row.key)).toEqual([current.id, second.id, first.id]);
+  });
+});
+
+describe("pastGoals", () => {
+  it("keeps only harvested goals, newest first", () => {
+    const first = harvested({ seq: 1 });
+    const second = harvested({ seq: 2, endedAt: "2026-09-01T00:00:00.000Z" });
+    const current = goal({ seq: 3, stages: [stage(900)] });
+
+    const rows = pastGoals(goalSeasons(portfolio([first, second, current])));
+
+    expect(rows.map((row) => row.key)).toEqual([second.id, first.id]);
+  });
+
+  it("leaves out a ripe goal that has not been harvested yet", () => {
+    const ripe = harvested({ endedAt: null });
+
+    expect(pastGoals(goalSeasons(portfolio([ripe])))).toEqual([]);
   });
 });
 
