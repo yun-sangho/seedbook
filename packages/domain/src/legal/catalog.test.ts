@@ -251,36 +251,17 @@ describe("the versions in the repo (one first version per document since 2026-12
     expect(hasAgreedToCurrent(LEGAL_DOCUMENT_VERSIONS, agreedCurrent, today)).toBe(true);
   });
 
-  it("announce the privacy revision of 2026-12-14 until it takes effect", () => {
-    expect(upcomingNotices(LEGAL_DOCUMENT_VERSIONS, today).map((n) => n.version)).toEqual([
-      "2026-12-14",
-    ]);
-    expect(upcomingNotices(LEGAL_DOCUMENT_VERSIONS, "2026-12-14")).toEqual([]);
+  it("show no advance notice banner", () => {
+    expect(upcomingNotices(LEGAL_DOCUMENT_VERSIONS, today)).toEqual([]);
+    expect(upcomingNotices(LEGAL_DOCUMENT_VERSIONS, "2027-01-01")).toEqual([]);
   });
 
-  it("ask a user who agreed to 2026-12-01 to agree to the privacy revision from 2026-12-14", () => {
-    const day = "2026-12-14";
-
-    expect(hasAgreedToCurrent(LEGAL_DOCUMENT_VERSIONS, agreedCurrent, "2026-12-13")).toBe(true);
-    expect(hasAgreedToCurrent(LEGAL_DOCUMENT_VERSIONS, agreedCurrent, day)).toBe(false);
-    expect(
-      consentDocuments(LEGAL_DOCUMENT_VERSIONS, agreedCurrent, day).map((d) => [
-        d.version,
-        d.change?.effectiveDate ?? null,
-      ])
-    ).toEqual([
-      ["2026-12-01", null],
-      ["2026-12-14", "2026-12-14"],
-    ]);
-  });
-
-  it("show the privacy revision as next, and no page for a removed version's address", () => {
+  it("show the only version, and no page for a removed version's address", () => {
     const page = documentPage(LEGAL_DOCUMENT_VERSIONS, "privacy", undefined, today);
 
     expect(page?.state).toBe("current");
-    expect(page?.shown.version).toBe("2026-12-01");
-    expect(page?.next?.version).toBe("2026-12-14");
-    expect(page?.history).toHaveLength(2);
+    expect(page?.next).toBeNull();
+    expect(page?.history).toHaveLength(1);
     expect(documentPage(LEGAL_DOCUMENT_VERSIONS, "privacy", "2026-12-09", today)).toBeNull();
   });
 });
