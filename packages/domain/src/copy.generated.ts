@@ -766,6 +766,8 @@ registerBundledCopy("ko", {
   settings_backup_export_sheet_title: "백업 파일 내보내기",
   settings_backup_export_submit: "내보내기",
   settings_backup_export_title: "데이터 내보내기",
+  settings_backup_import_cloud_blocked: "클라우드에 저장 중에 가져오면 데이터가 꼬일 수 있어 막아 두었어요. 설정의 저장 위치에서 이 기기에만 저장으로 바꾼 뒤 가져와 주세요.",
+  settings_backup_import_cloud_detail: "클라우드에 저장 중에 가져오면 데이터가 꼬일 수 있어 막아 두었어요. 이 기기에만 저장으로 바꾼 뒤 가져와 주세요",
   settings_backup_import_detail: "내보낸 씨드북 백업 파일의 항목으로 지금 데이터를 바꿔요",
   settings_backup_import_title: "데이터 가져오기",
   settings_backup_load_failed_title: "불러오지 못했어요",
@@ -3301,6 +3303,12 @@ export const m = {
   /** 데이터 내보내기 */
   settings_backup_export_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_backup_export_title", inputs, options),
+  /** 클라우드에 저장 중에 가져오면 데이터가 꼬일 수 있어 막아 두었어요. 설정의 저장 위치에서 이 기기에만 저장으로 바꾼 뒤 가져와 주세요. */
+  settings_backup_import_cloud_blocked: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_import_cloud_blocked", inputs, options),
+  /** 클라우드에 저장 중에 가져오면 데이터가 꼬일 수 있어 막아 두었어요. 이 기기에만 저장으로 바꾼 뒤 가져와 주세요 */
+  settings_backup_import_cloud_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_backup_import_cloud_detail", inputs, options),
   /** 내보낸 씨드북 백업 파일의 항목으로 지금 데이터를 바꿔요 */
   settings_backup_import_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_backup_import_detail", inputs, options),

@@ -30,6 +30,7 @@ async function restore(raw: unknown, current: RecordMap = new Map()) {
   const prepared = await prepareBackupImport(raw, {
     userId: USER,
     current,
+    storageMode: "local",
   });
   if (!prepared.ok) throw new Error(prepared.reason);
   return applyChangesToMap(current, planBackupImport(prepared.plan, current));
@@ -64,7 +65,7 @@ describe("backup import", () => {
         exportedAt: "2026-11-28T00:00:00.000Z",
         records: [],
       },
-      { userId: USER, current: new Map() }
+      { userId: USER, current: new Map(), storageMode: "local" }
     );
 
     expect(prepared).toEqual({ ok: false, reason: "too_new" });
@@ -112,7 +113,11 @@ describe("backup import", () => {
     );
     file.schemaVersion = MIN_BACKUP_SCHEMA - 1;
 
-    const prepared = await prepareBackupImport(file, { userId: USER, current: new Map() });
+    const prepared = await prepareBackupImport(file, {
+      userId: USER,
+      current: new Map(),
+      storageMode: "local",
+    });
 
     expect(prepared).toEqual({ ok: false, reason: "invalid" });
   });
@@ -127,7 +132,7 @@ describe("backup import", () => {
         portfolios: portfolioState().portfolios,
         rebalancingSessions: [],
       },
-      { userId: USER, current: new Map() }
+      { userId: USER, current: new Map(), storageMode: "local" }
     );
 
     expect(prepared).toEqual({ ok: false, reason: "invalid" });
@@ -136,9 +141,23 @@ describe("backup import", () => {
   it("rejects a file that is not a Seedbook backup", async () => {
     const prepared = await prepareBackupImport(
       { hello: "world" },
-      { userId: USER, current: new Map() }
+      { userId: USER, current: new Map(), storageMode: "local" }
     );
 
     expect(prepared).toEqual({ ok: false, reason: "invalid" });
+  });
+
+  it("does not start while the data is saved in the cloud", async () => {
+    const file = JSON.parse(
+      JSON.stringify(buildRecordBackup(await deviceWithData(), await backupAccountTag(USER)))
+    );
+
+    const prepared = await prepareBackupImport(file, {
+      userId: USER,
+      current: new Map(),
+      storageMode: "cloud",
+    });
+
+    expect(prepared).toEqual({ ok: false, reason: "cloud_mode" });
   });
 });

@@ -9,6 +9,7 @@ import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalan
 import { useOpenedBackupFileStore } from "@mobile/features/settings/stores/opened-backup-file-store";
 import {
   type BackupImport,
+  type PreparedImport,
   planBackupImport,
   prepareBackupImport,
 } from "@mobile/features/settings/utils/restore-backup";
@@ -16,6 +17,7 @@ import { getActiveAccount } from "@mobile/lib/account-storage";
 import { flushDeviceStorage, reloadApp } from "@mobile/lib/device-storage";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { readOpenedFile, saveBackupFile } from "@mobile/lib/native/backup-file-io";
+import { getStorageMode } from "@mobile/lib/storage-mode";
 import { getRecordLayer } from "@mobile/lib/sync/record-sync";
 import { buildRecordBackup } from "@mobile/lib/sync/v2/backup";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
@@ -64,10 +66,25 @@ function fileErrorMessage(reason: BackupFileError): string {
   }
 }
 
+/** 가져오기를 시작하지 못한 이유 → 안내. */
+function prepareErrorMessage(reason: Extract<PreparedImport, { ok: false }>["reason"]): string {
+  switch (reason) {
+    case "too_new":
+      return m.settings_backup_too_new();
+    case "cloud_mode":
+      return m.settings_backup_import_cloud_blocked();
+    default:
+      return m.settings_backup_not_seedbook_file();
+  }
+}
+
 /**
  * 설정 → 백업. 내보내기(선택 비밀번호 잠금 → 네이티브 앱은 공유 시트, 브라우저는 내려받기)·가져오기(`.seedbook`
  * 만, 잠긴 파일은 비밀번호). 다른 앱에서 `.seedbook` 을 눌러 앱이 열리면 이 화면이 그 파일로 가져오기를 시작한다
  * (`AppLinkRunner`).
+ *
+ * cloud 모드에서는 가져오기를 막는다 — 덮어쓴 데이터가 서버·다른 기기와 섞여 꼬일 수 있다 (`prepareBackupImport` 도
+ * 막는다). 저장 모드는 바뀌면 앱을 새로 불러오므로 (`useStorageModeSwitch`) 화면을 열 때 한 번 읽는다.
  */
 export function DataBackupMobile({ takesOpenedFile = true }: { takesOpenedFile?: boolean }) {
   useCopyVersion();
@@ -75,6 +92,7 @@ export function DataBackupMobile({ takesOpenedFile = true }: { takesOpenedFile?:
   const [exportOpen, setExportOpen] = useState(false);
   const [unlock, setUnlock] = useState<Unlock>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importBlocked] = useState(() => getStorageMode() === "cloud");
 
   const investments = useInvestmentStore((s) => s.investments);
   const portfolios = usePortfolioStore((s) => s.portfolios);
@@ -90,13 +108,10 @@ export function DataBackupMobile({ takesOpenedFile = true }: { takesOpenedFile?:
       const prepared = await prepareBackupImport(raw, {
         userId,
         current: await getRecordLayer().loadRecords(),
+        storageMode: getStorageMode(),
       });
       if (!prepared.ok) {
-        showError(
-          prepared.reason === "too_new"
-            ? m.settings_backup_too_new()
-            : m.settings_backup_not_seedbook_file()
-        );
+        showError(prepareErrorMessage(prepared.reason));
         return;
       }
       setDataDialog({ kind: "confirm-restore", plan: prepared.plan });
@@ -148,6 +163,10 @@ export function DataBackupMobile({ takesOpenedFile = true }: { takesOpenedFile?:
     const url = useOpenedBackupFileStore.getState().take();
     if (!url) return;
     setExportOpen(false);
+    if (getStorageMode() === "cloud") {
+      showError(m.settings_backup_import_cloud_blocked());
+      return;
+    }
     readOpenedFile(url).then(importBytes, readFailed);
   }, [openedUrl]);
 
@@ -225,7 +244,12 @@ export function DataBackupMobile({ takesOpenedFile = true }: { takesOpenedFile?:
         <ListButtonItem
           prefix={<Icon svg={<IconDocumentPlusLine />} />}
           title={m.settings_backup_import_title()}
-          detail={m.settings_backup_import_detail()}
+          detail={
+            importBlocked
+              ? m.settings_backup_import_cloud_detail()
+              : m.settings_backup_import_detail()
+          }
+          disabled={importBlocked}
           onClick={() => fileInputRef.current?.click()}
         />
       </List>
