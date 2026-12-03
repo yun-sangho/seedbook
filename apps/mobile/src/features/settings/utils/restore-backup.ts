@@ -9,6 +9,7 @@ import type { RecordChange } from "@mobile/lib/sync/v2/changes";
 import { type RecordMap, SYNCED_TYPES } from "@mobile/lib/sync/v2/records";
 import { recordTypesAt } from "@seedbook/domain";
 import { backupAccountTag } from "@seedbook/domain/backup-ids";
+import type { StorageMode } from "@seedbook/domain/storage-mode";
 import { type BackupSections, reassignIds } from "./reassign-ids";
 
 /**
@@ -17,6 +18,9 @@ import { type BackupSections, reassignIds } from "./reassign-ids";
  *
  * 파일 버전이 앱보다 높으면 받지 않는다. 같은 계정이면 레코드를 그대로 쓴다 (앱이 모르는 필드도 남는다). 다른
  * 계정이면 id 를 이 계정의 것으로 바꾼다 (store 모양으로 묶어 `reassignIds`).
+ *
+ * cloud 모드에서는 시작하지 않는다 — 파일 내용으로 덮어쓴 것이 서버·다른 기기의 데이터와 섞여 꼬일 수 있다. 이
+ * 기기에만 저장(local)으로 바꾼 뒤 가져온다.
  */
 
 export interface BackupImport {
@@ -27,12 +31,13 @@ export interface BackupImport {
 
 export type PreparedImport =
   | { ok: true; plan: BackupImport }
-  | { ok: false; reason: "invalid" | "too_new" };
+  | { ok: false; reason: "invalid" | "too_new" | "cloud_mode" };
 
 export async function prepareBackupImport(
   raw: unknown,
-  context: { userId: string; current: RecordMap }
+  context: { userId: string; current: RecordMap; storageMode: StorageMode }
 ): Promise<PreparedImport> {
+  if (context.storageMode === "cloud") return { ok: false, reason: "cloud_mode" };
   const file = parseBackupFile(raw);
   if (file.kind === "invalid") return { ok: false, reason: "invalid" };
   if (file.kind === "too_new") return { ok: false, reason: "too_new" };

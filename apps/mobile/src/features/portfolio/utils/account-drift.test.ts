@@ -5,7 +5,7 @@ import {
 } from "@mobile/features/investments/utils/use-stock-prices";
 import type { PortfolioAllocation, PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { describe, expect, it } from "vitest";
-import { accountDrift } from "./account-drift";
+import { accountDrift, breachedHoldingKeys } from "./account-drift";
 
 function holding(ticker: string, quantity: number): StockHolding {
   return { id: ticker, market: "KOSPI", ticker, name: ticker, quantity };
@@ -88,5 +88,36 @@ describe("accountDrift", () => {
     const acc = account("acc-1", []);
     const p = portfolio({ id: "p1", allocations: [allocation("A", 100)] });
     expect(accountDrift(acc, p, prices)).toBeNull();
+  });
+});
+
+describe("breachedHoldingKeys", () => {
+  const target = portfolio({
+    id: "p1",
+    allocations: [allocation("A", 50), allocation("B", 50)],
+    accountIds: ["acc-1"],
+  });
+
+  it("names the holdings off their weight", () => {
+    // A 70% · B 30% → 둘 다 ±5%p 밖
+    const acc = account("acc-1", [holding("A", 70), holding("B", 30)]);
+    expect(breachedHoldingKeys(acc, target, prices)).toEqual(
+      new Set([stockPriceKey("KOSPI", "A"), stockPriceKey("KOSPI", "B")])
+    );
+  });
+
+  it("is empty within the weights", () => {
+    const acc = account("acc-1", [holding("A", 52), holding("B", 48)]);
+    expect(breachedHoldingKeys(acc, target, prices).size).toBe(0);
+  });
+
+  it("is empty without a linked portfolio", () => {
+    const acc = account("acc-1", [holding("A", 70), holding("B", 30)]);
+    expect(breachedHoldingKeys(acc, undefined, prices).size).toBe(0);
+  });
+
+  it("is empty while a price is missing (weights would be wrong)", () => {
+    const acc = account("acc-1", [holding("A", 70), holding("C", 30)]);
+    expect(breachedHoldingKeys(acc, target, prices).size).toBe(0);
   });
 });

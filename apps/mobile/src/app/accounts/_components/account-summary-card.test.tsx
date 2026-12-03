@@ -61,8 +61,31 @@ describe("AccountSummaryCard", () => {
       <AccountSummaryCard item={account} linkedPortfolio={linked({ state: "needs-rebalancing" })} />
     );
 
-    expect(screen.getByText("기준 벗어남").className).toContain("text-fg-warning");
+    expect(screen.getByRole("img", { name: "기준 벗어남" })).toBeTruthy();
+    expect(row().textContent).not.toContain("기준 벗어남");
     expect(row().textContent).not.toContain("안정형");
+  });
+
+  it.each([
+    ["without spaces", "연금저축계좌12312312312312312312312312312"],
+    ["with spaces", "아주 긴 이름의 일반 투자 계좌 노후 대비 장기 투자용"],
+  ])("keeps the amount visible next to a long name %s", (_, accountName) => {
+    const longName = { ...account, accountName };
+    render(
+      <AccountSummaryCard
+        item={longName as ValuedAccount}
+        linkedPortfolio={linked({ state: "needs-rebalancing" })}
+      />
+    );
+
+    // 이름은 남는 폭에서 말줄임하고, 금액·뱃지는 줄어들지 않는다. 행 버튼이 이름 길이만큼 늘어나지 않아야 한다.
+    expect(screen.getByRole("button").className).toContain("min-w-0");
+    expect(screen.getByRole("button").style.alignItems).toBe("stretch");
+    expect(screen.getByText(longName.accountName).className).toContain("truncate");
+    expect(screen.getByText("110만원").closest("[data-amount]")?.className).toContain("shrink-0");
+    expect(
+      screen.getByRole("img", { name: "기준 벗어남" }).closest("[data-name]")?.className
+    ).toContain("min-w-0");
   });
 
   it("says rebalancing is in progress instead of the warning", () => {
