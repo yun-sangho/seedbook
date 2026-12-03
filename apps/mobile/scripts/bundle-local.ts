@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { SUPPORTED_BUILDS } from "../../../packages/domain/src/supported-builds.ts";
+import { SCHEMA_VERSION } from "../../../packages/domain/src/version.ts";
 import {
   type BundleArgs,
   bundleOpRunArgs,
@@ -109,6 +111,8 @@ function publish(args: Extract<BundleArgs, { command: "publish" }>, server: stri
     appVersion,
     minNative: args.minNative,
     serverFirst: serverFirst.status === 0,
+    schemaVersion: SCHEMA_VERSION,
+    supportedBuilds: SUPPORTED_BUILDS,
   });
   if (problems.length > 0) {
     const list = problems.map((problem) => `- ${problem}`).join("\n");

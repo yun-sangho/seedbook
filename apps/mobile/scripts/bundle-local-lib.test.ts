@@ -70,6 +70,8 @@ describe("publishProblems", () => {
     appVersion: "1.2.0",
     minNative: null,
     serverFirst: true,
+    schemaVersion: 9,
+    supportedBuilds: [],
   };
 
   it("finds nothing when the checkout is clean, on main, versions fit and the server is deployed", () => {
@@ -112,6 +114,33 @@ describe("publishProblems", () => {
     expect(publishProblems({ ...ok, serverFirst: false })).toEqual([
       expect.stringContaining("서버"),
     ]);
+  });
+
+  it("stops a bundle whose SCHEMA_VERSION is above a supported store build it can reach", () => {
+    const build = { platform: "ios" as const, version: "1.0.0", build: 6, schemaVersion: 9 };
+    expect(
+      publishProblems({
+        ...ok,
+        appVersion: "1.1.0",
+        minNative: "1.0.0",
+        schemaVersion: 10,
+        supportedBuilds: [build],
+      })
+    ).toEqual([expect.stringContaining("ios 1.0.0(6)")]);
+  });
+
+  it("allows a higher SCHEMA_VERSION when minNative skips the older store build", () => {
+    const build = { platform: "ios" as const, version: "1.0.0", build: 6, schemaVersion: 9 };
+    expect(
+      publishProblems({ ...ok, appVersion: "1.1.0", schemaVersion: 10, supportedBuilds: [build] })
+    ).toEqual([]);
+  });
+
+  it("allows a bundle that keeps the store build's SCHEMA_VERSION", () => {
+    const build = { platform: "ios" as const, version: "1.0.0", build: 6, schemaVersion: 9 };
+    expect(
+      publishProblems({ ...ok, appVersion: "1.0.0", schemaVersion: 9, supportedBuilds: [build] })
+    ).toEqual([]);
   });
 
   it("lists every problem at once", () => {

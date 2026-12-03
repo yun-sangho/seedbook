@@ -125,7 +125,42 @@ export type PublishState = {
   minNative: string | null;
   /** scripts/check-server-first.mjs 가 통과했는지 */
   serverFirst: boolean;
+  /** 이 번들의 동기화 `SCHEMA_VERSION` (`packages/domain/src/version.ts`) */
+  schemaVersion: number;
+  /** 아직 기기에 남은 스토어 빌드 (`packages/domain/src/supported-builds.ts`) */
+  supportedBuilds: readonly BundleTargetBuild[];
 };
+
+/** 번들을 받을 수 있는 스토어 빌드 (`SupportedBuild` 중 이 검사가 보는 칸). */
+export type BundleTargetBuild = {
+  platform: string;
+  version: string;
+  build: number;
+  schemaVersion: number;
+};
+
+/**
+ * 이 번들을 받을 수 있는 지원 스토어 빌드(`minNative ≤ 빌드 버전 ≤ 앱 버전`) 중 내장 번들의 `SCHEMA_VERSION` 이
+ * 이 번들보다 낮은 것. 번들이 halt·롤백되거나 ready 전에 죽으면 기기는 내장 번들로 돌아오는데, 내장 번들은 자기보다
+ * 높은 스키마로 쓴 기기 레코드를 읽지 못하고 격리한다 (계좌·종목이 사라져 보인다). `SCHEMA_VERSION` 을 올리는
+ * 정의 변경은 스토어 빌드와 함께 내고 `--min-native` 를 그 빌드 버전으로 둔다.
+ */
+export function schemaProblems(state: PublishState): string[] {
+  const minNative = state.minNative ?? state.appVersion;
+  if (!APP_VERSION.test(minNative) || !APP_VERSION.test(state.appVersion)) return [];
+  return state.supportedBuilds
+    .filter(
+      (build) =>
+        compareVersions(build.version, minNative) >= 0 &&
+        compareVersions(build.version, state.appVersion) <= 0 &&
+        build.schemaVersion < state.schemaVersion
+    )
+    .map(
+      (build) =>
+        `SCHEMA_VERSION ${state.schemaVersion} 번들이 ${build.platform} ${build.version}(${build.build}) (내장 스키마 ${build.schemaVersion}) 에 간다 — ` +
+        "롤백되면 이 번들이 쓴 레코드를 내장 번들이 읽지 못한다. 스키마를 그대로 두거나, 스토어 빌드와 함께 내고 --min-native 를 그 버전으로 둔다"
+    );
+}
 
 /** publish 를 막는 이유들 (빌드 전에 본다). 비어 있으면 낼 수 있다. */
 export function publishProblems(state: PublishState): string[] {
@@ -162,6 +197,7 @@ export function publishProblems(state: PublishState): string[] {
       "운영 서버가 이 커밋을 아직 담고 있지 않다 (서버 먼저) — deploy-server.yml 배포가 끝난 뒤 다시 낸다"
     );
   }
+  problems.push(...schemaProblems(state));
   return problems;
 }
 
