@@ -1,5 +1,13 @@
 import { useMemo, useState } from "react";
-import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
+import {
+  IconChevronDownSmallLine,
+  IconChevronRightLine,
+} from "@karrotmarket/react-monochrome-icon";
+import {
+  type SortOptionList,
+  SortSheet,
+  sortOptionLabel,
+} from "@mobile/app/accounts/_components/investment-sheets";
 import { EmptyLine, TabToolbar } from "@mobile/components/mobile/detail-layout";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import {
@@ -12,10 +20,12 @@ import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-s
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { accountDrift } from "@mobile/features/portfolio/utils/account-drift";
 import type { RebalancingGapRow } from "@mobile/features/portfolio/utils/compute-rebalancing-gap";
-import { describeDriftRule } from "@mobile/features/portfolio/utils/drift-percent";
+import { sortGapRows } from "@mobile/features/portfolio/utils/sort-portfolio-stock-rows";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { findInProgressForAccount } from "@mobile/features/rebalancing/utils/rebalancing-session";
 import { useCopyVersion } from "@mobile/lib/live-copy";
+import { savePreferences } from "@mobile/lib/preferences";
+import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
   BottomSheetBody,
@@ -25,7 +35,17 @@ import {
 import { List, ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
+import type { PortfolioStockSortOption } from "@seedbook/domain/sort-options";
 import { useFlow } from "@stackflow/react";
+
+/** 포트폴리오 상세 종목 탭과 같은 정렬 (계정 설정 `portfolioStockSortOption` 을 같이 쓴다). */
+const weightSortOptions = (): SortOptionList<PortfolioStockSortOption> => [
+  { value: "driftDesc", label: m.portfolios_detail_stocks_sort_drift_desc() },
+  { value: "evalDesc", label: m.portfolios_detail_stocks_sort_value_desc() },
+  { value: "evalAsc", label: m.portfolios_detail_stocks_sort_value_asc() },
+  { value: "nameAsc", label: m.portfolios_detail_stocks_sort_name_asc() },
+  { value: "nameDesc", label: m.portfolios_detail_stocks_sort_name_desc() },
+];
 
 /**
  * 계좌 상세 "포트폴리오" 탭 — 이 계좌가 연결된 포트폴리오(누르면 포트폴리오 상세)와, 이 계좌의 종목별 목표
@@ -73,9 +93,19 @@ function Linked({
           className: "text-fg-warning",
         }
       : null;
-  const rows: RebalancingGapRow[] = result
-    ? [...result.summary.rows, ...(result.summary.cashRow ? [result.summary.cashRow] : [])]
-    : [];
+  const sortOption = usePreferencesStore((s) => s.portfolioStockSortOption);
+  const [sortOpen, setSortOpen] = useState(false);
+  // 현금성 자산 행은 정렬과 상관없이 맨 아래.
+  const rows: RebalancingGapRow[] = useMemo(
+    () =>
+      result
+        ? [
+            ...sortGapRows(result.summary.rows, sortOption, portfolio.driftMode),
+            ...(result.summary.cashRow ? [result.summary.cashRow] : []),
+          ]
+        : [],
+    [result, sortOption, portfolio.driftMode]
+  );
   const cashRow = result?.summary.cashRow;
 
   return (
@@ -99,9 +129,18 @@ function Linked({
         <EmptyLine>{m.rebalancing_account_prices_needed_for_weights()}</EmptyLine>
       ) : (
         <>
-          <TabToolbar
-            meta={m.rebalancing_account_drift_rule({ rule: describeDriftRule(portfolio) })}
-          />
+          {/* 벗어난 개수는 위 포트폴리오 행이 보여준다 — 여기는 정렬만. */}
+          <TabToolbar>
+            <ActionButton
+              variant="ghost"
+              size="small"
+              bleedX="asPadding"
+              onClick={() => setSortOpen(true)}
+            >
+              {sortOptionLabel(weightSortOptions(), sortOption)}
+              <Icon svg={<IconChevronDownSmallLine />} />
+            </ActionButton>
+          </TabToolbar>
           <List>
             {rows.map((row) => (
               <ListItem
@@ -134,6 +173,14 @@ function Linked({
             : m.portfolios_detail_rule_go_rebalance()}
         </ActionButton>
       </div>
+      <SortSheet
+        open={sortOpen}
+        onOpenChange={setSortOpen}
+        title={m.portfolios_detail_stocks_sort_title()}
+        options={weightSortOptions()}
+        value={sortOption}
+        onChange={(option) => void savePreferences({ portfolioStockSortOption: option })}
+      />
     </>
   );
 }
@@ -147,21 +194,29 @@ function NotLinked({
 }) {
   const [picking, setPicking] = useState(false);
   const toggleAccountLink = usePortfolioStore((s) => s.toggleAccountLink);
+  const addPortfolio = usePortfolioStore((s) => s.addPortfolio);
+  const { push } = useFlow();
+  // 포트폴리오가 하나도 없으면 고를 것이 없다 — 새로 만들어 이 계좌를 연결하고 그 포트폴리오로 간다.
+  const createLinked = () => {
+    const id = addPortfolio();
+    toggleAccountLink(id, account.id);
+    push("PortfolioDetail", { id });
+  };
   return (
     <>
       <EmptyLine>{m.rebalancing_detail_no_portfolio_title()}</EmptyLine>
-      {portfolios.length > 0 && (
-        <div className="px-x4">
-          <ActionButton
-            variant="neutralWeak"
-            size="medium"
-            className="w-full"
-            onClick={() => setPicking(true)}
-          >
-            {m.accounts_detail_portfolio_link()}
-          </ActionButton>
-        </div>
-      )}
+      <div className="px-x4">
+        <ActionButton
+          variant="neutralWeak"
+          size="medium"
+          className="w-full"
+          onClick={portfolios.length > 0 ? () => setPicking(true) : createLinked}
+        >
+          {portfolios.length > 0
+            ? m.accounts_detail_portfolio_link()
+            : m.accounts_detail_portfolio_create()}
+        </ActionButton>
+      </div>
       <BottomSheetRoot open={picking} onOpenChange={setPicking}>
         <BottomSheetContent title={m.accounts_detail_portfolio_link()} showHandle>
           <BottomSheetBody>

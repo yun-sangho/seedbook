@@ -96,11 +96,11 @@ function AccountScreen({ id, children }: { id: string; children: ReactNode }) {
   useCopyVersion();
   // 계좌 객체 자체를 고른다 (새 객체를 만들지 않아 리렌더가 안정적).
   const account = useInvestmentStore((s) => s.investments.find((inv) => inv.id === id));
+  const title = account?.accountName || m.accounts_detail_title_fallback();
+  const kind = account ? accountKindLabel(account.country, account.accountKind) : undefined;
   return (
-    <DetailScreen
-      title={account?.accountName || m.accounts_detail_title_fallback()}
-      subtitle={account ? accountKindLabel(account.country, account.accountKind) : undefined}
-    >
+    // 이름이 계좌 종류와 같으면("ISA 계좌") 부제가 제목을 되풀이하니 숨긴다.
+    <DetailScreen title={title} subtitle={kind === title ? undefined : kind}>
       {children}
     </DetailScreen>
   );

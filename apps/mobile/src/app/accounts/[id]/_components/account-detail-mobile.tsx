@@ -1,15 +1,9 @@
 import { type CSSProperties, Fragment, useMemo, useState } from "react";
 import { IconChevronDownSmallLine, IconPlusLine } from "@karrotmarket/react-monochrome-icon";
 import { usePopThenRemove } from "@mobile/app/_stack/use-pop-then-remove";
-import {
-  EditHint,
-  EmptyLine,
-  InlineAmount,
-  TabToolbar,
-} from "@mobile/components/mobile/detail-layout";
+import { EmptyLine, TabToolbar } from "@mobile/components/mobile/detail-layout";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { PriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
-import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import {
   defaultCashLabel,
   useInvestmentStore,
@@ -18,6 +12,10 @@ import type { Stock } from "@mobile/features/investments/types/stock";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import { useAccountValuation } from "@mobile/features/investments/utils/use-account-valuation";
 import { stockPriceKey } from "@mobile/features/investments/utils/use-stock-prices";
+import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
+import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
+import { findInProgressForAccount } from "@mobile/features/rebalancing/utils/rebalancing-session";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { savePreferences } from "@mobile/lib/preferences";
 import { usePreferencesStore } from "@mobile/lib/preferences-store";
@@ -30,15 +28,7 @@ import {
 } from "@mobile/seed-design/ui/chip-tabs";
 import { List, ListButtonItem, ListDivider } from "@mobile/seed-design/ui/list";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
-import {
-  calculateReturnRate,
-  formatReturnRate,
-  formatSignedWon,
-  formatWithCommas,
-  numberToKorean,
-  parseNumericString,
-} from "@mobile/utils/number-format";
-import { formatProfitWon } from "@mobile/utils/profit-color";
+import { numberToKorean, parseNumericString } from "@mobile/utils/number-format";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 import type { HoldingsSortOption } from "@seedbook/domain/holdings-sort";
@@ -50,6 +40,7 @@ import {
   sortOptionLabel,
 } from "../../_components/investment-sheets";
 import { AccountSettingsSheet, EditAmountSheet, EditHoldingSheet } from "./account-edit-sheets";
+import { AccountOverview } from "./account-overview";
 import { AccountPortfolioTab } from "./account-portfolio-tab";
 import { AccountValueRecords } from "./account-value-records";
 
@@ -135,10 +126,17 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
   // 합계를 고칠 때 첫 항목 하나로 합친다.
   const [firstCash, ...otherCash] = cashItems;
 
-  // 현재 시세 기반 합계 (`liveAccountValue` 와 같은 규칙 — 목록·합계도 이 값을 쓴다).
-  const displayValue = totalValue;
-  const profit = displayValue - item.principal;
-  const returnRate = calculateReturnRate(displayValue, item.principal);
+  // 금액 옆 `!` — 계좌 목록의 "기준 벗어남" 과 같은 판정. 리밸런싱이 진행 중이면 그쪽이 먼저라 붙이지 않는다.
+  const portfolios = usePortfolioStore((s) => s.portfolios);
+  const inProgress = useRebalancingStore(
+    (s) => findInProgressForAccount(s.sessions, item.id) !== undefined
+  );
+  const needsRebalance = useMemo(
+    () =>
+      !inProgress &&
+      linkedPortfolioStatus(item.id, portfolios, [item], prices)?.state === "needs-rebalancing",
+    [inProgress, item, portfolios, prices]
+  );
 
   const existingHoldingKeys = useMemo(
     () =>
@@ -178,40 +176,14 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
   return (
     <div className="pb-x4">
       <PriceAsOfBanner prices={prices} />
-      {/* 평가금액 → 수익 → 투자원금·현금성 자산 순서. 상세라서 만원 단위로 줄이지 않고 1원까지 보여준다. */}
-      <div>
-        <section className="px-x4 pt-x4 pb-x3">
-          <p className="flex flex-wrap items-baseline gap-x-x2">
-            <span className="t9-bold tabular-nums">
-              {m.accounts_detail_total_won({ amount: formatWithCommas(Math.round(displayValue)) })}
-            </span>
-            {/* 큰 금액을 한눈에 읽도록 만원 단위 한글 금액을 작게 덧붙인다. */}
-            <span className="t4-regular text-fg-neutral-subtle tabular-nums">
-              {numberToKorean(displayValue) || m.common_zero_won()}
-            </span>
-          </p>
-          <p className={`t4-medium mt-x1 tabular-nums ${profitToneClass(profit)}`}>
-            {formatProfitWon(profit)} ({formatReturnRate(returnRate)})
-          </p>
-          {/* 투자원금·현금성 자산은 수익 아래 테두리 박스 안에 한 줄씩. 각 줄 오른쪽 [수정] 버튼으로 편집한다. */}
-          <div className="border-stroke-neutral-muted rounded-r3 mt-x3 border-2 flex flex-col gap-y-x3 px-x4 py-x3">
-            <InlineAmount
-              label={m.accounts_detail_principal_label()}
-              value={
-                item.principal
-                  ? m.accounts_detail_principal_value({ amount: formatWithCommas(item.principal) })
-                  : m.accounts_detail_principal_empty()
-              }
-              onEdit={() => setEditing({ kind: "initial" })}
-            />
-            <InlineAmount
-              label={cashLabel}
-              value={formatSignedWon(cashTotal)}
-              onEdit={() => setEditing({ kind: "cash" })}
-            />
-          </div>
-        </section>
-      </div>
+      <AccountOverview
+        value={totalValue}
+        principal={item.principal}
+        cashTotal={cashTotal}
+        needsRebalance={needsRebalance}
+        onEditPrincipal={() => setEditing({ kind: "initial" })}
+        onEditCash={() => setEditing({ kind: "cash" })}
+      />
 
       <ChipTabsRoot
         value={tab}
@@ -286,10 +258,8 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
                         </span>
                       }
                       detail={
-                        // 수량은 이 줄에서 고치므로 "수정" 표시도 수량 옆에 둔다.
-                        <span className="t4-regular text-fg-neutral-muted mt-x0_5 inline-flex items-center gap-x1">
+                        <span className="t4-regular text-fg-neutral-muted mt-x0_5 block">
                           {detail}
-                          <EditHint />
                         </span>
                       }
                       suffix={
@@ -356,6 +326,7 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
         key={`initial-${editing?.kind === "initial"}`}
         {...sheetProps(editing?.kind === "initial")}
         title={m.accounts_detail_principal_label()}
+        description={m.accounts_detail_principal_description()}
         value={item.principal}
         onSave={(value) => updateInvestment(item.id, "principal", value)}
       />

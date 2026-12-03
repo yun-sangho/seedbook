@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { useCopyVersion } from "@mobile/lib/live-copy";
-import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { m } from "@seedbook/domain/copy";
 
 /*
@@ -17,40 +16,6 @@ export function TabToolbar({ meta, children }: { meta?: ReactNode; children?: Re
         </span>
       )}
       <div className="ml-auto flex items-center">{children}</div>
-    </div>
-  );
-}
-
-/**
- * 박스 안의 "라벨 값 · [수정]" 한 줄. 보조 정보라 옅은 색·보통 굵기로 두고,
- * 편집은 오른쪽의 xsmall 버튼으로 연다 (행 전체가 아니라 버튼만 눌림).
- */
-export function InlineAmount({
-  label,
-  value,
-  onEdit,
-}: {
-  label: string;
-  value: string;
-  onEdit?: () => void;
-}) {
-  useCopyVersion();
-  return (
-    <div className="flex items-center justify-between gap-x2">
-      <span className="t5-regular text-fg-neutral-muted flex min-w-0 items-center gap-x1">
-        <span>{label}</span>
-        <span className="truncate tabular-nums">{value}</span>
-      </span>
-      {onEdit && (
-        <ActionButton
-          variant="neutralWeak"
-          size="xsmall"
-          onClick={onEdit}
-          aria-label={m.common_edit_label({ label })}
-        >
-          {m.common_edit()}
-        </ActionButton>
-      )}
     </div>
   );
 }

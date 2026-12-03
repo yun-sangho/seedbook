@@ -16,7 +16,7 @@ registerBundledCopy("ko", {
   accounts_add_holding_quantity_unit: "주",
   accounts_add_holding_submit: "추가하기",
   accounts_add_holding_title: "종목 추가",
-  accounts_add_kind_description: "계좌 유형을 선택하세요",
+  accounts_add_kind_description: "계좌 유형을 골라주세요",
   accounts_add_source_description: "{kind} · 수량은 추가 후 입력합니다",
   accounts_add_source_title: "어떤 종목으로 시작할까요?",
   accounts_add_title: "투자 계좌 추가",
@@ -33,14 +33,17 @@ registerBundledCopy("ko", {
   accounts_detail_holding_price: "주당 {price}원",
   accounts_detail_holding_unnamed: "(미지정)",
   accounts_detail_holding_unselected: "종목 미선택",
-  accounts_detail_holdings_empty: "보유 종목이 없습니다.",
+  accounts_detail_holdings_empty: "보유 종목이 없어요.",
   accounts_detail_holdings_sort_title: "보유 종목 정렬",
   accounts_detail_holdings_summary: "{count}종목 · {value}",
   accounts_detail_not_found_title: "계좌를 찾을 수 없어요",
+  accounts_detail_portfolio_create: "포트폴리오 만들기",
   accounts_detail_portfolio_link: "포트폴리오 연결하기",
   accounts_detail_portfolio_outside: "기준 벗어남 {count}개",
   accounts_detail_prices_loading: "시세 불러오는 중",
+  accounts_detail_principal_description: "이 계좌에 지금까지 넣은 돈을 합친 금액이에요.",
   accounts_detail_principal_empty: "입력",
+  accounts_detail_principal_hint: "투자원금을 넣으면 수익이 보여요",
   accounts_detail_principal_label: "투자원금",
   accounts_detail_principal_value: "{amount}원",
   accounts_detail_tab_holdings: "보유 종목",
@@ -52,6 +55,7 @@ registerBundledCopy("ko", {
   accounts_edit_delete: "삭제",
   accounts_edit_delete_confirm_description: "보유 종목, 현금, 기록이 모두 삭제됩니다.",
   accounts_edit_delete_confirm_title: "\"{name}\" 계좌를 삭제할까요?",
+  accounts_edit_holding_delete_confirm_title: "\"{name}\" 종목을 삭제할까요?",
   accounts_edit_holding_fallback_name: "종목",
   accounts_edit_holding_no_price: "시세 정보 없음",
   accounts_edit_holding_price: "주당 {price}원",
@@ -86,7 +90,6 @@ registerBundledCopy("ko", {
   accounts_list_holdings_sort_title: "보유 종목 정렬",
   accounts_list_monthly_empty: "기록이 없습니다.",
   accounts_list_row_in_progress: "리밸런싱 진행 중",
-  accounts_list_row_outside: "기준 벗어남",
   accounts_list_sort_title: "계좌 정렬",
   accounts_list_sort_value_asc: "평가액 낮은 순",
   accounts_list_sort_value_desc: "평가액 높은 순",
@@ -150,7 +153,6 @@ registerBundledCopy("ko", {
   common_date_full: "{year}년 {month}월 {day}일",
   common_delete: "삭제",
   common_edit: "수정",
-  common_edit_label: "{label} 수정",
   common_go_back: "돌아가기",
   common_holding_unnamed: "(미지정)",
   common_later: "나중에",
@@ -207,7 +209,7 @@ registerBundledCopy("ko", {
   common_stock_search_added: "{market} · {ticker} · 이미 추가됨",
   common_stock_search_empty: "검색 결과 없음",
   common_stock_search_failed: "검색에 실패했습니다",
-  common_stock_search_hint: "종목명 또는 종목코드를 입력하세요",
+  common_stock_search_hint: "종목명이나 종목코드를 입력해주세요",
   common_stock_search_loading: "검색 중...",
   common_stock_search_placeholder: "종목명 / 종목코드",
   common_stock_search_title: "종목 검색",
@@ -406,8 +408,8 @@ registerBundledCopy("ko", {
   portfolios_detail_total_won: "{amount}원",
   portfolios_drift_mode_absolute: "똑같은 폭으로",
   portfolios_drift_mode_relative: "목표에 비례해서",
-  portfolios_drift_rule_absolute: "목표 비중에서 {threshold}%p 넘게",
-  portfolios_drift_rule_relative: "목표 비중의 {threshold}% 넘게",
+  portfolios_drift_rule_absolute: "비중에서 {threshold}%p 넘게",
+  portfolios_drift_rule_relative: "비중의 {threshold}% 넘게",
   portfolios_drift_sheet_mode_label: "벗어남을 재는 방식",
   portfolios_drift_sheet_notify: "이 포트폴리오 비중 알림 받기",
   portfolios_drift_sheet_save: "저장",
@@ -549,7 +551,7 @@ registerBundledCopy("ko", {
   rebalancing_account_in_progress_action: "진행 중인 리밸런싱 보기",
   rebalancing_account_in_progress_notice: "이 계좌에 진행 중인 리밸런싱이 있어요. 먼저 마치거나 삭제한 뒤 새로 시작할 수 있어요.",
   rebalancing_account_negative_cash: "현금이 마이너스(미수)예요. 그만큼 매수는 줄이고 매도는 늘려 계산해요.",
-  rebalancing_account_percent_line: "목표 {target}% · 지금 {actual}%",
+  rebalancing_account_percent_line: "비중 {target}% · 지금 {actual}%",
   rebalancing_account_prices_needed_for_plan: "종목 시세를 모두 알아야 계산할 수 있어요.",
   rebalancing_account_prices_needed_for_weights: "종목 시세를 모두 알아야 비중을 계산할 수 있어요.",
   rebalancing_account_recheck_prices: "시세 다시 확인",
@@ -1049,7 +1051,7 @@ export const m = {
   /** 종목 추가 */
   accounts_add_holding_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_add_holding_title", inputs, options),
-  /** 계좌 유형을 선택하세요 */
+  /** 계좌 유형을 골라주세요 */
   accounts_add_kind_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_add_kind_description", inputs, options),
   /** {kind} · 수량은 추가 후 입력합니다 */
@@ -1100,7 +1102,7 @@ export const m = {
   /** 종목 미선택 */
   accounts_detail_holding_unselected: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_holding_unselected", inputs, options),
-  /** 보유 종목이 없습니다. */
+  /** 보유 종목이 없어요. */
   accounts_detail_holdings_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_holdings_empty", inputs, options),
   /** 보유 종목 정렬 */
@@ -1112,6 +1114,9 @@ export const m = {
   /** 계좌를 찾을 수 없어요 */
   accounts_detail_not_found_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_not_found_title", inputs, options),
+  /** 포트폴리오 만들기 */
+  accounts_detail_portfolio_create: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_portfolio_create", inputs, options),
   /** 포트폴리오 연결하기 */
   accounts_detail_portfolio_link: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_portfolio_link", inputs, options),
@@ -1121,9 +1126,15 @@ export const m = {
   /** 시세 불러오는 중 */
   accounts_detail_prices_loading: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_prices_loading", inputs, options),
+  /** 이 계좌에 지금까지 넣은 돈을 합친 금액이에요. */
+  accounts_detail_principal_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_principal_description", inputs, options),
   /** 입력 */
   accounts_detail_principal_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_principal_empty", inputs, options),
+  /** 투자원금을 넣으면 수익이 보여요 */
+  accounts_detail_principal_hint: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_detail_principal_hint", inputs, options),
   /** 투자원금 */
   accounts_detail_principal_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_detail_principal_label", inputs, options),
@@ -1157,6 +1168,9 @@ export const m = {
   /** "{name}" 계좌를 삭제할까요? */
   accounts_edit_delete_confirm_title: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_edit_delete_confirm_title", inputs, options),
+  /** "{name}" 종목을 삭제할까요? */
+  accounts_edit_holding_delete_confirm_title: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_edit_holding_delete_confirm_title", inputs, options),
   /** 종목 */
   accounts_edit_holding_fallback_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_edit_holding_fallback_name", inputs, options),
@@ -1259,9 +1273,6 @@ export const m = {
   /** 리밸런싱 진행 중 */
   accounts_list_row_in_progress: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_list_row_in_progress", inputs, options),
-  /** 기준 벗어남 */
-  accounts_list_row_outside: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_list_row_outside", inputs, options),
   /** 계좌 정렬 */
   accounts_list_sort_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_list_sort_title", inputs, options),
@@ -1451,9 +1462,6 @@ export const m = {
   /** 수정 */
   common_edit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_edit", inputs, options),
-  /** {label} 수정 */
-  common_edit_label: (inputs: { label: CopyValue }, options?: CopyOptions): string =>
-    copyText("common_edit_label", inputs, options),
   /** 돌아가기 */
   common_go_back: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_go_back", inputs, options),
@@ -1622,7 +1630,7 @@ export const m = {
   /** 검색에 실패했습니다 */
   common_stock_search_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_stock_search_failed", inputs, options),
-  /** 종목명 또는 종목코드를 입력하세요 */
+  /** 종목명이나 종목코드를 입력해주세요 */
   common_stock_search_hint: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_stock_search_hint", inputs, options),
   /** 검색 중... */
@@ -2219,10 +2227,10 @@ export const m = {
   /** 목표에 비례해서 */
   portfolios_drift_mode_relative: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_drift_mode_relative", inputs, options),
-  /** 목표 비중에서 {threshold}%p 넘게 */
+  /** 비중에서 {threshold}%p 넘게 */
   portfolios_drift_rule_absolute: (inputs: { threshold: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_drift_rule_absolute", inputs, options),
-  /** 목표 비중의 {threshold}% 넘게 */
+  /** 비중의 {threshold}% 넘게 */
   portfolios_drift_rule_relative: (inputs: { threshold: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_drift_rule_relative", inputs, options),
   /** 벗어남을 재는 방식 */
@@ -2648,7 +2656,7 @@ export const m = {
   /** 현금이 마이너스(미수)예요. 그만큼 매수는 줄이고 매도는 늘려 계산해요. */
   rebalancing_account_negative_cash: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_account_negative_cash", inputs, options),
-  /** 목표 {target}% · 지금 {actual}% */
+  /** 비중 {target}% · 지금 {actual}% */
   rebalancing_account_percent_line: (inputs: { target: CopyValue; actual: CopyValue }, options?: CopyOptions): string =>
     copyText("rebalancing_account_percent_line", inputs, options),
   /** 종목 시세를 모두 알아야 계산할 수 있어요. */
