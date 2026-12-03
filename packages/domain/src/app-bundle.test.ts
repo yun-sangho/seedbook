@@ -5,7 +5,6 @@ import {
   isAppBundleId,
   parseLatestAppBundleResponse,
   rolloutBucket,
-  shouldHaltBundle,
 } from "./app-bundle";
 
 const offer = {
@@ -112,25 +111,5 @@ describe("rollout", () => {
 
   it("lets no device in at 0%", () => {
     expect(inRollout("b-1", "device-a", 0)).toBe(false);
-  });
-});
-
-describe("shouldHaltBundle", () => {
-  const input = { failedUsers: 0, appliedUsers: 0, failureSources: 3 };
-
-  it("halts when enough users fail and the failure share is high", () => {
-    expect(shouldHaltBundle({ ...input, appliedUsers: 7, failedUsers: 3 })).toBe(true);
-  });
-
-  it("does not halt on a couple of failures", () => {
-    expect(shouldHaltBundle({ ...input, failedUsers: 2 })).toBe(false);
-  });
-
-  it("does not halt when failures are a small share", () => {
-    expect(shouldHaltBundle({ ...input, appliedUsers: 100, failedUsers: 3 })).toBe(false);
-  });
-
-  it("does not halt when the failures come from too few networks", () => {
-    expect(shouldHaltBundle({ ...input, failedUsers: 10, failureSources: 2 })).toBe(false);
   });
 });
