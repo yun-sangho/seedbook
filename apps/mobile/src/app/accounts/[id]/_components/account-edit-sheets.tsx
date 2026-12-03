@@ -111,52 +111,62 @@ export function EditHoldingSheet({
 }) {
   useCopyVersion();
   const [quantity, setQuantity] = useState(() => toDraft(holding.quantity));
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const parsed = parseNumericString(quantity);
   const subtotal = price !== null && parsed > 0 ? price * parsed : null;
+  const name = holding.name || holding.ticker || m.accounts_edit_holding_fallback_name();
 
   return (
-    <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
-      <BottomSheetContent
-        title={holding.name || holding.ticker || m.accounts_edit_holding_fallback_name()}
-        description={
-          holding.market && holding.ticker ? `${holding.market} · ${holding.ticker}` : undefined
-        }
-        showHandle
-      >
-        <BottomSheetBody>
-          <TextField
-            label={m.accounts_edit_holding_quantity_label()}
-            value={quantity}
-            onValueChange={({ value }) => setQuantity(formatMoneyDraft(value))}
-            suffix={m.accounts_edit_holding_quantity_unit()}
-            description={
-              price === null
-                ? m.accounts_edit_holding_no_price()
-                : subtotal === null
-                  ? m.accounts_edit_holding_price({ price: price.toLocaleString() })
-                  : m.accounts_edit_holding_price_with_value({
-                      price: price.toLocaleString(),
-                      value: numberToKorean(subtotal),
-                    })
-            }
-          >
-            <TextFieldInput inputMode="numeric" placeholder="0" autoFocus />
-          </TextField>
-        </BottomSheetBody>
-        <BottomSheetFooter>
-          <SheetActions
-            onSave={() => {
-              onSave(quantity);
-              onOpenChange(false);
-            }}
-            onDelete={() => {
-              onDelete();
-              onOpenChange(false);
-            }}
-          />
-        </BottomSheetFooter>
-      </BottomSheetContent>
-    </BottomSheetRoot>
+    <>
+      <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
+        <BottomSheetContent
+          title={name}
+          description={
+            holding.market && holding.ticker ? `${holding.market} · ${holding.ticker}` : undefined
+          }
+          showHandle
+        >
+          <BottomSheetBody>
+            <TextField
+              label={m.accounts_edit_holding_quantity_label()}
+              value={quantity}
+              onValueChange={({ value }) => setQuantity(formatMoneyDraft(value))}
+              suffix={m.accounts_edit_holding_quantity_unit()}
+              description={
+                price === null
+                  ? m.accounts_edit_holding_no_price()
+                  : subtotal === null
+                    ? m.accounts_edit_holding_price({ price: price.toLocaleString() })
+                    : m.accounts_edit_holding_price_with_value({
+                        price: price.toLocaleString(),
+                        value: numberToKorean(subtotal),
+                      })
+              }
+            >
+              <TextFieldInput inputMode="numeric" placeholder="0" autoFocus />
+            </TextField>
+          </BottomSheetBody>
+          <BottomSheetFooter>
+            <SheetActions
+              onSave={() => {
+                onSave(quantity);
+                onOpenChange(false);
+              }}
+              onDelete={() => setConfirmOpen(true)}
+            />
+          </BottomSheetFooter>
+        </BottomSheetContent>
+      </BottomSheetRoot>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={m.accounts_edit_holding_delete_confirm_title({ name })}
+        onConfirm={() => {
+          onDelete();
+          onOpenChange(false);
+        }}
+      />
+    </>
   );
 }
 

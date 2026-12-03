@@ -105,7 +105,8 @@ export function RebalancingListMobile() {
                   {rowIndex > 0 && <ListDivider inset />}
                   <ListButtonItem
                     // 이름이 길면 말줄임하도록 제목·설명을 행 너비로 늘린다 (SEED 목록 본문은 내용 너비로 줄어든다).
-                    className="[&>*]:self-stretch"
+                    // min-w-0: 공백 없는 긴 이름이 본문을 늘려 화살표를 화면 밖으로 밀지 않게.
+                    className="min-w-0 [&>*]:self-stretch"
                     onClick={() =>
                       inProgress
                         ? push("RebalancingSession", { id: inProgress.id })

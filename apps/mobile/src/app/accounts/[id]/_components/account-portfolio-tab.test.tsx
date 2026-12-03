@@ -7,6 +7,7 @@ import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-s
 import type { PortfolioAllocation, PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
+import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccountPortfolioTab } from "./account-portfolio-tab";
@@ -64,6 +65,7 @@ const prices = new Map([
 afterEach(() => {
   usePortfolioStore.setState({ portfolios: [] });
   useRebalancingStore.setState({ sessions: [] });
+  usePreferencesStore.setState({ portfolioStockSortOption: "driftDesc" });
   push.mockClear();
 });
 
@@ -72,16 +74,19 @@ describe("AccountPortfolioTab", () => {
     usePortfolioStore.setState({ portfolios: [portfolio()] });
     render(<AccountPortfolioTab account={account} prices={prices} />);
 
+    // 벗어난 개수는 포트폴리오 행이 아니라 정렬 버튼이 있는 줄에.
     const row = screen.getByRole("button", { name: /안정형/ });
-    expect(within(row).getByText("기준 벗어남 2개")).toBeTruthy();
+    expect(within(row).queryByText("기준 벗어남 2개")).toBeNull();
+    const count = screen.getByText("기준 벗어남 2개");
+    expect(count.closest("div")?.textContent).toContain("기준에서 먼 순");
   });
 
   it("compares each stock's target and current weight", () => {
     usePortfolioStore.setState({ portfolios: [portfolio()] });
     render(<AccountPortfolioTab account={account} prices={prices} />);
 
-    expect(screen.getByText("목표 50.0% · 지금 60.0%")).toBeTruthy();
-    expect(screen.getByText("목표 50.0% · 지금 40.0%")).toBeTruthy();
+    expect(screen.getByText("비중 50.0% · 지금 60.0%")).toBeTruthy();
+    expect(screen.getByText("비중 50.0% · 지금 40.0%")).toBeTruthy();
   });
 
   it("opens the portfolio", () => {
@@ -141,9 +146,30 @@ describe("AccountPortfolioTab", () => {
     expect(usePortfolioStore.getState().portfolios[0]?.accountIds).toEqual(["acc-1"]);
   });
 
-  it("has nothing to link without portfolios", () => {
+  it("makes a portfolio linked to this account when there is none", () => {
     render(<AccountPortfolioTab account={account} prices={prices} />);
 
     expect(screen.queryByRole("button", { name: "포트폴리오 연결하기" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "포트폴리오 만들기" }));
+    const [created] = usePortfolioStore.getState().portfolios;
+    expect(created?.accountIds).toEqual(["acc-1"]);
+    expect(push).toHaveBeenCalledWith("PortfolioDetail", { id: created?.id });
+  });
+
+  it("shows a sort control instead of the rule line", () => {
+    usePortfolioStore.setState({ portfolios: [portfolio()] });
+    render(<AccountPortfolioTab account={account} prices={prices} />);
+
+    expect(screen.queryByText(/^기준:/)).toBeNull();
+    expect(screen.getByRole("button", { name: /기준에서 먼 순/ })).toBeTruthy();
+  });
+
+  it("sorts the weight rows by name", () => {
+    usePreferencesStore.setState({ portfolioStockSortOption: "nameDesc" });
+    usePortfolioStore.setState({ portfolios: [portfolio()] });
+    render(<AccountPortfolioTab account={account} prices={prices} />);
+
+    const names = screen.getAllByText(/^종목[AB]$/).map((el) => el.textContent);
+    expect(names).toEqual(["종목B", "종목A"]);
   });
 });

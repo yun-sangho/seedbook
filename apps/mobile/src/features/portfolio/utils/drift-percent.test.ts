@@ -75,19 +75,19 @@ describe("driftUnit", () => {
 describe("describeDriftRule", () => {
   it("reads a relative rule as a share of the target weight", () => {
     expect(describeDriftRule({ driftMode: "relative", driftThresholdPercent: 15 })).toBe(
-      "목표 비중의 15% 넘게"
+      "비중의 15% 넘게"
     );
   });
 
   it("reads an absolute rule as a %p difference in weight", () => {
     expect(describeDriftRule({ driftMode: "absolute", driftThresholdPercent: 5 })).toBe(
-      "목표 비중에서 5%p 넘게"
+      "비중에서 5%p 넘게"
     );
   });
 
   it("keeps decimal thresholds", () => {
     expect(describeDriftRule({ driftMode: "absolute", driftThresholdPercent: 2.5 })).toBe(
-      "목표 비중에서 2.5%p 넘게"
+      "비중에서 2.5%p 넘게"
     );
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PortfolioStockRow } from "./portfolio-stock-rows";
-import { sortPortfolioStockRows } from "./sort-portfolio-stock-rows";
+import { sortGapRows, sortPortfolioStockRows } from "./sort-portfolio-stock-rows";
 
 function row(
   key: string,
@@ -103,5 +103,46 @@ describe("sortPortfolioStockRows", () => {
     sortPortfolioStockRows(rows, "evalDesc", "relative");
 
     expect(keys(rows)).toEqual(["low", "high"]);
+  });
+});
+
+function gapRow(name: string, targetPercent: number, actualPercent: number, actualValue = 0) {
+  return {
+    allocationId: name,
+    market: "KOSPI",
+    ticker: name,
+    name,
+    targetPercent,
+    actualPercent,
+    gapPercent: targetPercent - actualPercent,
+    targetValue: 0,
+    actualValue,
+    gapValue: 0,
+    action: "hold" as const,
+  };
+}
+
+describe("sortGapRows", () => {
+  it("puts the largest drift first, whichever direction it goes", () => {
+    const rows = [gapRow("가", 20, 21), gapRow("나", 20, 10), gapRow("다", 20, 26)];
+    expect(sortGapRows(rows, "driftDesc", "absolute").map((r) => r.name)).toEqual([
+      "나",
+      "다",
+      "가",
+    ]);
+  });
+
+  it("sorts by current value", () => {
+    const rows = [gapRow("가", 10, 10, 100), gapRow("나", 10, 10, 300), gapRow("다", 10, 10, 200)];
+    expect(sortGapRows(rows, "evalDesc", "absolute").map((r) => r.name)).toEqual([
+      "나",
+      "다",
+      "가",
+    ]);
+  });
+
+  it("sorts by name", () => {
+    const rows = [gapRow("다", 10, 10), gapRow("가", 10, 10), gapRow("나", 10, 10)];
+    expect(sortGapRows(rows, "nameAsc", "absolute").map((r) => r.name)).toEqual(["가", "나", "다"]);
   });
 });
