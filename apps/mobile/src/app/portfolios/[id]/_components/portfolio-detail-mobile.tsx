@@ -38,11 +38,12 @@ import { EditDriftThresholdSheet, PortfolioSettingsSheet } from "./portfolio-edi
 import { PortfolioGoalsTab } from "./portfolio-goals-tab";
 import { EditPlantWishSheet, type PlantRowAction } from "./portfolio-plant-card";
 import { PortfolioProgressTab } from "./portfolio-progress-tab";
+import { PortfolioRecordsTab } from "./portfolio-records-tab";
 import { PortfolioRuleSection } from "./portfolio-rule-section";
 import { PortfolioStocksTab } from "./portfolio-stocks-tab";
 import { PortfolioSummaryHeader } from "./portfolio-summary-header";
 
-type Tab = "progress" | "stocks" | "accounts" | "goals";
+type Tab = "progress" | "stocks" | "accounts" | "goals" | "records";
 
 /** 탭 내용의 위 간격 — 모든 탭이 같은 높이에서 시작한다 (탭 안쪽에는 따로 두지 않는다). */
 const TAB_PANEL_CLASS = "pt-x2";
@@ -129,6 +130,12 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   // 저장된 평가금액이 아니라 지금 시세로 다시 계산한 금액을 보여준다 (계좌 상세와 같은 값).
   const linkedAccounts = useLiveAccounts(storedLinkedAccounts);
   const linkedCount = linkedAccounts.length;
+  // 기록 탭은 계좌 id 만 본다 — 시세가 바뀌어도 다시 더하지 않게 id 로만 다시 만든다.
+  const linkedIdsKey = storedLinkedAccounts.map((inv) => inv.id).join(",");
+  const linkedAccountIds = useMemo(
+    () => (linkedIdsKey ? linkedIdsKey.split(",") : []),
+    [linkedIdsKey]
+  );
   const linkedTotals = useMemo(() => summarizeAccounts(linkedAccounts), [linkedAccounts]);
   // 계좌별 기준 안/기준 벗어남 — 목표 탭의 기준 줄과 계좌 탭의 목록이 같은 판정을 쓴다.
   const linkedHoldings = useMemo(
@@ -235,6 +242,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
             <ChipTabsTrigger value="goals">
               {m.portfolios_detail_tab_goals({ count: goals.length })}
             </ChipTabsTrigger>
+            <ChipTabsTrigger value="records">{m.portfolios_detail_tab_records()}</ChipTabsTrigger>
           </ChipTabsList>
         </div>
 
@@ -267,6 +275,10 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
             goals={goals}
             onOpenGoal={(goal) => push("PortfolioGoal", { id: portfolio.id, goal })}
           />
+        </ChipTabsContent>
+
+        <ChipTabsContent value="records" className={TAB_PANEL_CLASS}>
+          <PortfolioRecordsTab portfolioId={portfolio.id} linkedAccountIds={linkedAccountIds} />
         </ChipTabsContent>
       </ChipTabsRoot>
 

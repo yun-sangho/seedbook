@@ -397,6 +397,7 @@ registerBundledCopy("ko", {
   portfolios_detail_tab_accounts: "계좌 {count}",
   portfolios_detail_tab_goals: "목표 {count}",
   portfolios_detail_tab_progress: "진행 상황",
+  portfolios_detail_tab_records: "기록",
   portfolios_detail_tab_stocks: "종목 {count}",
   portfolios_detail_title_fallback: "포트폴리오",
   portfolios_detail_total_won: "{amount}원",
@@ -497,6 +498,8 @@ registerBundledCopy("ko", {
   portfolios_plant_wilt_heavy: "많이 시들었어요",
   portfolios_plant_wilt_light: "시들기 시작했어요",
   portfolios_plant_wilt_medium: "시들해요",
+  portfolios_records_no_accounts: "연결된 계좌가 없어요.",
+  portfolios_records_note: "지금 연결된 계좌들의 기록을 더했어요.",
   portfolios_settings_delete: "삭제",
   portfolios_settings_delete_confirm_description: "목표 비중과 메모가 모두 삭제됩니다.",
   portfolios_settings_delete_confirm_title: "\"{name}\" 포트폴리오를 삭제할까요?",
@@ -2186,6 +2189,9 @@ export const m = {
   /** 진행 상황 */
   portfolios_detail_tab_progress: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_tab_progress", inputs, options),
+  /** 기록 */
+  portfolios_detail_tab_records: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_tab_records", inputs, options),
   /** 종목 {count} */
   portfolios_detail_tab_stocks: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_detail_tab_stocks", inputs, options),
@@ -2486,6 +2492,12 @@ export const m = {
   /** 시들해요 */
   portfolios_plant_wilt_medium: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_wilt_medium", inputs, options),
+  /** 연결된 계좌가 없어요. */
+  portfolios_records_no_accounts: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_records_no_accounts", inputs, options),
+  /** 지금 연결된 계좌들의 기록을 더했어요. */
+  portfolios_records_note: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_records_note", inputs, options),
   /** 삭제 */
   portfolios_settings_delete: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_settings_delete", inputs, options),
