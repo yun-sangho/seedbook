@@ -811,7 +811,7 @@ registerBundledCopy("ko", {
   settings_drift_intro: "기준을 벗어난 날 장이 끝나면 알려요.",
   settings_drift_portfolio_detail: "{rule} 넘게 벗어나면",
   settings_drift_repeat_section: "알림 반복",
-  settings_login_intro: "여러 로그인 수단을 연결해 두면 어느 쪽으로 로그인해도 같은 계정이에요. 연결하지 않은 수단으로 로그인하면 새 계정이 만들어지고 데이터가 따로 저장돼요.",
+  settings_login_intro: "여기 연결한 수단으로만 이 계정에 로그인할 수 있어요.",
   settings_login_link: "연결",
   settings_login_link_label: "{provider} 연결",
   settings_login_linked: "연결됨",
@@ -3438,7 +3438,7 @@ export const m = {
   /** 알림 반복 */
   settings_drift_repeat_section: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_drift_repeat_section", inputs, options),
-  /** 여러 로그인 수단을 연결해 두면 어느 쪽으로 로그인해도 같은 계정이에요. 연결하지 않은 수단으로 로그인하면 새 계정이 만들어지고 데이터가 따로 저장돼요. */
+  /** 여기 연결한 수단으로만 이 계정에 로그인할 수 있어요. */
   settings_login_intro: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_login_intro", inputs, options),
   /** 연결 */
