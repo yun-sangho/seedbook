@@ -104,6 +104,13 @@ function fakeServer() {
       return json({ data: { state: { investments: [...user.accounts.values()] }, version: 4 } });
     }
     if (url.startsWith("/api/storage/")) return json({ data: null });
+    // 계좌·포트폴리오 일별 기록·금액 변경 이벤트 — 모드 전환 때 기기 기록을 올리고 받는다.
+    if (url.startsWith("/api/account-snapshots") || url.startsWith("/api/portfolio-snapshots")) {
+      return method === "POST" ? json({ ok: true }) : json({ snapshots: [] });
+    }
+    if (url.startsWith("/api/account-value-events")) {
+      return method === "POST" ? json({ saved: 0 }) : json({ events: [] });
+    }
     if (url.startsWith("/api/sync/v2/pull")) {
       return json({
         protocol: 2,

@@ -6,8 +6,8 @@ import type { AccountValueSnapshot, ValueRecord } from "./account-value-history"
 import { readAccountSnapshots } from "./account-value-history-storage";
 
 /**
- * 계좌들의 하루 평가 기록 (최근 날짜부터). cloud 모드는 서버 기록(`investment_account_snapshot`, 서버 스케줄러가
- * 평일 종가로 쓴다), local 모드는 기기 기록 (`account-value-history-storage`). 두 기록은 모드를 바꿀 때 합쳐진다.
+ * 계좌들의 하루 평가 기록 (최근 날짜부터). cloud 모드는 서버 기록(`investment_account_snapshot`, 서버가 매일 23:59·
+ * 금액을 바꾼 push 뒤 쓴다), local 모드는 기기 기록 (`account-value-history-storage`). 두 기록은 모드를 바꿀 때 합쳐진다.
  */
 export async function readAccountValueRecords(
   mode: "local" | "cloud" = getStorageMode()

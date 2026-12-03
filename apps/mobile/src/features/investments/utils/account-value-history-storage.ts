@@ -7,6 +7,7 @@ import {
   parseSnapshotPayloads,
 } from "@seedbook/domain/v1/account-snapshot-record";
 import {
+  ACCOUNT_SNAPSHOT_FILLED_STORAGE_KEY,
   ACCOUNT_SNAPSHOT_STORAGE_KEY,
   type AccountValueSnapshot,
   addDays,
@@ -20,6 +21,7 @@ import {
   type HoldingsByAccount,
   type HoldingsEntry,
   mergeSnapshots,
+  recordingDays,
   type StockSymbol,
   symbolsInRange,
 } from "./account-value-history";
@@ -74,6 +76,42 @@ export async function writeEnvelopeList(
   );
 }
 
+/** 채우기를 마친 마지막 날 (`fillRange` 의 `filledThrough`). 없으면(예전 기기) null. */
+export async function readFilledThrough(key: string): Promise<string | null> {
+  const raw = await accountStorage.readEnvelope(key);
+  if (raw === null) return null;
+  try {
+    const date = (JSON.parse(raw) as { state?: { date?: unknown } }).state?.date;
+    return typeof date === "string" ? date : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function writeFilledThrough(key: string, date: string): Promise<void> {
+  await accountStorage.writeEnvelope(
+    key,
+    JSON.stringify({ state: { date }, version: ENVELOPE_VERSION })
+  );
+}
+
+/**
+ * `days` 의 기록을 `computed` 로 바꾼 목록 — 그 날 계산에 없는 옛 기록(그사이 지운 계좌, 0원이 된 포트폴리오)은 뺀다.
+ * 포트폴리오 기록도 같이 쓴다.
+ */
+export function replaceDays<S extends { date: string }>(
+  existing: readonly S[],
+  computed: readonly S[],
+  days: readonly string[],
+  merge: (preferred: readonly S[], other: readonly S[]) => S[]
+): S[] {
+  const replaced = new Set(days);
+  return merge(
+    computed,
+    existing.filter((s) => !replaced.has(s.date))
+  );
+}
+
 export async function readHoldingsHistory(): Promise<HoldingsEntry[]> {
   return (await readEnvelopeList(HOLDINGS_HISTORY_STORAGE_KEY, "entries")) as HoldingsEntry[];
 }
@@ -109,8 +147,8 @@ export type FetchDailyCloses = (
 ) => Promise<Map<string, DailyClose[]>>;
 
 /**
- * 마지막 기록 이후 빠진 평일(어제까지)을 채운다. 이미 있는 날은 건드리지 않는다. 채운 기록 수.
- * 종가를 받지 못하면 throw — 아무것도 쓰지 않고 다음에 다시 채운다.
+ * 마지막으로 채운 날 다음 날부터 어제까지를 그 날의 마지막 보유 내역 × 그 날 종가로 채운다 — 금액을 바꿔 남긴 날의
+ * 기록도 그날 마지막 값으로 바꾼다. 채운 기록 수. 종가를 받지 못하면 throw — 아무것도 쓰지 않고 다음에 다시 채운다.
  */
 export function fillMissingSnapshots({
   today = kstToday(),
@@ -121,15 +159,60 @@ export function fillMissingSnapshots({
 } = {}): Promise<number> {
   return exclusive(async () => {
     const entries = await readHoldingsHistory();
+    if (entries.length === 0) return 0;
     const existing = await readAccountSnapshots();
-    const range = fillRange(entries, existing, today);
-    if (!range) return 0;
-    const symbols = symbolsInRange(entries, range);
-    const prices = symbols.length > 0 ? await fetchCloses(symbols, range) : new Map();
-    const added = computeMissingSnapshots(entries, range, prices);
-    if (added.length > 0) await writeAccountSnapshots(mergeSnapshots(existing, added));
-    return added.length;
+    const filledThrough = await readFilledThrough(ACCOUNT_SNAPSHOT_FILLED_STORAGE_KEY);
+    const range = fillRange(entries, existing, today, filledThrough);
+    let added = 0;
+    if (range) {
+      const computed = await valueDays(entries, range, fetchCloses);
+      const days = recordingDays(entries, range, (e) => e.accounts !== null);
+      if (days.length > 0) {
+        await writeAccountSnapshots(replaceDays(existing, computed, days, mergeSnapshots));
+      }
+      added = computed.length;
+    }
+    const yesterday = addDays(today, -1);
+    if (filledThrough === null || filledThrough < yesterday) {
+      await writeFilledThrough(ACCOUNT_SNAPSHOT_FILLED_STORAGE_KEY, yesterday);
+    }
+    return added;
   });
+}
+
+/**
+ * 금액을 바꾼 뒤 — 오늘 기록을 지금 보유 내역(이력의 오늘 항목) × 지금까지의 마지막 종가로 남긴다 (덮어쓴다). 기록
+ * 중단(cloud 모드) 중이면 쓰지 않는다. 다음 날 채우기가 그날 마지막 값으로 다시 계산한다. 남긴 기록 수. 종가를 받지
+ * 못하면 throw.
+ */
+export function recordTodaySnapshots({
+  today = kstToday(),
+  fetchCloses = fetchDailyCloses,
+}: {
+  today?: string;
+  fetchCloses?: FetchDailyCloses;
+} = {}): Promise<number> {
+  return exclusive(async () => {
+    const entries = await readHoldingsHistory();
+    const range = { from: today, to: today };
+    const days = recordingDays(entries, range, (e) => e.accounts !== null);
+    if (days.length === 0) return 0;
+    const computed = await valueDays(entries, range, fetchCloses);
+    await writeAccountSnapshots(
+      replaceDays(await readAccountSnapshots(), computed, days, mergeSnapshots)
+    );
+    return computed.length;
+  });
+}
+
+async function valueDays(
+  entries: HoldingsEntry[],
+  range: DateRange,
+  fetchCloses: FetchDailyCloses
+): Promise<AccountValueSnapshot[]> {
+  const symbols = symbolsInRange(entries, range);
+  const prices = symbols.length > 0 ? await fetchCloses(symbols, range) : new Map();
+  return computeMissingSnapshots(entries, range, prices);
 }
 
 /** 종목별 종가 (범위 전 마지막 종가 포함, 날짜 오름차순). 종목·기간을 나눠 받아 합친다. */

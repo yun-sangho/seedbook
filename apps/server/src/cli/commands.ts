@@ -29,7 +29,7 @@ import {
 import { runOnce } from "@server/scheduler/job-run";
 import type { ScheduledJob } from "@server/scheduler/jobs";
 import { jobsFromEnv } from "@server/scheduler/scheduler";
-import { slotKey } from "@server/scheduler/slots";
+import { slotDate, slotKey } from "@server/scheduler/slots";
 
 /**
  * 서버 운영 명령 — 예전 stock-crawler 의 수동 실행(`crawl:*`·`snapshot:accounts`·`send-notifications`)과
@@ -44,7 +44,7 @@ import { slotKey } from "@server/scheduler/slots";
 export const USAGE = `usage: cli <command> [args]
 
   job <name> [--slot "YYYY-MM-DD HH:MM"]   run a scheduler job once for a slot (default: today's), recorded in job_run
-                                           names: stock-list (06:00), daily-close (16:30)
+                                           names: stock-list (06:00), daily-close (16:30), value-records (23:59 daily)
   crawl:stocks                             sync the stock list (Naver)
   crawl:prices [YYYY-MM-DD]                fetch daily prices (default: today, KST)
   snapshot:accounts [YYYY-MM-DD]           record account totals (investment_account_snapshot)
@@ -190,7 +190,12 @@ async function runJobCommand(args: string[], deps: CliDeps): Promise<number> {
   const slot = flagValue(flags, "--slot") ?? slotKey(deps.now(), job.at);
   if (!SLOT.test(slot)) throw new UsageError(`--slot must be "YYYY-MM-DD HH:MM": ${slot}`);
 
-  const outcome = await runOnce(deps.db, { job: job.name, slot }, job.run, deps.now);
+  const outcome = await runOnce(
+    deps.db,
+    { job: job.name, slot },
+    () => job.run(slotDate(slot)),
+    deps.now
+  );
   deps.out(`job ${job.name} ${slot}: ${outcome}`);
   if (outcome === "already-done") {
     deps.out("already done for this slot — pass another --slot, or run the steps directly");

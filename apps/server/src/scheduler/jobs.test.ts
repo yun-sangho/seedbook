@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@seedbook/database", () => mocks);
 
-const { DEFAULT_JOBS, runDailyClose, runStockList } = await import("./jobs");
+const { DEFAULT_JOBS, runDailyClose, runStockList, runValueRecords } = await import("./jobs");
 
 beforeEach(() => {
   mocks.syncStockList.mockReset().mockResolvedValue(undefined);
@@ -23,10 +23,11 @@ beforeEach(() => {
 });
 
 describe("DEFAULT_JOBS", () => {
-  it("runs the stock list at 06:00 and the daily close at 16:30 (the old crawler's default cron)", () => {
-    expect(DEFAULT_JOBS.map((job) => `${job.name}@${job.at}`)).toEqual([
-      "stock-list@06:00",
-      "daily-close@16:30",
+  it("runs the stock list at 06:00 and the daily close at 16:30 on weekdays, and the value records at 23:59 every day", () => {
+    expect(DEFAULT_JOBS.map((job) => `${job.name}@${job.at} ${job.days ?? "weekdays"}`)).toEqual([
+      "stock-list@06:00 weekdays",
+      "daily-close@16:30 weekdays",
+      "value-records@23:59 daily",
     ]);
   });
 });
@@ -40,47 +41,58 @@ describe("runStockList", () => {
 });
 
 describe("runDailyClose", () => {
-  it("syncs the list, then prices, then records accounts and portfolios, then notifies", async () => {
+  it("syncs the list, then prices, then notifies — value records are a separate job", async () => {
     const order: string[] = [];
     mocks.syncStockList.mockImplementation(async () => void order.push("list"));
     mocks.syncStockPrices.mockImplementation(async () => void order.push("prices"));
-    mocks.snapshotAccounts.mockImplementation(async () => {
-      order.push("snapshots");
-      return true;
-    });
-    mocks.snapshotPortfolios.mockImplementation(async () => {
-      order.push("portfolio-snapshots");
-      return true;
-    });
     mocks.sendNotifications.mockImplementation(async () => {
       order.push("notifications");
       return true;
     });
 
     await runDailyClose();
-    expect(order).toEqual(["list", "prices", "snapshots", "portfolio-snapshots", "notifications"]);
+    expect(order).toEqual(["list", "prices", "notifications"]);
+    expect(mocks.snapshotAccounts).not.toHaveBeenCalled();
+    expect(mocks.snapshotPortfolios).not.toHaveBeenCalled();
   });
 
-  it("does not notify when recording accounts failed, and fails the job", async () => {
-    mocks.snapshotAccounts.mockResolvedValue(false);
-    await expect(runDailyClose()).rejects.toThrow("account snapshots failed");
-    expect(mocks.sendNotifications).not.toHaveBeenCalled();
-  });
-
-  it("still notifies when recording portfolios failed, then fails the job so it runs again", async () => {
-    mocks.snapshotPortfolios.mockResolvedValue(false);
-    await expect(runDailyClose()).rejects.toThrow("portfolio snapshots failed");
-    expect(mocks.sendNotifications).toHaveBeenCalledOnce();
-  });
-
-  it("does not record accounts when fetching prices failed (no stale closes)", async () => {
+  it("does not notify when fetching prices failed (no stale closes)", async () => {
     mocks.syncStockPrices.mockRejectedValue(new Error("naver down"));
     await expect(runDailyClose()).rejects.toThrow("naver down");
-    expect(mocks.snapshotAccounts).not.toHaveBeenCalled();
+    expect(mocks.sendNotifications).not.toHaveBeenCalled();
   });
 
   it("fails the job when sending notifications failed", async () => {
     mocks.sendNotifications.mockResolvedValue(false);
     await expect(runDailyClose()).rejects.toThrow("sending notifications failed");
+  });
+});
+
+describe("runValueRecords", () => {
+  it("records accounts, then portfolios, for the slot's day", async () => {
+    const order: string[] = [];
+    mocks.snapshotAccounts.mockImplementation(async (date: string) => {
+      order.push(`accounts ${date}`);
+      return true;
+    });
+    mocks.snapshotPortfolios.mockImplementation(async (date: string) => {
+      order.push(`portfolios ${date}`);
+      return true;
+    });
+
+    await runValueRecords("2026-12-06");
+    expect(order).toEqual(["accounts 2026-12-06", "portfolios 2026-12-06"]);
+    expect(mocks.syncStockPrices).not.toHaveBeenCalled();
+  });
+
+  it("still records portfolios when recording accounts failed, then fails the job so it runs again", async () => {
+    mocks.snapshotAccounts.mockResolvedValue(false);
+    await expect(runValueRecords("2026-12-01")).rejects.toThrow("account snapshots failed");
+    expect(mocks.snapshotPortfolios).toHaveBeenCalledWith("2026-12-01");
+  });
+
+  it("fails the job when recording portfolios failed", async () => {
+    mocks.snapshotPortfolios.mockResolvedValue(false);
+    await expect(runValueRecords("2026-12-01")).rejects.toThrow("portfolio snapshots failed");
   });
 });

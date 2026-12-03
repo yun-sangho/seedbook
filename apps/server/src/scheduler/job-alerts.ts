@@ -1,6 +1,6 @@
 import { type Database, crawlerLogger as logger, schema } from "@seedbook/database";
 import { and, eq, lt, or, sql } from "drizzle-orm";
-import { dueToday, slotKey } from "./slots";
+import { dueSlots, type JobTime } from "./slots";
 
 /**
  * 스케줄러 작업 실패를 운영자에게 알린다 (슬랙 Incoming Webhook, `SLACK_ALERT_WEBHOOK_URL`).
@@ -77,8 +77,8 @@ const alertJob = (job: string) => `alert:${job}`;
 export interface JobAlerts {
   /** 다시 돌기까지 다 실패해 그 날 포기한 시간대. */
   failed(job: string, slot: string): Promise<void>;
-  /** 오늘 끝나 있어야 할 시각이 지났는데 `done` 이 아닌 시간대를 알린다. */
-  checkOverdue(jobs: readonly { name: string; at: string }[], now: Date): Promise<void>;
+  /** 끝나 있어야 할 시각이 지났는데 `done` 이 아닌 시간대를 알린다 (매일 작업은 어제 시간대도 — `dueSlots`). */
+  checkOverdue(jobs: readonly (JobTime & { name: string })[], now: Date): Promise<void>;
   /** 시간대가 `done` 으로 끝났을 때 — 알렸던 회차가 남아 있으면 회복 알림. */
   succeeded(job: string, slot: string): Promise<void>;
 }
@@ -181,8 +181,7 @@ export function createJobAlerts({ db, send, now = () => new Date() }: JobAlertsO
 
     checkOverdue: (jobs, at) =>
       guarded("overdue check", async () => {
-        for (const job of dueToday(jobs, at)) {
-          const slot = slotKey(at, job.at);
+        for (const { job, slot } of dueSlots(jobs, at)) {
           if (slotStart(slot).getTime() + OVERDUE_AFTER_MS > at.getTime()) continue;
           const [row] = await db
             .select({ status: schema.jobRun.status, error: schema.jobRun.error })

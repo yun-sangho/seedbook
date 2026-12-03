@@ -6,8 +6,9 @@ import {
   SYNC_PROTOCOL,
   type SyncOpResult,
 } from "@seedbook/domain";
+import { recordValuesAfterPush } from "@server/account-snapshots/record-after-push";
 import { checkSyncHeaders, hashUserId, type SyncDeps, writeLog } from "./http";
-import { type AppliedOp, applyOp, type Tx } from "./record-repo";
+import { type AppliedOp, applyOp, type RecordChange, type Tx } from "./record-repo";
 
 /**
  * `POST /api/sync/v2/push` (설계 §4.2). body `{ ops: SyncOp[] }` 를 한 트랜잭션에서 순서대로
@@ -41,11 +42,15 @@ export async function handlePush(request: Request, deps: SyncDeps): Promise<Resp
   }
 
   const applied: AppliedOp[] = [];
+  const changes: RecordChange[] = [];
   if (ops.length > 0) {
     await deps.db.transaction(async (tx) => {
       await lockChangeSeqs(tx, userId);
-      for (const op of ops) applied.push(await applyOpInSavepoint(tx, userId, op));
+      for (const op of ops) applied.push(await applyOpInSavepoint(tx, userId, op, changes));
     });
+    // 커밋한 뒤 — 금액이 바뀌었으면 그 사용자의 그날 계좌·포트폴리오 기록과 변경 이벤트를 남긴다 (실패해도 push 는
+    // 성공).
+    await recordValuesAfterPush(deps.db, userId, changes);
   }
 
   const results = applied.map((a) => a.result);
@@ -89,9 +94,20 @@ export function isOpRefusedByDatabase(error: unknown): boolean {
  * `invalid` 로 답한다 — 한 op 때문에 요청 전체가 실패하면 기기의 outbox 가 같은 묶음을 끝없이 다시
  * 보낸다. 서버 쪽 오류는 다시 던져 요청 전체를 실패시킨다 (`isOpRefusedByDatabase`).
  */
-async function applyOpInSavepoint(tx: Tx, userId: string, op: unknown): Promise<AppliedOp> {
+async function applyOpInSavepoint(
+  tx: Tx,
+  userId: string,
+  op: unknown,
+  changes: RecordChange[]
+): Promise<AppliedOp> {
+  // 되돌린 op 의 변경은 남기지 않는다 — savepoint 가 커밋된 뒤에만 더한다.
+  const opChanges: RecordChange[] = [];
   try {
-    return await tx.transaction((savepoint) => applyOp(savepoint as Tx, userId, op));
+    const applied = await tx.transaction((savepoint) =>
+      applyOp(savepoint as Tx, userId, op, (change) => opChanges.push(change))
+    );
+    changes.push(...opChanges);
+    return applied;
   } catch (error) {
     const code = pgErrorCode(error);
     if (!isOpRefusedByDatabase(error)) {

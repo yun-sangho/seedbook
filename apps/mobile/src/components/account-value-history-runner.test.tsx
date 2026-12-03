@@ -1,7 +1,15 @@
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
-import { readHoldingsHistory } from "@mobile/features/investments/utils/account-value-history-storage";
+import { readValueEvents } from "@mobile/features/investments/utils/account-value-events-storage";
+import {
+  kstToday,
+  readAccountSnapshots,
+  readHoldingsHistory,
+} from "@mobile/features/investments/utils/account-value-history-storage";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
-import { readPortfolioLinksHistory } from "@mobile/features/portfolio/utils/portfolio-value-history-storage";
+import {
+  readPortfolioLinksHistory,
+  readPortfolioSnapshots,
+} from "@mobile/features/portfolio/utils/portfolio-value-history-storage";
 import {
   __resetAccountForTests,
   accountStorage,
@@ -89,6 +97,7 @@ describe("AccountValueHistoryRunner", () => {
     render(<AccountValueHistoryRunner />);
     await settle();
     accountStorage.setItem("seedbook.storageMode", "cloud");
+    vi.mocked(fetch).mockClear();
 
     render(<AccountValueHistoryRunner />);
     await settle();
@@ -131,6 +140,83 @@ describe("AccountValueHistoryRunner — portfolio links", () => {
     expect((await readPortfolioLinksHistory()).at(-1)!.portfolios).toEqual({
       [PORTFOLIO]: [ACCOUNT],
     });
+  });
+
+  it("records today's account and portfolio totals when the holdings change", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              prices: [
+                {
+                  market: "KOSPI",
+                  ticker: "005930",
+                  closes: [{ date: kstToday(), close: 100 }],
+                },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } }
+          )
+      )
+    );
+    setHoldings(3);
+    linkPortfolio(PORTFOLIO);
+    render(<AccountValueHistoryRunner />);
+    await settle();
+    vi.useFakeTimers();
+
+    act(() => setHoldings(5));
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    vi.useRealTimers();
+    await settle();
+
+    expect((await readAccountSnapshots()).map((s) => [s.date, s.totalValue])).toEqual([
+      [kstToday(), 1_500],
+    ]);
+    expect((await readPortfolioSnapshots()).map((s) => [s.date, s.totalValue])).toEqual([
+      [kstToday(), 1_500],
+    ]);
+  });
+
+  it("keeps a change event naming the stock, with the account total after it", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              prices: [
+                { market: "KOSPI", ticker: "005930", closes: [{ date: kstToday(), close: 100 }] },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } }
+          )
+      )
+    );
+    setHoldings(3);
+    linkPortfolio(PORTFOLIO);
+    render(<AccountValueHistoryRunner />);
+    await settle();
+    vi.useFakeTimers();
+
+    act(() => setHoldings(5));
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    vi.useRealTimers();
+    await settle();
+
+    expect(await readValueEvents()).toMatchObject([
+      {
+        accountId: ACCOUNT,
+        portfolioId: PORTFOLIO,
+        kind: "quantity_changed",
+        name: "삼성전자",
+        before: 3,
+        after: 5,
+        totalValue: 1_500,
+      },
+    ]);
   });
 
   it("only marks the links history as stopped in cloud mode", async () => {

@@ -62,6 +62,11 @@ export const SEED_PLAN: Record<string, SeedPlanEntry> = {
   stock_holding: { by: "scenarios", note: "보유 종목 (종가로 금액을 맞춘 수량)" },
   cash_item: { by: "scenarios", note: "예수금" },
   investment_account_snapshot: { by: "scenarios", note: "dev: 30일 평일 계좌 총액 기록" },
+  account_value_event: {
+    by: "none",
+    reason:
+      "금액을 바꾼 이유 기록 — 화면에 보이지 않는 저장만이고, cloud 사용자가 금액을 바꾸면(동기화 push) 쌓인다",
+  },
   portfolio: { by: "scenarios", note: "빈 화분·씨앗·자란 식물·이탈·비" },
   portfolio_snapshot: {
     by: "scenarios",

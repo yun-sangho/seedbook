@@ -4,13 +4,15 @@ import * as cron from "node-cron";
 import { createJobAlerts, type JobAlerts, slackSenderFromEnv } from "./job-alerts";
 import { runOnce } from "./job-run";
 import { DEFAULT_JOBS, type ScheduledJob } from "./jobs";
-import { dueToday, isClock, SCHEDULER_TIMEZONE, slotKey, weekdayCron } from "./slots";
+import { dueSlots, isClock, jobCron, SCHEDULER_TIMEZONE, slotDate, slotKey } from "./slots";
 
 /**
- * 서버 스케줄러 — 종목 목록(06:00)·장 마감 작업(16:30, `jobs.ts`)을 평일 KST 에 돌린다.
+ * 서버 스케줄러 — 종목 목록(06:00)·장 마감 작업(16:30)을 평일 KST 에, 계좌·포트폴리오 일별 기록(23:59)을 매일 KST 에
+ * 돌린다 (`jobs.ts`).
  *
  * - 시간대마다 한 번만 (`runOnce`, `job_run`). 여러 서버가 떠 있어도 한쪽만 돈다.
- * - 시작할 때 오늘 이미 지난 시간대 중 끝나지 않은 것을 이어 돌린다 (배포 재시작으로 끊긴 수집).
+ * - 시작할 때 오늘 이미 지난 시간대 중 끝나지 않은 것을 이어 돌린다 (배포 재시작으로 끊긴 수집). 매일 작업은 어제
+ *   시간대도 본다 — 23:59 를 놓치면 다음 날 이어 돈다 (`dueSlots`). 작업은 시간대의 날(`slotDate`)을 받는다.
  * - 이 프로세스 안에서는 작업을 하나씩 차례로 돌린다.
  * - 실패한 시간대는 같은 날 `retryDelaysMs` 간격으로 다시 돈다 (기다리는 동안 다른 작업은 막지 않는다). 다 실패하면
  *   그 날은 포기하고 `failed` 로 남긴다 — 서버가 다시 뜨면 그 날 안에서는 이어 돈다.
@@ -29,8 +31,8 @@ export const SHUTDOWN_WAIT_MS = 30_000;
  * 한 시간 안에 다시 본다. 장 마감 작업(16:30)이 매번 끝까지 실패해도 마지막 시도가 18시 전후에 시작해 그 날 안에 끝난다
  * (시세 수집은 연속 실패·기한으로 몇 분 안에 멈춘다).
  */
-/** 늦은 시간대(`checkOverdue`)를 보는 주기 — 평일 10분마다. */
-export const OVERDUE_CHECK_CRON = "*/10 * * * 1-5";
+/** 늦은 시간대(`checkOverdue`)를 보는 주기 — 10분마다 (매일 작업이 있어 주말에도). */
+export const OVERDUE_CHECK_CRON = "*/10 * * * *";
 
 export const RETRY_DELAYS_MS: readonly number[] = [5 * 60_000, 15 * 60_000, 40 * 60_000];
 
@@ -84,7 +86,12 @@ export function startScheduler({
       const started = Date.now();
       let failed = false;
       try {
-        const outcome = await runOnce(db, { job: job.name, slot }, job.run, now);
+        const outcome = await runOnce(
+          db,
+          { job: job.name, slot },
+          () => job.run(slotDate(slot)),
+          now
+        );
         const meta = { outcome, seconds: ((Date.now() - started) / 1000).toFixed(1) };
         failed = outcome === "failed";
         if (failed) logger.error(`job failed: ${job.name} ${slot}`, meta);
@@ -147,7 +154,7 @@ export function startScheduler({
   }
 
   const tasks = jobs.map((job) =>
-    schedule(weekdayCron(job.at), () => enqueue(job, slotKey(now(), job.at)), {
+    schedule(jobCron(job), () => enqueue(job, slotKey(now(), job.at)), {
       timezone: SCHEDULER_TIMEZONE,
       name: job.name,
     })
@@ -163,15 +170,15 @@ export function startScheduler({
   }
 
   const startedAt = now();
-  const catchUp = dueToday(jobs, startedAt);
-  for (const job of catchUp) enqueue(job, slotKey(startedAt, job.at));
+  const catchUp = dueSlots(jobs, startedAt);
+  for (const { job, slot } of catchUp) enqueue(job, slot);
   // 이어 돌린 뒤에 본다 — 꺼져 있던 동안 놓친 시간대를 이어 돌려 끝냈으면 알리지 않는다.
   checkOverdue();
 
   logger.info("scheduler started", {
     timezone: SCHEDULER_TIMEZONE,
     jobs: jobs.map((job) => `${job.name}@${job.at}`),
-    catchUp: catchUp.map((job) => job.name),
+    catchUp: catchUp.map(({ job, slot }) => `${job.name} ${slot}`),
   });
 
   return {

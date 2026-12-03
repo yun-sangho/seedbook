@@ -19,8 +19,7 @@
   ],
   "packages/database/src/crawler/snapshot-accounts.ts": [
     "계좌 평가 기록 실패: ${} KST",
-    "계좌 평가 기록 완료: ${} KST",
-    "주말(${} KST), 계좌 평가 기록 스킵"
+    "계좌 평가 기록 완료: ${} KST"
   ],
   "packages/database/src/crawler/sync-stock-list.ts": [
     "${} 크롤 결과가 ${}개로 비정상 (임계치 ${}), 비활성화 스킵",

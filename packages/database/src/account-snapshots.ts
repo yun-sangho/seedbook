@@ -12,9 +12,11 @@ import * as schema from "./schema";
 /**
  * 계좌별 하루 평가 기록 (`investment_account_snapshot`).
  *
- * 서버 스케줄러의 장 마감 작업(`apps/server/src/scheduler/jobs.ts`)이 평일 오후 시세 수집 뒤 부른다. 대상은 cloud 모드 사용자의 삭제되지 않은 계좌다 —
- * local 모드 사용자의 서버 행은 예전에 동기화하고 남은 것일 수 있어 기록하지 않는다. 같은 날 다시
- * 돌면 그 날 행을 덮어쓴다 (멱등).
+ * 서버 스케줄러의 일별 기록 작업(`apps/server/src/scheduler/jobs.ts` `value-records`)이 매일 KST 23:59 에 부르고,
+ * 동기화 push 가 계좌·보유를 바꾸면 그 사용자만(`userId`) 그날 행을 남긴다 (`apps/server/src/account-snapshots/
+ * record-after-push.ts`). 대상은 cloud 모드 사용자의 삭제되지 않은 계좌다 — local 모드 사용자의 서버 행은 예전에
+ * 동기화하고 남은 것일 수 있어 기록하지 않는다. 같은 날 다시 돌면 그 날 행을 덮어쓴다 (멱등) — 23:59 기록이 그날
+ * 마지막 값이 된다.
  *
  * 운영 crawler 는 연결 하나에 쿼리 제한 시간이 짧다 (`client.ts`). 계좌를 `batchSize` 개씩 끊어
  * 쿼리 하나가 사용자 수에 따라 길어지지 않게 한다.
@@ -29,20 +31,26 @@ export interface RecordAccountSnapshotsResult {
 
 const DEFAULT_BATCH_SIZE = 200;
 
+export interface RecordSnapshotsOptions {
+  batchSize?: number;
+  /** 이 사용자만 기록한다 (동기화 push 뒤). 없으면 모든 cloud 사용자. */
+  userId?: string | null;
+}
+
 /**
  * `date` (KST, YYYY-MM-DD) 의 계좌별 평가를 기록한다. 가격은 그 날까지의 가장 최근 종가.
  */
 export async function recordAccountSnapshots(
   db: Database,
   date: string,
-  { batchSize = DEFAULT_BATCH_SIZE }: { batchSize?: number } = {}
+  { batchSize = DEFAULT_BATCH_SIZE, userId = null }: RecordSnapshotsOptions = {}
 ): Promise<RecordAccountSnapshotsResult> {
   const priceCache = new Map<string, SnapshotPrice | null>();
   const result: RecordAccountSnapshotsResult = { accounts: 0, accountsWithMissingPrices: 0 };
   let cursor: string | null = null;
 
   for (;;) {
-    const accounts = await selectCloudAccounts(db, cursor, batchSize);
+    const accounts = await selectCloudAccounts(db, cursor, batchSize, userId);
     if (accounts.length === 0) break;
     cursor = accounts[accounts.length - 1]!.id;
 
@@ -115,12 +123,18 @@ export async function recordAccountSnapshots(
   return result;
 }
 
-/** cloud 모드 사용자의 삭제되지 않은 계좌를 id 순으로 `cursor` 다음부터 `limit` 개. */
-function selectCloudAccounts(db: Database, cursor: string | null, limit: number) {
+/** cloud 모드 사용자(`userId` 면 그 사용자만)의 삭제되지 않은 계좌를 id 순으로 `cursor` 다음부터 `limit` 개. */
+function selectCloudAccounts(
+  db: Database,
+  cursor: string | null,
+  limit: number,
+  userId: string | null
+) {
   const a = schema.investmentAccount;
   const p = schema.userPreference;
   const conditions: SQL[] = [eq(p.storageMode, "cloud"), isNull(a.deletedAt)];
   if (cursor !== null) conditions.push(gt(a.id, cursor));
+  if (userId !== null) conditions.push(eq(a.userId, userId));
   return db
     .select({ id: a.id, userId: a.userId })
     .from(a)

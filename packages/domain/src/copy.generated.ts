@@ -257,6 +257,8 @@ registerBundledCopy("ko", {
   error_update_required_action: "업데이트하기",
   error_update_required_description: "이 버전은 더 이상 쓸 수 없어요. 스토어에서 최신 버전으로 업데이트해 주세요. 기기에 저장한 데이터는 그대로 남아 있어요.",
   error_update_required_title: "업데이트가 필요해요",
+  error_value_event_download_failed: "금액 변경 기록 다운로드 실패: {status}",
+  error_value_event_upload_failed: "금액 변경 기록 업로드 실패: {status}",
   home_basket_done: "했어요",
   home_basket_done_label: "{wish} 했어요",
   home_basket_done_on: "✓ 했어요 · {date}",
@@ -503,7 +505,7 @@ registerBundledCopy("ko", {
   portfolios_plant_wilt_heavy: "많이 시들었어요",
   portfolios_plant_wilt_light: "시들기 시작했어요",
   portfolios_plant_wilt_medium: "시들해요",
-  portfolios_records_empty: "기록은 매일 장 마감 뒤에 쌓여요.",
+  portfolios_records_empty: "기록은 하루에 한 번 자동으로 쌓여요.",
   portfolios_settings_delete: "삭제",
   portfolios_settings_delete_confirm_description: "목표 비중과 메모가 모두 삭제됩니다.",
   portfolios_settings_delete_confirm_title: "\"{name}\" 포트폴리오를 삭제할까요?",
@@ -1776,6 +1778,12 @@ export const m = {
   /** 업데이트가 필요해요 */
   error_update_required_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_update_required_title", inputs, options),
+  /** 금액 변경 기록 다운로드 실패: {status} */
+  error_value_event_download_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
+    copyText("error_value_event_download_failed", inputs, options),
+  /** 금액 변경 기록 업로드 실패: {status} */
+  error_value_event_upload_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
+    copyText("error_value_event_upload_failed", inputs, options),
   /** 했어요 */
   home_basket_done: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_basket_done", inputs, options),
@@ -2514,7 +2522,7 @@ export const m = {
   /** 시들해요 */
   portfolios_plant_wilt_medium: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_wilt_medium", inputs, options),
-  /** 기록은 매일 장 마감 뒤에 쌓여요. */
+  /** 기록은 하루에 한 번 자동으로 쌓여요. */
   portfolios_records_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_records_empty", inputs, options),
   /** 삭제 */

@@ -10,6 +10,7 @@ import {
   readAccountSnapshots,
   readHoldingsHistory,
   recordHoldings,
+  recordTodaySnapshots,
   uploadAccountSnapshots,
 } from "./account-value-history-storage";
 
@@ -77,7 +78,7 @@ describe("fillMissingSnapshots", () => {
     ["KOSPI:005930", [{ date: "2026-11-23", close: 100 }]],
   ]);
 
-  it("values the missing weekdays up to yesterday and keeps what is already recorded", async () => {
+  it("values every missing day up to yesterday and keeps what is already recorded", async () => {
     await recordHoldings(holdings(1), "2026-11-20");
     await recordHoldings(holdings(2), "2026-11-24");
     writeSnapshots([snapshot("2026-11-20", 7)]);
@@ -89,9 +90,12 @@ describe("fillMissingSnapshots", () => {
       from: "2026-11-21",
       to: "2026-11-25",
     });
-    expect(added).toBe(3);
+    expect(added).toBe(5);
     expect((await readAccountSnapshots()).map((s) => [s.date, s.totalValue])).toEqual([
       ["2026-11-20", 7],
+      // 주말에도 기록한다 — 11-23 전에는 종가가 없다.
+      ["2026-11-21", 0],
+      ["2026-11-22", 0],
       ["2026-11-23", 100],
       ["2026-11-24", 200],
       ["2026-11-25", 200],
@@ -124,6 +128,98 @@ describe("fillMissingSnapshots", () => {
       "offline"
     );
     expect(await readAccountSnapshots()).toEqual([]);
+  });
+});
+
+describe("recordTodaySnapshots", () => {
+  const totals = async () =>
+    (await readAccountSnapshots()).map((s) => [s.accountId, s.date, s.totalValue]);
+
+  it("records today's value when an amount changes, and overwrites it on the next change", async () => {
+    const fetchCloses = vi.fn(
+      async () => new Map([["KOSPI:005930", [{ date: "2026-11-25", close: 100 }]]])
+    );
+    await recordHoldings(holdings(1), "2026-11-26");
+    expect(await recordTodaySnapshots({ today: "2026-11-26", fetchCloses })).toBe(1);
+    expect(fetchCloses).toHaveBeenCalledWith([{ market: "KOSPI", ticker: "005930" }], {
+      from: "2026-11-26",
+      to: "2026-11-26",
+    });
+
+    await recordHoldings(holdings(3, 50), "2026-11-26");
+    await recordTodaySnapshots({ today: "2026-11-26", fetchCloses });
+
+    expect(await totals()).toEqual([[ACCOUNT, "2026-11-26", 350]]);
+  });
+
+  it("drops today's record of an account removed later that day", async () => {
+    const fetchCloses = vi.fn(async () => new Map());
+    await recordHoldings({ [ACCOUNT]: { holdings: [], cash: [500] } }, "2026-11-26");
+    await recordTodaySnapshots({ today: "2026-11-26", fetchCloses });
+
+    await recordHoldings({}, "2026-11-26");
+    await recordTodaySnapshots({ today: "2026-11-26", fetchCloses });
+
+    expect(await readAccountSnapshots()).toEqual([]);
+  });
+
+  it("records nothing while recording is stopped (cloud mode)", async () => {
+    await recordHoldings(holdings(1), "2026-11-25");
+    await recordHoldings(null, "2026-11-26");
+    const fetchCloses = vi.fn(async () => new Map());
+
+    expect(await recordTodaySnapshots({ today: "2026-11-26", fetchCloses })).toBe(0);
+    expect(fetchCloses).not.toHaveBeenCalled();
+    expect(await readAccountSnapshots()).toEqual([]);
+  });
+
+  it("values the changed day again the next day with that day's final close", async () => {
+    await recordHoldings(holdings(1), "2026-11-24");
+    const morning = vi.fn(
+      async () => new Map([["KOSPI:005930", [{ date: "2026-11-24", close: 100 }]]])
+    );
+    await fillMissingSnapshots({ today: "2026-11-25", fetchCloses: morning });
+    await recordHoldings(holdings(2), "2026-11-25");
+    await recordTodaySnapshots({ today: "2026-11-25", fetchCloses: morning });
+    expect(await totals()).toEqual([
+      [ACCOUNT, "2026-11-24", 100],
+      [ACCOUNT, "2026-11-25", 200],
+    ]);
+
+    const nextDay = vi.fn(
+      async () =>
+        new Map([
+          [
+            "KOSPI:005930",
+            [
+              { date: "2026-11-24", close: 100 },
+              { date: "2026-11-25", close: 120 },
+            ],
+          ],
+        ])
+    );
+    await fillMissingSnapshots({ today: "2026-11-26", fetchCloses: nextDay });
+
+    expect(nextDay).toHaveBeenCalledWith(expect.anything(), {
+      from: "2026-11-25",
+      to: "2026-11-25",
+    });
+    expect(await totals()).toEqual([
+      [ACCOUNT, "2026-11-24", 100],
+      [ACCOUNT, "2026-11-25", 240],
+    ]);
+  });
+
+  it("does not ask for prices again the same day once everything up to yesterday is filled", async () => {
+    await recordHoldings(holdings(1), "2026-11-24");
+    const fetchCloses = vi.fn(async () => new Map());
+    await fillMissingSnapshots({ today: "2026-11-25", fetchCloses });
+    await recordTodaySnapshots({ today: "2026-11-25", fetchCloses });
+    fetchCloses.mockClear();
+
+    await fillMissingSnapshots({ today: "2026-11-25", fetchCloses });
+
+    expect(fetchCloses).not.toHaveBeenCalled();
   });
 });
 

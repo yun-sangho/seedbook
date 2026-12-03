@@ -9,6 +9,7 @@ import {
   type HoldingsEntry,
   mergeSnapshots,
   projectHoldings,
+  recordingDays,
   symbolsInRange,
 } from "./account-value-history";
 
@@ -137,6 +138,36 @@ describe("fillRange", () => {
     expect(fillRange([], [], "2026-11-27")).toBe(null);
     expect(fillRange([{ date: "2026-11-27", accounts: {} }], [], "2026-11-27")).toBe(null);
   });
+
+  it("values again a day recorded on a change, after the last filled day, with its final close", () => {
+    // 11-26 은 그날 금액을 바꿔 남긴 기록 — 채우기는 11-25 까지 끝났다.
+    const recorded = [
+      { accountId: ACCOUNT_A, date: "2026-11-25" } as AccountValueSnapshot,
+      { accountId: ACCOUNT_A, date: "2026-11-26" } as AccountValueSnapshot,
+    ];
+    expect(fillRange(entries, recorded, "2026-11-27", "2026-11-25")).toEqual({
+      from: "2026-11-26",
+      to: "2026-11-26",
+    });
+  });
+
+  it("is null when everything up to yesterday is filled, even with today's record", () => {
+    const recorded = [{ accountId: ACCOUNT_A, date: "2026-11-27" } as AccountValueSnapshot];
+    expect(fillRange(entries, recorded, "2026-11-27", "2026-11-26")).toBe(null);
+  });
+});
+
+describe("recordingDays", () => {
+  it("lists the days of the range whose entry is recording, skipping stopped periods", () => {
+    const entries: HoldingsEntry[] = [
+      { date: "2026-11-20", accounts: {} },
+      { date: "2026-11-22", accounts: null },
+      { date: "2026-11-24", accounts: {} },
+    ];
+    expect(
+      recordingDays(entries, { from: "2026-11-21", to: "2026-11-25" }, (e) => e.accounts !== null)
+    ).toEqual(["2026-11-21", "2026-11-24", "2026-11-25"]);
+  });
 });
 
 describe("symbolsInRange", () => {
@@ -232,7 +263,7 @@ describe("computeMissingSnapshots", () => {
     expect(snapshot).toMatchObject({ totalValue: 40_000, oldestPriceDate: "2026-11-23" });
   });
 
-  it("skips weekends", () => {
+  it("values weekends too — records are daily", () => {
     const entries = [entry("2026-11-27", { [ACCOUNT_A]: { holdings: [], cash: [500] } })];
 
     const snapshots = computeMissingSnapshots(
@@ -241,7 +272,12 @@ describe("computeMissingSnapshots", () => {
       prices
     );
 
-    expect(snapshots.map((s) => s.date)).toEqual(["2026-11-27", "2026-11-30"]);
+    expect(snapshots.map((s) => s.date)).toEqual([
+      "2026-11-27",
+      "2026-11-28",
+      "2026-11-29",
+      "2026-11-30",
+    ]);
   });
 
   it("values an account with no holdings and no cash at 0", () => {
@@ -319,7 +355,7 @@ describe("computeMissingSnapshots", () => {
   it("uses the holdings in effect on each day when they change midway", () => {
     const entries = [
       entry("2026-11-20", { [ACCOUNT_A]: { holdings: [h("KOSPI", "005930", 1)], cash: [] } }),
-      // 토요일에 바꾼 보유는 다음 거래일부터 쓴다.
+      // 일요일에 바꾼 보유는 그날부터 쓴다 (종가는 직전 거래일 것).
       entry("2026-11-22", {
         [ACCOUNT_A]: { holdings: [h("KOSPI", "005930", 3)], cash: [] },
         [ACCOUNT_B]: { holdings: [], cash: [10] },
@@ -336,6 +372,9 @@ describe("computeMissingSnapshots", () => {
 
     expect(totals(snapshots)).toEqual([
       [ACCOUNT_A, "2026-11-20", 69_000],
+      [ACCOUNT_A, "2026-11-21", 69_000],
+      [ACCOUNT_A, "2026-11-22", 207_000],
+      [ACCOUNT_B, "2026-11-22", 10],
       [ACCOUNT_A, "2026-11-23", 210_000],
       [ACCOUNT_B, "2026-11-23", 10],
       [ACCOUNT_B, "2026-11-24", 10],
@@ -357,11 +396,13 @@ describe("computeMissingSnapshots", () => {
 
     expect(totals(snapshots)).toEqual([
       [ACCOUNT_A, "2026-11-20", 1],
+      [ACCOUNT_A, "2026-11-21", 1],
+      [ACCOUNT_A, "2026-11-22", 1],
       [ACCOUNT_A, "2026-11-26", 2],
     ]);
   });
 
-  it("fills every weekday of a long absence", () => {
+  it("fills every day of a long absence", () => {
     const entries = [
       entry("2026-01-05", { [ACCOUNT_A]: { holdings: [h("KOSPI", "005930", 1)], cash: [] } }),
     ];
@@ -372,8 +413,8 @@ describe("computeMissingSnapshots", () => {
       prices
     );
 
-    // 2026-01-05(월) ~ 2026-11-26(목): 46주 + 4일
-    expect(snapshots).toHaveLength(46 * 5 + 4);
+    // 2026-01-05 ~ 2026-11-26: 1월 27일 + 2~10월 273일 + 11월 26일
+    expect(snapshots).toHaveLength(27 + 273 + 26);
     expect(snapshots.at(-1)).toMatchObject({ date: "2026-11-26", totalValue: 71_000 });
     expect(snapshots[0]).toMatchObject({ date: "2026-01-05", totalValue: 0, missingPriceCount: 1 });
   });
