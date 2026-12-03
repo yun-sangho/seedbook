@@ -1,17 +1,22 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { createAuthClient } from "better-auth/react";
-import { API_BASE_URL, authorizedFetch } from "./api-client";
+import { API_BASE_URL, authorizedFetch, withSessionCheckTimeout } from "./api-client";
 import { offlineSession, resolveSession, type SessionQueryState } from "./offline-session";
 import { maskPendingSignOut, pendingSignOut, sessionIdOf } from "./pending-sign-out";
 
 // API 서버 주소가 따로면 그쪽 `/api/auth` 로. 비어 있으면 better-auth 가 같은 origin 을 쓴다 (브라우저).
 // 요청은 `authorizedFetch` 로 보낸다 — 네이티브 앱은 세션 토큰을 `Authorization: Bearer` 로 붙이고
-// 로그인 응답의 `set-auth-token` 을 저장한다. 브라우저는 그대로 쿠키 세션이다.
+// 로그인 응답의 `set-auth-token` 을 저장한다. 브라우저는 그대로 쿠키 세션이다. 세션 확인에는 제한 시간을 둔다.
 // biome-ignore lint/suspicious/noExplicitAny: 추론 타입이 better-auth 내부 타입을 참조해 이름 붙여 export 할 수 없다 (TS2742).
 export const authClient: any = createAuthClient({
   baseURL: API_BASE_URL || undefined,
-  fetchOptions: { customFetchImpl: authorizedFetch },
+  fetchOptions: { customFetchImpl: withSessionCheckTimeout(authorizedFetch) },
 });
+
+/** 세션을 다시 확인한다 (better-auth `useSession` 이 다시 묻는다). 서버가 세션이 없다고 답하면 로그인 화면으로 간다. */
+export function refreshSession(): void {
+  authClient.$store.notify("$sessionSignal");
+}
 
 let lastSessionId: string | null = null;
 

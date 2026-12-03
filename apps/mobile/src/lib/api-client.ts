@@ -64,6 +64,47 @@ export function createAuthorizedFetch(
   };
 }
 
+/**
+ * 요청에 제한 시간을 둔다. 서버가 연결은 받고 답하지 않으면(프로세스가 멈춤) 브라우저·WebView 는 오래(OS 제한
+ * 시간) 기다린다 — 앱 시작 화면이 그 요청을 기다리면 스피너에 갇힌다. 시간이 지나면 `TimeoutError` 로 취소한다.
+ * 부르는 쪽이 준 `signal` 도 그대로 따른다. (`AbortSignal.timeout` 대신 타이머를 쓴다 — 테스트의 가짜 시계가
+ * 움직인다.)
+ */
+export function withTimeout(fetchImpl: typeof fetch, timeoutMs: number): typeof fetch {
+  return async (input, init) => {
+    const controller = new AbortController();
+    const outer = init?.signal;
+    const forward = () => controller.abort(outer?.reason);
+    if (outer?.aborted) forward();
+    else outer?.addEventListener("abort", forward, { once: true });
+    const timer = setTimeout(
+      () => controller.abort(new DOMException("request timed out", "TimeoutError")),
+      timeoutMs
+    );
+    try {
+      return await fetchImpl(input, { ...init, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+      outer?.removeEventListener("abort", forward);
+    }
+  };
+}
+
+/** 세션 확인(`get-session`)을 기다리는 최대 시간. 시간이 지나면 서버에 닿지 못한 것으로 본다 (`offline-session.ts`). */
+export const SESSION_CHECK_TIMEOUT_MS = 15_000;
+
+const SESSION_CHECK_PATH = "/api/auth/get-session";
+
+/**
+ * 세션 확인에만 제한 시간을 둔다 (`withTimeout`). 기억한 로그인이 없는 시작(`AuthGate`)은 이 응답을 기다리며
+ * 로딩 화면을 보이므로, 서버가 답하지 않으면 포기한다. 로그인 같은 다른 인증 요청은 그대로 보낸다.
+ */
+export function withSessionCheckTimeout(fetchImpl: typeof fetch): typeof fetch {
+  const timed = withTimeout(fetchImpl, SESSION_CHECK_TIMEOUT_MS);
+  return (input, init) =>
+    requestPath(input) === SESSION_CHECK_PATH ? timed(input, init) : fetchImpl(input, init);
+}
+
 /** 이미 완성된 주소로 보내는 인증 요청 (better-auth 클라이언트가 쓴다, `lib/auth-client.ts`). */
 export const authorizedFetch: typeof fetch = createAuthorizedFetch(
   (input, init) => fetch(input, init),

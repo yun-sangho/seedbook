@@ -246,6 +246,8 @@ registerBundledCopy("ko", {
   error_login_start_over: "로그인 시간이 지났거나 요청이 끊겼어요. 처음부터 다시 시도해 주세요.",
   error_price_history_failed: "종가 이력을 받지 못했어요 ({status})",
   error_save_failed: "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  error_screen_crashed_description: "화면을 그리는 중에 문제가 생겼어요. 저장한 데이터는 그대로 남아 있어요. 다시 시도해 주세요.",
+  error_screen_crashed_title: "화면을 보여 주지 못했어요",
   error_server_unreachable: "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
   error_snapshot_download_failed: "계좌 총액 기록 다운로드 실패: {status}",
   error_snapshot_upload_failed: "계좌 총액 기록 업로드 실패: {status}",
@@ -1734,6 +1736,12 @@ export const m = {
   /** 저장하지 못했어요. 잠시 후 다시 시도해 주세요. */
   error_save_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_save_failed", inputs, options),
+  /** 화면을 그리는 중에 문제가 생겼어요. 저장한 데이터는 그대로 남아 있어요. 다시 시도해 주세요. */
+  error_screen_crashed_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_screen_crashed_description", inputs, options),
+  /** 화면을 보여 주지 못했어요 */
+  error_screen_crashed_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("error_screen_crashed_title", inputs, options),
   /** 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요. */
   error_server_unreachable: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_server_unreachable", inputs, options),

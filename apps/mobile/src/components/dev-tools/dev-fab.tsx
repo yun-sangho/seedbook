@@ -39,6 +39,7 @@ import { Radiomark } from "@mobile/seed-design/ui/radio-group";
 import { Icon, List as SeedList } from "@seed-design/react";
 import { APP_HOME } from "@seedbook/domain/app-routes";
 import { NOTIFICATION_KINDS } from "@seedbook/domain/notifications";
+import { triggerDevCrash } from "./dev-crash";
 
 /**
  * 개발용 FAB — dev 빌드에서만 (`dev-tools.tsx` 가 운영 빌드에서 빼낸다). 로그인 화면·가입 단계·모든 화면 위에 떠
@@ -53,11 +54,15 @@ import { NOTIFICATION_KINDS } from "@seedbook/domain/notifications";
  *   네이티브 앱(Seedbook Dev, iOS)에서는 이 기기의 실제 권한과 조용한 알림 받기·휴대폰 알림 설정 열기
  *   (`lib/native/notification-settings.ts`)도 보인다.
  *
+ * - 오류 화면: 일부러 렌더 오류를 내 오류 화면(`components/error-boundary.tsx`)을 본다 — 화면 하나 또는 앱 전체
+ *   (`dev-crash.tsx`). 다시 시도하면 앱을 다시 열어 풀린다.
+ *
  * 개발용 스위치를 더할 때는 `PAGES` 에 항목을 더한다 (설정 화면에 따로 두지 않는다).
  */
 const PAGES = [
   { id: "user-state", title: "유저 상태", Content: UserStatePage },
   { id: "notifications", title: "알림", Content: NotificationPage },
+  { id: "error-screen", title: "오류 화면", Content: ErrorScreenPage },
 ] as const;
 
 type PageId = (typeof PAGES)[number]["id"];
@@ -367,6 +372,30 @@ const PERMISSION_CHOICES: { state: DevNotificationState; title: string }[] = [
   { state: "granted", title: "허용" },
   { state: "denied", title: "거절" },
 ];
+
+/** 일부러 렌더 오류를 내 오류 화면을 본다. 화면 오류는 이 창을 닫으면 보인다. */
+function ErrorScreenPage() {
+  const [screenCrashed, setScreenCrashed] = useState(false);
+  return (
+    <List>
+      <ListButtonItem
+        title="화면 하나에서 오류 내기"
+        detail={
+          screenCrashed ? "냈어요 — 닫으면 보여요" : "앱바·탭 막대는 남고 화면 내용만 오류 화면"
+        }
+        onClick={() => {
+          triggerDevCrash("screen");
+          setScreenCrashed(true);
+        }}
+      />
+      <ListButtonItem
+        title="앱 전체에서 오류 내기"
+        detail="앱 전체가 오류 화면으로 바뀌어요"
+        onClick={() => triggerDevCrash("app")}
+      />
+    </List>
+  );
+}
 
 function NotificationPage() {
   const user = useSignedInUser();

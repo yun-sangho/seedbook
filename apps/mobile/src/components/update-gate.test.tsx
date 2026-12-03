@@ -1,6 +1,19 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UpdateGate, UpdateRequiredScreen } from "./update-gate";
+
+const liveUpdate = {
+  markReady: vi.fn(async () => {}),
+  check: vi.fn(async () => "none" as const),
+};
+vi.mock("@mobile/lib/native/live-update", () => ({
+  getLiveUpdate: async () => liveUpdate,
+}));
+
+beforeEach(() => {
+  liveUpdate.markReady.mockClear();
+  liveUpdate.check.mockClear();
+});
 
 describe("UpdateGate", () => {
   it("renders the app in a browser without checking for updates", () => {
@@ -29,5 +42,14 @@ describe("UpdateRequiredScreen", () => {
 
     expect(screen.getByRole("heading", { name: "업데이트가 필요해요" })).toBeInTheDocument();
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("keeps checking for app bundles so a bundle update can still unblock the app", async () => {
+    await act(async () => {
+      render(<UpdateRequiredScreen storeUrl={null} />);
+    });
+
+    expect(liveUpdate.markReady).toHaveBeenCalledTimes(1);
+    expect(liveUpdate.check).toHaveBeenCalledTimes(1);
   });
 });

@@ -210,3 +210,36 @@ describe("createAuthorizedFetch (native app bearer session)", () => {
     expect(tokens.clear).not.toHaveBeenCalled();
   });
 });
+
+describe("withSessionCheckTimeout", () => {
+  const neverAnswers = vi.fn(
+    (_input: Parameters<typeof fetch>[0], init?: RequestInit) =>
+      new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      })
+  );
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // 기억한 로그인이 없는 시작은 세션 확인을 기다린다 — 서버가 답하지 않으면 스피너에 갇혔다.
+  it("gives up on a session check the server never answers", async () => {
+    vi.useFakeTimers();
+    const { withSessionCheckTimeout, SESSION_CHECK_TIMEOUT_MS } = await load(undefined);
+    const request = withSessionCheckTimeout(neverAnswers)(
+      "https://api.example.com/api/auth/get-session"
+    );
+    const failed = expect(request).rejects.toMatchObject({ name: "TimeoutError" });
+    await vi.advanceTimersByTimeAsync(SESSION_CHECK_TIMEOUT_MS);
+    await failed;
+  });
+
+  it("leaves other auth requests (sign-in) without the session check limit", async () => {
+    const { withSessionCheckTimeout } = await load(undefined);
+    const fetchImpl = vi.fn(async () => new Response("ok"));
+    const init = { method: "POST" };
+    await withSessionCheckTimeout(fetchImpl)("/api/auth/sign-in/social", init);
+    expect(fetchImpl).toHaveBeenCalledWith("/api/auth/sign-in/social", init);
+  });
+});
