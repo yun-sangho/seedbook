@@ -17,7 +17,6 @@ import {
 } from "@mobile/lib/consent-client";
 import { onConsentRecheck } from "@mobile/lib/consent-recheck";
 import { useCopyVersion } from "@mobile/lib/live-copy";
-import { offlineSession } from "@mobile/lib/offline-session";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { m } from "@seedbook/domain/copy";
 import type { LegalNotice } from "@seedbook/domain/legal/catalog";
@@ -34,10 +33,10 @@ export function useLegalNotices(): LegalNotice[] {
 }
 
 /**
- * 현재 약관에 동의하지 않았으면 앱 대신 동의 화면을 보여 준다. 동의를 확인하지 못해도 열지 않는다.
- * 앱을 연 뒤에도 앱 복귀·데이터 요청 401 때 다시 확인한다.
- * 서버도 동의 전에는 데이터 API 를 거절한다 (`lib/auth-server.ts`). 네이티브 앱은 오프라인이면 마지막으로
- * 확인한 동의로 연다 (`withRememberedConsent`).
+ * 현재 약관에 동의하지 않았으면 앱 대신 동의 화면을 보여 준다. 동의를 확인하지 못하면 이 기기에서 이 계정이
+ * 동의한 기록이 있을 때만 연다 (`withRememberedConsent`) — 없으면 다시 시도 화면.
+ * 앱을 연 뒤에도 앱 복귀·데이터 요청 401 때 다시 확인한다 (기억한 동의로 열었으면 바로 다음 기회에).
+ * 서버도 동의 전에는 데이터 API 를 거절한다 (`lib/auth-server.ts`).
  */
 export function ConsentGate({ children }: { children: ReactNode }) {
   useCopyVersion();
@@ -47,7 +46,10 @@ export function ConsentGate({ children }: { children: ReactNode }) {
   const load = useCallback(async () => {
     setStatus(null);
     lastCheck.current = Date.now();
-    setStatus(withRememberedConsent(await fetchConsentStatus(), offlineSession.enabled()));
+    const checked = await fetchConsentStatus();
+    // 확인하지 못하고 기억한 동의로 열면, 앱 복귀·401 때 간격을 기다리지 않고 다시 확인한다.
+    if (checked.kind === "failed") lastCheck.current = 0;
+    setStatus(withRememberedConsent(checked));
   }, []);
   useEffect(() => {
     void load();
@@ -73,7 +75,7 @@ export function ConsentGate({ children }: { children: ReactNode }) {
           refreshSession();
           return;
         }
-        setStatus(withRememberedConsent(next, offlineSession.enabled()));
+        setStatus(withRememberedConsent(next));
       } finally {
         checking = false;
       }
@@ -108,5 +110,5 @@ export function ConsentGate({ children }: { children: ReactNode }) {
       </main>
     );
   }
-  return <AppLoading label={m.common_consent_checking()} />;
+  return <AppLoading label={m.common_data_loading()} />;
 }
