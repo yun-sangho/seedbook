@@ -74,8 +74,11 @@ describe("AccountPortfolioTab", () => {
     usePortfolioStore.setState({ portfolios: [portfolio()] });
     render(<AccountPortfolioTab account={account} prices={prices} />);
 
+    // 벗어난 개수는 포트폴리오 행이 아니라 정렬 버튼이 있는 줄에.
     const row = screen.getByRole("button", { name: /안정형/ });
-    expect(within(row).getByText("기준 벗어남 2개")).toBeTruthy();
+    expect(within(row).queryByText("기준 벗어남 2개")).toBeNull();
+    const count = screen.getByText("기준 벗어남 2개");
+    expect(count.closest("div")?.textContent).toContain("기준에서 먼 순");
   });
 
   it("compares each stock's target and current weight", () => {

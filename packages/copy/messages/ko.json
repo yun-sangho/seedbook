@@ -585,7 +585,7 @@
   "accounts_kind_kr_foreign": "해외 투자 계좌",
   "accounts_kind_kr_other": "기타 계좌",
   "accounts_new_default_name": "{kind} {n}",
-  "accounts_records_note": "평일 장 마감 뒤 그날 종가로 하루에 한 번 기록돼요.",
+  "accounts_records_note": "하루에 한 번 자동으로 기록돼요.",
   "accounts_records_empty": "아직 기록이 없어요.",
   "accounts_records_load_failed": "기록을 불러오지 못했어요.",
   "accounts_records_more": "기록 {count}건 더 보기",

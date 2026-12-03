@@ -104,7 +104,7 @@ registerBundledCopy("ko", {
   accounts_records_load_failed: "기록을 불러오지 못했어요.",
   accounts_records_month_as_of: "{date} 기준",
   accounts_records_more: "기록 {count}건 더 보기",
-  accounts_records_note: "평일 장 마감 뒤 그날 종가로 하루에 한 번 기록돼요.",
+  accounts_records_note: "하루에 한 번 자동으로 기록돼요.",
   accounts_records_note_local: "앱을 열면 자동으로 기록돼요.",
   accounts_records_view_daily: "일별",
   accounts_records_view_label: "기록 보기",
@@ -1315,7 +1315,7 @@ export const m = {
   /** 기록 {count}건 더 보기 */
   accounts_records_more: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_records_more", inputs, options),
-  /** 평일 장 마감 뒤 그날 종가로 하루에 한 번 기록돼요. */
+  /** 하루에 한 번 자동으로 기록돼요. */
   accounts_records_note: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_note", inputs, options),
   /** 앱을 열면 자동으로 기록돼요. */

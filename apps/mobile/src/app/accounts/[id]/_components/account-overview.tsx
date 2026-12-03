@@ -1,6 +1,5 @@
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
-import { RebalanceMark } from "@mobile/features/garden/components/rebalance-mark";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import {
@@ -14,26 +13,22 @@ import { formatProfitWon } from "@mobile/utils/profit-color";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 
-/** 금액 옆 `!` 배지 크기 — 정원 목록 배지(16px)와 같다. */
-const MARK_SIZE = 16;
 const MAN_WON = 10_000;
 
 /**
- * 계좌 상세 맨 위 — 평가금액(기준을 벗어났으면 옆에 `!`) → 수익 → 투자원금·현금성 자산 두 행.
+ * 계좌 상세 맨 위 — 평가금액 → 수익 → 투자원금·현금성 자산 두 행.
  * 상세라서 만원 단위로 줄이지 않고 1원까지 보여준다. 두 행은 행 전체를 눌러 고친다.
  */
 export function AccountOverview({
   value,
   principal,
   cashTotal,
-  needsRebalance,
   onEditPrincipal,
   onEditCash,
 }: {
   value: number;
   principal: number;
   cashTotal: number;
-  needsRebalance: boolean;
   onEditPrincipal: () => void;
   onEditCash: () => void;
 }) {
@@ -52,7 +47,6 @@ export function AccountOverview({
           {korean && (
             <span className="t4-regular text-fg-neutral-subtle tabular-nums">{korean}</span>
           )}
-          {needsRebalance && <RebalanceMark size={MARK_SIZE} />}
         </p>
         {principal > 0 ? (
           <p className={`t4-medium mt-x1 tabular-nums ${profitToneClass(profit)}`}>

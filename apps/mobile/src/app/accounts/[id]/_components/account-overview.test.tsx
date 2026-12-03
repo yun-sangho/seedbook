@@ -10,7 +10,6 @@ function renderOverview(props: Partial<Parameters<typeof AccountOverview>[0]> = 
       value={29_200_745}
       principal={26_000_000}
       cashTotal={300_000}
-      needsRebalance={false}
       onEditPrincipal={onEditPrincipal}
       onEditCash={onEditCash}
       {...props}
@@ -41,12 +40,7 @@ describe("AccountOverview", () => {
     expect(onEditCash).toHaveBeenCalledTimes(1);
   });
 
-  it("marks the amount when the account is off its weights", () => {
-    renderOverview({ needsRebalance: true });
-    expect(screen.getByRole("img", { name: "기준 벗어남" })).toBeTruthy();
-  });
-
-  it("has no mark within the weights", () => {
+  it("leaves the off-weight mark to the holding rows", () => {
     renderOverview();
     expect(screen.queryByRole("img", { name: "기준 벗어남" })).toBeNull();
   });

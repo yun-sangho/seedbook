@@ -85,14 +85,9 @@ function Linked({
     () => (pricesKnown ? accountDrift(account, portfolio, prices) : null),
     [pricesKnown, account, portfolio, prices]
   );
-  const status = inProgress
-    ? { text: m.accounts_list_row_in_progress(), className: "text-fg-positive" }
-    : result?.drift.hasBreach
-      ? {
-          text: m.accounts_detail_portfolio_outside({ count: result.drift.breachedRows.length }),
-          className: "text-fg-warning",
-        }
-      : null;
+  // 진행 중이면 포트폴리오 행 아래에, 벗어난 개수는 비중 목록 위 정렬 줄 왼쪽에.
+  const breachedCount =
+    !inProgress && result?.drift.hasBreach ? result.drift.breachedRows.length : 0;
   const sortOption = usePreferencesStore((s) => s.portfolioStockSortOption);
   const [sortOpen, setSortOpen] = useState(false);
   // 현금성 자산 행은 정렬과 상관없이 맨 아래.
@@ -116,8 +111,10 @@ function Linked({
           prefix={<PortfolioPlantAvatar portfolio={portfolio} size={40} />}
           title={<span className="t5-bold block truncate">{portfolio.name}</span>}
           detail={
-            status ? (
-              <span className={`t3-regular ${status.className}`}>{status.text}</span>
+            inProgress ? (
+              <span className="t3-regular text-fg-positive">
+                {m.accounts_list_row_in_progress()}
+              </span>
             ) : undefined
           }
           suffix={<Icon svg={<IconChevronRightLine />} size="x4" color="fg.neutralSubtle" />}
@@ -129,8 +126,15 @@ function Linked({
         <EmptyLine>{m.rebalancing_account_prices_needed_for_weights()}</EmptyLine>
       ) : (
         <>
-          {/* 벗어난 개수는 위 포트폴리오 행이 보여준다 — 여기는 정렬만. */}
-          <TabToolbar>
+          <TabToolbar
+            meta={
+              breachedCount > 0 ? (
+                <span className="text-fg-warning">
+                  {m.accounts_detail_portfolio_outside({ count: breachedCount })}
+                </span>
+              ) : undefined
+            }
+          >
             <ActionButton
               variant="ghost"
               size="small"
@@ -159,7 +163,7 @@ function Linked({
       )}
       <div className="px-x4 pt-x3">
         <ActionButton
-          variant={status ? "neutralSolid" : "neutralWeak"}
+          variant={inProgress || breachedCount > 0 ? "neutralSolid" : "neutralWeak"}
           size="medium"
           className="w-full"
           onClick={() =>

@@ -70,7 +70,7 @@ describe("AccountValueRecords", () => {
   it("explains cloud records are written after the market closes", () => {
     render(<AccountValueRecords accountId="a1" />);
 
-    expect(screen.getByText("평일 장 마감 뒤 그날 종가로 하루에 한 번 기록돼요.")).toBeTruthy();
+    expect(screen.getByText("하루에 한 번 자동으로 기록돼요.")).toBeTruthy();
   });
 
   it("explains device records are written when the app opens", () => {

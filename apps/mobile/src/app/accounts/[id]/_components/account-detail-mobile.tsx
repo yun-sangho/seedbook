@@ -4,6 +4,7 @@ import { usePopThenRemove } from "@mobile/app/_stack/use-pop-then-remove";
 import { EmptyLine, TabToolbar } from "@mobile/components/mobile/detail-layout";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { PriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
+import { RebalanceMark } from "@mobile/features/garden/components/rebalance-mark";
 import {
   defaultCashLabel,
   useInvestmentStore,
@@ -13,7 +14,7 @@ import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import { useAccountValuation } from "@mobile/features/investments/utils/use-account-valuation";
 import { stockPriceKey } from "@mobile/features/investments/utils/use-stock-prices";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
-import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
+import { breachedHoldingKeys } from "@mobile/features/portfolio/utils/account-drift";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { findInProgressForAccount } from "@mobile/features/rebalancing/utils/rebalancing-session";
 import { useCopyVersion } from "@mobile/lib/live-copy";
@@ -59,6 +60,8 @@ const HOLDING_ROW_STYLE: CSSProperties = {
   paddingTop: "var(--seed-dimension-x4)",
   paddingBottom: "var(--seed-dimension-x4)",
 };
+/** 종목 이름 옆 `!` 크기 — 정원 목록 배지와 같다. */
+const HOLDING_MARK_SIZE = 16;
 const HOLDING_DIVIDER_STYLE: CSSProperties = {
   marginLeft: "var(--seed-dimension-x4)",
   marginRight: "var(--seed-dimension-x4)",
@@ -126,16 +129,16 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
   // 합계를 고칠 때 첫 항목 하나로 합친다.
   const [firstCash, ...otherCash] = cashItems;
 
-  // 금액 옆 `!` — 계좌 목록의 "기준 벗어남" 과 같은 판정. 리밸런싱이 진행 중이면 그쪽이 먼저라 붙이지 않는다.
-  const portfolios = usePortfolioStore((s) => s.portfolios);
+  // 기준을 벗어난 종목 행 이름 옆 `!` (포트폴리오 탭과 같은 계산). 리밸런싱이 진행 중이면 붙이지 않는다.
+  const linkedPortfolio = usePortfolioStore((s) =>
+    s.portfolios.find((p) => p.accountIds.includes(item.id))
+  );
   const inProgress = useRebalancingStore(
     (s) => findInProgressForAccount(s.sessions, item.id) !== undefined
   );
-  const needsRebalance = useMemo(
-    () =>
-      !inProgress &&
-      linkedPortfolioStatus(item.id, portfolios, [item], prices)?.state === "needs-rebalancing",
-    [inProgress, item, portfolios, prices]
+  const breachedKeys = useMemo(
+    () => (inProgress ? new Set<string>() : breachedHoldingKeys(item, linkedPortfolio, prices)),
+    [inProgress, item, linkedPortfolio, prices]
   );
 
   const existingHoldingKeys = useMemo(
@@ -180,7 +183,6 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
         value={totalValue}
         principal={item.principal}
         cashTotal={cashTotal}
-        needsRebalance={needsRebalance}
         onEditPrincipal={() => setEditing({ kind: "initial" })}
         onEditCash={() => setEditing({ kind: "cash" })}
       />
@@ -253,8 +255,13 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
                     <ListButtonItem
                       // 종목명 16px medium, 평가액 16px bold (행 가운데 정렬).
                       title={
-                        <span className="t5-medium">
-                          {h.name || h.ticker || m.accounts_detail_holding_unnamed()}
+                        <span className="flex min-w-0 items-center gap-x1">
+                          <span className="t5-medium min-w-0 truncate">
+                            {h.name || h.ticker || m.accounts_detail_holding_unnamed()}
+                          </span>
+                          {breachedKeys.has(stockPriceKey(h.market, h.ticker)) && (
+                            <RebalanceMark size={HOLDING_MARK_SIZE} />
+                          )}
                         </span>
                       }
                       detail={
