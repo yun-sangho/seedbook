@@ -1,5 +1,4 @@
 import { privacy20261201 } from "./documents/privacy-2026-12-01";
-import { privacy20261214 } from "./documents/privacy-2026-12-14";
 import { terms20261201 } from "./documents/terms-2026-12-01";
 import type { LegalDocumentVersion } from "./types";
 
@@ -16,5 +15,4 @@ export * from "./types";
 export const LEGAL_DOCUMENT_VERSIONS: readonly LegalDocumentVersion[] = [
   terms20261201,
   privacy20261201,
-  privacy20261214,
 ];

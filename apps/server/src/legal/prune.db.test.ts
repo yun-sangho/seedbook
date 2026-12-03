@@ -10,9 +10,6 @@ import { afterAll, describe, expect, it } from "vitest";
 const { db, createTestUser, close } = openTestDb();
 afterAll(close);
 
-/** 정리를 돌린 출시 전(2026-12-01)의 레포 버전 — 문서마다 첫 버전 하나. 그 뒤에 더한 개정은 넣지 않는다. */
-const LAUNCH_VERSIONS = LEGAL_DOCUMENT_VERSIONS.filter((v) => v.version === "2026-12-01");
-
 /** legal_document·user_consent 를 다 보는 정리라, 테스트마다 빈 표에서 트랜잭션으로 하고 되돌린다. */
 async function inRollback(fn: (tx: Database) => Promise<void>) {
   await db
@@ -70,7 +67,7 @@ describe("pruning legal versions before launch (real Postgres)", () => {
       await consentTo(tx, userId, "terms", "2026-11-25");
       await consentTo(tx, userId, "privacy", "2026-11-25");
 
-      const result = await pruneLegalDocuments(tx, LAUNCH_VERSIONS);
+      const result = await pruneLegalDocuments(tx, LEGAL_DOCUMENT_VERSIONS);
 
       expect(result).toEqual({
         versions: [
@@ -95,15 +92,15 @@ describe("pruning legal versions before launch (real Postgres)", () => {
       // 옛 privacy@2026-12-01 에 동의한 기록 — 이름이 같아도 새 첫 버전에 동의한 것이 아니다.
       await consentTo(tx, userId, "privacy", "2026-12-01");
 
-      await pruneLegalDocuments(tx, LAUNCH_VERSIONS, { apply: true });
-      const publish = await publishLegalDocuments(tx, LAUNCH_VERSIONS, { now });
+      await pruneLegalDocuments(tx, LEGAL_DOCUMENT_VERSIONS, { apply: true });
+      const publish = await publishLegalDocuments(tx, LEGAL_DOCUMENT_VERSIONS, { now });
 
       expect(publish.published.sort()).toEqual(["privacy@2026-12-01", "terms@2026-12-01"]);
       expect(await published(tx)).toEqual(["privacy@2026-12-01", "terms@2026-12-01"]);
       expect(
         await tx.select().from(schema.userConsent).where(eq(schema.userConsent.userId, userId))
       ).toEqual([]);
-      const status = await consentStatus(tx, userId, LAUNCH_VERSIONS, now);
+      const status = await consentStatus(tx, userId, LEGAL_DOCUMENT_VERSIONS, now);
       expect(status.agreed).toBe(false);
       expect(status.agreed === false && status.documents.map((d) => d.change)).toEqual([
         null,
@@ -114,12 +111,12 @@ describe("pruning legal versions before launch (real Postgres)", () => {
 
   it("does nothing the second time, and keeps consents to the repo versions", async () => {
     await inRollback(async (tx) => {
-      await publishLegalDocuments(tx, LAUNCH_VERSIONS, { now });
+      await publishLegalDocuments(tx, LEGAL_DOCUMENT_VERSIONS, { now });
       const userId = await createTestUser();
       await consentTo(tx, userId, "terms", "2026-12-01");
       await consentTo(tx, userId, "privacy", "2026-12-01");
 
-      const result = await pruneLegalDocuments(tx, LAUNCH_VERSIONS, { apply: true });
+      const result = await pruneLegalDocuments(tx, LEGAL_DOCUMENT_VERSIONS, { apply: true });
 
       expect(result).toEqual({
         versions: [],
@@ -127,7 +124,7 @@ describe("pruning legal versions before launch (real Postgres)", () => {
         kept: ["privacy@2026-12-01", "terms@2026-12-01"],
         applied: true,
       });
-      expect(await hasRequiredConsents(tx, userId, LAUNCH_VERSIONS, now)).toBe(true);
+      expect(await hasRequiredConsents(tx, userId, LEGAL_DOCUMENT_VERSIONS, now)).toBe(true);
     });
   });
 
@@ -138,10 +135,10 @@ describe("pruning legal versions before launch (real Postgres)", () => {
       await consentTo(tx, userId, "terms", "2026-12-01");
       await consentTo(tx, userId, "privacy", "2026-12-01");
 
-      const result = await pruneLegalDocuments(tx, LAUNCH_VERSIONS, { apply: true });
+      const result = await pruneLegalDocuments(tx, LEGAL_DOCUMENT_VERSIONS, { apply: true });
 
       expect(result.consents).toEqual({});
-      expect(await hasRequiredConsents(tx, userId, LAUNCH_VERSIONS, now)).toBe(true);
+      expect(await hasRequiredConsents(tx, userId, LEGAL_DOCUMENT_VERSIONS, now)).toBe(true);
     });
   });
 });
