@@ -111,7 +111,7 @@ jobs:
           pattern='\.db\.test\.ts$'
           pattern+='|^packages/(database|domain)/'
           pattern+='|^apps/server/(src|scripts)/'
-          pattern+='|^apps/server/test/(db|sync|legal)/'
+          pattern+='|^apps/server/test/(db|sync|legal|app-compat)/'
           pattern+='|^apps/mobile/src/lib/(auth|storage-|account-header|login-flow)'
           pattern+='|^apps/mobile/src/lib/(sync|legal|seed-identity|native/device-db)/'
           pattern+='|^apps/mobile/src/features/[^/]+/(types|sync)/'
