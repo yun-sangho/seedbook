@@ -4,6 +4,7 @@ import { auth } from "@server/lib/auth";
 import { corsHeaders } from "@server/lib/cors";
 import { createRateLimiter, type RateLimiter, rateLimitEnabled } from "@server/lib/rate-limit";
 import * as accountSnapshots from "@server/routes/account-snapshots/route";
+import * as accountValueEvents from "@server/routes/account-value-events/route";
 import * as appBundleAdminBundle from "@server/routes/app-bundle/admin/bundles/[id]/route";
 import * as appBundleAdminBundles from "@server/routes/app-bundle/admin/bundles/route";
 import * as appBundleFile from "@server/routes/app-bundle/files/[id]/route";
@@ -62,6 +63,7 @@ export type RouteTable = ReadonlyArray<readonly [path: string, module: RouteModu
  */
 export const ROUTES: RouteTable = [
   ["/account-snapshots", accountSnapshots],
+  ["/account-value-events", accountValueEvents],
   ["/app-bundle/admin/bundles", appBundleAdminBundles],
   ["/app-bundle/admin/bundles/:id", appBundleAdminBundle],
   ["/app-bundle/files/:id", appBundleFile],

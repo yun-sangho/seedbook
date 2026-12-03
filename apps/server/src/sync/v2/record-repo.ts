@@ -40,6 +40,23 @@ export interface AppliedOp {
   result: SyncOpResult;
 }
 
+/**
+ * op 가 실제로 바꾼 레코드 하나 (변경 이벤트 기록 — `account-snapshots/value-events.ts`). 값이 그대로인 쓰기(재전송)와
+ * 부모 삭제로 함께 지운 하위 레코드는 없다. 칸 이름은 정의의 필드 이름이다.
+ */
+export interface RecordChange {
+  type: string;
+  op: SyncOpKind;
+  id: string;
+  parentId: string | null;
+  /** 바뀌기 전 행 (create 는 null). */
+  before: Row | null;
+  /** 바뀐 필드 (create 는 모든 필드, delete 는 비어 있다). */
+  changed: Row;
+}
+
+export type OnRecordChange = (change: RecordChange) => void;
+
 const OP_KINDS: readonly SyncOpKind[] = ["create", "patch", "delete"];
 
 const rejectOp = (code: OpRejectCode, rejected?: Rejection[]): SyncOpResult =>
@@ -134,7 +151,12 @@ function okResult(changeSeq: number, rejected: Rejection[]): SyncOpResult {
 }
 
 /** op 하나를 적용한다. 같은 트랜잭션 안에서 ops 를 순서대로 부른다. */
-export async function applyOp(tx: Tx, userId: string, raw: unknown): Promise<AppliedOp> {
+export async function applyOp(
+  tx: Tx,
+  userId: string,
+  raw: unknown,
+  onChange: OnRecordChange = () => {}
+): Promise<AppliedOp> {
   if (!isPlainObject(raw)) return { type: null, result: rejectOp("invalid") };
   const rt = typeof raw.type === "string" ? RECORD_TABLES.get(raw.type) : undefined;
   if (!rt) return { type: null, result: rejectOp("invalid") };
@@ -152,16 +174,21 @@ export async function applyOp(tx: Tx, userId: string, raw: unknown): Promise<App
 
   const row = await findRow(tx, rt, id);
 
-  if (op === "delete") return { type, result: await deleteRecord(tx, userId, rt, id, row) };
+  if (op === "delete") {
+    return { type, result: await deleteRecord(tx, userId, rt, id, row, onChange) };
+  }
   if (row) {
     // 이미 있는 레코드에 대한 create (재전송) 는 패치다. 키를 정한 필드는 레코드를 찾는 데 썼으니 뺀다.
     const patchFields = op === "create" ? omitKeyFields(rt, fields) : fields;
-    return { type, result: await patchRecord(tx, userId, rt, row, patchFields, raw.sortKey) };
+    return {
+      type,
+      result: await patchRecord(tx, userId, rt, row, patchFields, raw.sortKey, onChange),
+    };
   }
   if (op === "patch") return { type, result: rejectOp("not_found") };
   return {
     type,
-    result: await createRecord(tx, userId, rt, id, raw.parentId, fields, raw.sortKey),
+    result: await createRecord(tx, userId, rt, id, raw.parentId, fields, raw.sortKey, onChange),
   };
 }
 
@@ -172,7 +199,8 @@ async function createRecord(
   id: string,
   parentId: unknown,
   fields: Record<string, unknown>,
-  sortKeyInput: unknown
+  sortKeyInput: unknown,
+  onChange: OnRecordChange
 ): Promise<SyncOpResult> {
   const { definition } = rt;
   const { patch, rejected } = parsePatch(definition, fields, { op: "create" });
@@ -215,8 +243,13 @@ async function createRecord(
   };
   if (rt.parent) values[rt.parent.name] = parent;
   if (rt.sortKey) values.sortKey = sortKey;
-  for (const field of rt.fields) values[field.name] = toColumnValue(field, patch[field.name]);
+  const changed: Row = {};
+  for (const field of rt.fields) {
+    changed[field.name] = toColumnValue(field, patch[field.name]);
+    values[field.name] = changed[field.name];
+  }
   await tx.insert(asTable(rt)).values(values as never);
+  onChange({ type: definition.type, op: "create", id, parentId: parent, before: null, changed });
   return okResult(changeSeq, rejected);
 }
 
@@ -226,7 +259,8 @@ async function patchRecord(
   rt: RecordTable,
   row: Row,
   fields: Record<string, unknown>,
-  sortKeyInput: unknown
+  sortKeyInput: unknown,
+  onChange: OnRecordChange
 ): Promise<SyncOpResult> {
   const parentRow = rt.parent ? await findParent(tx, rt, row[rt.parent.name]) : null;
   if (ownerOf(row, parentRow) !== userId) return rejectOp("forbidden");
@@ -260,6 +294,14 @@ async function patchRecord(
       updatedAt: sql`now()`,
     } as never)
     .where(eq(rt.key, row[rt.key.name]));
+  onChange({
+    type: rt.definition.type,
+    op: "patch",
+    id: row[rt.key.name] as string,
+    parentId: rt.parent ? ((row[rt.parent.name] as string | null) ?? null) : null,
+    before: row,
+    changed,
+  });
   return okResult(changeSeq, rejected);
 }
 
@@ -268,7 +310,8 @@ async function deleteRecord(
   userId: string,
   rt: RecordTable,
   id: string,
-  row: Row | null
+  row: Row | null,
+  onChange: OnRecordChange
 ): Promise<SyncOpResult> {
   // 설정은 계정마다 늘 하나라 지우지 않는다.
   if (rt.definition.key.kind === "singleton") return rejectOp("invalid");
@@ -289,6 +332,14 @@ async function deleteRecord(
     } as never)
     .where(eq(rt.key, id));
   await tombstoneChildren(tx, userId, rt, id);
+  onChange({
+    type: rt.definition.type,
+    op: "delete",
+    id,
+    parentId: rt.parent ? ((row[rt.parent.name] as string | null) ?? null) : null,
+    before: row,
+    changed: {},
+  });
   return okResult(changeSeq, []);
 }
 

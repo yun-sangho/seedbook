@@ -984,6 +984,8 @@
   "error_snapshot_download_failed": "계좌 총액 기록 다운로드 실패: {status}",
   "error_portfolio_snapshot_upload_failed": "포트폴리오 총액 기록 업로드 실패: {status}",
   "error_portfolio_snapshot_download_failed": "포트폴리오 총액 기록 다운로드 실패: {status}",
+  "error_value_event_upload_failed": "금액 변경 기록 업로드 실패: {status}",
+  "error_value_event_download_failed": "금액 변경 기록 다운로드 실패: {status}",
   "notify_ask_goal_title": "목표에 닿으면 알려 드릴까요?",
   "notify_ask_goal_description": "평가금액이 정한 목표에 닿으면 장 마감 뒤 종가로 계산해서 알려 드려요. 설정에서 언제든 바꿀 수 있어요.",
   "notify_ask_drift_title": "포트폴리오가 기준을 벗어나면 알려 드릴까요?",

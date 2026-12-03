@@ -1,4 +1,5 @@
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
+import { readValueEvents } from "@mobile/features/investments/utils/account-value-events-storage";
 import {
   kstToday,
   readAccountSnapshots,
@@ -176,6 +177,45 @@ describe("AccountValueHistoryRunner — portfolio links", () => {
     ]);
     expect((await readPortfolioSnapshots()).map((s) => [s.date, s.totalValue])).toEqual([
       [kstToday(), 1_500],
+    ]);
+  });
+
+  it("keeps a change event naming the stock, with the account total after it", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              prices: [
+                { market: "KOSPI", ticker: "005930", closes: [{ date: kstToday(), close: 100 }] },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } }
+          )
+      )
+    );
+    setHoldings(3);
+    linkPortfolio(PORTFOLIO);
+    render(<AccountValueHistoryRunner />);
+    await settle();
+    vi.useFakeTimers();
+
+    act(() => setHoldings(5));
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    vi.useRealTimers();
+    await settle();
+
+    expect(await readValueEvents()).toMatchObject([
+      {
+        accountId: ACCOUNT,
+        portfolioId: PORTFOLIO,
+        kind: "quantity_changed",
+        name: "삼성전자",
+        before: 3,
+        after: 5,
+        totalValue: 1_500,
+      },
     ]);
   });
 

@@ -257,6 +257,8 @@ registerBundledCopy("ko", {
   error_update_required_action: "업데이트하기",
   error_update_required_description: "이 버전은 더 이상 쓸 수 없어요. 스토어에서 최신 버전으로 업데이트해 주세요. 기기에 저장한 데이터는 그대로 남아 있어요.",
   error_update_required_title: "업데이트가 필요해요",
+  error_value_event_download_failed: "금액 변경 기록 다운로드 실패: {status}",
+  error_value_event_upload_failed: "금액 변경 기록 업로드 실패: {status}",
   home_basket_done: "했어요",
   home_basket_done_label: "{wish} 했어요",
   home_basket_done_on: "✓ 했어요 · {date}",
@@ -1776,6 +1778,12 @@ export const m = {
   /** 업데이트가 필요해요 */
   error_update_required_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("error_update_required_title", inputs, options),
+  /** 금액 변경 기록 다운로드 실패: {status} */
+  error_value_event_download_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
+    copyText("error_value_event_download_failed", inputs, options),
+  /** 금액 변경 기록 업로드 실패: {status} */
+  error_value_event_upload_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
+    copyText("error_value_event_upload_failed", inputs, options),
   /** 했어요 */
   home_basket_done: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_basket_done", inputs, options),

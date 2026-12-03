@@ -534,9 +534,9 @@ export const cashItem = seedbook.table(
 );
 
 /**
- * 계좌별 하루 평가 기록. 서버 스케줄러(장 마감 작업)가 평일 오후 시세 수집 뒤 cloud 모드 사용자의 서버 계좌로
- * 계산해 넣는다 (`src/account-snapshots.ts`, 같은 날 다시 돌면 덮어씀). 사용자 합계는 계좌를 더해
- * 구한다. 금액은 원.
+ * 계좌별 하루 평가 기록 (주말·휴일 포함 하루 하나). cloud 모드 사용자의 서버 계좌로 계산해 넣는다 — 서버 스케줄러의
+ * 매일 23:59 작업과, 동기화 push 가 금액을 바꾼 뒤 그 사용자만 (`src/account-snapshots.ts`, 같은 날 다시 돌면 덮어써
+ * 23:59 값이 그날 마지막 값). 왜 바뀌었는지는 `account_value_event`. 사용자 합계는 계좌를 더해 구한다. 금액은 원.
  */
 export const investmentAccountSnapshot = seedbook.table(
   "investment_account_snapshot",
@@ -569,6 +569,47 @@ export const investmentAccountSnapshot = seedbook.table(
   (t) => [
     primaryKey({ columns: [t.accountId, t.date], name: "investment_account_snapshot_pkey" }),
     index("investment_account_snapshot_userId_date_idx").on(t.userId, t.date),
+  ]
+);
+
+/**
+ * 계좌 금액을 바꾼 사용자 행동 하나 (변경 이벤트 기록, 모양·종류는 `@seedbook/domain/v1/account-value-event-record`).
+ * 일별 기록과 달리 덮어쓰지 않고 쌓인다 — 그날 기록이 왜 바뀌었는지 남긴다. cloud 모드에서 동기화 push 가 실제로
+ * 바꾼 계좌·보유·현금에서 만들고(`apps/server/src/account-snapshots/value-events.ts`), local 모드 기기의 이벤트는
+ * 모드를 바꿀 때 올라온다 (`/api/account-value-events`, 같은 id 는 한 번). `accountId`·`portfolioId` 는 외래 키를 두지
+ * 않는다 — 기기에서 지운 계좌의 이벤트도 남는다. 수량은 소수일 수 있어 `before`·`after` 는 double, 금액은 원.
+ */
+export const accountValueEvent = seedbook.table(
+  "account_value_event",
+  {
+    id: uuid("id").primaryKey(),
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    accountId: uuid("accountId").notNull(),
+    portfolioId: uuid("portfolioId"),
+    // 일어난 KST 날짜.
+    date: date("date", { mode: "string" }).notNull(),
+    occurredAt: timestamp("occurredAt", {
+      withTimezone: true,
+      precision: 3,
+      mode: "date",
+    }).notNull(),
+    kind: text("kind").notNull(),
+    market: text("market"),
+    ticker: text("ticker"),
+    name: text("name"),
+    before: doublePrecision("before"),
+    after: doublePrecision("after"),
+    totalValue: bigint("totalValue", { mode: "number" }),
+    createdAt: timestamp("createdAt", { withTimezone: true, precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("account_value_event_userId_date_idx").on(t.userId, t.date),
+    index("account_value_event_accountId_date_idx").on(t.accountId, t.date),
+    index("account_value_event_portfolioId_date_idx").on(t.portfolioId, t.date),
   ]
 );
 
@@ -608,8 +649,8 @@ export const portfolio = seedbook.table(
 );
 
 /**
- * 포트폴리오별 하루 총액 기록. 서버 스케줄러(장 마감 작업)가 계좌 기록 다음에 cloud 모드 사용자의 삭제되지 않은
- * 포트폴리오마다 그날 연결된 계좌의 총액(보유 종목 × 그날 종가 + 현금, 포트폴리오 화면 총액과 같은 식)을 더해 넣는다
+ * 포트폴리오별 하루 총액 기록. 계좌 기록과 같은 때(매일 23:59 작업·금액을 바꾼 push 뒤) 계좌 기록 다음에 cloud 모드
+ * 사용자의 삭제되지 않은 포트폴리오마다 그날 연결된 계좌의 총액(보유 종목 × 그날 종가 + 현금, 포트폴리오 화면 총액과 같은 식)을 더해 넣는다
  * (`src/portfolio-snapshots.ts`, 같은 날 다시 돌면 덮어씀). 총액이 0원인 날은 남기지 않는다. 금액은 원.
  * 지운 포트폴리오(톰스톤)의 기록은 계좌 기록처럼 남는다.
  */
