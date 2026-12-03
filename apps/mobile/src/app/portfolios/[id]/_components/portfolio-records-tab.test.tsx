@@ -19,12 +19,12 @@ beforeEach(() => {
 });
 
 describe("PortfolioRecordsTab", () => {
-  it("says records pile up after each market close when nothing is stored yet", () => {
+  it("says records pile up once a day when nothing is stored yet", () => {
     recordsState = { status: "ready", records: [] };
 
     render(<PortfolioRecordsTab portfolioId="p1" />);
 
-    expect(screen.getByText("기록은 매일 장 마감 뒤에 쌓여요.")).toBeTruthy();
+    expect(screen.getByText("기록은 하루에 한 번 자동으로 쌓여요.")).toBeTruthy();
   });
 
   it("shows the stored totals of this portfolio by day", () => {

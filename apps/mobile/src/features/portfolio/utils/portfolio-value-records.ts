@@ -12,7 +12,7 @@ import {
 } from "./portfolio-value-history-storage";
 
 /**
- * 포트폴리오들의 하루 총액 기록 (최근 날짜부터). cloud 모드는 서버 기록(`portfolio_snapshot`, 장 마감 작업이 쓴다),
+ * 포트폴리오들의 하루 총액 기록 (최근 날짜부터). cloud 모드는 서버 기록(`portfolio_snapshot`, 서버가 매일 23:59·금액을 바꾼 push 뒤 쓴다),
  * local 모드는 기기 기록 (`portfolio-value-history-storage`). 두 기록은 모드를 바꿀 때 합쳐진다.
  */
 export async function readPortfolioValueRecords(

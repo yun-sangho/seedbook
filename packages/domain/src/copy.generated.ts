@@ -503,7 +503,7 @@ registerBundledCopy("ko", {
   portfolios_plant_wilt_heavy: "많이 시들었어요",
   portfolios_plant_wilt_light: "시들기 시작했어요",
   portfolios_plant_wilt_medium: "시들해요",
-  portfolios_records_empty: "기록은 매일 장 마감 뒤에 쌓여요.",
+  portfolios_records_empty: "기록은 하루에 한 번 자동으로 쌓여요.",
   portfolios_settings_delete: "삭제",
   portfolios_settings_delete_confirm_description: "목표 비중과 메모가 모두 삭제됩니다.",
   portfolios_settings_delete_confirm_title: "\"{name}\" 포트폴리오를 삭제할까요?",
@@ -2514,7 +2514,7 @@ export const m = {
   /** 시들해요 */
   portfolios_plant_wilt_medium: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_wilt_medium", inputs, options),
-  /** 기록은 매일 장 마감 뒤에 쌓여요. */
+  /** 기록은 하루에 한 번 자동으로 쌓여요. */
   portfolios_records_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_records_empty", inputs, options),
   /** 삭제 */

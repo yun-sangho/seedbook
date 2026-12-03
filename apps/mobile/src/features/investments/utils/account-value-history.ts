@@ -8,15 +8,18 @@ import {
 import type { InvestmentItem } from "../types/types";
 
 /**
- * local 모드의 계좌 총액 일별 기록 (기기 저장). cloud 모드는 서버 crawler 가 같은 식으로 기록한다
- * (`packages/database/src/account-snapshots.ts`).
+ * local 모드의 계좌 총액 일별 기록 (기기 저장). cloud 모드는 서버가 같은 식으로 기록한다 — 매일 23:59 작업과
+ * 금액을 바꾼 push 뒤 (`packages/database/src/account-snapshots.ts`).
  *
  *   - **보유 내역 이력** (`HoldingsEntry`): 보유 종목·현금이 바뀐 날마다 그 날의 마지막 보유 내역.
  *     그 날부터 다음 항목 전날까지 적용된다. `accounts: null` 은 "기록 중단" (cloud 모드로 있던
  *     기간) — 그 기간은 기기가 채우지 않는다.
- *   - **일별 기록** (`AccountValueSnapshot`): 서버 `investment_account_snapshot` 과 같은 모양.
- *     앱을 열 때 마지막 기록 이후 빠진 평일을 그 날의 보유 내역 × 그 날 종가(없으면 직전 종가)로
- *     채운다. 오늘은 종가가 정해지지 않았으니 어제까지만. 이력이 생기기 전 과거는 채우지 않는다.
+ *   - **일별 기록** (`AccountValueSnapshot`): 서버 `investment_account_snapshot` 과 같은 모양. 매일(주말·휴일
+ *     포함) 하나.
+ *       - 금액을 바꾸면 오늘 기록을 지금 보유 내역 × 지금까지의 마지막 종가로 남긴다 (덮어쓴다).
+ *       - 앱을 열 때 마지막으로 채운 날(`filledThrough`) 다음 날부터 어제까지를 그 날의 마지막 보유 내역 × 그 날
+ *         종가(없으면 직전 종가)로 채운다 — 서버의 23:59 기록과 같은 값이다. 금액을 바꿔 남긴 날도 다시 계산해 그날
+ *         마지막 값으로 바꾼다. 이력이 생기기 전 과거는 채우지 않는다.
  *
  * 날짜는 모두 KST 달력일 (YYYY-MM-DD).
  */
@@ -24,6 +27,8 @@ import type { InvestmentItem } from "../types/types";
 /** 기기 저장 키 (`accountStorage` envelope, 앱은 SQLite 표). */
 export const HOLDINGS_HISTORY_STORAGE_KEY = "holdings-history-storage";
 export const ACCOUNT_SNAPSHOT_STORAGE_KEY = "account-snapshot-storage";
+/** 채우기를 마친 마지막 날 (`device_kv`) — 그 뒤의 날은 금액을 바꿔 남긴 기록이 있어도 다음 채우기가 다시 계산한다. */
+export const ACCOUNT_SNAPSHOT_FILLED_STORAGE_KEY = "account-snapshot-filled-through";
 
 export interface HoldingsSnapshotAccount {
   holdings: SnapshotHolding[];
@@ -102,23 +107,43 @@ export function appendHoldingsEntry(
 }
 
 /**
- * 채울 날짜 범위: 마지막 기록 다음 날(이력 시작 전이면 이력 시작일)부터 어제까지. 없으면 null. 이력은 날짜만 본다 —
- * 포트폴리오 연결 이력도 같이 쓴다.
+ * 채울 날짜 범위: 마지막으로 채운 날(`filledThrough`) 다음 날부터 어제까지 (이력 시작 전이면 이력 시작일부터). 없으면
+ * null. 채운 날을 모르면(예전 기기) 마지막 기록 다음 날부터. 이력은 날짜만 본다 — 포트폴리오 연결 이력도 같이 쓴다.
  */
 export function fillRange<T extends Pick<HoldingsEntry, "date">>(
   entries: readonly T[],
   snapshots: readonly Pick<AccountValueSnapshot, "date">[],
-  today: string
+  today: string,
+  filledThrough: string | null = null
 ): DateRange | null {
   const first = entries[0];
   if (!first) return null;
-  let lastRecorded: string | null = null;
-  for (const s of snapshots)
-    if (lastRecorded === null || s.date > lastRecorded) lastRecorded = s.date;
-  const afterLast = lastRecorded === null ? first.date : addDays(lastRecorded, 1);
+  let lastDone = filledThrough;
+  if (lastDone === null) {
+    for (const s of snapshots) if (lastDone === null || s.date > lastDone) lastDone = s.date;
+  }
+  const afterLast = lastDone === null ? first.date : addDays(lastDone, 1);
   const from = laterDate(afterLast, first.date);
   const to = addDays(today, -1);
   return from <= to ? { from, to } : null;
+}
+
+/**
+ * 범위에서 그 날 적용되는 항목이 기록 중인(`recording`) 날 — 채우기가 계산하는 날이라 그 날의 옛 기록을 계산한 것으로
+ * 바꾼다 (계좌가 없어졌거나 포트폴리오가 0원이 된 날 포함). 포트폴리오 연결 이력도 같이 쓴다.
+ */
+export function recordingDays<T extends Pick<HoldingsEntry, "date">>(
+  entries: readonly T[],
+  range: DateRange,
+  recording: (entry: T) => boolean
+): string[] {
+  const days: string[] = [];
+  let index = -1;
+  for (let day = range.from; day <= range.to; day = addDays(day, 1)) {
+    while (index + 1 < entries.length && entries[index + 1]!.date <= day) index += 1;
+    if (index >= 0 && recording(entries[index]!)) days.push(day);
+  }
+  return days;
 }
 
 /** 범위 안 어느 날이든 보유한 종목 (범위 시작에 적용되는 항목 포함). */
@@ -135,7 +160,7 @@ export function symbolsInRange(entries: readonly HoldingsEntry[], range: DateRan
 }
 
 /**
- * 범위의 평일마다 그 날 적용되는 보유 내역으로 계좌별 평가를 만든다. `prices` 는 종목별 종가
+ * 범위의 날마다 그 날 적용되는 보유 내역으로 계좌별 평가를 만든다. `prices` 는 종목별 종가
  * (날짜 오름차순, 범위 시작 전의 마지막 종가 포함). 기록 중단 기간은 건너뛴다.
  */
 export function computeMissingSnapshots(
@@ -148,7 +173,7 @@ export function computeMissingSnapshots(
   for (let day = range.from; day <= range.to; day = addDays(day, 1)) {
     while (index + 1 < entries.length && entries[index + 1]!.date <= day) index += 1;
     const accounts = index >= 0 ? entries[index]!.accounts : null;
-    if (accounts === null || !isWeekday(day)) continue;
+    if (accounts === null) continue;
 
     for (const [accountId, account] of Object.entries(accounts)) {
       const dayPrices = new Map<string, SnapshotPrice>();
@@ -228,9 +253,4 @@ export function laterDate(a: string, b: string): string {
 export function earlierDate(a: string, b: string): string {
   if (a <= b) return a;
   return b;
-}
-
-export function isWeekday(date: string): boolean {
-  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
-  return day !== 0 && day !== 6;
 }

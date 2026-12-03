@@ -35,6 +35,12 @@ function setup(env: Record<string, string | undefined> = {}) {
     jobs: [
       { name: "stock-list", at: "06:00", run: async () => void ran.push("stock-list") },
       { name: "daily-close", at: "16:30", run: async () => void ran.push("daily-close") },
+      {
+        name: "value-records",
+        at: "23:59",
+        days: "daily" as const,
+        run: async (date: string) => void ran.push(`value-records ${date}`),
+      },
     ],
     migrate: async (options: { url: string; migrationsFolder: string }) => {
       migrated.push({ url: options.url, migrationsFolder: options.migrationsFolder });
@@ -60,6 +66,12 @@ describe("runCli job", () => {
     const { deps } = setup();
     await runCli(["job", "stock-list", "--slot", "2026-11-30 06:00"], deps);
     expect(mocks.calls).toEqual([{ job: "stock-list", slot: "2026-11-30 06:00" }]);
+  });
+
+  it("passes the slot's day to the job", async () => {
+    const { deps, ran } = setup();
+    await runCli(["job", "value-records", "--slot", "2026-11-29 23:59"], deps);
+    expect(ran).toEqual(["value-records 2026-11-29"]);
   });
 
   it("exits 1 when the job failed", async () => {

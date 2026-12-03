@@ -6,6 +6,7 @@ import {
   SYNC_PROTOCOL,
   type SyncOpResult,
 } from "@seedbook/domain";
+import { recordValuesAfterPush } from "@server/account-snapshots/record-after-push";
 import { checkSyncHeaders, hashUserId, type SyncDeps, writeLog } from "./http";
 import { type AppliedOp, applyOp, type Tx } from "./record-repo";
 
@@ -46,6 +47,8 @@ export async function handlePush(request: Request, deps: SyncDeps): Promise<Resp
       await lockChangeSeqs(tx, userId);
       for (const op of ops) applied.push(await applyOpInSavepoint(tx, userId, op));
     });
+    // 커밋한 뒤 — 금액이 바뀌었으면 그 사용자의 그날 계좌·포트폴리오 기록을 남긴다 (실패해도 push 는 성공).
+    await recordValuesAfterPush(deps.db, userId, applied);
   }
 
   const results = applied.map((a) => a.result);

@@ -64,7 +64,7 @@ describe("computeMissingPortfolioSnapshots", () => {
     account("a3", "2026-11-25", 8),
   ];
 
-  it("adds up the accounts linked on each weekday", () => {
+  it("adds up the accounts linked on each day", () => {
     expect(
       computeMissingPortfolioSnapshots(entries, { from: "2026-11-24", to: "2026-11-25" }, accounts)
     ).toEqual([
@@ -84,7 +84,7 @@ describe("computeMissingPortfolioSnapshots", () => {
     ).toEqual([{ portfolioId: "p2", date: "2026-11-24", totalValue: 5 }]);
   });
 
-  it("skips weekends, stopped periods and days before the history starts", () => {
+  it("records weekends too, and skips stopped periods and days before the history starts", () => {
     expect(
       computeMissingPortfolioSnapshots(
         [
@@ -94,7 +94,10 @@ describe("computeMissingPortfolioSnapshots", () => {
         { from: "2026-11-26", to: "2026-11-30" },
         ["2026-11-26", "2026-11-27", "2026-11-28", "2026-11-30"].map((d) => account("a1", d, 1))
       )
-    ).toEqual([{ portfolioId: "p1", date: "2026-11-27", totalValue: 1 }]);
+    ).toEqual([
+      { portfolioId: "p1", date: "2026-11-27", totalValue: 1 },
+      { portfolioId: "p1", date: "2026-11-28", totalValue: 1 },
+    ]);
   });
 });
 

@@ -67,7 +67,7 @@ describe("AccountValueRecords", () => {
     expect(screen.getByText("115만원")).toBeTruthy();
   });
 
-  it("explains cloud records are written after the market closes", () => {
+  it("explains cloud records are written once a day", () => {
     render(<AccountValueRecords accountId="a1" />);
 
     expect(screen.getByText("하루에 한 번 자동으로 기록돼요.")).toBeTruthy();

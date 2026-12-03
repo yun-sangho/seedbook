@@ -1,9 +1,17 @@
-import { fillRange } from "@mobile/features/investments/utils/account-value-history";
+import {
+  addDays,
+  type DateRange,
+  fillRange,
+  recordingDays,
+} from "@mobile/features/investments/utils/account-value-history";
 import {
   kstToday,
   readAccountSnapshots,
   readEnvelopeList,
+  readFilledThrough,
+  replaceDays,
   writeEnvelopeList,
+  writeFilledThrough,
 } from "@mobile/features/investments/utils/account-value-history-storage";
 import { accountFetch } from "@mobile/lib/account-storage";
 import { m } from "@seedbook/domain/copy";
@@ -13,6 +21,7 @@ import {
   computeMissingPortfolioSnapshots,
   mergePortfolioSnapshots,
   PORTFOLIO_LINKS_HISTORY_STORAGE_KEY,
+  PORTFOLIO_SNAPSHOT_FILLED_STORAGE_KEY,
   PORTFOLIO_SNAPSHOT_STORAGE_KEY,
   type PortfolioLinks,
   type PortfolioLinksEntry,
@@ -68,8 +77,8 @@ export function recordPortfolioLinks(
 }
 
 /**
- * 마지막 기록 이후 빠진 평일(어제까지)을 그날 연결된 계좌들의 기록을 더해 채운다. 이미 있는 날은 건드리지 않고,
- * 총액 0원인 날은 남기지 않는다. 채운 기록 수.
+ * 마지막으로 채운 날 다음 날부터 어제까지를 그날 연결된 계좌들의 기록을 더해 채운다 — 금액을 바꿔 남긴 날도 그날 계좌
+ * 기록(계좌 채우기가 그날 마지막 값으로 바꿨다)으로 다시 계산한다. 총액 0원인 날은 남기지 않는다. 채운 기록 수.
  */
 export function fillMissingPortfolioSnapshots({
   today = kstToday(),
@@ -78,13 +87,45 @@ export function fillMissingPortfolioSnapshots({
 } = {}): Promise<number> {
   return exclusive(async () => {
     const entries = await readPortfolioLinksHistory();
+    if (entries.length === 0) return 0;
     const existing = await readPortfolioSnapshots();
-    const range = fillRange(entries, existing, today);
-    if (!range) return 0;
-    const added = computeMissingPortfolioSnapshots(entries, range, await readAccountSnapshots());
-    if (added.length > 0) await writePortfolioSnapshots(mergePortfolioSnapshots(existing, added));
-    return added.length;
+    const filledThrough = await readFilledThrough(PORTFOLIO_SNAPSHOT_FILLED_STORAGE_KEY);
+    const range = fillRange(entries, existing, today, filledThrough);
+    const added = range ? await sumDays(entries, range, existing) : 0;
+    const yesterday = addDays(today, -1);
+    if (filledThrough === null || filledThrough < yesterday) {
+      await writeFilledThrough(PORTFOLIO_SNAPSHOT_FILLED_STORAGE_KEY, yesterday);
+    }
+    return added;
   });
+}
+
+/**
+ * 금액을 바꾼 뒤 — 오늘 기록을 지금 연결(이력의 오늘 항목)된 계좌들의 오늘 기록(`recordTodaySnapshots` 가 먼저 남긴다)
+ * 합으로 남긴다. 0원이면 오늘 기록을 지운다. 기록 중단(cloud 모드) 중이면 쓰지 않는다. 남긴 기록 수.
+ */
+export function recordTodayPortfolioSnapshots({
+  today = kstToday(),
+}: {
+  today?: string;
+} = {}): Promise<number> {
+  return exclusive(async () => {
+    const entries = await readPortfolioLinksHistory();
+    return sumDays(entries, { from: today, to: today }, await readPortfolioSnapshots());
+  });
+}
+
+/** `range` 에서 연결이 기록 중인 날의 기록을 다시 계산해 바꾼다. 남긴 기록 수. */
+async function sumDays(
+  entries: PortfolioLinksEntry[],
+  range: DateRange,
+  existing: PortfolioValueSnapshot[]
+): Promise<number> {
+  const days = recordingDays(entries, range, (e) => e.portfolios !== null);
+  if (days.length === 0) return 0;
+  const computed = computeMissingPortfolioSnapshots(entries, range, await readAccountSnapshots());
+  await writePortfolioSnapshots(replaceDays(existing, computed, days, mergePortfolioSnapshots));
+  return computed.length;
 }
 
 /** local → cloud: 기기 기록을 서버에 올린다 (같은 포트폴리오·날짜는 기기 우선). 실패하면 throw. */

@@ -150,6 +150,89 @@ describe("startScheduler", () => {
   });
 });
 
+describe("daily jobs", () => {
+  it("registers a daily job every day at its KST time", () => {
+    const { registered, schedule } = fakeSchedule();
+    startScheduler({
+      db,
+      schedule,
+      now: () => new Date("2026-11-30T20:00:00.000Z"),
+      jobs: [{ name: "value-records", at: "23:59", days: "daily", run: async () => {} }],
+    });
+    expect(registered.map((cron) => cron.expression)).toContain("59 23 * * *");
+  });
+
+  it("passes the slot's KST day to the job on a cron fire", async () => {
+    const dates: string[] = [];
+    const { registered, schedule } = fakeSchedule();
+    // 2026-12-05 (토) 23:59 KST.
+    const saturday2359 = new Date("2026-12-05T14:59:00.000Z");
+    const handle = startScheduler({
+      db,
+      schedule,
+      now: () => saturday2359,
+      jobs: [
+        { name: "value-records", at: "23:59", days: "daily", run: async (d) => void dates.push(d) },
+      ],
+    });
+    await handle.idle();
+    dates.length = 0;
+    mocks.calls.length = 0;
+    registered[0]?.fire();
+    await handle.idle();
+    expect(mocks.calls).toEqual([{ job: "value-records", slot: "2026-12-05 23:59" }]);
+    expect(dates).toEqual(["2026-12-05"]);
+  });
+
+  it("catches up yesterday's late-night slot on start after midnight, recording that day", async () => {
+    const dates: string[] = [];
+    const handle = startScheduler({
+      db,
+      schedule: fakeSchedule().schedule,
+      // 2026-12-02 (수) 00:10 KST — 배포 재시작으로 어제 23:59 를 놓쳤다.
+      now: () => new Date("2026-12-01T15:10:00.000Z"),
+      jobs: [
+        { name: "value-records", at: "23:59", days: "daily", run: async (d) => void dates.push(d) },
+      ],
+    });
+    await handle.idle();
+    expect(mocks.calls).toEqual([{ job: "value-records", slot: "2026-12-01 23:59" }]);
+    expect(dates).toEqual(["2026-12-01"]);
+  });
+
+  it("retries a late-night slot past midnight under the same slot and day", async () => {
+    const dates: string[] = [];
+    let clock = new Date("2026-12-01T14:59:00.000Z"); // 23:59 KST
+    const { registered, schedule } = fakeSchedule();
+    const handle = startScheduler({
+      db,
+      schedule,
+      now: () => clock,
+      retryDelaysMs: [1],
+      jobs: [
+        {
+          name: "value-records",
+          at: "23:59",
+          days: "daily",
+          run: async (d) => {
+            dates.push(d);
+            clock = new Date("2026-12-01T15:04:00.000Z"); // 다시 돌 때는 다음 날 00:04
+            if (dates.length === 1) throw new Error("db down");
+          },
+        },
+      ],
+    });
+    await handle.idle();
+    dates.length = 0;
+    mocks.calls.length = 0;
+    clock = new Date("2026-12-01T14:59:00.000Z");
+    registered[0]?.fire();
+    await handle.idle();
+    expect(mocks.calls).toEqual(Array(2).fill({ job: "value-records", slot: "2026-12-01 23:59" }));
+    expect(dates).toEqual(["2026-12-01", "2026-12-01"]);
+  });
+});
+
 describe("same-day retry", () => {
   it("runs a failed slot again after each delay until it succeeds", async () => {
     let attempts = 0;
@@ -402,7 +485,7 @@ describe("alerts", () => {
     await handle.idle();
     expect(events).toEqual(["succeeded daily-close 2026-12-01 16:30", "overdue daily-close"]);
 
-    const overdueCron = registered.find((cron) => cron.expression === "*/10 * * * 1-5");
+    const overdueCron = registered.find((cron) => cron.expression === "*/10 * * * *");
     overdueCron?.fire();
     await handle.idle();
     expect(events.at(-1)).toBe("overdue daily-close");

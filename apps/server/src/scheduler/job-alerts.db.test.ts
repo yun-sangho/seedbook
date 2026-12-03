@@ -120,6 +120,27 @@ describe("createJobAlerts", () => {
     expect(slack.texts[1]).toContain("still running");
   });
 
+  it("alerts yesterday's late-night slot of a daily job that is not done three hours after its start", async () => {
+    const job = newJob();
+    const slack = fakeSlack();
+    const daily = [{ name: job, at: "23:59", days: "daily" as const }];
+
+    // 2026-12-02 (수) 02:30 KST — 아직 3시간이 안 됐다.
+    await createJobAlerts({ db, send: slack.send }).checkOverdue(
+      daily,
+      new Date("2026-12-01T17:30:00.000Z")
+    );
+    expect(slack.texts).toEqual([]);
+
+    // 03:10 KST — 어제 23:59 회차가 끝나지 않았다.
+    await createJobAlerts({ db, send: slack.send }).checkOverdue(
+      daily,
+      new Date("2026-12-01T18:10:00.000Z")
+    );
+    expect(slack.texts).toHaveLength(1);
+    expect(slack.texts[0]).toContain(`${job} 2026-12-01 23:59 KST is not done`);
+  });
+
   it("does not alert before the three hours are up", async () => {
     const job = newJob();
     const slack = fakeSlack();

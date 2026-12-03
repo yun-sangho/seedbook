@@ -2,19 +2,19 @@ import {
   type AccountValueSnapshot,
   addDays,
   type DateRange,
-  isWeekday,
 } from "@mobile/features/investments/utils/account-value-history";
 import type { PortfolioSnapshotPayload } from "@seedbook/domain/v1/portfolio-snapshot-record";
 import type { PortfolioItem } from "../types/types";
 
 /**
- * local 모드의 포트폴리오 총액 일별 기록 (기기 저장). cloud 모드는 서버 장 마감 작업이 같은 식으로 기록한다
- * (`packages/database/src/portfolio-snapshots.ts`). 계좌 총액 기록(`account-value-history.ts`)과 같은 구조다.
+ * local 모드의 포트폴리오 총액 일별 기록 (기기 저장). cloud 모드는 서버가 같은 식으로 기록한다 — 매일 23:59 작업과
+ * 금액을 바꾼 push 뒤 (`packages/database/src/portfolio-snapshots.ts`). 계좌 총액 기록(`account-value-history.ts`)과
+ * 같은 구조·같은 때다 (금액을 바꾸면 오늘 기록, 앱을 열면 마지막으로 채운 날 다음부터 어제까지).
  *
  *   - **연결 이력** (`PortfolioLinksEntry`): 포트폴리오에 연결된 계좌가 바뀐 날마다 그 날의 마지막 연결.
  *     그 날부터 다음 항목 전날까지 적용된다. `portfolios: null` 은 "기록 중단" (cloud 모드로 있던 기간).
- *   - **일별 기록** (`PortfolioValueSnapshot`): 서버 `portfolio_snapshot` 과 같은 모양. 앱을 열 때 계좌 기록을
- *     채운 뒤, 마지막 기록 이후 빠진 평일을 그날 연결된 계좌들의 그날 기록(`totalValue` — 보유 종목 × 종가 + 현금,
+ *   - **일별 기록** (`PortfolioValueSnapshot`): 서버 `portfolio_snapshot` 과 같은 모양. 계좌 기록을 남긴 뒤, 그
+ *     날들을 그날 연결된 계좌들의 그날 기록(`totalValue` — 보유 종목 × 종가 + 현금,
  *     포트폴리오 화면 총액과 같은 식)을 더해 채운다. 총액이 0원인 날은 남기지 않는다. 연결 이력이 생기기 전 과거는
  *     채우지 않는다.
  */
@@ -22,6 +22,8 @@ import type { PortfolioItem } from "../types/types";
 /** 기기 저장 키 (`accountStorage` envelope — 앱은 `device_kv`). */
 export const PORTFOLIO_LINKS_HISTORY_STORAGE_KEY = "portfolio-links-history-storage";
 export const PORTFOLIO_SNAPSHOT_STORAGE_KEY = "portfolio-snapshot-storage";
+/** 채우기를 마친 마지막 날 — 계좌 기록의 `ACCOUNT_SNAPSHOT_FILLED_STORAGE_KEY` 와 같다. */
+export const PORTFOLIO_SNAPSHOT_FILLED_STORAGE_KEY = "portfolio-snapshot-filled-through";
 
 /** 포트폴리오 id → 연결된 계좌 id (정렬). */
 export type PortfolioLinks = Record<string, string[]>;
@@ -65,7 +67,7 @@ export function appendLinksEntry(
 }
 
 /**
- * 범위의 평일마다 그 날 적용되는 연결로 포트폴리오별 총액을 만든다 — 연결된 계좌들의 그 날 기록을 더한다. 기록 중단
+ * 범위의 날마다 그 날 적용되는 연결로 포트폴리오별 총액을 만든다 — 연결된 계좌들의 그 날 기록을 더한다. 기록 중단
  * 기간·총액 0원인 날은 건너뛴다.
  */
 export function computeMissingPortfolioSnapshots(
@@ -85,7 +87,7 @@ export function computeMissingPortfolioSnapshots(
   for (let day = range.from; day <= range.to; day = addDays(day, 1)) {
     while (index + 1 < entries.length && entries[index + 1]!.date <= day) index += 1;
     const portfolios = index >= 0 ? entries[index]!.portfolios : null;
-    if (portfolios === null || !isWeekday(day)) continue;
+    if (portfolios === null) continue;
 
     for (const [portfolioId, accountIds] of Object.entries(portfolios)) {
       const totalValue = accountIds.reduce(

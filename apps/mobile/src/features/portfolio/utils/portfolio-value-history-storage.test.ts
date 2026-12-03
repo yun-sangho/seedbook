@@ -9,6 +9,7 @@ import {
   readPortfolioLinksHistory,
   readPortfolioSnapshots,
   recordPortfolioLinks,
+  recordTodayPortfolioSnapshots,
   uploadPortfolioSnapshots,
 } from "./portfolio-value-history-storage";
 
@@ -78,7 +79,7 @@ describe("recordPortfolioLinks", () => {
 });
 
 describe("fillMissingPortfolioSnapshots", () => {
-  it("adds up the linked accounts' records for the missing weekdays and keeps what is recorded", async () => {
+  it("adds up the linked accounts' records for the missing days and keeps what is recorded", async () => {
     await recordPortfolioLinks({ [PORTFOLIO]: [A1, A2] }, "2026-11-20");
     writePortfolioSnapshots([record("2026-11-20", 7)]);
     writeAccountSnapshots([
@@ -115,6 +116,56 @@ describe("fillMissingPortfolioSnapshots", () => {
 
     expect(await fillMissingPortfolioSnapshots({ today: "2026-11-25" })).toBe(0);
     expect(await readPortfolioSnapshots()).toEqual([]);
+  });
+});
+
+describe("recordTodayPortfolioSnapshots", () => {
+  it("records today's total from the linked accounts' records of today, and overwrites it", async () => {
+    await recordPortfolioLinks({ [PORTFOLIO]: [A1, A2] }, "2026-11-25");
+    writeAccountSnapshots([account(A1, "2026-11-25", 100), account(A2, "2026-11-25", 50)]);
+    expect(await recordTodayPortfolioSnapshots({ today: "2026-11-25" })).toBe(1);
+
+    writeAccountSnapshots([account(A1, "2026-11-25", 300), account(A2, "2026-11-25", 50)]);
+    await recordTodayPortfolioSnapshots({ today: "2026-11-25" });
+
+    expect(await totals()).toEqual([["2026-11-25", 350]]);
+  });
+
+  it("drops today's record when the portfolio falls to 0원 (accounts unlinked)", async () => {
+    await recordPortfolioLinks({ [PORTFOLIO]: [A1] }, "2026-11-25");
+    writeAccountSnapshots([account(A1, "2026-11-25", 100)]);
+    await recordTodayPortfolioSnapshots({ today: "2026-11-25" });
+
+    await recordPortfolioLinks({}, "2026-11-25");
+    await recordTodayPortfolioSnapshots({ today: "2026-11-25" });
+
+    expect(await readPortfolioSnapshots()).toEqual([]);
+  });
+
+  it("records nothing while recording is stopped (cloud mode)", async () => {
+    await recordPortfolioLinks({ [PORTFOLIO]: [A1] }, "2026-11-24");
+    await recordPortfolioLinks(null, "2026-11-25");
+    writeAccountSnapshots([account(A1, "2026-11-25", 100)]);
+
+    expect(await recordTodayPortfolioSnapshots({ today: "2026-11-25" })).toBe(0);
+    expect(await readPortfolioSnapshots()).toEqual([]);
+  });
+
+  it("values the changed day again the next day from that day's final account records", async () => {
+    await recordPortfolioLinks({ [PORTFOLIO]: [A1] }, "2026-11-24");
+    writeAccountSnapshots([account(A1, "2026-11-24", 100)]);
+    await fillMissingPortfolioSnapshots({ today: "2026-11-25" });
+    writeAccountSnapshots([account(A1, "2026-11-24", 100), account(A1, "2026-11-25", 200)]);
+    await recordTodayPortfolioSnapshots({ today: "2026-11-25" });
+
+    // 다음 날 — 계좌 채우기가 11-25 를 종가로 다시 계산했다.
+    writeAccountSnapshots([account(A1, "2026-11-24", 100), account(A1, "2026-11-25", 240)]);
+    await fillMissingPortfolioSnapshots({ today: "2026-11-26" });
+
+    expect(await totals()).toEqual([
+      ["2026-11-24", 100],
+      ["2026-11-25", 240],
+    ]);
   });
 });
 

@@ -231,6 +231,18 @@ describe("recordAccountSnapshots", () => {
     expect((await snapshotsOf([accountId])).map((r) => r.date).sort()).toEqual(["2026-11-26", DAY]);
   });
 
+  it("records only the given user's accounts when asked", async () => {
+    const userId = await createUser("cloud");
+    const otherId = await createUser("cloud");
+    const mine = await createAccount(userId, { cash: [100] });
+    const theirs = await createAccount(otherId, { cash: [100] });
+
+    await recordAccountSnapshots(db, DAY, { userId });
+
+    expect(await snapshotOf(mine)).toMatchObject({ totalValue: 100 });
+    expect(await snapshotsOf([theirs])).toEqual([]);
+  });
+
   it("covers every account when they span several batches", async () => {
     await addPrice("D1", DAY, 10);
     const userId = await createUser("cloud");

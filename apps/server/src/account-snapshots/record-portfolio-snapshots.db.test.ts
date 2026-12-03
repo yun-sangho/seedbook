@@ -204,6 +204,37 @@ describe("recordPortfolioSnapshots", () => {
     expect(await totalOf(portfolioId)).toBe(120);
   });
 
+  it("drops that day's row when the total falls to 0원 (accounts unlinked after an earlier record)", async () => {
+    const userId = await createUser("cloud");
+    const portfolioId = await createPortfolio(userId);
+    const accountId = await createAccount(userId, { portfolioId, cash: [100] });
+    await recordPortfolioSnapshots(db, DAY);
+    await recordPortfolioSnapshots(db, "2026-11-28");
+
+    await db
+      .update(schema.investmentAccount)
+      .set({ portfolioId: null })
+      .where(eq(schema.investmentAccount.id, accountId));
+    await recordPortfolioSnapshots(db, "2026-11-28");
+
+    expect(await totalOf(portfolioId)).toBe(100);
+    expect(await totalOf(portfolioId, "2026-11-28")).toBeUndefined();
+  });
+
+  it("records only the given user's portfolios when asked", async () => {
+    const userId = await createUser("cloud");
+    const otherId = await createUser("cloud");
+    const mine = await createPortfolio(userId);
+    const theirs = await createPortfolio(otherId);
+    await createAccount(userId, { portfolioId: mine, cash: [100] });
+    await createAccount(otherId, { portfolioId: theirs, cash: [100] });
+
+    await recordPortfolioSnapshots(db, DAY, { userId });
+
+    expect(await totalOf(mine)).toBe(100);
+    expect(await snapshotsOf([theirs])).toEqual([]);
+  });
+
   it("covers every portfolio when they span several batches", async () => {
     const userId = await createUser("cloud");
     const portfolioIds: string[] = [];

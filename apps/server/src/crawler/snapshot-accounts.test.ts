@@ -39,21 +39,21 @@ describe("snapshotAccounts", () => {
       .mockResolvedValue({ accounts: 0, accountsWithMissingPrices: 0 });
   });
 
-  it("records today's KST date on a weekday", async () => {
+  it("records today's KST date", async () => {
     // 2026-11-27 (금) 16:40 KST
     await at("2026-11-27T07:40:00Z", () => snapshotAccounts());
 
     expect(mocks.recordAccountSnapshots).toHaveBeenCalledWith({}, "2026-11-27");
   });
 
-  it("skips a weekend when no date is given", async () => {
-    // 2026-11-28 (토) KST
-    await at("2026-11-28T07:40:00Z", () => snapshotAccounts());
+  it("records a weekend day too — records are daily", async () => {
+    // 2026-11-28 (토) 23:59 KST
+    await at("2026-11-28T14:59:00Z", () => snapshotAccounts());
 
-    expect(mocks.recordAccountSnapshots).not.toHaveBeenCalled();
+    expect(mocks.recordAccountSnapshots).toHaveBeenCalledWith({}, "2026-11-28");
   });
 
-  it("records the given date even on a weekend (manual re-run)", async () => {
+  it("records the given date (manual re-run)", async () => {
     await at("2026-11-28T07:40:00Z", () => snapshotAccounts("2026-11-26"));
 
     expect(mocks.recordAccountSnapshots).toHaveBeenCalledWith({}, "2026-11-26");
