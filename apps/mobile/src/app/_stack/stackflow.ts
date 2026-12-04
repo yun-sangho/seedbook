@@ -1,5 +1,6 @@
 import {
   NOTIFICATION_DRIFT_SETTINGS_PATH,
+  NOTIFICATION_INBOX_DELETE_PATH,
   NOTIFICATION_INBOX_PATH,
   NOTIFICATION_SETTINGS_PATH,
 } from "@mobile/features/notifications/utils/notification-links";
@@ -16,6 +17,7 @@ import {
   LoginMethodsActivity,
   NotificationDriftSettingsActivity,
   NotificationInboxActivity,
+  NotificationInboxDeleteActivity,
   NotificationsActivity,
   PortfolioDetailActivity,
   PortfolioGoalActivity,
@@ -69,6 +71,7 @@ declare module "@stackflow/config" {
     DataBackup: Record<string, never>;
     Notifications: Record<string, never>;
     NotificationInbox: Record<string, never>;
+    NotificationInboxDelete: Record<string, never>;
     NotificationDriftSettings: Record<string, never>;
     DeleteAccount: Record<string, never>;
     /** 버전이 없으면 지금 시행 중인 버전. */
@@ -199,6 +202,17 @@ const config = defineConfig({
       route: { path: NOTIFICATION_INBOX_PATH, defaultHistory: underTab("home") },
     },
     {
+      // 알림 지우기 (알림함 앱바의 휴지통). 바로 들어와도 뒤로가기가 알림함으로 간다.
+      name: "NotificationInboxDelete",
+      route: {
+        path: NOTIFICATION_INBOX_DELETE_PATH,
+        defaultHistory: () => [
+          ...underTab("home")(),
+          { activityName: "NotificationInbox" as const, activityParams: {} },
+        ],
+      },
+    },
+    {
       name: "NotificationDriftSettings",
       route: {
         path: NOTIFICATION_DRIFT_SETTINGS_PATH,
@@ -264,6 +278,7 @@ export const { Stack, actions } = stackflow({
     DataBackup: DataBackupActivity,
     Notifications: NotificationsActivity,
     NotificationInbox: NotificationInboxActivity,
+    NotificationInboxDelete: NotificationInboxDeleteActivity,
     NotificationDriftSettings: NotificationDriftSettingsActivity,
     DeleteAccount: DeleteAccountActivity,
     Terms: TermsActivity,

@@ -2,6 +2,7 @@ import { accountFetch } from "@mobile/lib/account-storage";
 import {
   INBOX_BEFORE_PARAM,
   INBOX_INCLUDE_NOTICES_QUERY,
+  INBOX_LIMIT,
   type InboxNotification,
   inboxCursor,
   readNotificationInbox,
@@ -26,6 +27,7 @@ interface NotificationInboxState {
   loadMore: () => Promise<void>;
   markRead: (keys: readonly string[]) => Promise<void>;
   markAllRead: () => Promise<void>;
+  hide: (keys: readonly string[]) => Promise<void>;
   hideAll: () => Promise<void>;
 }
 
@@ -107,6 +109,19 @@ export const useNotificationInboxStore = create<NotificationInboxState>()((set, 
   markAllRead: async () => {
     set((state) => ({ items: state.items.map((item) => ({ ...item, read: true })), unread: 0 }));
     await post("read", { all: true });
+  },
+  hide: async (keys) => {
+    const hidden = new Set(keys);
+    const unreadHidden = get().items.filter((item) => hidden.has(item.key) && !item.read).length;
+    set((state) => ({
+      items: state.items.filter((item) => !hidden.has(item.key)),
+      unread: Math.max(0, state.unread - unreadHidden),
+    }));
+    // 서버는 한 번에 INBOX_LIMIT 개까지 받는다.
+    const all = [...hidden];
+    for (let start = 0; start < all.length; start += INBOX_LIMIT) {
+      await post("hide", { keys: all.slice(start, start + INBOX_LIMIT) });
+    }
   },
   hideAll: async () => {
     set({ items: [], unread: 0, hasMore: false });

@@ -223,41 +223,19 @@ describe("NotificationInbox", () => {
     );
   });
 
-  it("asks before clearing the inbox from the trash icon in the app bar", async () => {
+  it("opens the delete screen from the trash icon in the app bar", async () => {
     await renderInbox();
 
-    fireEvent.click(screen.getByRole("button", { name: "모두 지우기" }));
-    const dialog = await screen.findByRole("alertdialog");
-    expect(posts).toEqual([]);
-    await act(async () => {
-      fireEvent.click(within(dialog).getByRole("button", { name: "지우기" }));
-    });
+    fireEvent.click(screen.getByRole("button", { name: "알림 지우기" }));
 
-    expect(paths).toEqual(["/api/me/notifications/hide"]);
-    expect(posts).toEqual([{ all: true }]);
-    expect(screen.getByText("아직 받은 알림이 없어요")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "모두 지우기" })).toBeNull();
-    expect(screen.getByRole("button", { name: "알림 설정" })).toBeTruthy();
-  });
-
-  it("keeps the inbox when clearing is cancelled", async () => {
-    await renderInbox();
-
-    fireEvent.click(screen.getByRole("button", { name: "모두 지우기" }));
-    const dialog = await screen.findByRole("alertdialog");
-    await act(async () => {
-      fireEvent.click(within(dialog).getByRole("button", { name: "취소" }));
-    });
-
-    expect(posts).toEqual([]);
-    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(push).toHaveBeenCalledWith("NotificationInboxDelete", {});
   });
 
   it("has no trash icon on an empty inbox", async () => {
     inbox = { items: [], unread: 0 };
     await renderInbox();
 
-    expect(screen.queryByRole("button", { name: "모두 지우기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "알림 지우기" })).toBeNull();
   });
 
   it("loads older alerts when the end of the list comes into view", async () => {

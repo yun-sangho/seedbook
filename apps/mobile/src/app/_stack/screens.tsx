@@ -184,10 +184,11 @@ export function DetailScreen({
               <div className="min-w-0 flex-1">
                 <ErrorBoundary scope="screen">{children}</ErrorBoundary>
               </div>
-              {/* 비어 있으면 안전 영역 여백만, 입력 중에는 키보드 위를 가리지 않게 고정하지 않는다. */}
+              {/* 비어 있으면 안전 영역 여백만, 입력 중에는 키보드 위를 가리지 않게 고정하지 않는다 (키보드가 없는
+                  체크박스·라디오는 눌러도 고정한다 — 알림함 편집). */}
               <div
                 ref={setBottomSlot}
-                className={`bg-bg-layer-default sticky bottom-0 z-10 empty:static group-has-[input:focus]:static ${basement ? "empty:bg-transparent" : ""}`}
+                className={`bg-bg-layer-default sticky bottom-0 z-10 empty:static group-has-[input:not([type=checkbox]):not([type=radio]):focus]:static ${basement ? "empty:bg-transparent" : ""}`}
                 style={{ paddingBottom: "var(--seed-safe-area-bottom)" }}
               />
             </div>

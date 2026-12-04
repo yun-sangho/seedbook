@@ -1,25 +1,9 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import {
-  IconArrowUpArrowDownLine,
-  IconFlagLine,
-  IconGearLine,
-  IconMegaphoneLine,
-  IconNeedleScaleLine,
-  IconTrashcanLine,
-} from "@karrotmarket/react-monochrome-icon";
+import { useEffect, useMemo, useState } from "react";
+import { IconGearLine, IconTrashcanLine } from "@karrotmarket/react-monochrome-icon";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { getStorageMode } from "@mobile/lib/storage-mode";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
-import {
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogRoot,
-  AlertDialogTitle,
-} from "@mobile/seed-design/ui/alert-dialog";
 import {
   BottomSheetBody,
   BottomSheetContent,
@@ -29,91 +13,45 @@ import {
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
-import { ProgressCircle } from "@mobile/seed-design/ui/progress-circle";
-import { Icon, NotificationBadge } from "@seed-design/react";
+import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
-import type { InboxKind, InboxNotification } from "@seedbook/domain/notifications";
+import type { InboxNotification } from "@seedbook/domain/notifications";
 import { useFlow } from "@stackflow/react";
 import { useNotificationInboxStore } from "../stores/notification-inbox-store";
-import { type InboxSectionId, inboxSections } from "../utils/inbox-sections";
+import { inboxSections } from "../utils/inbox-sections";
 import { relativeTimeLabel } from "../utils/relative-time";
+import {
+  InboxLoadMore,
+  inboxRowDetail,
+  inboxRowKindIcon,
+  inboxRowSuffix,
+  inboxRowTitle,
+  inboxSectionLabel,
+} from "./inbox-rows";
 import { openNotification } from "./notification-runner";
-
-const KIND_ICONS: Record<InboxKind, ReactNode> = {
-  goal: <IconFlagLine />,
-  drift: <IconNeedleScaleLine />,
-  rebalancing: <IconArrowUpArrowDownLine />,
-  notice: <IconMegaphoneLine />,
-};
-
-/** 알림 종류 이름. 그릴 때마다 읽는다 — 받은 문구로 바뀐다 (`lib/live-copy.ts`). */
-function kindLabel(kind: InboxKind): string {
-  switch (kind) {
-    case "goal":
-      return m.home_notifications_kind_goal();
-    case "drift":
-      return m.home_notifications_kind_drift();
-    case "rebalancing":
-      return m.home_notifications_kind_rebalancing();
-    case "notice":
-      return m.home_notifications_kind_notice();
-  }
-}
-
-function sectionLabel(id: InboxSectionId): string {
-  switch (id) {
-    case "today":
-      return m.home_notifications_section_today();
-    case "yesterday":
-      return m.home_notifications_section_yesterday();
-    case "week":
-      return m.home_notifications_section_week();
-    case "earlier":
-      return m.home_notifications_section_earlier();
-  }
-}
 
 /** 공지 링크를 브라우저로 연다 (앱에서는 시스템 브라우저가 연다). */
 function openNoticeLink(url: string) {
   window.open(url, "_blank", "noopener,noreferrer");
 }
 
-/** 이 요소가 화면에 들어오면 부른다 — 목록 끝에서 다음 쪽을 받는다. IntersectionObserver 가 없으면 아무것도 하지 않는다. */
-function useWhenVisible(onVisible: () => void, enabled: boolean) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const latest = useRef(onVisible);
-  latest.current = onVisible;
-  useEffect(() => {
-    const node = ref.current;
-    if (!enabled || !node || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) latest.current();
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [enabled]);
-  return ref;
-}
-
 /**
  * 알림함 — 루트 탭 앱바의 알림 벨에서 연다. 서버의 알림을 최신순으로 날짜별(오늘·어제·지난 7일·이전)로 묶어
  * 보여 주고(`notification-inbox-store`), 끝까지 내리면 이전 알림을 더 받는다. 누르면 읽음으로 하고 그 알림의 화면을
  * 연다 (푸시를 누른 것과 같은 곳, `notification-links.ts`). 공지는 목록에서 두 줄로 접고, 누르면 바텀시트에 본문
- * 전체와 링크("자세히 보기")를 보여 준다. 앱바의 쓰레기통은 모두 지우기(확인 뒤), 톱니바퀴는 알림 설정.
+ * 전체와 링크("자세히 보기")를 보여 준다. 앱바의 휴지통은 알림 지우기 화면(`notification-inbox-delete.tsx`), 톱니바퀴는
+ * 알림 설정.
  * 공지는 저장 위치와 상관없이 오고, 자산 알림(목표·포트폴리오·리밸런싱)은 클라우드 저장에서만 온다 — 이 기기에만
  * 저장하면 그 안내를 위에 둔다.
  */
 export function NotificationInbox() {
   useCopyVersion();
   const { push } = useFlow();
-  const { items, unread, hasMore, status, more, load, loadMore, markRead, markAllRead, hideAll } =
-    useNotificationInboxStore();
+  const { items, unread, status, load, markRead, markAllRead } = useNotificationInboxStore();
   const [cloud, setCloud] = useState<boolean | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [openNotice, setOpenNotice] = useState<InboxNotification | null>(null);
-  const [confirmHideAll, setConfirmHideAll] = useState(false);
   const sections = useMemo(() => inboxSections(items, now), [items, now]);
-  const loadMoreRef = useWhenVisible(() => void loadMore(), hasMore && more === "idle");
 
   useEffect(() => {
     setCloud(getStorageMode() === "cloud");
@@ -140,42 +78,6 @@ export function NotificationInbox() {
     });
   };
 
-  const rowPrefix = (item: InboxNotification) => (
-    <span
-      className="bg-bg-neutral-weak text-fg-neutral flex size-x10 items-center justify-center rounded-full [&>svg]:size-x5"
-      aria-hidden
-    >
-      {KIND_ICONS[item.kind]}
-    </span>
-  );
-
-  const rowTitle = (item: InboxNotification) => (
-    // 한 칸 grid(minmax(0, 1fr)) 로 감싸야 제목이 행 너비에서 한 줄로 잘린다
-    <span className="grid grid-cols-1">
-      <span className="t3-regular text-fg-neutral-subtle">{kindLabel(item.kind)}</span>
-      <span className={`${item.read ? "t4-medium" : "t4-bold"} text-fg-neutral truncate`}>
-        {item.title}
-      </span>
-    </span>
-  );
-
-  const rowDetail = (item: InboxNotification) => (
-    <span
-      className={`t4-regular text-fg-neutral-muted ${item.kind === "notice" ? "line-clamp-2 whitespace-pre-line" : ""}`}
-    >
-      {item.body}
-    </span>
-  );
-
-  const rowSuffix = (item: InboxNotification) => (
-    <>
-      <span className="t3-regular text-fg-neutral-subtle">
-        {relativeTimeLabel(item.createdAt, now)}
-      </span>
-      {!item.read && <NotificationBadge size="small" aria-label={m.home_notifications_unread()} />}
-    </>
-  );
-
   return (
     <>
       <HeaderAction>
@@ -184,8 +86,8 @@ export function NotificationInbox() {
             variant="ghost"
             size="small"
             layout="iconOnly"
-            aria-label={m.home_notifications_hide_all()}
-            onClick={() => setConfirmHideAll(true)}
+            aria-label={m.home_notifications_delete_title()}
+            onClick={() => push("NotificationInboxDelete", {})}
           >
             <Icon svg={<IconTrashcanLine />} />
           </ActionButton>
@@ -244,67 +146,26 @@ export function NotificationInbox() {
           )}
           {sections.map((section) => (
             <section key={section.id}>
-              <ListHeader as="h3">{sectionLabel(section.id)}</ListHeader>
-              <List aria-label={sectionLabel(section.id)}>
+              <ListHeader as="h3">{inboxSectionLabel(section.id)}</ListHeader>
+              <List aria-label={inboxSectionLabel(section.id)}>
                 {section.items.map((item) => (
                   <ListButtonItem
                     key={item.key}
                     alignItems="flex-start"
                     onClick={() => open(item)}
                     className="min-w-0"
-                    prefix={rowPrefix(item)}
-                    title={rowTitle(item)}
-                    detail={rowDetail(item)}
-                    suffix={rowSuffix(item)}
+                    prefix={inboxRowKindIcon(item)}
+                    title={inboxRowTitle(item)}
+                    detail={inboxRowDetail(item)}
+                    suffix={inboxRowSuffix(item, now)}
                   />
                 ))}
               </List>
             </section>
           ))}
-          {hasMore && (
-            <div ref={loadMoreRef} className="flex flex-col items-center gap-x3 px-x4 py-x6">
-              {more === "error" ? (
-                <>
-                  <p className="t4-regular text-fg-neutral-muted">
-                    {m.home_notifications_load_more_failed()}
-                  </p>
-                  <ActionButton variant="neutralWeak" size="small" onClick={() => void loadMore()}>
-                    {m.common_retry()}
-                  </ActionButton>
-                </>
-              ) : (
-                <ProgressCircle size="24" tone="neutral" aria-label={m.common_data_loading()} />
-              )}
-            </div>
-          )}
+          <InboxLoadMore />
         </>
       )}
-
-      <AlertDialogRoot open={confirmHideAll} onOpenChange={setConfirmHideAll}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{m.home_notifications_hide_all_title()}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {m.home_notifications_hide_all_description()}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <div className="flex w-full gap-x2">
-              <AlertDialogAction variant="neutralWeak" size="large" flexGrow>
-                {m.common_cancel()}
-              </AlertDialogAction>
-              <AlertDialogAction
-                variant="criticalSolid"
-                size="large"
-                flexGrow
-                onClick={() => void hideAll()}
-              >
-                {m.home_notifications_hide_confirm()}
-              </AlertDialogAction>
-            </div>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialogRoot>
 
       <BottomSheetRoot
         open={openNotice !== null}

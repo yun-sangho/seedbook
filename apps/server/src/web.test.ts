@@ -42,6 +42,7 @@ describe("web server", () => {
     it.each([
       "/home",
       "/home/notifications",
+      "/home/notifications/delete",
       "/accounts",
       "/accounts/abc",
       "/portfolios/p1/goals/new",

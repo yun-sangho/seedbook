@@ -8,6 +8,9 @@ import { APP_HOME } from "@seedbook/domain/app-routes";
 /** 알림함 경로 (`app/_stack/stackflow.ts` 의 `NotificationInbox`, 루트 탭 앱바의 알림 벨). */
 export const NOTIFICATION_INBOX_PATH = `${APP_HOME}/notifications`;
 
+/** 알림 지우기 경로 (`NotificationInboxDelete`, 알림함 앱바의 휴지통). */
+export const NOTIFICATION_INBOX_DELETE_PATH = `${NOTIFICATION_INBOX_PATH}/delete`;
+
 /** 설정 → 알림 화면 경로 (`app/_stack/stackflow.ts` 의 `Notifications`). */
 export const NOTIFICATION_SETTINGS_PATH = "/settings/notifications";
 

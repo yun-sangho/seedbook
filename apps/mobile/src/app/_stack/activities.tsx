@@ -6,6 +6,7 @@ import { ProfileEditor } from "@mobile/components/mobile/profile-menu";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { accountKindLabel } from "@mobile/features/investments/utils/account-kind";
 import { NotificationInbox } from "@mobile/features/notifications/components/notification-inbox";
+import { NotificationInboxDelete } from "@mobile/features/notifications/components/notification-inbox-delete";
 import { useNotificationInboxStore } from "@mobile/features/notifications/stores/notification-inbox-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
@@ -362,6 +363,16 @@ export function NotificationInboxActivity() {
       onRefresh={() => useNotificationInboxStore.getState().load()}
     >
       <NotificationInbox />
+    </DetailScreen>
+  );
+}
+
+/** 알림 지우기 (알림함 앱바의 휴지통). */
+export function NotificationInboxDeleteActivity() {
+  useCopyVersion();
+  return (
+    <DetailScreen title={m.home_notifications_delete_title()}>
+      <NotificationInboxDelete />
     </DetailScreen>
   );
 }
