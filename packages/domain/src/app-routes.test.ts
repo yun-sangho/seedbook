@@ -43,6 +43,7 @@ const APP_PAGES = [
   "/settings/theme",
   "/settings/data",
   "/settings/notifications",
+  "/home/notifications/delete",
   "/settings/delete-account",
   "/settings/terms",
   "/settings/privacy",

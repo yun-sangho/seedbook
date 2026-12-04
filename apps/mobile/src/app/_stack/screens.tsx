@@ -139,6 +139,8 @@ interface DetailScreenProps {
   subtitle?: string;
   /** 카드 섹션을 얹는 회색 바탕 (설정 메뉴). */
   basement?: boolean;
+  /** 있으면 당겨서 새로고침 (SEED Pull To Refresh) — 끝날 때까지 표시가 돈다. */
+  onRefresh?: () => Promise<void>;
   children: ReactNode;
 }
 
@@ -146,7 +148,13 @@ interface DetailScreenProps {
  * 상세 화면 (push). 오른쪽 앱바 버튼("수정" 등)은 화면 안쪽에서 `<HeaderAction>` 으로
  * 넣는다 — 버튼이 여는 시트 상태가 화면 컴포넌트에 남아 있어야 해서 portal 슬롯을 쓴다.
  */
-export function DetailScreen({ title, subtitle, basement = false, children }: DetailScreenProps) {
+export function DetailScreen({
+  title,
+  subtitle,
+  basement = false,
+  onRefresh,
+  children,
+}: DetailScreenProps) {
   const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
   const [bottomSlot, setBottomSlot] = useState<HTMLElement | null>(null);
 
@@ -167,7 +175,7 @@ export function DetailScreen({ title, subtitle, basement = false, children }: De
           <div ref={setActionSlot} className="flex items-center" />
         </AppBarRight>
       </AppBar>
-      <AppScreenContent>
+      <AppScreenContent ptr={onRefresh !== undefined} onPtrRefresh={onRefresh}>
         <HeaderActionSlotContext.Provider value={actionSlot}>
           <BottomActionSlotContext.Provider value={bottomSlot}>
             <div
@@ -176,10 +184,11 @@ export function DetailScreen({ title, subtitle, basement = false, children }: De
               <div className="min-w-0 flex-1">
                 <ErrorBoundary scope="screen">{children}</ErrorBoundary>
               </div>
-              {/* 비어 있으면 안전 영역 여백만, 입력 중에는 키보드 위를 가리지 않게 고정하지 않는다. */}
+              {/* 비어 있으면 안전 영역 여백만, 입력 중에는 키보드 위를 가리지 않게 고정하지 않는다 (키보드가 없는
+                  체크박스·라디오는 눌러도 고정한다 — 알림함 편집). */}
               <div
                 ref={setBottomSlot}
-                className={`bg-bg-layer-default sticky bottom-0 z-10 empty:static group-has-[input:focus]:static ${basement ? "empty:bg-transparent" : ""}`}
+                className={`bg-bg-layer-default sticky bottom-0 z-10 empty:static group-has-[input:not([type=checkbox]):not([type=radio]):focus]:static ${basement ? "empty:bg-transparent" : ""}`}
                 style={{ paddingBottom: "var(--seed-safe-area-bottom)" }}
               />
             </div>

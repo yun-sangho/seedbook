@@ -502,6 +502,59 @@ export interface NotificationInbox {
   items: InboxNotification[];
   /** 읽지 않은 알림 수 (목록 밖 것 포함). */
   unread: number;
+  /** 이 쪽 뒤에 더 오래된 알림이 있는지 — 마지막 알림의 `inboxCursor` 로 다음 쪽을 받는다 (옛 서버는 없음 → false). */
+  hasMore: boolean;
+}
+
+/**
+ * 알림함의 다음 쪽을 달라는 쿼리 이름 (`GET /api/me/notifications?before=<커서>`). 커서는 그 쪽 마지막 알림의
+ * `inboxCursor` 다. 없으면 맨 앞 쪽.
+ */
+export const INBOX_BEFORE_PARAM = "before";
+
+/** 알림함 순서 — 최신순, 같은 시각이면 키의 내림차순(코드 단위, 서버 SQL 은 `COLLATE "C"`). 쪽이 겹치지 않는다. */
+export function compareInboxNewestFirst(
+  a: Pick<InboxNotification, "createdAt" | "key">,
+  b: Pick<InboxNotification, "createdAt" | "key">
+): number {
+  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
+  if (a.key === b.key) return 0;
+  return a.key < b.key ? 1 : -1;
+}
+
+const CURSOR_SEPARATOR = "_";
+const MAX_KEY_LENGTH = 200;
+
+/** 이 알림 다음(더 오래된 것)부터 받는 커서 — `<ISO 시각>_<키>` (ISO 시각에는 `_` 가 없다). */
+export function inboxCursor(item: Pick<InboxNotification, "createdAt" | "key">): string {
+  return `${item.createdAt}${CURSOR_SEPARATOR}${item.key}`;
+}
+
+/** 커서를 읽는다. 시각이 ISO(밀리초)가 아니거나 키가 비었거나 길면 null. */
+export function parseInboxCursor(value: string): { createdAt: string; key: string } | null {
+  const at = value.indexOf(CURSOR_SEPARATOR);
+  if (at < 0) return null;
+  const createdAt = value.slice(0, at);
+  const key = value.slice(at + 1);
+  if (key.length === 0 || key.length > MAX_KEY_LENGTH) return null;
+  const time = Date.parse(createdAt);
+  if (Number.isNaN(time) || new Date(time).toISOString() !== createdAt) return null;
+  return { createdAt, key };
+}
+
+/**
+ * 읽음·지우기 요청 본문 (`POST /api/me/notifications/read`·`/hide`) — `{ keys: string[] }` (그 알림들, 한 번에
+ * `INBOX_LIMIT` 개까지) 또는 `{ all: true }` (전부). 아니면 null.
+ */
+export function parseInboxKeys(body: unknown): string[] | "all" | null {
+  if (!isRecord(body)) return null;
+  if (body.all === true) return "all";
+  const { keys } = body;
+  if (!Array.isArray(keys) || keys.length > INBOX_LIMIT) return null;
+  const valid = keys.every(
+    (key) => typeof key === "string" && key.length > 0 && key.length <= MAX_KEY_LENGTH
+  );
+  return valid ? (keys as string[]) : null;
 }
 
 const isInboxKind = (value: unknown): value is InboxKind =>
@@ -536,5 +589,5 @@ export function readNotificationInbox(value: unknown): NotificationInbox {
     }
   );
   const unread = typeof raw.unread === "number" && raw.unread >= 0 ? Math.floor(raw.unread) : 0;
-  return { items, unread };
+  return { items, unread, hasMore: raw.hasMore === true };
 }

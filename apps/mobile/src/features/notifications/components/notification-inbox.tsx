@@ -1,56 +1,48 @@
-import { type ReactNode, useEffect, useState } from "react";
-import {
-  IconArrowUpArrowDownLine,
-  IconFlagLine,
-  IconGearLine,
-  IconMegaphoneLine,
-  IconNeedleScaleLine,
-} from "@karrotmarket/react-monochrome-icon";
+import { useEffect, useMemo, useState } from "react";
+import { IconGearLine, IconTrashcanLine } from "@karrotmarket/react-monochrome-icon";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { getStorageMode } from "@mobile/lib/storage-mode";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
+import {
+  BottomSheetBody,
+  BottomSheetContent,
+  BottomSheetFooter,
+  BottomSheetRoot,
+} from "@mobile/seed-design/ui/bottom-sheet";
 import { Callout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
-import { Icon, NotificationBadge } from "@seed-design/react";
+import { ListHeader } from "@mobile/seed-design/ui/list-header";
+import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
-import type { InboxKind, InboxNotification } from "@seedbook/domain/notifications";
+import type { InboxNotification } from "@seedbook/domain/notifications";
 import { useFlow } from "@stackflow/react";
 import { useNotificationInboxStore } from "../stores/notification-inbox-store";
+import { inboxSections } from "../utils/inbox-sections";
 import { relativeTimeLabel } from "../utils/relative-time";
+import {
+  InboxLoadMore,
+  inboxRowDetail,
+  inboxRowKindIcon,
+  inboxRowSuffix,
+  inboxRowTitle,
+  inboxSectionLabel,
+} from "./inbox-rows";
 import { openNotification } from "./notification-runner";
 
-const KIND_ICONS: Record<InboxKind, ReactNode> = {
-  goal: <IconFlagLine />,
-  drift: <IconNeedleScaleLine />,
-  rebalancing: <IconArrowUpArrowDownLine />,
-  notice: <IconMegaphoneLine />,
-};
-
-/** 알림 종류 이름. 그릴 때마다 읽는다 — 받은 문구로 바뀐다 (`lib/live-copy.ts`). */
-function kindLabel(kind: InboxKind): string {
-  switch (kind) {
-    case "goal":
-      return m.home_notifications_kind_goal();
-    case "drift":
-      return m.home_notifications_kind_drift();
-    case "rebalancing":
-      return m.home_notifications_kind_rebalancing();
-    case "notice":
-      return m.home_notifications_kind_notice();
-  }
-}
-
-/** 공지를 연다 — 링크가 있으면 브라우저로 (앱에서는 시스템 브라우저가 연다). 없으면 알림함에서 읽는 것으로 끝. */
-function openNotice(item: InboxNotification) {
-  if (item.url) window.open(item.url, "_blank", "noopener,noreferrer");
+/** 공지 링크를 브라우저로 연다 (앱에서는 시스템 브라우저가 연다). */
+function openNoticeLink(url: string) {
+  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 /**
- * 알림함 — 루트 탭 앱바의 알림 벨에서 연다. 서버의 알림을 최신순으로 보여 주고(`notification-inbox-store`),
- * 누르면 읽음으로 하고 그 알림의 화면을 연다 (푸시를 누른 것과 같은 곳, `notification-links.ts`). 공지는 본문을
- * 모두 보여 주고 누르면 링크를 연다. 앱바 오른쪽 톱니바퀴는 알림 설정. 공지는 저장 위치와 상관없이 오고, 자산
- * 알림(목표·포트폴리오·리밸런싱)은 클라우드 저장에서만 온다 — 이 기기에만 저장하면 그 안내를 위에 둔다.
+ * 알림함 — 루트 탭 앱바의 알림 벨에서 연다. 서버의 알림을 최신순으로 날짜별(오늘·어제·지난 7일·이전)로 묶어
+ * 보여 주고(`notification-inbox-store`), 끝까지 내리면 이전 알림을 더 받는다. 누르면 읽음으로 하고 그 알림의 화면을
+ * 연다 (푸시를 누른 것과 같은 곳, `notification-links.ts`). 공지는 목록에서 두 줄로 접고, 누르면 바텀시트에 본문
+ * 전체와 링크("자세히 보기")를 보여 준다. 앱바의 휴지통은 알림 지우기 화면(`notification-inbox-delete.tsx`), 톱니바퀴는
+ * 알림 설정.
+ * 공지는 저장 위치와 상관없이 오고, 자산 알림(목표·포트폴리오·리밸런싱)은 클라우드 저장에서만 온다 — 이 기기에만
+ * 저장하면 그 안내를 위에 둔다.
  */
 export function NotificationInbox() {
   useCopyVersion();
@@ -58,6 +50,8 @@ export function NotificationInbox() {
   const { items, unread, status, load, markRead, markAllRead } = useNotificationInboxStore();
   const [cloud, setCloud] = useState<boolean | null>(null);
   const [now, setNow] = useState(() => new Date());
+  const [openNotice, setOpenNotice] = useState<InboxNotification | null>(null);
+  const sections = useMemo(() => inboxSections(items, now), [items, now]);
 
   useEffect(() => {
     setCloud(getStorageMode() === "cloud");
@@ -74,7 +68,7 @@ export function NotificationInbox() {
   const open = (item: InboxNotification) => {
     void markRead([item.key]);
     if (item.kind === "notice") {
-      openNotice(item);
+      setOpenNotice(item);
       return;
     }
     openNotification({
@@ -87,6 +81,17 @@ export function NotificationInbox() {
   return (
     <>
       <HeaderAction>
+        {items.length > 0 && (
+          <ActionButton
+            variant="ghost"
+            size="small"
+            layout="iconOnly"
+            aria-label={m.home_notifications_delete_title()}
+            onClick={() => push("NotificationInboxDelete", {})}
+          >
+            <Icon svg={<IconTrashcanLine />} />
+          </ActionButton>
+        )}
         <ActionButton
           variant="ghost"
           size="small"
@@ -139,58 +144,61 @@ export function NotificationInbox() {
               </ActionButton>
             </div>
           )}
-          <List aria-label={m.home_notifications_list_label()}>
-            {items.map((item) => (
-              <ListButtonItem
-                key={item.key}
-                alignItems="flex-start"
-                onClick={() => open(item)}
-                className="min-w-0"
-                prefix={
-                  <span
-                    className="bg-bg-neutral-weak text-fg-neutral flex size-x10 items-center justify-center rounded-full [&>svg]:size-x5"
-                    aria-hidden
-                  >
-                    {KIND_ICONS[item.kind]}
-                  </span>
-                }
-                title={
-                  // 한 칸 grid(minmax(0, 1fr)) 로 감싸야 제목이 행 너비에서 한 줄로 잘린다
-                  <span className="grid grid-cols-1">
-                    <span
-                      className={`${item.read ? "t4-medium" : "t4-bold"} text-fg-neutral truncate`}
-                    >
-                      {item.title}
-                    </span>
-                  </span>
-                }
-                detail={
-                  <span className="flex flex-col gap-x1">
-                    <span
-                      className={`t4-regular text-fg-neutral-muted ${item.kind === "notice" ? "whitespace-pre-line" : ""}`}
-                    >
-                      {item.body}
-                    </span>
-                    <span className="t3-regular text-fg-neutral-subtle">
-                      {kindLabel(item.kind)}
-                    </span>
-                  </span>
-                }
-                suffix={
-                  <>
-                    <span className="t3-regular text-fg-neutral-subtle">
-                      {relativeTimeLabel(item.createdAt, now)}
-                    </span>
-                    {!item.read && (
-                      <NotificationBadge size="small" aria-label={m.home_notifications_unread()} />
-                    )}
-                  </>
-                }
-              />
-            ))}
-          </List>
+          {sections.map((section) => (
+            <section key={section.id}>
+              <ListHeader as="h3">{inboxSectionLabel(section.id)}</ListHeader>
+              <List aria-label={inboxSectionLabel(section.id)}>
+                {section.items.map((item) => (
+                  <ListButtonItem
+                    key={item.key}
+                    alignItems="flex-start"
+                    onClick={() => open(item)}
+                    className="min-w-0"
+                    prefix={inboxRowKindIcon(item)}
+                    title={inboxRowTitle(item)}
+                    detail={inboxRowDetail(item)}
+                    suffix={inboxRowSuffix(item, now)}
+                  />
+                ))}
+              </List>
+            </section>
+          ))}
+          <InboxLoadMore />
         </>
       )}
+
+      <BottomSheetRoot
+        open={openNotice !== null}
+        onOpenChange={(next) => {
+          if (!next) setOpenNotice(null);
+        }}
+      >
+        {openNotice && (
+          <BottomSheetContent title={openNotice.title}>
+            <BottomSheetBody>
+              <div className="flex flex-col gap-x2 pb-x4">
+                <p className="t3-regular text-fg-neutral-subtle">
+                  {relativeTimeLabel(openNotice.createdAt, now)}
+                </p>
+                <p className="t5-regular text-fg-neutral whitespace-pre-line break-keep">
+                  {openNotice.body}
+                </p>
+              </div>
+            </BottomSheetBody>
+            {openNotice.url && (
+              <BottomSheetFooter>
+                <ActionButton
+                  size="large"
+                  className="w-full"
+                  onClick={() => openNotice.url && openNoticeLink(openNotice.url)}
+                >
+                  {m.home_notifications_notice_open_link()}
+                </ActionButton>
+              </BottomSheetFooter>
+            )}
+          </BottomSheetContent>
+        )}
+      </BottomSheetRoot>
     </>
   );
 }

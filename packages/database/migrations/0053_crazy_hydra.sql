@@ -1,0 +1,2 @@
+ALTER TABLE "seedbook"."notice_read" ADD COLUMN "hiddenAt" timestamp (3) with time zone;--> statement-breakpoint
+ALTER TABLE "seedbook"."push_notification_log" ADD COLUMN "hiddenAt" timestamp (3) with time zone;
