@@ -39,4 +39,12 @@ export const SUPPORTED_BUILDS: readonly SupportedBuild[] = [
     schemaVersion: 9,
     storeUpdateButton: false,
   },
+  {
+    platform: "ios",
+    version: "1.0.0",
+    build: 7,
+    commit: "d307c2af",
+    schemaVersion: 9,
+    storeUpdateButton: true,
+  },
 ];

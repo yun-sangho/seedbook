@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { BUILD_1_0_0_CALLS, type CompatContext } from "./build-1.0.0";
+import { BUILD_1_0_0_7_CALLS } from "./build-1.0.0-7";
 
 // better-auth 를 띄우지 않는다 — 라우트 표만 본다.
 vi.mock("@server/lib/auth", () => ({ auth: { handler: async () => new Response("auth") } }));
@@ -18,20 +19,22 @@ const CONTEXT: CompatContext = {
 const routePattern = (path: string) =>
   new RegExp(`^${path.replace(/:\w+/g, "[^/]+").replace(/\*$/, ".*")}$`);
 
-describe("iOS 1.0.0 API surface (sync excluded)", () => {
+const BUILDS = [
+  ["iOS 1.0.0(6)", BUILD_1_0_0_CALLS],
+  ["iOS 1.0.0(7)", BUILD_1_0_0_7_CALLS],
+] as const;
+
+describe.each(BUILDS)("%s API surface (sync excluded)", (_build, calls) => {
   const routes = createApp({ rateLimiter: null })
     .routes.filter((route) => route.method !== "ALL" && !route.path.endsWith("*"))
     .map((route) => ({ method: route.method, pattern: routePattern(route.path) }));
 
-  it.each(BUILD_1_0_0_CALLS.map((call) => [call.name, call] as const))(
-    "still mounts %s",
-    (_name, call) => {
-      const url = typeof call.path === "function" ? call.path(CONTEXT) : call.path;
-      const pathname = new URL(url, "http://localhost").pathname;
-      expect(
-        routes.some((route) => route.method === call.method && route.pattern.test(pathname)),
-        `${call.method} ${pathname}`
-      ).toBe(true);
-    }
-  );
+  it.each(calls.map((call) => [call.name, call] as const))("still mounts %s", (_name, call) => {
+    const url = typeof call.path === "function" ? call.path(CONTEXT) : call.path;
+    const pathname = new URL(url, "http://localhost").pathname;
+    expect(
+      routes.some((route) => route.method === call.method && route.pattern.test(pathname)),
+      `${call.method} ${pathname}`
+    ).toBe(true);
+  });
 });
