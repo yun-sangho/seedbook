@@ -5,11 +5,12 @@ import { testDatabaseUrl } from "@test/db/test-database-url";
 import { openTestDb } from "@test/db/test-db";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { BUILD_1_0_0_CALLS, type CompatContext } from "./build-1.0.0";
+import { BUILD_1_0_0_CALLS, type CompatCall, type CompatContext } from "./build-1.0.0";
+import { BUILD_1_0_0_7_CALLS } from "./build-1.0.0-7";
 import { mismatches } from "./shape";
 
 /**
- * iOS 1.0.0(6) 내장 번들이 보내는 동기화 밖 요청(`build-1.0.0.ts`)을 **지금 서버**(`createApp()` + 테스트 DB)에
+ * 지원 빌드 iOS 1.0.0(6)·(7) 내장 번들이 보내는 동기화 밖 요청(`build-1.0.0.ts`·`build-1.0.0-7.ts`)을 **지금 서버**(`createApp()` + 테스트 DB)에
  * 순서대로 재생해, 앱이 기대는 상태 코드와 읽는 응답 키가 그대로인지 본다. 실패하면 서버가 이 빌드를 깨뜨린
  * 것이다 — 사본을 고치지 말고 서버를 확장만 하는 방향으로 고친다 (루트 `AGENTS.md` "API 호환 규칙").
  *
@@ -48,15 +49,19 @@ const STOCK = { market: "KOSPI", ticker: `Q${suffix}`, name: `호환확인${suff
 /** 2026-11-27 KST 자정. */
 const PRICE_DATE = new Date("2026-11-26T15:00:00.000Z");
 
-let token = "";
-let userId = "";
-/** 앱이 동기화로 서버에 올린 계좌 (일별 기록은 이 사용자의 계좌 것만 받는다). */
-const accountId = randomUUID();
+/** 빌드마다 따로 만드는 사용자 — 재생 마지막의 동의 거부가 계정을 지울 수 있다. */
+interface CompatUser {
+  token: string;
+  userId: string;
+  /** 앱이 동기화로 서버에 올린 계좌 (계좌 기록은 이 사용자의 계좌 것만 받는다). */
+  accountId: string;
+}
 
-beforeAll(async () => {
-  userId = await createTestUser();
+async function createCompatUser(): Promise<CompatUser> {
+  const userId = await createTestUser();
   const sessionId = `compat-${randomUUID()}`;
-  token = `compat-token-${randomUUID()}`;
+  const token = `compat-token-${randomUUID()}`;
+  const accountId = randomUUID();
   const now = new Date();
   await db.insert(schema.session).values({
     id: sessionId,
@@ -75,7 +80,10 @@ beforeAll(async () => {
     color: "#000000",
     changeSeq: 1,
   });
+  return { token, userId, accountId };
+}
 
+beforeAll(async () => {
   await db.insert(schema.stock).values({ ...STOCK, securityType: "stock" });
   await db.insert(schema.stockPrice).values({
     stockMarket: STOCK.market,
@@ -101,62 +109,81 @@ afterAll(async () => {
   await close();
 });
 
-describe("iOS 1.0.0 requests replayed against this server (sync excluded)", () => {
-  it("answers every call with the status and fields the 1.0.0 app relies on", async () => {
-    const app = createApp({ rateLimiter: null });
-    const ctx: CompatContext = {
-      responses: {},
-      stock: STOCK,
-      accountId,
-      installId: randomUUID(),
-    };
-    const problems: string[] = [];
+const BUILDS: ReadonlyArray<readonly [string, readonly CompatCall[]]> = [
+  ["iOS 1.0.0(6)", BUILD_1_0_0_CALLS],
+  ["iOS 1.0.0(7)", BUILD_1_0_0_7_CALLS],
+];
 
-    for (const call of BUILD_1_0_0_CALLS) {
-      if (call.skipReplay) continue;
-      const path = typeof call.path === "function" ? call.path(ctx) : call.path;
-      const body = call.bodyFrom ? call.bodyFrom(ctx) : call.body;
-      const headers: Record<string, string> = { authorization: `Bearer ${token}` };
-      if (call.account) headers[ACCOUNT_HEADER] = userId;
-      if (body !== undefined) headers["content-type"] = "application/json";
+describe.each(BUILDS)(
+  "%s requests replayed against this server (sync excluded)",
+  (_build, calls) => {
+    it("answers every call with the status and fields the app relies on", async () => {
+      const { token, userId, accountId } = await createCompatUser();
+      const app = createApp({ rateLimiter: null });
+      const ctx: CompatContext = {
+        responses: {},
+        stock: STOCK,
+        accountId,
+        installId: randomUUID(),
+      };
+      const problems: string[] = [];
 
-      const response = await app.request(path, {
-        method: call.method,
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-      const text = await response.text();
-      if (response.status !== call.status) {
-        problems.push(
-          `${call.name} ${call.method} ${path}: 상태 ${response.status} (앱은 ${call.status} 를 기대) ${text.slice(0, 200)}`
-        );
-        continue;
-      }
-      if (!text) continue;
-      const json: unknown = JSON.parse(text);
-      ctx.responses[call.name] = json;
-      if (call.response) {
-        for (const problem of mismatches(json, call.response)) {
-          problems.push(`${call.name} ${call.method} ${path}: ${problem}`);
+      for (const call of calls) {
+        if (call.skipReplay) continue;
+        const path = typeof call.path === "function" ? call.path(ctx) : call.path;
+        const body = call.bodyFrom ? call.bodyFrom(ctx) : call.body;
+        const headers: Record<string, string> = { authorization: `Bearer ${token}` };
+        if (call.account) headers[ACCOUNT_HEADER] = userId;
+        if (body !== undefined) headers["content-type"] = "application/json";
+
+        const response = await app.request(path, {
+          method: call.method,
+          headers,
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        const text = await response.text();
+        if (response.status !== call.status) {
+          problems.push(
+            `${call.name} ${call.method} ${path}: 상태 ${response.status} (앱은 ${call.status} 를 기대) ${text.slice(0, 200)}`
+          );
+          continue;
+        }
+        if (!text) continue;
+        const json: unknown = JSON.parse(text);
+        ctx.responses[call.name] = json;
+        if (call.response) {
+          for (const problem of mismatches(json, call.response)) {
+            problems.push(`${call.name} ${call.method} ${path}: ${problem}`);
+          }
         }
       }
-    }
 
-    expect(problems).toEqual([]);
-  });
-});
+      expect(problems).toEqual([]);
+    });
+  }
+);
 
-describe("retired value record APIs (1.0.0 still calls them)", () => {
-  it("옛 기록 API 가 1.0.0 이 기대하는 응답을 준다 — upload succeeds, the list is empty", async () => {
+describe("retired value record APIs (1.0.0(6) still calls them)", () => {
+  it("옛 기록 API 가 1.0.0(6) 이 기대하는 응답을 준다 — upload succeeds, the list is empty", async () => {
+    const { token, userId, accountId } = await createCompatUser();
     const app = createApp({ rateLimiter: null });
     const headers = {
       authorization: `Bearer ${token}`,
       [ACCOUNT_HEADER]: userId,
       "content-type": "application/json",
     };
-    const upload = BUILD_1_0_0_CALLS.find(
-      (call) => call.name === "account-snapshots" && call.method === "POST"
-    );
+    // 동의 전에는 데이터 API 가 401 이다 — 앱처럼 화면이 보여 준 버전에 동의한다.
+    const pending = (await (await app.request("/api/me/consents", { headers })).json()) as {
+      documents: Array<{ document: string; version: string }>;
+    };
+    await app.request("/api/me/consents", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        versions: Object.fromEntries(pending.documents.map((d) => [d.document, d.version])),
+      }),
+    });
+    const upload = BUILD_1_0_0_CALLS.find((call) => call.name === "account-snapshots-save");
     const body = upload?.bodyFrom?.({ responses: {}, stock: STOCK, accountId, installId: "" });
 
     const posted = await app.request("/api/account-snapshots", {
