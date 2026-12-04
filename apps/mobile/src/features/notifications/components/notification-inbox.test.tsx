@@ -1,4 +1,3 @@
-import { BottomActionSlotContext } from "@mobile/components/mobile/bottom-action";
 import { HeaderActionSlotContext } from "@mobile/components/mobile/header-action";
 import {
   __resetAccountForTests,
@@ -88,14 +87,11 @@ afterEach(() => vi.unstubAllGlobals());
 
 async function renderInbox() {
   const slot = document.createElement("div");
-  const bottom = document.createElement("div");
-  document.body.append(slot, bottom);
+  document.body.append(slot);
   await act(async () => {
     render(
       <HeaderActionSlotContext.Provider value={slot}>
-        <BottomActionSlotContext.Provider value={bottom}>
-          <NotificationInbox />
-        </BottomActionSlotContext.Provider>
+        <NotificationInbox />
       </HeaderActionSlotContext.Provider>
     );
   });
@@ -227,25 +223,9 @@ describe("NotificationInbox", () => {
     );
   });
 
-  it("hides the chosen alerts in edit mode", async () => {
+  it("asks before clearing the inbox from the trash icon in the app bar", async () => {
     await renderInbox();
 
-    fireEvent.click(screen.getByRole("button", { name: "편집" }));
-    expect(screen.queryByRole("button", { name: "모두 읽음" })).toBeNull();
-    fireEvent.click(screen.getByRole("checkbox", { name: /7일째예요/ }));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "1개 지우기" }));
-    });
-
-    expect(paths).toEqual(["/api/me/notifications/hide"]);
-    expect(posts).toEqual([{ keys: [drift.key] }]);
-    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
-  });
-
-  it("asks before hiding everything, then leaves edit mode on an empty inbox", async () => {
-    await renderInbox();
-
-    fireEvent.click(screen.getByRole("button", { name: "편집" }));
     fireEvent.click(screen.getByRole("button", { name: "모두 지우기" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(posts).toEqual([]);
@@ -253,10 +233,31 @@ describe("NotificationInbox", () => {
       fireEvent.click(within(dialog).getByRole("button", { name: "지우기" }));
     });
 
+    expect(paths).toEqual(["/api/me/notifications/hide"]);
     expect(posts).toEqual([{ all: true }]);
     expect(screen.getByText("아직 받은 알림이 없어요")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "편집" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "모두 지우기" })).toBeNull();
     expect(screen.getByRole("button", { name: "알림 설정" })).toBeTruthy();
+  });
+
+  it("keeps the inbox when clearing is cancelled", async () => {
+    await renderInbox();
+
+    fireEvent.click(screen.getByRole("button", { name: "모두 지우기" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "취소" }));
+    });
+
+    expect(posts).toEqual([]);
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("has no trash icon on an empty inbox", async () => {
+    inbox = { items: [], unread: 0 };
+    await renderInbox();
+
+    expect(screen.queryByRole("button", { name: "모두 지우기" })).toBeNull();
   });
 
   it("loads older alerts when the end of the list comes into view", async () => {

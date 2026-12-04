@@ -152,31 +152,6 @@ describe("notification inbox store", () => {
     expect(state.hasMore).toBe(true);
   });
 
-  it("removes hidden alerts right away, lowers the unread count and tells the server", async () => {
-    await useNotificationInboxStore.getState().load();
-
-    await useNotificationInboxStore.getState().hide(["a", "b"]);
-
-    const state = useNotificationInboxStore.getState();
-    expect(state.items).toEqual([]);
-    expect(state.unread).toBe(0);
-    expect(posts).toEqual([{ url: "/api/me/notifications/hide", body: { keys: ["a", "b"] } }]);
-  });
-
-  it("sends many hidden keys in batches the server accepts", async () => {
-    inbox = {
-      items: Array.from({ length: 60 }, (_, i) => item(`k${i}`, true)),
-      unread: 0,
-    };
-    await useNotificationInboxStore.getState().load();
-
-    await useNotificationInboxStore.getState().hide(inbox.items.map((i) => i.key));
-
-    expect(posts.map((p) => (p as { body: { keys: string[] } }).body.keys.length)).toEqual([
-      50, 10,
-    ]);
-  });
-
   it("hides everything", async () => {
     inbox = { items: [item("a"), item("c")], unread: 5, hasMore: true };
     await useNotificationInboxStore.getState().load();

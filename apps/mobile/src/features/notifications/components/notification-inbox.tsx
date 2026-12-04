@@ -5,8 +5,8 @@ import {
   IconGearLine,
   IconMegaphoneLine,
   IconNeedleScaleLine,
+  IconTrashcanLine,
 } from "@karrotmarket/react-monochrome-icon";
-import { BottomAction } from "@mobile/components/mobile/bottom-action";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { getStorageMode } from "@mobile/lib/storage-mode";
@@ -27,8 +27,7 @@ import {
   BottomSheetRoot,
 } from "@mobile/seed-design/ui/bottom-sheet";
 import { Callout } from "@mobile/seed-design/ui/callout";
-import { Checkmark } from "@mobile/seed-design/ui/checkbox";
-import { List, ListButtonItem, ListCheckItem } from "@mobile/seed-design/ui/list";
+import { List, ListButtonItem } from "@mobile/seed-design/ui/list";
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { ProgressCircle } from "@mobile/seed-design/ui/progress-circle";
 import { Icon, NotificationBadge } from "@seed-design/react";
@@ -100,30 +99,17 @@ function useWhenVisible(onVisible: () => void, enabled: boolean) {
  * 알림함 — 루트 탭 앱바의 알림 벨에서 연다. 서버의 알림을 최신순으로 날짜별(오늘·어제·지난 7일·이전)로 묶어
  * 보여 주고(`notification-inbox-store`), 끝까지 내리면 이전 알림을 더 받는다. 누르면 읽음으로 하고 그 알림의 화면을
  * 연다 (푸시를 누른 것과 같은 곳, `notification-links.ts`). 공지는 목록에서 두 줄로 접고, 누르면 바텀시트에 본문
- * 전체와 링크("자세히 보기")를 보여 준다. 앱바의 "편집" 으로 골라 지우거나 모두 지우고, 톱니바퀴는 알림 설정.
+ * 전체와 링크("자세히 보기")를 보여 준다. 앱바의 쓰레기통은 모두 지우기(확인 뒤), 톱니바퀴는 알림 설정.
  * 공지는 저장 위치와 상관없이 오고, 자산 알림(목표·포트폴리오·리밸런싱)은 클라우드 저장에서만 온다 — 이 기기에만
  * 저장하면 그 안내를 위에 둔다.
  */
 export function NotificationInbox() {
   useCopyVersion();
   const { push } = useFlow();
-  const {
-    items,
-    unread,
-    hasMore,
-    status,
-    more,
-    load,
-    loadMore,
-    markRead,
-    markAllRead,
-    hide,
-    hideAll,
-  } = useNotificationInboxStore();
+  const { items, unread, hasMore, status, more, load, loadMore, markRead, markAllRead, hideAll } =
+    useNotificationInboxStore();
   const [cloud, setCloud] = useState<boolean | null>(null);
   const [now, setNow] = useState(() => new Date());
-  const [editing, setEditing] = useState(false);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   const [openNotice, setOpenNotice] = useState<InboxNotification | null>(null);
   const [confirmHideAll, setConfirmHideAll] = useState(false);
   const sections = useMemo(() => inboxSections(items, now), [items, now]);
@@ -140,30 +126,6 @@ export function NotificationInbox() {
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
   }, [load]);
-
-  // 다 지우면 편집을 끝낸다.
-  useEffect(() => {
-    if (items.length === 0) setEditing(false);
-  }, [items.length]);
-
-  const startEditing = () => {
-    setSelected(new Set());
-    setEditing(true);
-  };
-
-  const toggle = (key: string, checked: boolean) => {
-    setSelected((current) => {
-      const next = new Set(current);
-      if (checked) next.add(key);
-      else next.delete(key);
-      return next;
-    });
-  };
-
-  const hideSelected = () => {
-    void hide([...selected]);
-    setSelected(new Set());
-  };
 
   const open = (item: InboxNotification) => {
     void markRead([item.key]);
@@ -217,28 +179,26 @@ export function NotificationInbox() {
   return (
     <>
       <HeaderAction>
-        {editing ? (
-          <ActionButton variant="ghost" size="small" onClick={() => setEditing(false)}>
-            {m.home_notifications_edit_done()}
+        {items.length > 0 && (
+          <ActionButton
+            variant="ghost"
+            size="small"
+            layout="iconOnly"
+            aria-label={m.home_notifications_hide_all()}
+            onClick={() => setConfirmHideAll(true)}
+          >
+            <Icon svg={<IconTrashcanLine />} />
           </ActionButton>
-        ) : (
-          <>
-            {items.length > 0 && (
-              <ActionButton variant="ghost" size="small" onClick={startEditing}>
-                {m.home_notifications_edit()}
-              </ActionButton>
-            )}
-            <ActionButton
-              variant="ghost"
-              size="small"
-              layout="iconOnly"
-              aria-label={m.home_notifications_settings()}
-              onClick={() => push("Notifications", {})}
-            >
-              <Icon svg={<IconGearLine />} />
-            </ActionButton>
-          </>
         )}
+        <ActionButton
+          variant="ghost"
+          size="small"
+          layout="iconOnly"
+          aria-label={m.home_notifications_settings()}
+          onClick={() => push("Notifications", {})}
+        >
+          <Icon svg={<IconGearLine />} />
+        </ActionButton>
       </HeaderAction>
 
       {cloud === false && (
@@ -269,7 +229,7 @@ export function NotificationInbox() {
 
       {cloud !== null && items.length > 0 && (
         <>
-          {!editing && unread > 0 && (
+          {unread > 0 && (
             <div className="flex justify-end px-x4 pt-x2">
               <ActionButton
                 variant="ghost"
@@ -286,32 +246,18 @@ export function NotificationInbox() {
             <section key={section.id}>
               <ListHeader as="h3">{sectionLabel(section.id)}</ListHeader>
               <List aria-label={sectionLabel(section.id)}>
-                {section.items.map((item) =>
-                  editing ? (
-                    <ListCheckItem
-                      key={item.key}
-                      alignItems="flex-start"
-                      className="min-w-0"
-                      prefix={<Checkmark tone="neutral" size="large" />}
-                      checked={selected.has(item.key)}
-                      onCheckedChange={(checked) => toggle(item.key, checked)}
-                      title={rowTitle(item)}
-                      detail={rowDetail(item)}
-                      suffix={rowSuffix(item)}
-                    />
-                  ) : (
-                    <ListButtonItem
-                      key={item.key}
-                      alignItems="flex-start"
-                      onClick={() => open(item)}
-                      className="min-w-0"
-                      prefix={rowPrefix(item)}
-                      title={rowTitle(item)}
-                      detail={rowDetail(item)}
-                      suffix={rowSuffix(item)}
-                    />
-                  )
-                )}
+                {section.items.map((item) => (
+                  <ListButtonItem
+                    key={item.key}
+                    alignItems="flex-start"
+                    onClick={() => open(item)}
+                    className="min-w-0"
+                    prefix={rowPrefix(item)}
+                    title={rowTitle(item)}
+                    detail={rowDetail(item)}
+                    suffix={rowSuffix(item)}
+                  />
+                ))}
               </List>
             </section>
           ))}
@@ -332,32 +278,6 @@ export function NotificationInbox() {
             </div>
           )}
         </>
-      )}
-
-      {editing && (
-        <BottomAction>
-          <div className="flex gap-x2">
-            <ActionButton
-              variant="neutralWeak"
-              size="large"
-              flexGrow
-              onClick={() => setConfirmHideAll(true)}
-            >
-              {m.home_notifications_hide_all()}
-            </ActionButton>
-            <ActionButton
-              variant="criticalSolid"
-              size="large"
-              flexGrow
-              disabled={selected.size === 0}
-              onClick={hideSelected}
-            >
-              {selected.size > 0
-                ? m.home_notifications_hide_selected({ count: selected.size })
-                : m.home_notifications_hide_confirm()}
-            </ActionButton>
-          </div>
-        </BottomAction>
       )}
 
       <AlertDialogRoot open={confirmHideAll} onOpenChange={setConfirmHideAll}>

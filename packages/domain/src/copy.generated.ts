@@ -300,8 +300,6 @@ registerBundledCopy("ko", {
   home_legal_notice_title: "{title}{particle, select, i {이} other {가}} 바뀌어요",
   home_notifications_bell: "알림",
   home_notifications_bell_unread: "알림, 읽지 않은 알림 {count}개",
-  home_notifications_edit: "편집",
-  home_notifications_edit_done: "완료",
   home_notifications_empty_description: "목표에 닿거나 포트폴리오가 기준을 벗어나면 여기에 모여요.",
   home_notifications_empty_description_local: "새 소식이 있으면 여기에 모여요.",
   home_notifications_empty_title: "아직 받은 알림이 없어요",
@@ -309,7 +307,6 @@ registerBundledCopy("ko", {
   home_notifications_hide_all_description: "지운 알림은 다시 볼 수 없어요. 새로 오는 알림은 그대로 받아요.",
   home_notifications_hide_all_title: "알림을 모두 지울까요?",
   home_notifications_hide_confirm: "지우기",
-  home_notifications_hide_selected: "{count}개 지우기",
   home_notifications_kind_drift: "기준 벗어남",
   home_notifications_kind_goal: "목표 도달",
   home_notifications_kind_notice: "공지",
@@ -1918,12 +1915,6 @@ export const m = {
   /** 알림, 읽지 않은 알림 {count}개 */
   home_notifications_bell_unread: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("home_notifications_bell_unread", inputs, options),
-  /** 편집 */
-  home_notifications_edit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("home_notifications_edit", inputs, options),
-  /** 완료 */
-  home_notifications_edit_done: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("home_notifications_edit_done", inputs, options),
   /** 목표에 닿거나 포트폴리오가 기준을 벗어나면 여기에 모여요. */
   home_notifications_empty_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_empty_description", inputs, options),
@@ -1945,9 +1936,6 @@ export const m = {
   /** 지우기 */
   home_notifications_hide_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_hide_confirm", inputs, options),
-  /** {count}개 지우기 */
-  home_notifications_hide_selected: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
-    copyText("home_notifications_hide_selected", inputs, options),
   /** 기준 벗어남 */
   home_notifications_kind_drift: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_kind_drift", inputs, options),
