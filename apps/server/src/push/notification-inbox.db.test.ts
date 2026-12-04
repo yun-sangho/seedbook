@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { schema } from "@seedbook/database";
 import { openTestDb } from "@test/db/test-db";
+import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   addSampleNotifications,
+  hideNotifications,
   listNotificationInbox,
   markNotificationsRead,
 } from "./notification-inbox";
@@ -58,6 +60,7 @@ describe("notification inbox (real Postgres)", () => {
         expect.objectContaining({ key: "old", read: true }),
       ],
       unread: 1,
+      hasMore: false,
     });
   });
 
@@ -65,7 +68,11 @@ describe("notification inbox (real Postgres)", () => {
     const userId = await createTestUser();
     await logged(userId, "before-inbox", { createdAt: "2026-11-20T07:50:00Z", title: null });
 
-    expect(await listNotificationInbox(db, userId)).toEqual({ items: [], unread: 0 });
+    expect(await listNotificationInbox(db, userId)).toEqual({
+      items: [],
+      unread: 0,
+      hasMore: false,
+    });
   });
 
   it("marks only the given alerts of this user as read", async () => {
@@ -93,6 +100,74 @@ describe("notification inbox (real Postgres)", () => {
     await markNotificationsRead(db, userId, "all", new Date());
 
     expect((await listNotificationInbox(db, userId)).unread).toBe(0);
+  });
+});
+
+describe("inbox paging (real Postgres)", () => {
+  it("returns the next page after a cursor and says when more remain", async () => {
+    const userId = await createTestUser();
+    await logged(userId, "a", { createdAt: "2026-11-25T07:50:00Z" });
+    await logged(userId, "b", { createdAt: "2026-11-26T07:50:00Z" });
+    await logged(userId, "c", { createdAt: "2026-11-27T07:50:00Z" });
+
+    const first = await listNotificationInbox(db, userId, { limit: 2 });
+    expect(first.items.map((i) => i.key)).toEqual(["c", "b"]);
+    expect(first.hasMore).toBe(true);
+
+    const second = await listNotificationInbox(db, userId, {
+      limit: 2,
+      before: { createdAt: "2026-11-26T07:50:00.000Z", key: "b" },
+    });
+    expect(second.items.map((i) => i.key)).toEqual(["a"]);
+    expect(second.hasMore).toBe(false);
+    expect(second.unread).toBe(3);
+  });
+
+  it("breaks ties at the same time by key", async () => {
+    const userId = await createTestUser();
+    await logged(userId, "x:1", { createdAt: "2026-11-27T07:50:00Z" });
+    await logged(userId, "x:2", { createdAt: "2026-11-27T07:50:00Z" });
+
+    const page = await listNotificationInbox(db, userId, {
+      before: { createdAt: "2026-11-27T07:50:00.000Z", key: "x:2" },
+    });
+    expect(page.items.map((i) => i.key)).toEqual(["x:1"]);
+  });
+});
+
+describe("hiding alerts (real Postgres)", () => {
+  it("hides the given alerts of this user, keeping the row so the alert is not sent again", async () => {
+    const userId = await createTestUser();
+    const other = await createTestUser();
+    await logged(userId, "a", { createdAt: "2026-11-26T07:50:00Z" });
+    await logged(userId, "b", { createdAt: "2026-11-27T07:50:00Z" });
+    await logged(other, "a", { createdAt: "2026-11-27T07:50:00Z" });
+
+    await hideNotifications(db, userId, ["a"], new Date());
+
+    const mine = await listNotificationInbox(db, userId);
+    expect(mine.items.map((i) => i.key)).toEqual(["b"]);
+    expect(mine.unread).toBe(1);
+    expect((await listNotificationInbox(db, other)).items).toHaveLength(1);
+    const rows = await db
+      .select({ key: schema.pushNotificationLog.key })
+      .from(schema.pushNotificationLog)
+      .where(eq(schema.pushNotificationLog.userId, userId));
+    expect(rows).toHaveLength(2);
+  });
+
+  it("hides everything", async () => {
+    const userId = await createTestUser();
+    await logged(userId, "a", { createdAt: "2026-11-26T07:50:00Z" });
+    await logged(userId, "b", { createdAt: "2026-11-27T07:50:00Z" });
+
+    await hideNotifications(db, userId, "all", new Date());
+
+    expect(await listNotificationInbox(db, userId)).toEqual({
+      items: [],
+      unread: 0,
+      hasMore: false,
+    });
   });
 });
 

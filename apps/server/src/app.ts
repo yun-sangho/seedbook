@@ -19,6 +19,7 @@ import * as legalDocumentVersions from "@server/routes/legal/[document]/versions
 import * as meAppleToken from "@server/routes/me/apple-token/route";
 import * as meConsents from "@server/routes/me/consents/route";
 import * as meNotificationSettings from "@server/routes/me/notification-settings/route";
+import * as meNotificationsHide from "@server/routes/me/notifications/hide/route";
 import * as meNotificationsRead from "@server/routes/me/notifications/read/route";
 import * as meNotifications from "@server/routes/me/notifications/route";
 import * as mePreferences from "@server/routes/me/preferences/route";
@@ -81,6 +82,7 @@ export const ROUTES: RouteTable = [
   ["/me/notification-settings", meNotificationSettings],
   ["/me/notifications", meNotifications],
   ["/me/notifications/read", meNotificationsRead],
+  ["/me/notifications/hide", meNotificationsHide],
   ["/me/preferences", mePreferences],
   ["/me/push-devices", mePushDevices],
   ["/me/storage-mode", meStorageMode],

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  compareInboxNewestFirst,
   DEFAULT_NOTIFICATION_SETTINGS,
   DRIFT_REPEATS,
   type DriftNotice,
   driftRepeatLabel,
   dueDriftDays,
   goalReachedMessage,
+  inboxCursor,
   isPushDeviceKind,
   isQuietHour,
   isServerNotificationKind,
@@ -14,6 +16,8 @@ import {
   noticeIdOfInboxKey,
   noticeInboxKey,
   notificationMessage,
+  parseInboxCursor,
+  parseInboxKeys,
   parseNotificationSettings,
   plantNotificationLabel,
   pushDeviceKinds,
@@ -325,9 +329,10 @@ describe("readNotificationInbox", () => {
   };
 
   it("reads the items and the unread count", () => {
-    expect(readNotificationInbox({ items: [item], unread: 3 })).toEqual({
+    expect(readNotificationInbox({ items: [item], unread: 3, hasMore: true })).toEqual({
       items: [{ ...item, url: null }],
       unread: 3,
+      hasMore: true,
     });
   });
 
@@ -352,8 +357,9 @@ describe("readNotificationInbox", () => {
     expect(readNotificationInbox({ items: [{ ...item, kind: "summary" }, { key: 1 }] })).toEqual({
       items: [],
       unread: 0,
+      hasMore: false,
     });
-    expect(readNotificationInbox(null)).toEqual({ items: [], unread: 0 });
+    expect(readNotificationInbox(null)).toEqual({ items: [], unread: 0, hasMore: false });
   });
 });
 
@@ -366,6 +372,45 @@ describe("notice inbox keys", () => {
   it("does not read asset alert keys or an empty id as a notice", () => {
     expect(noticeIdOfInboxKey("goal:g1:1")).toBeNull();
     expect(noticeIdOfInboxKey("notice:")).toBeNull();
+  });
+});
+
+describe("inbox paging cursor", () => {
+  it("round-trips the last item's time and key", () => {
+    const cursor = inboxCursor({ createdAt: "2026-11-27T07:50:00.000Z", key: "notice:a_b" });
+    expect(parseInboxCursor(cursor)).toEqual({
+      createdAt: "2026-11-27T07:50:00.000Z",
+      key: "notice:a_b",
+    });
+  });
+
+  it("rejects a cursor without a valid time or key", () => {
+    expect(parseInboxCursor("nope")).toBeNull();
+    expect(parseInboxCursor("2026-11-27T07:50:00.000Z_")).toBeNull();
+    expect(parseInboxCursor("yesterday_goal:1")).toBeNull();
+    expect(parseInboxCursor(`2026-11-27T07:50:00.000Z_${"k".repeat(300)}`)).toBeNull();
+  });
+
+  it("orders newest first, then by key so pages never overlap", () => {
+    const a = { createdAt: "2026-11-27T07:50:00.000Z", key: "goal:a" };
+    const b = { createdAt: "2026-11-27T07:50:00.000Z", key: "goal:b" };
+    const old = { createdAt: "2026-11-20T07:50:00.000Z", key: "goal:z" };
+    expect([old, a, b].sort(compareInboxNewestFirst)).toEqual([b, a, old]);
+  });
+});
+
+describe("parseInboxKeys", () => {
+  it("reads the given keys or everything", () => {
+    expect(parseInboxKeys({ keys: ["goal:1", "notice:n1"] })).toEqual(["goal:1", "notice:n1"]);
+    expect(parseInboxKeys({ all: true })).toBe("all");
+  });
+
+  it("rejects bodies that are not a short list of keys", () => {
+    expect(parseInboxKeys(null)).toBeNull();
+    expect(parseInboxKeys({ keys: "goal:1" })).toBeNull();
+    expect(parseInboxKeys({ keys: [""] })).toBeNull();
+    expect(parseInboxKeys({ keys: [1] })).toBeNull();
+    expect(parseInboxKeys({ keys: Array.from({ length: 51 }, (_, i) => `k${i}`) })).toBeNull();
   });
 });
 

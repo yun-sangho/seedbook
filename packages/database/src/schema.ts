@@ -311,6 +311,8 @@ export const pushNotificationLog = seedbook.table(
     portfolioId: uuid("portfolioId"),
     rebalancingId: uuid("rebalancingId"),
     readAt: timestamp("readAt", { withTimezone: true, precision: 3, mode: "date" }),
+    // 사용자가 알림함에서 지운 시각 — 행은 남겨 같은 알림을 다시 남기지 않는다 (`key`).
+    hiddenAt: timestamp("hiddenAt", { withTimezone: true, precision: 3, mode: "date" }),
   },
   (t) => [
     primaryKey({ columns: [t.userId, t.key], name: "push_notification_log_pkey" }),
@@ -346,7 +348,7 @@ export const notice = seedbook.table(
   (t) => [index("notice_publishedAt_idx").on(t.publishedAt)]
 );
 
-/** 사용자가 읽은 공지 (`notice`). 행이 없으면 읽지 않은 것. */
+/** 사용자가 읽은 공지 (`notice`). 행이 없으면 읽지 않은 것. `hiddenAt` 이 있으면 알림함에서 지운 것 (지우면 읽은 것이기도 하다). */
 export const noticeRead = seedbook.table(
   "notice_read",
   {
@@ -357,6 +359,7 @@ export const noticeRead = seedbook.table(
       .notNull()
       .references(() => notice.id, { onDelete: "cascade", onUpdate: "cascade" }),
     readAt: timestamp("readAt", { withTimezone: true, precision: 3, mode: "date" }).notNull(),
+    hiddenAt: timestamp("hiddenAt", { withTimezone: true, precision: 3, mode: "date" }),
   },
   (t) => [primaryKey({ columns: [t.userId, t.noticeId], name: "notice_read_pkey" })]
 );

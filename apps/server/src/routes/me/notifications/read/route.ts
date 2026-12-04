@@ -1,5 +1,5 @@
 import { db } from "@seedbook/database";
-import { INBOX_LIMIT } from "@seedbook/domain/notifications";
+import { parseInboxKeys } from "@seedbook/domain/notifications";
 import { resolveUserId } from "@server/lib/auth-server";
 import { markNotificationsRead } from "@server/push/notification-inbox";
 
@@ -14,15 +14,9 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     return Response.json({ error: "invalid json" }, { status: 400 });
   }
-  const raw = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
-  const keys = raw.all === true ? "all" : raw.keys;
-  const valid =
-    keys === "all" ||
-    (Array.isArray(keys) &&
-      keys.length <= INBOX_LIMIT &&
-      keys.every((key) => typeof key === "string" && key.length > 0 && key.length <= 200));
-  if (!valid) return Response.json({ error: "invalid keys" }, { status: 400 });
+  const keys = parseInboxKeys(body);
+  if (keys === null) return Response.json({ error: "invalid keys" }, { status: 400 });
 
-  await markNotificationsRead(db, userId, keys as string[] | "all", new Date());
+  await markNotificationsRead(db, userId, keys, new Date());
   return Response.json({ ok: true });
 }
