@@ -300,18 +300,30 @@ registerBundledCopy("ko", {
   home_legal_notice_title: "{title}{particle, select, i {이} other {가}} 바뀌어요",
   home_notifications_bell: "알림",
   home_notifications_bell_unread: "알림, 읽지 않은 알림 {count}개",
+  home_notifications_edit: "편집",
+  home_notifications_edit_done: "완료",
   home_notifications_empty_description: "목표에 닿거나 포트폴리오가 기준을 벗어나면 여기에 모여요.",
   home_notifications_empty_description_local: "새 소식이 있으면 여기에 모여요.",
   home_notifications_empty_title: "아직 받은 알림이 없어요",
+  home_notifications_hide_all: "모두 지우기",
+  home_notifications_hide_all_description: "지운 알림은 다시 볼 수 없어요. 새로 오는 알림은 그대로 받아요.",
+  home_notifications_hide_all_title: "알림을 모두 지울까요?",
+  home_notifications_hide_confirm: "지우기",
+  home_notifications_hide_selected: "{count}개 지우기",
   home_notifications_kind_drift: "기준 벗어남",
   home_notifications_kind_goal: "목표 도달",
   home_notifications_kind_notice: "공지",
   home_notifications_kind_rebalancing: "리밸런싱",
-  home_notifications_list_label: "받은 알림",
   home_notifications_load_failed: "알림을 불러오지 못했어요.",
+  home_notifications_load_more_failed: "알림을 더 불러오지 못했어요.",
   home_notifications_local_assets_notice: "목표·포트폴리오·리밸런싱 알림은 클라우드에 저장할 때 받을 수 있어요. 공지는 여기에서 볼 수 있어요.",
   home_notifications_mark_all_read: "모두 읽음",
+  home_notifications_notice_open_link: "자세히 보기",
   home_notifications_reload: "다시 불러오기",
+  home_notifications_section_earlier: "이전 알림",
+  home_notifications_section_today: "오늘",
+  home_notifications_section_week: "지난 7일",
+  home_notifications_section_yesterday: "어제",
   home_notifications_settings: "알림 설정",
   home_notifications_time_date: "{month}월 {day}일",
   home_notifications_time_days: "{days}일 전",
@@ -1906,6 +1918,12 @@ export const m = {
   /** 알림, 읽지 않은 알림 {count}개 */
   home_notifications_bell_unread: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("home_notifications_bell_unread", inputs, options),
+  /** 편집 */
+  home_notifications_edit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_edit", inputs, options),
+  /** 완료 */
+  home_notifications_edit_done: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_edit_done", inputs, options),
   /** 목표에 닿거나 포트폴리오가 기준을 벗어나면 여기에 모여요. */
   home_notifications_empty_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_empty_description", inputs, options),
@@ -1915,6 +1933,21 @@ export const m = {
   /** 아직 받은 알림이 없어요 */
   home_notifications_empty_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_empty_title", inputs, options),
+  /** 모두 지우기 */
+  home_notifications_hide_all: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_hide_all", inputs, options),
+  /** 지운 알림은 다시 볼 수 없어요. 새로 오는 알림은 그대로 받아요. */
+  home_notifications_hide_all_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_hide_all_description", inputs, options),
+  /** 알림을 모두 지울까요? */
+  home_notifications_hide_all_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_hide_all_title", inputs, options),
+  /** 지우기 */
+  home_notifications_hide_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_hide_confirm", inputs, options),
+  /** {count}개 지우기 */
+  home_notifications_hide_selected: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_notifications_hide_selected", inputs, options),
   /** 기준 벗어남 */
   home_notifications_kind_drift: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_kind_drift", inputs, options),
@@ -1927,21 +1960,36 @@ export const m = {
   /** 리밸런싱 */
   home_notifications_kind_rebalancing: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_kind_rebalancing", inputs, options),
-  /** 받은 알림 */
-  home_notifications_list_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("home_notifications_list_label", inputs, options),
   /** 알림을 불러오지 못했어요. */
   home_notifications_load_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_load_failed", inputs, options),
+  /** 알림을 더 불러오지 못했어요. */
+  home_notifications_load_more_failed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_load_more_failed", inputs, options),
   /** 목표·포트폴리오·리밸런싱 알림은 클라우드에 저장할 때 받을 수 있어요. 공지는 여기에서 볼 수 있어요. */
   home_notifications_local_assets_notice: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_local_assets_notice", inputs, options),
   /** 모두 읽음 */
   home_notifications_mark_all_read: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_mark_all_read", inputs, options),
+  /** 자세히 보기 */
+  home_notifications_notice_open_link: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_notice_open_link", inputs, options),
   /** 다시 불러오기 */
   home_notifications_reload: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_reload", inputs, options),
+  /** 이전 알림 */
+  home_notifications_section_earlier: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_section_earlier", inputs, options),
+  /** 오늘 */
+  home_notifications_section_today: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_section_today", inputs, options),
+  /** 지난 7일 */
+  home_notifications_section_week: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_section_week", inputs, options),
+  /** 어제 */
+  home_notifications_section_yesterday: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_notifications_section_yesterday", inputs, options),
   /** 알림 설정 */
   home_notifications_settings: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_notifications_settings", inputs, options),

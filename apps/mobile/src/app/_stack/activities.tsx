@@ -6,6 +6,7 @@ import { ProfileEditor } from "@mobile/components/mobile/profile-menu";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { accountKindLabel } from "@mobile/features/investments/utils/account-kind";
 import { NotificationInbox } from "@mobile/features/notifications/components/notification-inbox";
+import { useNotificationInboxStore } from "@mobile/features/notifications/stores/notification-inbox-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { sessionAccount } from "@mobile/features/rebalancing/utils/rebalancing-session";
@@ -356,7 +357,10 @@ export const LoginMethodsActivity: StaticActivityComponentType<"LoginMethods"> =
 export function NotificationInboxActivity() {
   useCopyVersion();
   return (
-    <DetailScreen title={m.home_notifications_title()}>
+    <DetailScreen
+      title={m.home_notifications_title()}
+      onRefresh={() => useNotificationInboxStore.getState().load()}
+    >
       <NotificationInbox />
     </DetailScreen>
   );

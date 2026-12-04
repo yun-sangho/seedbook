@@ -1,3 +1,4 @@
+import { BottomActionSlotContext } from "@mobile/components/mobile/bottom-action";
 import { HeaderActionSlotContext } from "@mobile/components/mobile/header-action";
 import {
   __resetAccountForTests,
@@ -6,7 +7,7 @@ import {
 } from "@mobile/lib/account-storage";
 import { STORAGE_MODE_KEY } from "@mobile/lib/storage-mode";
 import type { InboxNotification } from "@seedbook/domain/notifications";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useNotificationInboxStore } from "../stores/notification-inbox-store";
 import { NotificationInbox } from "./notification-inbox";
@@ -51,20 +52,34 @@ const notice: InboxNotification = {
   read: false,
 };
 
-let inbox: { items: InboxNotification[]; unread: number };
+let inbox: { items: InboxNotification[]; unread: number; hasMore?: boolean };
 const posts: unknown[] = [];
+const paths: string[] = [];
+const gets: string[] = [];
 
 beforeEach(async () => {
   __resetAccountForTests();
   await activateAccount("u-1");
   accountStorage.setItem(STORAGE_MODE_KEY, "cloud");
-  useNotificationInboxStore.setState({ items: [], unread: 0, status: "idle" });
+  useNotificationInboxStore.setState({
+    items: [],
+    unread: 0,
+    hasMore: false,
+    status: "idle",
+    more: "idle",
+  });
   inbox = { items: [drift, goal], unread: 1 };
   posts.length = 0;
+  paths.length = 0;
+  gets.length = 0;
   opened.length = 0;
   push.mockReset();
-  vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
-    if ((init?.method ?? "GET") === "GET") return Response.json(inbox);
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if ((init?.method ?? "GET") === "GET") {
+      gets.push(url);
+      return Response.json(inbox);
+    }
+    paths.push(url);
     posts.push(JSON.parse(String(init?.body)));
     return Response.json({ ok: true });
   });
@@ -73,15 +88,20 @@ afterEach(() => vi.unstubAllGlobals());
 
 async function renderInbox() {
   const slot = document.createElement("div");
-  document.body.append(slot);
+  const bottom = document.createElement("div");
+  document.body.append(slot, bottom);
   await act(async () => {
     render(
       <HeaderActionSlotContext.Provider value={slot}>
-        <NotificationInbox />
+        <BottomActionSlotContext.Provider value={bottom}>
+          <NotificationInbox />
+        </BottomActionSlotContext.Provider>
       </HeaderActionSlotContext.Provider>
     );
   });
 }
+
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
 describe("NotificationInbox", () => {
   it("lists the alerts newest first with their time", async () => {
@@ -151,7 +171,7 @@ describe("NotificationInbox", () => {
     expect(screen.getByText("새 소식이 있으면 여기에 모여요.")).toBeTruthy();
   });
 
-  it("marks a notice read and opens its link in the browser instead of an app screen", async () => {
+  it("marks a notice read and shows it in full in a sheet with its link", async () => {
     const openWindow = vi.fn();
     vi.stubGlobal("open", openWindow);
     inbox = { items: [notice], unread: 1 };
@@ -162,13 +182,16 @@ describe("NotificationInbox", () => {
     });
 
     expect(posts).toEqual([{ keys: [notice.key] }]);
-    expect(openWindow).toHaveBeenCalledWith(notice.url, "_blank", "noopener,noreferrer");
     expect(opened).toEqual([]);
+    const sheet = await screen.findByRole("dialog");
+    expect(sheet.textContent).toContain("저장 위치와 상관없이 보여요.");
+
+    fireEvent.click(within(sheet).getByRole("button", { name: "자세히 보기" }));
+
+    expect(openWindow).toHaveBeenCalledWith(notice.url, "_blank", "noopener,noreferrer");
   });
 
-  it("only marks a notice without a link read", async () => {
-    const openWindow = vi.fn();
-    vi.stubGlobal("open", openWindow);
+  it("shows a notice without a link in a sheet with no link button", async () => {
     inbox = { items: [{ ...notice, url: null }], unread: 1 };
     await renderInbox();
 
@@ -176,8 +199,90 @@ describe("NotificationInbox", () => {
       fireEvent.click(screen.getByText(notice.title));
     });
 
-    expect(posts).toEqual([{ keys: [notice.key] }]);
-    expect(openWindow).not.toHaveBeenCalled();
-    expect(opened).toEqual([]);
+    const sheet = await screen.findByRole("dialog");
+    expect(within(sheet).queryByRole("button", { name: "자세히 보기" })).toBeNull();
+  });
+
+  it("groups alerts under today, yesterday, the last 7 days and earlier", async () => {
+    inbox = {
+      items: [
+        { ...drift, key: "a", createdAt: new Date().toISOString() },
+        { ...drift, key: "b", createdAt: hoursAgo(24 * 10) },
+      ],
+      unread: 2,
+    };
+    await renderInbox();
+
+    expect(screen.getByRole("heading", { name: "오늘" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "이전 알림" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "어제" })).toBeNull();
+  });
+
+  it("shows each alert's kind above its title", async () => {
+    await renderInbox();
+
+    const row = screen.getAllByRole("listitem")[0];
+    expect(row?.textContent?.indexOf("기준 벗어남")).toBeLessThan(
+      row?.textContent?.indexOf("몽글이") ?? -1
+    );
+  });
+
+  it("hides the chosen alerts in edit mode", async () => {
+    await renderInbox();
+
+    fireEvent.click(screen.getByRole("button", { name: "편집" }));
+    expect(screen.queryByRole("button", { name: "모두 읽음" })).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: /7일째예요/ }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "1개 지우기" }));
+    });
+
+    expect(paths).toEqual(["/api/me/notifications/hide"]);
+    expect(posts).toEqual([{ keys: [drift.key] }]);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+  });
+
+  it("asks before hiding everything, then leaves edit mode on an empty inbox", async () => {
+    await renderInbox();
+
+    fireEvent.click(screen.getByRole("button", { name: "편집" }));
+    fireEvent.click(screen.getByRole("button", { name: "모두 지우기" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(posts).toEqual([]);
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "지우기" }));
+    });
+
+    expect(posts).toEqual([{ all: true }]);
+    expect(screen.getByText("아직 받은 알림이 없어요")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "편집" })).toBeNull();
+    expect(screen.getByRole("button", { name: "알림 설정" })).toBeTruthy();
+  });
+
+  it("loads older alerts when the end of the list comes into view", async () => {
+    const observers: IntersectionObserverCallback[] = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          observers.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      }
+    );
+    inbox = { items: [drift], unread: 1, hasMore: true };
+    await renderInbox();
+    inbox = { items: [{ ...goal, createdAt: hoursAgo(24 * 30) }], unread: 1, hasMore: false };
+
+    await act(async () => {
+      observers.at(-1)?.(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver
+      );
+    });
+
+    expect(gets.at(-1)).toContain("before=");
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
 });
