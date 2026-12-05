@@ -10,18 +10,23 @@ import {
   autoRecordId,
   dailyAutoRecordTime,
   type PortfolioValueRecord,
+  type TotalValuePart,
+  type TotalValueRecord,
+  totalValueRecord,
 } from "@seedbook/domain/v1/value-record";
 import { and, asc, desc, eq, gt, inArray, isNull, lte, type SQL, sql } from "drizzle-orm";
 import type { Database } from "./client";
 import * as schema from "./schema";
 
 /**
- * 계좌·포트폴리오 기록 (`account_value_record`·`portfolio_value_record`, 모양은 `@seedbook/domain/v1/value-record`).
+ * 계좌·포트폴리오·총액 기록 (`account_value_record`·`portfolio_value_record`·`total_value_record`, 모양은
+ * `@seedbook/domain/v1/value-record`).
  *
  * - **매일 자동 반영** (`recordDailyValues`): 서버 스케줄러의 매일 KST 23:59 작업(`apps/server/src/scheduler/jobs.ts`
  *   `value-records`)이 부른다. cloud 모드 사용자의 삭제되지 않은 계좌·포트폴리오마다 그날 한 줄 — 값이 어제와 같아도
  *   남긴다. 줄 id 가 (대상, 날짜)로 정해져(`autoRecordId`) 다시 돌면 같은 줄을 고쳐 쓴다 (멱등). 포트폴리오는 연결된
- *   계좌 총액의 합이고 0원이면 남기지 않는다 (다시 돌아 0원이 되면 그날 줄을 지운다).
+ *   계좌 총액의 합이고 0원이면 남기지 않는다 (다시 돌아 0원이 되면 그날 줄을 지운다). 총액 기록은 cloud 모드 사용자마다
+ *   그날 한 줄 — 계좌 총액·투자원금의 합 (계좌가 없으면 0원).
  * - **사용자 행동** 줄은 동기화 push 뒤 서버가(`apps/server/src/value-records/record-after-push.ts`), local 기기 줄은
  *   모드 전환이(`saveValueRecords`) 넣는다.
  *
@@ -46,6 +51,8 @@ export interface RecordDailyValuesResult {
   portfolios: number;
   /** 총액이 0원이라 건너뛴 포트폴리오 수. */
   skippedPortfolios: number;
+  /** 남긴 총액 줄 수 (사용자마다 한 줄). */
+  totals: number;
 }
 
 /** 시세 캐시 — 종목 키 → 그날까지의 마지막 종가 (없으면 null). 한 번의 작업 안에서 같이 쓴다. */
@@ -58,7 +65,14 @@ export async function recordDailyValues(
 ): Promise<RecordDailyValuesResult> {
   const priceCache: PriceCache = new Map();
   const occurredAt = new Date(dailyAutoRecordTime(date));
-  const result: RecordDailyValuesResult = { accounts: 0, portfolios: 0, skippedPortfolios: 0 };
+  const result: RecordDailyValuesResult = {
+    accounts: 0,
+    portfolios: 0,
+    skippedPortfolios: 0,
+    totals: 0,
+  };
+  // 사용자 → 투자 계좌 총액·투자원금의 합 (총액 기록).
+  const investmentsByUser = new Map<string, TotalValuePart>();
 
   let cursor: string | null = null;
   for (;;) {
@@ -93,6 +107,13 @@ export async function recordDailyValues(
         set: { totalValue: sql`excluded."totalValue"`, detail: sql`excluded."detail"` },
       });
     result.accounts += rows.length;
+    for (const account of accounts) {
+      const sum = investmentsByUser.get(account.userId) ?? { value: 0, principal: 0 };
+      investmentsByUser.set(account.userId, {
+        value: sum.value + (totals.get(account.id) ?? 0),
+        principal: sum.principal + account.principal,
+      });
+    }
     if (accounts.length < batchSize) break;
   }
 
@@ -140,6 +161,35 @@ export async function recordDailyValues(
     result.portfolios += rows.length;
     result.skippedPortfolios += emptyIds.length;
     if (portfolios.length < batchSize) break;
+  }
+
+  cursor = null;
+  for (;;) {
+    const users = await selectCloudUsers(db, cursor, batchSize, userId);
+    if (users.length === 0) break;
+    cursor = users[users.length - 1]!.userId;
+    const rows = users.map(({ userId: id }) => ({
+      userId: id,
+      ...totalValueRecord(date, occurredAt.toISOString(), {
+        investments: investmentsByUser.get(id) ?? { value: 0, principal: 0 },
+      }),
+      occurredAt,
+    }));
+    const t = schema.totalValueRecord;
+    await db
+      .insert(t)
+      .values(rows)
+      .onConflictDoUpdate({
+        target: [t.userId, t.date],
+        set: {
+          occurredAt: sql`excluded."occurredAt"`,
+          totalValue: sql`excluded."totalValue"`,
+          principal: sql`excluded."principal"`,
+          detail: sql`excluded."detail"`,
+        },
+      });
+    result.totals += rows.length;
+    if (users.length < batchSize) break;
   }
 
   return result;
@@ -233,6 +283,7 @@ function selectCloudAccounts(
       id: a.id,
       userId: a.userId,
       accountName: a.accountName,
+      principal: a.principal,
       portfolioName: p.name,
     })
     .from(a)
@@ -261,6 +312,25 @@ function selectCloudPortfolios(
     .innerJoin(pref, eq(pref.userId, p.userId))
     .where(and(...conditions))
     .orderBy(asc(p.id))
+    .limit(limit);
+}
+
+/** cloud 모드 사용자(`userId` 면 그 사용자만)를 id 순으로 `cursor` 다음부터 `limit` 명. */
+function selectCloudUsers(
+  db: Database,
+  cursor: string | null,
+  limit: number,
+  userId: string | null
+) {
+  const pref = schema.userPreference;
+  const conditions: SQL[] = [eq(pref.storageMode, "cloud")];
+  if (cursor !== null) conditions.push(gt(pref.userId, cursor));
+  if (userId !== null) conditions.push(eq(pref.userId, userId));
+  return db
+    .select({ userId: pref.userId })
+    .from(pref)
+    .where(and(...conditions))
+    .orderBy(asc(pref.userId))
     .limit(limit);
 }
 
@@ -348,8 +418,28 @@ export async function listPortfolioValueRecords(
   return rows.map((row) => ({ ...row, occurredAt: row.occurredAt.toISOString() }));
 }
 
+/** 사용자의 총액 기록 전부, 날짜 순. */
+export async function listTotalValueRecords(
+  db: Database,
+  userId: string
+): Promise<TotalValueRecord[]> {
+  const t = schema.totalValueRecord;
+  const rows = await db
+    .select({
+      date: t.date,
+      occurredAt: t.occurredAt,
+      totalValue: t.totalValue,
+      principal: t.principal,
+      detail: t.detail,
+    })
+    .from(t)
+    .where(eq(t.userId, userId))
+    .orderBy(asc(t.date));
+  return rows.map((row) => ({ ...row, occurredAt: row.occurredAt.toISOString() }));
+}
+
 /**
- * 줄을 넣는다. 같은 id 는 한 줄 — 다시 넣으면 받은 값으로 고친다 (모드 전환은 기기 우선, 자동 반영은 같은 날 한 줄).
+ * 줄을 넣는다. 같은 id(총액 기록은 같은 날짜)는 한 줄 — 다시 넣으면 받은 값으로 고친다 (모드 전환은 기기 우선, 자동 반영은 같은 날 한 줄).
  * 다른 사용자의 줄은 건드리지 않는다. 넣거나 고친 줄 수.
  */
 export async function saveValueRecords(
@@ -358,9 +448,11 @@ export async function saveValueRecords(
   {
     accounts = [],
     portfolios = [],
+    totals = [],
   }: {
     accounts?: readonly AccountValueRecord[];
     portfolios?: readonly PortfolioValueRecord[];
+    totals?: readonly TotalValueRecord[];
   }
 ): Promise<number> {
   let saved = 0;
@@ -402,6 +494,26 @@ export async function saveValueRecords(
         setWhere: sql`${pt.userId} = excluded."userId" AND ${pt.portfolioId} = excluded."portfolioId"`,
       })
       .returning({ id: pt.id });
+    saved += written.length;
+  }
+  const tt = schema.totalValueRecord;
+  for (let i = 0; i < totals.length; i += INSERT_CHUNK) {
+    const rows = totals
+      .slice(i, i + INSERT_CHUNK)
+      .map((r) => ({ ...r, userId, occurredAt: new Date(r.occurredAt) }));
+    const written = await db
+      .insert(tt)
+      .values(rows)
+      .onConflictDoUpdate({
+        target: [tt.userId, tt.date],
+        set: {
+          occurredAt: sql`excluded."occurredAt"`,
+          totalValue: sql`excluded."totalValue"`,
+          principal: sql`excluded."principal"`,
+          detail: sql`excluded."detail"`,
+        },
+      })
+      .returning({ date: tt.date });
     saved += written.length;
   }
   return saved;

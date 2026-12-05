@@ -82,7 +82,7 @@ export function ValueRecordsRunner() {
   return null;
 }
 
-/** 지금 store 의 상태와 계좌별 지금 총액 (캐시된 시세 — 화면과 같은 값). */
+/** 지금 store 의 상태와 계좌별 지금 총액 (캐시된 시세 — 화면과 같은 값), 투자원금의 합. */
 function currentState(): LocalValueState {
   const investments = useInvestmentStore.getState().investments;
   const entries = useStockPriceStore.getState().entries;
@@ -95,6 +95,7 @@ function currentState(): LocalValueState {
       useRebalancingStore.getState().sessions
     ),
     accountTotals: new Map(investments.map((inv) => [inv.id, liveAccountValue(inv, prices)])),
+    principal: investments.reduce((sum, inv) => sum + (inv.principal || 0), 0),
   };
 }
 

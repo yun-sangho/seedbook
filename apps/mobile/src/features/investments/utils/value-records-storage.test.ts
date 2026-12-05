@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ValueBaseline } from "./value-record-baseline";
 import {
   downloadValueRecords,
+  fetchServerTotalValueRecords,
   type LocalValueState,
   readLocalValueRecords,
   recordLocalValues,
@@ -35,7 +36,7 @@ function state(quantity: number, total: number, cash = 100): LocalValueState {
     },
     completedRebalancings: {},
   };
-  return { baseline, accountTotals: new Map([[A, total]]) };
+  return { baseline, accountTotals: new Map([[A, total]]), principal: 1_000_000 };
 }
 
 const accountLines = async () =>
@@ -94,6 +95,48 @@ describe("recordLocalValues — user actions", () => {
     await recordLocalValues(state(9, 1000), { now: NOON, newId });
 
     expect(await accountLines()).toEqual([]);
+  });
+});
+
+describe("recordLocalValues — the day's total line", () => {
+  it("keeps one total line per day with every account's total and principal, at the value now", async () => {
+    await recordLocalValues(state(3, 400), { auto: true, now: NOON, newId });
+    await recordLocalValues(state(3, 450), {
+      auto: true,
+      now: new Date("2026-12-03T09:00:00.000Z"),
+      newId,
+    });
+
+    expect((await readLocalValueRecords()).totals).toEqual([
+      {
+        date: "2026-12-03",
+        occurredAt: "2026-12-03T09:00:00.000Z",
+        totalValue: 450,
+        principal: 1_000_000,
+        detail: { parts: { investments: { value: 450, principal: 1_000_000 } } },
+      },
+    ]);
+  });
+
+  it("adds a line on another day and leaves no line for days the app was not opened", async () => {
+    await recordLocalValues(state(3, 400), { auto: true, now: NOON, newId });
+    await recordLocalValues(state(3, 500), {
+      auto: true,
+      now: new Date("2026-12-06T03:00:00.000Z"),
+      newId,
+    });
+
+    expect((await readLocalValueRecords()).totals.map((r) => [r.date, r.totalValue])).toEqual([
+      ["2026-12-03", 400],
+      ["2026-12-06", 500],
+    ]);
+  });
+
+  it("does not write a total line when only an action is recorded", async () => {
+    await recordLocalValues(state(3, 400), { now: NOON, newId });
+    await recordLocalValues(state(5, 600), { now: NOON, newId });
+
+    expect((await readLocalValueRecords()).totals).toEqual([]);
   });
 });
 
@@ -191,5 +234,20 @@ describe("mode switch", () => {
       [theirs.id, 1],
       [mine.id, 1],
     ]);
+  });
+
+  it("asks the server for the total lines only on the total value screen", async () => {
+    const total = {
+      date: "2026-12-02",
+      occurredAt: "2026-12-02T14:59:00.000Z",
+      totalValue: 700,
+      principal: 500,
+      detail: { parts: { investments: { value: 700, principal: 500 } } },
+    };
+    const fetchSpy = vi.fn(async (_url: string) => json({ totals: [total] }));
+    vi.stubGlobal("fetch", fetchSpy);
+
+    expect(await fetchServerTotalValueRecords()).toEqual([total]);
+    expect(fetchSpy.mock.calls[0]![0]).toBe("/api/value-records?only=totals");
   });
 });

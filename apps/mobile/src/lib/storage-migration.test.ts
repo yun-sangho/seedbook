@@ -228,6 +228,13 @@ describe("value records on a mode switch", () => {
   const MINE = "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a51";
   const THEIRS = "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a50";
   const PULL = { protocol: 2, records: [], cursor: "c", hasMore: false, reset: false };
+  const TOTAL_LINE = {
+    date: "2026-11-24",
+    occurredAt: "2026-11-24T05:00:00.000Z",
+    totalValue: 1,
+    principal: 0,
+    detail: { parts: { investments: { value: 1, principal: 0 } } },
+  };
 
   beforeEach(() => window.localStorage.clear());
   afterEach(() => {
@@ -243,6 +250,10 @@ describe("value records on a mode switch", () => {
         version: 1,
       })
     );
+    window.localStorage.setItem(
+      "total-value-records-storage",
+      JSON.stringify({ state: { records: [TOTAL_LINE] }, version: 1 })
+    );
     const { calls } = fakeSyncServer();
 
     await uploadAllToCloud();
@@ -255,6 +266,7 @@ describe("value records on a mode switch", () => {
     expect(JSON.parse(String(calls[post]!.init?.body))).toEqual({
       accounts: [line(MINE, "2026-11-24T05:00:00.000Z", 1)],
       portfolios: [],
+      totals: [TOTAL_LINE],
     });
     expect(urls.some((url) => url.startsWith("/api/stocks/price-history"))).toBe(false);
   });
@@ -284,6 +296,33 @@ describe("value records on a mode switch", () => {
     const stored = JSON.parse(
       window.localStorage.getItem("account-value-records-storage") ?? "null"
     );
+    expect(stored.state.records.map((r: { totalValue: number }) => r.totalValue)).toEqual([9, 1]);
+  });
+
+  it("merges the server total lines into the device, keeping the device line of the same day", async () => {
+    const day = (date: string, value: number) => ({
+      ...TOTAL_LINE,
+      date,
+      totalValue: value,
+      detail: { parts: { investments: { value, principal: 0 } } },
+    });
+    window.localStorage.setItem(
+      "total-value-records-storage",
+      JSON.stringify({ state: { records: [day("2026-11-24", 1)] }, version: 1 })
+    );
+    mockFetch((call) =>
+      call.url === "/api/value-records"
+        ? jsonResponse({
+            accounts: [],
+            portfolios: [],
+            totals: [day("2026-11-23", 9), day("2026-11-24", 9)],
+          })
+        : jsonResponse(PULL)
+    );
+
+    await downloadAllFromCloud();
+
+    const stored = JSON.parse(window.localStorage.getItem("total-value-records-storage") ?? "null");
     expect(stored.state.records.map((r: { totalValue: number }) => r.totalValue)).toEqual([9, 1]);
   });
 

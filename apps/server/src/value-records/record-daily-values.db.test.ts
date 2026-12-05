@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { recordDailyValues, schema } from "@seedbook/database";
-import { autoRecordId } from "@seedbook/domain/v1/value-record";
+import {
+  listTotalValueRecords,
+  recordDailyValues,
+  saveValueRecords,
+  schema,
+} from "@seedbook/database";
+import { autoRecordId, totalValueRecord } from "@seedbook/domain/v1/value-record";
 import { openTestDb } from "@test/db/test-db";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
@@ -53,8 +58,10 @@ async function createAccount(
     cash = [],
     portfolioId = null,
     deleted = false,
+    principal = 0,
   }: {
     name?: string;
+    principal?: number;
     holdings?: Array<[ticker: string, quantity: number]>;
     cash?: number[];
     portfolioId?: string | null;
@@ -68,6 +75,7 @@ async function createAccount(
     accountName: name,
     accountKind: "general",
     color: "#000000",
+    principal,
     portfolioId,
     changeSeq: 1,
     deletedAt: deleted ? new Date() : null,
@@ -207,5 +215,101 @@ describe("recordDailyValues", () => {
     await recordDailyValues(db, DAY, { userId, batchSize: 2 });
 
     expect(await accountLines(ids)).toHaveLength(3);
+  });
+});
+
+/** 총액 기록 — cloud 사용자마다 그날 한 줄 (계좌 총액·투자원금의 합). */
+describe("recordDailyValues — total lines", () => {
+  it("records one line per cloud user with every live account's total and principal", async () => {
+    await addPrice("T1", DAY, 1_000);
+    const userId = await createUser("cloud");
+    await createAccount(userId, { holdings: [["T1", 3]], cash: [500], principal: 3_000 });
+    await createAccount(userId, { name: "연금", cash: [200], principal: 200 });
+    await createAccount(userId, { cash: [9], principal: 9, deleted: true });
+
+    await recordDailyValues(db, DAY, { userId });
+
+    expect(await listTotalValueRecords(db, userId)).toEqual([
+      {
+        date: DAY,
+        occurredAt: "2026-11-27T14:59:00.000Z",
+        totalValue: 3_700,
+        principal: 3_200,
+        detail: { parts: { investments: { value: 3_700, principal: 3_200 } } },
+      },
+    ]);
+  });
+
+  it("records 0원 for a cloud user without accounts", async () => {
+    const userId = await createUser("cloud");
+
+    await recordDailyValues(db, DAY, { userId });
+
+    expect((await listTotalValueRecords(db, userId)).map((r) => r.totalValue)).toEqual([0]);
+  });
+
+  it("rewrites the day's line when the day runs again and adds a line on the next day", async () => {
+    const userId = await createUser("cloud");
+    const accountId = await createAccount(userId, { cash: [500] });
+    await recordDailyValues(db, DAY, { userId });
+    await db
+      .update(schema.cashItem)
+      .set({ amount: 700 })
+      .where(eq(schema.cashItem.accountId, accountId));
+
+    await recordDailyValues(db, DAY, { userId });
+    await recordDailyValues(db, "2026-11-28", { userId });
+
+    expect((await listTotalValueRecords(db, userId)).map((r) => [r.date, r.totalValue])).toEqual([
+      [DAY, 700],
+      ["2026-11-28", 700],
+    ]);
+  });
+
+  it("does not record local users", async () => {
+    const userId = await createUser("local");
+    await createAccount(userId, { cash: [500] });
+
+    await recordDailyValues(db, DAY, { userId });
+
+    expect(await listTotalValueRecords(db, userId)).toEqual([]);
+  });
+
+  it("sums accounts that fall in different batches", async () => {
+    const userId = await createUser("cloud");
+    await createAccount(userId, { cash: [1] });
+    await createAccount(userId, { cash: [2] });
+    await createAccount(userId, { cash: [3] });
+
+    await recordDailyValues(db, DAY, { userId, batchSize: 2 });
+
+    expect((await listTotalValueRecords(db, userId)).map((r) => r.totalValue)).toEqual([6]);
+  });
+});
+
+describe("saveValueRecords — total lines", () => {
+  const line = (date: string, value: number) =>
+    totalValueRecord(date, `${date}T03:00:00.000Z`, { investments: { value, principal: 0 } });
+
+  it("keeps one line per day and takes the sent line for a day already there (the device wins)", async () => {
+    const userId = await createUser("cloud");
+    await saveValueRecords(db, userId, { totals: [line(DAY, 100)] });
+
+    await saveValueRecords(db, userId, { totals: [line(DAY, 300), line("2026-11-28", 200)] });
+
+    expect((await listTotalValueRecords(db, userId)).map((r) => [r.date, r.totalValue])).toEqual([
+      [DAY, 300],
+      ["2026-11-28", 200],
+    ]);
+  });
+
+  it("does not touch another user's line of the same day", async () => {
+    const mine = await createUser("cloud");
+    const theirs = await createUser("cloud");
+    await saveValueRecords(db, theirs, { totals: [line(DAY, 100)] });
+
+    await saveValueRecords(db, mine, { totals: [line(DAY, 300)] });
+
+    expect((await listTotalValueRecords(db, theirs)).map((r) => r.totalValue)).toEqual([100]);
   });
 });

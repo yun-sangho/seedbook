@@ -9,6 +9,7 @@ import { seedAvatarKey } from "@seedbook/domain/seed-identity/seed-avatar";
 import {
   parseAccountValueRecords,
   parsePortfolioValueRecords,
+  parseTotalValueRecords,
 } from "@seedbook/domain/v1/value-record";
 import { recordConsents } from "@server/consents/consents";
 import { loadLegalVersions } from "@server/legal/legal-versions";
@@ -203,17 +204,23 @@ async function writeServerState(
     if (!settings) throw new Error("[dev-scenarios] 알림 설정이 맞지 않는다");
     await writeNotificationSettings(db, userId, settings, now);
   }
-  if (server.accountRecords?.length || server.portfolioRecords?.length) {
+  if (
+    server.accountRecords?.length ||
+    server.portfolioRecords?.length ||
+    server.totalRecords?.length
+  ) {
     // `/api/value-records` 와 같은 검사·저장.
     const accounts = parseAccountValueRecords(server.accountRecords ?? []) ?? [];
     const portfolios = parsePortfolioValueRecords(server.portfolioRecords ?? []) ?? [];
+    const totals = parseTotalValueRecords(server.totalRecords ?? []) ?? [];
     if (
       accounts.length !== (server.accountRecords?.length ?? 0) ||
-      portfolios.length !== (server.portfolioRecords?.length ?? 0)
+      portfolios.length !== (server.portfolioRecords?.length ?? 0) ||
+      totals.length !== (server.totalRecords?.length ?? 0)
     ) {
-      throw new Error("[dev-scenarios] 계좌·포트폴리오 기록이 맞지 않는다");
+      throw new Error("[dev-scenarios] 계좌·포트폴리오·총액 기록이 맞지 않는다");
     }
-    await saveValueRecords(db, userId, { accounts, portfolios });
+    await saveValueRecords(db, userId, { accounts, portfolios, totals });
   }
   if (server.driftStates?.length) {
     await db

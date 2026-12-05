@@ -2,6 +2,7 @@ import { Fragment, useMemo, useState } from "react";
 import {
   IconArrowClockwiseCircularFill,
   IconCheckmarkCircleFill,
+  IconChevronRightLine,
   IconPlusLine,
 } from "@karrotmarket/react-monochrome-icon";
 import { switchTab } from "@mobile/app/_stack/stack-control";
@@ -31,7 +32,7 @@ import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { ActionableCallout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem, ListDivider } from "@mobile/seed-design/ui/list";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
-import { formatReturnRate, numberToKorean } from "@mobile/utils/number-format";
+import { formatReturnRate, formatSignedWon, numberToKorean } from "@mobile/utils/number-format";
 import { formatProfitKorean } from "@mobile/utils/profit-color";
 import { Divider, Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
@@ -45,27 +46,46 @@ function stageLabel(row: GardenRow): string {
 }
 
 /**
- * 바텀시트 머리: 총 평가금액·수익 (지금 시세로 다시 계산한 금액, 계좌 상세와 같은 값). 계좌가 없으면
+ * 바텀시트 머리: 총 평가금액·수익 (지금 시세로 다시 계산한 금액, 계좌 상세와 같은 값)과 그 아래 원 단위 금액. 총액 줄을
+ * 누르면 총 평가금액 화면(`onOpen`) — 시트 높이는 손잡이·"총 평가금액" 글자 줄을 탭하거나 끌어서 바꾼다. 계좌가 없으면
  * 문구만.
  */
-export function GardenTotalHeader({ investments }: { investments: InvestmentItem[] }) {
+export function GardenTotalHeader({
+  investments,
+  onOpen,
+}: {
+  investments: InvestmentItem[];
+  onOpen: () => void;
+}) {
   useCopyVersion();
   const liveInvestments = useLiveAccounts(investments);
   const totals = useMemo(() => summarizeAccounts(liveInvestments), [liveInvestments]);
   return (
-    <section className="px-x5 pt-x1 pb-x3">
-      <p className="t4-medium text-fg-neutral-muted">{m.home_garden_total_label()}</p>
+    <section className="pt-x1 pb-x1">
+      <p className="t4-medium text-fg-neutral-muted px-x4">{m.home_garden_total_label()}</p>
       {investments.length > 0 ? (
-        <div className="mt-x1 flex flex-wrap items-baseline gap-x-x2">
-          <p className="t8-bold tabular-nums">
-            {numberToKorean(totals.current) || m.home_garden_zero_won()}
-          </p>
-          <p className={`t4-medium tabular-nums ${profitToneClass(totals.profit)}`}>
-            {formatProfitKorean(totals.profit)} ({formatReturnRate(totals.returnRate)})
-          </p>
-        </div>
+        <List>
+          <ListButtonItem
+            // 시트 머리의 탭(높이 바꾸기)에서 빠진다 — 끌기는 그대로 (`GardenSheet`).
+            data-sheet-action=""
+            onClick={onOpen}
+            aria-label={m.home_garden_total_open()}
+            title={
+              <span className="flex flex-wrap items-baseline gap-x-x2">
+                <span className="t8-bold text-fg-neutral tabular-nums">
+                  {numberToKorean(totals.current) || m.home_garden_zero_won()}
+                </span>
+                <span className={`t4-medium tabular-nums ${profitToneClass(totals.profit)}`}>
+                  {formatProfitKorean(totals.profit)} ({formatReturnRate(totals.returnRate)})
+                </span>
+              </span>
+            }
+            detail={<span className="tabular-nums">{formatSignedWon(totals.current)}</span>}
+            suffix={<Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />}
+          />
+        </List>
       ) : (
-        <p className="t8-bold mt-x1">{m.home_garden_zero_won()}</p>
+        <p className="t8-bold mt-x1 px-x4 pb-x2">{m.home_garden_zero_won()}</p>
       )}
     </section>
   );

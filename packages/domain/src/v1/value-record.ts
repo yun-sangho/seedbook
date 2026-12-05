@@ -261,3 +261,91 @@ export function compareRecords(
 }
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+// ─── 총액 기록 ──────────────────────────────────────────────────────────────
+
+/**
+ * 총액 기록 (`total_value_record`) — 사용자의 모든 자산을 합친 하루 한 줄 (KST 날짜마다, 자동 반영만). cloud 는 서버가
+ * 매일 23:59 에, local 은 기기가 앱을 열 때마다 그날 줄을 지금 값으로 고친다 (지난 날을 채우지 않는다). 계좌 기록과 같이
+ * 모드 전환 API(`/api/value-records` 의 `totals`)로 오간다.
+ *
+ * `parts` 는 자산 종류별 합이다. 지금은 투자 계좌(`investments`)뿐이고, 자산 종류가 늘면 키만 늘어난다 (모르는 키도 받는다).
+ */
+export interface TotalValuePart {
+  /** 평가금액 (원). */
+  value: number;
+  /** 투자원금 (원). */
+  principal: number;
+}
+
+export interface TotalValueRecord {
+  /** KST 날짜 (`YYYY-MM-DD`) — 사용자마다 하루 한 줄. */
+  date: string;
+  /** 마지막으로 고친 시각 (ISO). */
+  occurredAt: string;
+  /** 총 평가금액 (`parts` 의 합, 원). */
+  totalValue: number;
+  /** 총 투자원금 (`parts` 의 합, 원). */
+  principal: number;
+  detail: { parts: Record<string, TotalValuePart> };
+}
+
+/** 자산 종류 키 (`parts`) — 소문자·`_`. */
+const PART_KEY_RE = /^[a-z][a-z_]{0,39}$/;
+const MAX_PARTS = 20;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** 자산 종류별 합으로 총액 기록 한 줄을 만든다 (총액·총 원금은 `parts` 의 합). */
+export function totalValueRecord(
+  date: string,
+  occurredAt: string,
+  parts: Record<string, TotalValuePart>
+): TotalValueRecord {
+  const values = Object.values(parts);
+  return {
+    date,
+    occurredAt,
+    totalValue: values.reduce((sum, p) => sum + p.value, 0),
+    principal: values.reduce((sum, p) => sum + p.principal, 0),
+    detail: { parts },
+  };
+}
+
+function parseParts(value: unknown): Record<string, TotalValuePart> | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length > MAX_PARTS) return null;
+  const parts: Record<string, TotalValuePart> = {};
+  for (const [key, part] of entries) {
+    if (!PART_KEY_RE.test(key) || typeof part !== "object" || part === null) return null;
+    const { value: partValue, principal } = part as Record<string, unknown>;
+    if (!Number.isSafeInteger(partValue) || !Number.isSafeInteger(principal)) return null;
+    parts[key] = { value: partValue as number, principal: principal as number };
+  }
+  return parts;
+}
+
+/** 모양이 맞는 총액 기록만 남긴다 (같은 날짜는 마지막 줄). 배열이 아니면 null. */
+export function parseTotalValueRecords(value: unknown): TotalValueRecord[] | null {
+  if (!Array.isArray(value)) return null;
+  const byDate = new Map<string, TotalValueRecord>();
+  for (const item of value) {
+    if (typeof item !== "object" || item === null) continue;
+    const r = item as Record<string, unknown>;
+    if (
+      typeof r.date !== "string" ||
+      !DATE_RE.test(r.date) ||
+      Number.isNaN(Date.parse(`${r.date}T00:00:00+09:00`)) ||
+      typeof r.occurredAt !== "string" ||
+      Number.isNaN(Date.parse(r.occurredAt)) ||
+      typeof r.detail !== "object" ||
+      r.detail === null
+    ) {
+      continue;
+    }
+    const parts = parseParts((r.detail as Record<string, unknown>).parts);
+    if (!parts) continue;
+    byDate.set(r.date, totalValueRecord(r.date, new Date(r.occurredAt).toISOString(), parts));
+  }
+  return [...byDate.values()].sort((a, b) => compare(a.date, b.date));
+}

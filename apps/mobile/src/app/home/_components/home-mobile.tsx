@@ -207,7 +207,9 @@ export function HomeMobile() {
         )}
         <GardenSheet
           areaRef={areaRef}
-          header={<GardenTotalHeader investments={investments} />}
+          header={
+            <GardenTotalHeader investments={investments} onOpen={() => push("TotalValue", {})} />
+          }
           onScroll={onScroll}
           collapsed={focusedPortfolio !== null}
           floating={

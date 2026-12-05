@@ -13,6 +13,8 @@ import {
   autoRecordId,
   dailyAutoRecordTime,
   type PortfolioValueRecord,
+  type TotalValueRecord,
+  totalValueRecord,
 } from "@seedbook/domain/v1/value-record";
 import {
   type AllocationInput,
@@ -51,6 +53,8 @@ export interface ScenarioServerState {
   accountRecords?: AccountValueRecord[];
   /** 포트폴리오 기록 (`portfolio_value_record`). */
   portfolioRecords?: PortfolioValueRecord[];
+  /** 총액 기록 (`total_value_record`, 하루 한 줄). */
+  totalRecords?: TotalValueRecord[];
 }
 
 export interface DevScenario {
@@ -153,7 +157,7 @@ const midPlant = (ctx: ScenarioContext, value: number, plant: PlantInput) =>
   });
 
 /**
- * 어제까지 `days` 일 동안의 기록 — 매일 23:59 자동 반영 한 줄씩 (주말 포함, 서버 작업과 같다). 지금 금액에서 거꾸로 하루
+ * 어제까지 `days` 일 동안의 기록 — 매일 23:59 자동 반영 한 줄씩 (주말 포함, 서버 작업과 같다), 총액 기록도 하루 한 줄. 지금 금액에서 거꾸로 하루
  * 0.3% 씩 낮추고 조금 흔든다 (목록에 변화가 보이게). 예수금은 그대로다. 열흘 전에는 첫 계좌의 예수금을 10만원 더한
  * 사용자 행동 한 줄을 넣는다.
  */
@@ -163,17 +167,25 @@ function valueHistory(
   portfolioNames: Record<string, string>,
   days: number,
   recordId: (key: string) => string
-): { accountRecords: AccountValueRecord[]; portfolioRecords: PortfolioValueRecord[] } {
+): {
+  accountRecords: AccountValueRecord[];
+  portfolioRecords: PortfolioValueRecord[];
+  totalRecords: TotalValueRecord[];
+} {
   const accountRecords: AccountValueRecord[] = [];
   const portfolioRecords: PortfolioValueRecord[] = [];
+  const totalRecords: TotalValueRecord[] = [];
+  const principal = accounts.reduce((sum, account) => sum + account.principal, 0);
   const portfolioName = (id: string | null) => (id ? (portfolioNames[id] ?? null) : null);
   for (let back = days; back >= 1; back -= 1) {
     const date = kstDateString(daysAgo(ctx.now, back));
     const occurredAt = dailyAutoRecordTime(date);
     const factor = 1 - 0.003 * back + 0.01 * Math.sin(back);
     const portfolioTotals = new Map<string, number>();
+    let dayTotal = 0;
     for (const account of accounts) {
       const totalValue = Math.round((account.value - account.cash) * factor) + account.cash;
+      dayTotal += totalValue;
       accountRecords.push({
         id: autoRecordId(account.id, date),
         accountId: account.id,
@@ -202,6 +214,9 @@ function valueHistory(
         detail: { kind: "auto", portfolioName: portfolioName(portfolioId) ?? "" },
       });
     }
+    totalRecords.push(
+      totalValueRecord(date, occurredAt, { investments: { value: dayTotal, principal } })
+    );
   }
 
   const first = accounts[0];
@@ -226,7 +241,7 @@ function valueHistory(
       },
     });
   }
-  return { accountRecords, portfolioRecords };
+  return { accountRecords, portfolioRecords, totalRecords };
 }
 
 /** 목표 비중대로 산 보유 종목 (금액 → 종가로 나눠 내림). */

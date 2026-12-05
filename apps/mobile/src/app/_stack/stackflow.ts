@@ -35,6 +35,7 @@ import {
   TabsActivity,
   TermsActivity,
   ThemeActivity,
+  TotalValueActivity,
 } from "./activities";
 import { createAddressBarHistory } from "./address-bar-history";
 import { registerAppRoutes, stackControlPlugin } from "./stack-control";
@@ -54,6 +55,8 @@ declare module "@stackflow/config" {
   interface Register {
     Tabs: TabsParams;
     AccountDetail: { id: string };
+    /** 모든 계좌를 합친 총 평가금액과 월별 내역 (홈 바텀시트 머리의 `›`). */
+    TotalValue: Record<string, never>;
     RebalancingNew: Record<string, never>;
     RebalancingDetail: { id: string };
     RebalancingPlan: { id: string };
@@ -100,6 +103,11 @@ const underSettings = underTab("settings");
 
 const config = defineConfig({
   activities: [
+    {
+      // 정적 경로(`total`)가 `:id` 보다 먼저 매칭된다 (history-sync 정렬). 홈에서 들어오는 화면이라 뒤로가기는 홈.
+      name: "TotalValue",
+      route: { path: "/accounts/total", defaultHistory: underTab("home") },
+    },
     {
       name: "AccountDetail",
       route: { path: "/accounts/:id", defaultHistory: underTab("accounts") },
@@ -261,6 +269,7 @@ export const { Stack, actions } = stackflow({
   components: {
     Tabs: TabsActivity,
     AccountDetail: AccountDetailActivity,
+    TotalValue: TotalValueActivity,
     RebalancingNew: RebalancingNewActivity,
     RebalancingDetail: RebalancingDetailActivity,
     RebalancingPlan: RebalancingPlanActivity,

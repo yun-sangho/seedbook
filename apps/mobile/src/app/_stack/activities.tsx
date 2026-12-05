@@ -22,6 +22,7 @@ import {
 } from "@stackflow/react";
 import { InvestmentMobile } from "../accounts/_components/investment-mobile";
 import { AccountDetailMobile } from "../accounts/[id]/_components/account-detail-mobile";
+import { TotalValueMobile } from "../accounts/total/_components/total-value-mobile";
 import { HomeMobile } from "../home/_components/home-mobile";
 import { PortfolioListMobile } from "../portfolios/_components/portfolio-list-mobile";
 import { PortfolioDetailMobile } from "../portfolios/[id]/_components/portfolio-detail-mobile";
@@ -120,6 +121,16 @@ export function AccountDetailActivity({ params }: DetailActivityProps) {
     </AccountScreen>
   );
 }
+
+/** 모든 계좌를 합친 총 평가금액과 월별 내역. */
+export const TotalValueActivity: StaticActivityComponentType<"TotalValue"> = () => {
+  useCopyVersion();
+  return (
+    <DetailScreen title={m.accounts_total_title()}>
+      <TotalValueMobile />
+    </DetailScreen>
+  );
+};
 
 export function RebalancingDetailActivity({ params }: DetailActivityProps) {
   return (

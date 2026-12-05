@@ -12,7 +12,7 @@ import { useCopyVersion } from "@mobile/lib/live-copy";
 import { bottomSheetHandle } from "@seed-design/css/recipes/bottom-sheet-handle";
 import { m } from "@seedbook/domain/copy";
 
-/** 머리만 보일 때 높이 (손잡이 + 총 평가금액). */
+/** 머리만 보일 때 높이 (손잡이 + 총 평가금액·원 단위 금액). */
 const PEEK_HEIGHT = 100;
 /**
  * 중간 높이 = 영역 절반에서 이만큼 뺀 높이 (px). 처음 열 때 이 높이 — 정원 받침 앞쪽 끝(영역 세로
@@ -22,13 +22,19 @@ const MIDDLE_GAP = 16;
 /** 끄는 것으로 보는 최소 이동 (px). 그보다 작으면 탭 (높이 바꾸기). */
 const DRAG_SLOP = 6;
 const SNAP_MS = 260;
+/**
+ * 머리를 탭·끈 뒤 이 시간 안에 오는 클릭은 버린다 (ms). 폰 WebView 는 손을 뗀 뒤 클릭을 그 좌표에 다시 보내는데,
+ * 그새 시트가 움직여 손가락 아래에 온 행(포트폴리오)이 눌리곤 했다. 브라우저에 따라 머리에 먼저 클릭이 한 번 더 오므로
+ * 하나만 버리지 않고 이 시간 안의 클릭은 모두 버린다.
+ */
+const GHOST_CLICK_MS = 500;
 /** SEED `BottomSheet.Handle` 과 같은 손잡이 막대 (색·크기·누름 색). */
 const handleClasses = bottomSheetHandle();
 
 /**
  * 정원 홈의 끌 수 있는 바텀시트. 부모(`position: relative`) 영역의 아래에 붙고, 머리(`header`)를
  * 끌면 처음(중간) / 전체 높이 중 하나에 멈춘다 — 처음 높이보다 아래로는 끌어 내릴 수 없다. 머리를
- * 탭하면 중간 ↔ 전체로 바뀐다.
+ * 탭하면 중간 ↔ 전체로 바뀐다 (머리 안 `data-sheet-action` 버튼은 탭하면 제 동작, 끌면 시트를 끈다). 탭·끌기 바로 뒤 따라오는 클릭은 버려 손가락 아래로 온 행이 눌리지 않게 한다.
  * 본문(`children`)은 시트 안에서 스스로 스크롤한다.
  *
  * `collapsed` 가 true 가 되면 머리만 남기고 내려가고, false 로 돌아오면 그 전 높이로 다시 올라온다
@@ -92,7 +98,21 @@ export function GardenSheet({
     }
   }, [collapsed, height]);
 
+  // 머리 탭·끌기 뒤 따라오는 클릭을 이 시각까지 버린다.
+  const swallowClickUntil = useRef(0);
+  useEffect(() => {
+    const swallow = (event: MouseEvent) => {
+      if (performance.now() >= swallowClickUntil.current) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    document.addEventListener("click", swallow, true);
+    return () => document.removeEventListener("click", swallow, true);
+  }, []);
+
   const drag = useRef<{
+    pointerId: number;
+    action: boolean;
     startY: number;
     startHeight: number;
     lastY: number;
@@ -103,9 +123,12 @@ export function GardenSheet({
 
   const onPointerDown = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
-      event.currentTarget.setPointerCapture(event.pointerId);
-      setPressed(true);
+      // 머리 안의 버튼(`data-sheet-action`)은 탭하면 제 동작만 하고(높이를 바꾸지 않는다), 끌면 시트를 끈다.
+      const action = (event.target as Element).closest("[data-sheet-action]") !== null;
+      if (!action) setPressed(true);
       drag.current = {
+        pointerId: event.pointerId,
+        action,
         startY: event.clientY,
         startHeight: shown,
         lastY: event.clientY,
@@ -126,6 +149,9 @@ export function GardenSheet({
       if (!state.moved) {
         state.moved = true;
         setDragging(true);
+        setPressed(true);
+        // 끌기가 시작된 뒤에만 잡는다 — 탭은 누른 요소(머리 안 버튼)에 그대로 클릭이 간다.
+        event.currentTarget.setPointerCapture(state.pointerId);
       }
       const now = performance.now();
       // 위로 끌면 양수 (커지는 쪽).
@@ -143,6 +169,8 @@ export function GardenSheet({
     setDragging(false);
     setPressed(false);
     if (!state) return;
+    if (!state.moved && state.action) return;
+    swallowClickUntil.current = performance.now() + GHOST_CLICK_MS;
     if (!state.moved) {
       // 탭: 머리만 → 중간, 중간 → 전체, 전체 → 중간.
       setHeight(state.startHeight < middle ? middle : state.startHeight < top ? top : middle);
