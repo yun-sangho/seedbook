@@ -24,8 +24,8 @@ export interface ValueRecordRow {
   subjectId: string;
   occurredAt: string;
   totalValue: number;
-  /** 무엇이 바뀌었는지 (줄에 남은 그때 이름으로). */
-  title: string;
+  /** 무엇이 바뀌었는지 (줄에 남은 그때 이름으로). 하루 한 줄 자동 반영은 null. */
+  title: string | null;
 }
 
 /** `YYYY-MM-DD` → `M/D` (월별 행의 "11/20 기준"). */

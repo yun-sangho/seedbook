@@ -2,11 +2,14 @@ import { numberToKorean } from "@mobile/utils/number-format";
 import { m } from "@seedbook/domain/copy";
 import type { AccountRecordDetail, PortfolioRecordDetail } from "@seedbook/domain/v1/value-record";
 
-/** 기록 한 줄의 제목 — 줄에 남은 그때 이름을 그대로 쓴다. */
-export function accountRecordTitle(detail: AccountRecordDetail): string {
+/**
+ * 기록 한 줄의 제목 — 줄에 남은 그때 이름을 그대로 쓴다. 하루 한 줄 자동 반영은 제목이 없다 (`null` — 목록은 날짜와
+ * 금액만 보인다).
+ */
+export function accountRecordTitle(detail: AccountRecordDetail): string | null {
   switch (detail.kind) {
     case "auto":
-      return m.accounts_records_auto();
+      return null;
     case "account_added":
       return m.accounts_records_account_added();
     case "account_removed":
@@ -41,10 +44,10 @@ export function accountRecordTitle(detail: AccountRecordDetail): string {
   }
 }
 
-export function portfolioRecordTitle(detail: PortfolioRecordDetail): string {
+export function portfolioRecordTitle(detail: PortfolioRecordDetail): string | null {
   switch (detail.kind) {
     case "auto":
-      return m.accounts_records_auto();
+      return null;
     case "account_linked":
       return m.portfolios_records_account_linked({ account: detail.accountName });
     case "account_unlinked":
