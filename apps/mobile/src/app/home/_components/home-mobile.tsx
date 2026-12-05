@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { setRootBack } from "@mobile/app/_stack/stack-control";
 import { PriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { SyncProblemBanner } from "@mobile/components/mobile/sync-problem-banner";
@@ -20,17 +19,16 @@ import { useStockPrices } from "@mobile/features/investments/utils/use-stock-pri
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import { usePortfolioPlants } from "@mobile/features/portfolio/utils/use-portfolio-plants";
 import { useCopyVersion } from "@mobile/lib/live-copy";
-import { ContextualFloatingButton } from "@mobile/seed-design/ui/contextual-floating-button";
-import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
+import { GardenFocusLabel } from "./garden-focus-label";
 import { GardenOverviewList, GardenTotalHeader } from "./garden-overview-list";
 import { GardenSheet } from "./garden-sheet";
 
 /** 마지막 scroll 뒤 이만큼 지나면 3D 렌더를 다시 돌린다 (ms). */
 const SCROLL_IDLE_MS = 150;
 /**
- * 식물을 누른 뒤 "자세히 보기" 칩을 띄우기까지 (ms). 바텀시트가 내려가고(260ms) 카메라가 거의 다
+ * 식물을 누른 뒤 목표 칩을 띄우기까지 (ms). 바텀시트가 내려가고(260ms) 카메라가 거의 다
  * 다가간 뒤에 나오게 한다.
  */
 const DETAIL_CHIP_DELAY_MS = 650;
@@ -63,7 +61,8 @@ function celebrationText(plant: GrownPlant): string {
  * (위쪽 절반에 식물), 시트는 처음에 그 아래까지 올라오고, 끌면 정원은 그대로 둔 채 시트가 덮는다.
  *
  * - 정원 전체: 목록은 진행 중 목표와 목표를 정하지 않은 포트폴리오 (식물을 누르면 그 식물로 다가간다)
- * - 포커스: 카메라가 그 식물로 다가가고, 목록은 그 포트폴리오 요약 + 종목
+ * - 포커스: 카메라가 그 식물로 다가가고, 시트는 머리만 남는다. 시트 위에 어떤 목표·포트폴리오인지 말하는 칩
+ *   (`GardenFocusLabel`, 누르면 포트폴리오 상세)
  * - 되돌리기: 정원 빈 곳 탭, 목록의 "정원 전체", 뒤로가기 (스택의 루트 뒤로가기 — Android 시스템
  *   뒤로가기 포함, `stack-control.ts` 의 `setRootBack`). 포커스는 정원 창 카메라와 이어진 화면 안
  *   상태라 스택 화면이나 브라우저 히스토리로 두지 않는다.
@@ -149,7 +148,7 @@ export function HomeMobile() {
     []
   );
 
-  // 식물(`!` 배지 포함)을 누르면 카메라만 다가가고, 시트는 내려가며 위에 "자세히 보기" 칩이 뜬다.
+  // 식물(`!` 배지 포함)을 누르면 카메라만 다가가고, 시트는 내려가며 위에 목표 칩이 뜬다.
   const onPick = useCallback(
     (index: number | null) => {
       const plant = index === null ? null : plants[index];
@@ -162,6 +161,7 @@ export function HomeMobile() {
 
   const focusedPortfolio = portfolios.find((p) => p.id === focus) ?? null;
   const focusedId = focusedPortfolio?.id ?? null;
+  const focusedPlant = plants.find((p) => p.portfolioId === focusedId) ?? null;
   // 칩은 포커스·시트 내리기가 끝난 뒤에 띄운다. 포커스가 바뀌거나 풀리면 바로 숨긴다.
   const [chipFor, setChipFor] = useState<string | null>(null);
   useEffect(() => {
@@ -209,21 +209,14 @@ export function HomeMobile() {
           onScroll={onScroll}
           collapsed={focusedPortfolio !== null}
           floating={
-            chipFor !== null &&
+            focusedPlant !== null &&
             chipFor === focusedId && (
-              <ContextualFloatingButton
-                variant="layer"
-                onClick={() => push("PortfolioDetail", { id: chipFor })}
-                aria-label={
-                  focusedPortfolio?.name
-                    ? m.home_garden_detail_label({ name: focusedPortfolio.name })
-                    : m.home_garden_detail_label_unnamed()
-                }
+              <GardenFocusLabel
+                plant={focusedPlant}
+                portfolios={portfolios}
+                onOpen={() => push("PortfolioDetail", { id: focusedPlant.portfolioId })}
                 className="animate-garden-chip-in"
-              >
-                {m.home_garden_detail()}
-                <Icon svg={<IconChevronRightLine />} size="x4" />
-              </ContextualFloatingButton>
+              />
             )
           }
         >

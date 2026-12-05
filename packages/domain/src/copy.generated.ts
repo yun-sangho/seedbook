@@ -299,9 +299,7 @@ registerBundledCopy("ko", {
   error_update_required_title: "앱을 업데이트해야 계속 쓸 수 있어요",
   error_value_records_download_failed: "계좌·포트폴리오 기록 다운로드 실패: {status}",
   error_value_records_upload_failed: "계좌·포트폴리오 기록 업로드 실패: {status}",
-  home_garden_detail: "자세히 보기",
   home_garden_detail_label: "{name} 자세히 보기",
-  home_garden_detail_label_unnamed: "포트폴리오 자세히 보기",
   home_garden_empty: "아직 화분이 없어요",
   home_garden_first_action: "포트폴리오 만들기",
   home_garden_first_title: "첫 포트폴리오를 만들어 보세요",
@@ -1996,15 +1994,9 @@ export const m = {
   /** 계좌·포트폴리오 기록 업로드 실패: {status} */
   error_value_records_upload_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
     copyText("error_value_records_upload_failed", inputs, options),
-  /** 자세히 보기 */
-  home_garden_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("home_garden_detail", inputs, options),
   /** {name} 자세히 보기 */
   home_garden_detail_label: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
     copyText("home_garden_detail_label", inputs, options),
-  /** 포트폴리오 자세히 보기 */
-  home_garden_detail_label_unnamed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("home_garden_detail_label_unnamed", inputs, options),
   /** 아직 화분이 없어요 */
   home_garden_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_garden_empty", inputs, options),
