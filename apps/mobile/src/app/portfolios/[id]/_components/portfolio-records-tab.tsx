@@ -28,7 +28,7 @@ export function usePortfolioRecordRow(): (r: PortfolioValueRecord) => ValueRecor
 /**
  * 포트폴리오 상세 "기록" 탭 — 포트폴리오 기록을 월별로 (`ValueRecordsList`), 달을 누르면 그달 기록 화면
  * (`/portfolios/:id/records/:month`). 줄은 계좌 연결·해제, 리밸런싱 완료, 기준 변경과 하루 한 줄 자동 반영(연결된 계좌
- * 총액의 합)이다 — 계좌 안의 종목·현금 변경은 계좌 기록에만. 안내 문구는 계좌 "기록" 탭과 같다.
+ * 총액의 합)이다 — 계좌 안의 종목·현금 변경은 계좌 기록에만.
  */
 export function PortfolioRecordsTab({ portfolioId }: { portfolioId: string }) {
   useCopyVersion();

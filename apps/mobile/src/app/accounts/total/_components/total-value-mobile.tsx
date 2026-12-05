@@ -13,13 +13,8 @@ import {
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { List, ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
-import {
-  calculateReturnRate,
-  formatReturnRate,
-  formatSignedWon,
-  numberToKorean,
-} from "@mobile/utils/number-format";
-import { formatProfitWon } from "@mobile/utils/profit-color";
+import { formatReturnRate, formatSignedWon, numberToKorean } from "@mobile/utils/number-format";
+import { formatProfitKorean, formatProfitWon } from "@mobile/utils/profit-color";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
@@ -80,7 +75,8 @@ export function TotalValueMobile() {
 }
 
 /**
- * 총액 기록 줄 — 그날(그달) 총액과 이전 줄 대비 변화, 그때 수익. `onOpen` 이 있으면 줄을 누를 수 있다 (월별 → 그달 화면).
+ * 총액 기록 줄 — 그날(그달) 총액과 이전 줄 대비 변화 (만원, 계좌 "기록" 탭과 같은 모양). `onOpen` 이 있으면 줄을 누를 수
+ * 있다 (월별 → 그달 화면).
  */
 export function TotalRows({
   rows,
@@ -96,26 +92,17 @@ export function TotalRows({
   return (
     <List className="pt-x2">
       {rows.map((row) => {
-        const profit = row.value - row.principal;
         const props = {
           title: label(row.key),
-          detail: row.principal > 0 && (
-            <span className={`tabular-nums ${profitToneClass(profit)}`}>
-              {m.accounts_total_row_profit({
-                profit: formatProfitWon(profit),
-                rate: formatReturnRate(calculateReturnRate(row.value, row.principal)),
-              })}
-            </span>
-          ),
           suffix: (
             <span className="flex items-center gap-x2">
               <span className="block text-right">
                 <span className="t4-medium text-fg-neutral block tabular-nums">
-                  {formatSignedWon(row.value)}
+                  {numberToKorean(row.value) || m.common_zero_won()}
                 </span>
                 {row.change !== null && (
                   <span className={`t2-regular block tabular-nums ${profitToneClass(row.change)}`}>
-                    {formatProfitWon(row.change)}
+                    {formatProfitKorean(row.change)}
                     {row.changeRate !== null && ` (${formatReturnRate(row.changeRate)})`}
                   </span>
                 )}
