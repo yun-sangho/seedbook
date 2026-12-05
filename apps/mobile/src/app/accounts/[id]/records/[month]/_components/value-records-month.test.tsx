@@ -65,9 +65,7 @@ describe("AccountRecordsMonthMobile", () => {
     render(<AccountRecordsMonthMobile id="a1" month="2026-11" />);
 
     expect(screen.getByText("예수금 10만원 → 30만원")).toBeTruthy();
-    // 자동 반영 줄은 날짜와 금액만.
-    expect(screen.getByText("11월 19일 (목)")).toBeTruthy();
-    expect(screen.queryByText("자동 반영")).toBeNull();
+    expect(screen.getAllByText("일별 기록")).toHaveLength(1);
     expect(screen.queryByText("100만원")).toBeNull();
   });
 

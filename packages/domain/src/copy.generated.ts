@@ -105,6 +105,7 @@ registerBundledCopy("ko", {
   accounts_records_cash_added: "{name} {after} 추가",
   accounts_records_cash_changed: "{name} {before} → {after}",
   accounts_records_cash_removed: "{name} {before} 삭제",
+  accounts_records_daily: "일별 기록",
   accounts_records_empty: "아직 기록이 없어요.",
   accounts_records_holding_added: "{name} {after}주 추가",
   accounts_records_holding_removed: "{name} {before}주 삭제",
@@ -1330,6 +1331,9 @@ export const m = {
   /** {name} {before} 삭제 */
   accounts_records_cash_removed: (inputs: { name: CopyValue; before: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_records_cash_removed", inputs, options),
+  /** 일별 기록 */
+  accounts_records_daily: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_records_daily", inputs, options),
   /** 아직 기록이 없어요. */
   accounts_records_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_empty", inputs, options),

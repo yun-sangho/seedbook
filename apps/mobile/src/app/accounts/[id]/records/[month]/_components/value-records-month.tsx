@@ -18,17 +18,7 @@ import { numberToKorean } from "@mobile/utils/number-format";
 import { m } from "@seedbook/domain/copy";
 import { kstDateString } from "@seedbook/domain/kst";
 
-/** `YYYY-MM-DD` → "12월 4일 (금)" (그달 화면이라 연도는 앱바 제목에 있다). */
-export function dayLabel(date: string): string {
-  return new Date(`${date}T12:00:00+09:00`).toLocaleDateString("ko-KR", {
-    timeZone: "Asia/Seoul",
-    month: "long",
-    day: "numeric",
-    weekday: "short",
-  });
-}
-
-/** 줄의 시각 (KST) — "12월 3일 오후 2:14". */
+/** 줄의 시각 (KST) — "12월 3일 오후 2:14" (그달 화면이라 연도는 앱바 제목에 있다). */
 function formatTime(occurredAt: string): string {
   return new Date(occurredAt).toLocaleString("ko-KR", {
     timeZone: "Asia/Seoul",
@@ -49,7 +39,7 @@ export function AccountRecordsMonthMobile({ id, month }: { id: string; month: st
 
 /**
  * 그달 기록 — 맨 위에 그달 마지막 값과 이전 달 대비, 그 아래 그달의 모든 줄 (최근부터: 무엇이 바뀌었는지·언제·그 뒤 총액,
- * 하루 한 줄 자동 반영은 날짜와 금액만).
+ * 하루 한 줄 자동 반영은 "일별 기록").
  * 계좌·포트폴리오의 그달 기록 화면이 같이 쓴다. 이전 달 대비는 그달 앞 마지막 줄로 계산한다 (월별 목록과 같은 값).
  */
 export function ValueRecordsMonth<S extends ValueRecordSubject>({
@@ -93,8 +83,8 @@ export function ValueRecordsMonth<S extends ValueRecordSubject>({
         {inMonth.map((r) => (
           <ListItem
             key={r.id}
-            title={r.title ?? dayLabel(kstDateString(new Date(r.occurredAt)))}
-            detail={r.title === null ? undefined : formatTime(r.occurredAt)}
+            title={r.title}
+            detail={formatTime(r.occurredAt)}
             suffix={
               <span className="t4-medium tabular-nums">
                 {numberToKorean(r.totalValue) || m.common_zero_won()}
