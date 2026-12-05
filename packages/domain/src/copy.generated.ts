@@ -100,6 +100,9 @@ registerBundledCopy("ko", {
   accounts_list_unnamed: "이름 없는 계좌",
   accounts_monthly_month: "{year}년 {month}월",
   accounts_new_default_name: "{kind} {n}",
+  accounts_overview_goal_amount: "목표 {amount}",
+  accounts_overview_goals_empty: "진행 중인 목표가 없어요",
+  accounts_overview_title: "한눈에 보기",
   accounts_records_account_added: "계좌 추가",
   accounts_records_account_removed: "계좌 삭제",
   accounts_records_cash_added: "{name} {after} 추가",
@@ -1316,6 +1319,15 @@ export const m = {
   /** {kind} {n} */
   accounts_new_default_name: (inputs: { kind: CopyValue; n: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_new_default_name", inputs, options),
+  /** 목표 {amount} */
+  accounts_overview_goal_amount: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_overview_goal_amount", inputs, options),
+  /** 진행 중인 목표가 없어요 */
+  accounts_overview_goals_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_overview_goals_empty", inputs, options),
+  /** 한눈에 보기 */
+  accounts_overview_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_overview_title", inputs, options),
   /** 계좌 추가 */
   accounts_records_account_added: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_account_added", inputs, options),

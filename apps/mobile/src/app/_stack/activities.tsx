@@ -131,7 +131,7 @@ export function AccountDetailActivity({ params }: DetailActivityProps) {
 export const TotalValueActivity: StaticActivityComponentType<"TotalValue"> = () => {
   useCopyVersion();
   return (
-    <DetailScreen title={m.accounts_total_title()}>
+    <DetailScreen title={m.accounts_overview_title()}>
       <TotalValueMobile />
     </DetailScreen>
   );
