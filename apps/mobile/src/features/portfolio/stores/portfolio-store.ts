@@ -50,17 +50,31 @@ const getNextColor = (existing: PortfolioItem[]): string => {
 };
 
 /** 새 포트폴리오 기본 이름 ("포트폴리오 N") 중 아직 쓰이지 않은 가장 작은 N 을 고른다. */
-const nextDefaultName = (existing: PortfolioItem[]): string => {
+export const nextDefaultName = (existing: Pick<PortfolioItem, "name">[]): string => {
   const used = new Set(existing.map((p) => p.name));
   let n = 1;
   while (used.has(m.portfolios_new_default_name({ n }))) n++;
   return m.portfolios_new_default_name({ n });
 };
 
+/** 포트폴리오 만들기에서 고른 종목 비중 (id 는 만들 때 붙인다). */
+export type NewAllocation = Pick<
+  PortfolioAllocation,
+  "market" | "ticker" | "name" | "targetPercent"
+>;
+
+/** 포트폴리오를 만들 때 같이 정하는 것 (포트폴리오 만들기 단계에서 고른 값). */
+export interface NewPortfolioInit {
+  allocations?: NewAllocation[];
+  /** 연결할 계좌. 다른 포트폴리오에 연결돼 있던 계좌는 그 포트폴리오에서 빠진다. */
+  accountIds?: string[];
+}
+
 interface PortfolioState {
   portfolios: PortfolioItem[];
 
-  addPortfolio: (name?: string) => string;
+  /** 포트폴리오를 만든다 — 이름이 비면 기본 이름. 종목·계좌를 같이 주면 한 번의 변경으로 같이 넣는다. */
+  addPortfolio: (name?: string, init?: NewPortfolioInit) => string;
   removePortfolio: (id: string) => void;
   updatePortfolio: (id: string, field: "name" | "color", value: string) => void;
 
@@ -118,6 +132,12 @@ interface PortfolioState {
    * 목표 id 를 돌려주고, 익지 않았으면 아무것도 바꾸지 않고 null.
    */
   harvestPlant: (portfolioId: string) => string | null;
+  /**
+   * 진행 중 목표를 중지한다 — 지우지 않고 끝내(`endedAt`) 지난 목표로 남기고 빈 화분으로 되돌린다. 못 이룬 단계가
+   * 남아 있어 수확과 갈린다 (`goalSeasons` 의 `stopped`). 끝낸 목표 id 를 돌려주고, 진행 중 목표가 없거나 열매가
+   * 열렸으면(수확할 것) 아무것도 바꾸지 않고 null.
+   */
+  stopGoal: (portfolioId: string) => string | null;
   /** 목표의 지금 소원을 "했어요" 로 표시하거나 되돌린다. */
   toggleWishDone: (portfolioId: string, goalId: string) => void;
 
@@ -140,15 +160,23 @@ export const usePortfolioStore = create<PortfolioState>()(
     (set, get) => ({
       portfolios: [],
 
-      addPortfolio: (name) => {
+      addPortfolio: (name, init) => {
         const { portfolios } = get();
         const id = uuidv7();
+        const allocations: PortfolioAllocation[] = (init?.allocations ?? []).map((a) => ({
+          id: uuidv7(),
+          market: a.market,
+          ticker: a.ticker,
+          name: a.name,
+          targetPercent: a.targetPercent,
+        }));
+        const accountIds = Array.from(new Set(init?.accountIds ?? []));
         const newPortfolio: PortfolioItem = {
           id,
           name: name && name.trim().length > 0 ? name.trim() : nextDefaultName(portfolios),
           color: getNextColor(portfolios),
-          allocations: [],
-          accountIds: [],
+          allocations,
+          accountIds,
           driftMode: DEFAULT_DRIFT_MODE,
           driftThresholdPercent: DEFAULT_DRIFT_THRESHOLD_PERCENT,
           goals: [],
@@ -156,9 +184,11 @@ export const usePortfolioStore = create<PortfolioState>()(
           createdAt: nowIso(),
           updatedAt: nowIso(),
         };
+        const moved = new Set(accountIds);
         set({
-          portfolios: [newPortfolio, ...portfolios],
+          portfolios: [newPortfolio, ...portfolios.map((p) => withoutAccounts(p, moved))],
         });
+        if (allocations.some((a) => a.targetPercent > 0)) requestNotificationAsk("drift");
         return id;
       },
 
@@ -348,6 +378,20 @@ export const usePortfolioStore = create<PortfolioState>()(
         if (!portfolio) return null;
         const open = openGoalOf(portfolio);
         if (!open || progressOf(portfolio).fruitGoal === null) return null;
+        const now = nowIso();
+        set((state) => ({
+          portfolios: state.portfolios.map((p) =>
+            p.id === portfolioId ? touch(endOpenGoal(p, now)) : p
+          ),
+        }));
+        return open.id;
+      },
+
+      stopGoal: (portfolioId) => {
+        const portfolio = get().portfolios.find((p) => p.id === portfolioId);
+        if (!portfolio) return null;
+        const open = openGoalOf(portfolio);
+        if (!open || progressOf(portfolio).fruitGoal !== null) return null;
         const now = nowIso();
         set((state) => ({
           portfolios: state.portfolios.map((p) =>

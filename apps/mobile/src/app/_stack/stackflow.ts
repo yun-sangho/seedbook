@@ -25,6 +25,7 @@ import {
   PortfolioGoalEditActivity,
   PortfolioGoalNewActivity,
   PortfolioGoalsActivity,
+  PortfolioNewActivity,
   PortfolioRecordsMonthActivity,
   PrivacyActivity,
   ProfileActivity,
@@ -70,6 +71,8 @@ declare module "@stackflow/config" {
     RebalancingSession: { id: string };
     RebalancingTrade: { id: string; taskId: string };
     PortfolioDetail: { id: string };
+    /** `account` — 계좌 상세에서 들어오면 그 계좌를 골라 둔다. */
+    PortfolioNew: { account?: string };
     PortfolioGoals: { id: string };
     PortfolioGoal: { id: string; goal: string };
     PortfolioGoalNew: { id: string };
@@ -215,6 +218,11 @@ const config = defineConfig({
       route: { path: "/portfolios/:id/records/:month", defaultHistory: underPortfolio },
     },
     {
+      // 포트폴리오 만들기 (이름 → 종목 비중 → 계좌, 화면 안의 step). 정적 경로(`new`)가 `:id` 보다 먼저 매칭된다.
+      name: "PortfolioNew",
+      route: { path: "/portfolios/new", defaultHistory: underTab("portfolios") },
+    },
+    {
       name: "PortfolioDetail",
       route: { path: "/portfolios/:id", defaultHistory: underTab("portfolios") },
     },
@@ -313,6 +321,7 @@ export const { Stack, actions, stepActions } = stackflow({
     RebalancingSession: RebalancingSessionActivity,
     RebalancingTrade: RebalancingTradeActivity,
     PortfolioDetail: PortfolioDetailActivity,
+    PortfolioNew: PortfolioNewActivity,
     PortfolioGoals: PortfolioGoalsActivity,
     PortfolioGoal: PortfolioGoalActivity,
     PortfolioGoalNew: PortfolioGoalNewActivity,

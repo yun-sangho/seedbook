@@ -419,6 +419,10 @@ registerBundledCopy("ko", {
   portfolios_detail_stocks_target: "비중 {percent}%",
   portfolios_detail_stocks_total: "비중 합계 {percent}%",
   portfolios_detail_stocks_unselected: "(종목 미선택)",
+  portfolios_detail_stop_goal: "목표 중지",
+  portfolios_detail_stop_goal_confirm: "중지하기",
+  portfolios_detail_stop_goal_confirm_description: "지금 목표는 지난 목표에 남고, 식물은 빈 화분으로 돌아가요. 새 목표를 다시 정할 수 있어요.",
+  portfolios_detail_stop_goal_confirm_title: "목표를 중지할까요?",
   portfolios_detail_tab_accounts: "계좌 {count}",
   portfolios_detail_tab_goal: "목표",
   portfolios_detail_tab_records: "기록",
@@ -471,6 +475,7 @@ registerBundledCopy("ko", {
   portfolios_goal_records_empty: "아직 이룬 단계가 없어요",
   portfolios_goal_screen_title: "목표",
   portfolios_goal_step_flower: "꽃",
+  portfolios_goal_stopped: "중지함",
   portfolios_goal_wish: "이루면 하고 싶은 일",
   portfolios_goal_wish_empty: "아직 적지 않았어요",
   portfolios_goal_wish_none: "적지 않았어요",
@@ -502,7 +507,27 @@ registerBundledCopy("ko", {
   portfolios_move_this_portfolio: "이 포트폴리오",
   portfolios_move_title: "정말 이동하시겠습니까?",
   portfolios_move_unlinked_after: "{target}(으)로 옮기면 {portfolio}와의 연결은 해제돼요.",
+  portfolios_new_accounts_description: "고르지 않아도 돼요. 나중에 포트폴리오의 계좌 탭에서 연결할 수 있어요.",
+  portfolios_new_accounts_empty: "연결할 계좌가 없어요.",
+  portfolios_new_accounts_moving: "{portfolio}에서 옮겨요",
   portfolios_new_default_name: "포트폴리오 {n}",
+  portfolios_new_leave_confirm: "그만두기",
+  portfolios_new_leave_description: "적은 내용은 저장되지 않아요.",
+  portfolios_new_leave_title: "포트폴리오 만들기를 그만둘까요?",
+  portfolios_new_name_description: "비워 두면 칸에 보이는 이름으로 만들어요. 나중에 바꿀 수 있어요.",
+  portfolios_new_name_label: "포트폴리오 이름",
+  portfolios_new_question_accounts: "어떤 계좌를 이 비중으로 관리할까요?",
+  portfolios_new_question_name: "포트폴리오 이름을 지어 주세요",
+  portfolios_new_question_stocks: "종목마다 비중을 정해 주세요",
+  portfolios_new_skip: "건너뛰기",
+  portfolios_new_step_accounts: "계좌",
+  portfolios_new_step_label: "{index}번째 단계 {name}",
+  portfolios_new_step_name: "이름",
+  portfolios_new_step_stocks: "종목 비중",
+  portfolios_new_steps_label: "포트폴리오 만들기 단계",
+  portfolios_new_stocks_description: "나중에 포트폴리오에서 바꿀 수 있어요.",
+  portfolios_new_submit: "포트폴리오 만들기",
+  portfolios_new_title: "포트폴리오 만들기",
   portfolios_past_goals_empty: "아직 지난 목표가 없어요",
   portfolios_past_goals_title: "지난 목표",
   portfolios_plant_bar_blocked_by_drift: "비중을 맞추면 자라요",
@@ -2278,6 +2303,18 @@ export const m = {
   /** (종목 미선택) */
   portfolios_detail_stocks_unselected: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_stocks_unselected", inputs, options),
+  /** 목표 중지 */
+  portfolios_detail_stop_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_stop_goal", inputs, options),
+  /** 중지하기 */
+  portfolios_detail_stop_goal_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_stop_goal_confirm", inputs, options),
+  /** 지금 목표는 지난 목표에 남고, 식물은 빈 화분으로 돌아가요. 새 목표를 다시 정할 수 있어요. */
+  portfolios_detail_stop_goal_confirm_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_stop_goal_confirm_description", inputs, options),
+  /** 목표를 중지할까요? */
+  portfolios_detail_stop_goal_confirm_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_stop_goal_confirm_title", inputs, options),
   /** 계좌 {count} */
   portfolios_detail_tab_accounts: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_detail_tab_accounts", inputs, options),
@@ -2434,6 +2471,9 @@ export const m = {
   /** 꽃 */
   portfolios_goal_step_flower: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_step_flower", inputs, options),
+  /** 중지함 */
+  portfolios_goal_stopped: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_stopped", inputs, options),
   /** 이루면 하고 싶은 일 */
   portfolios_goal_wish: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_wish", inputs, options),
@@ -2527,9 +2567,69 @@ export const m = {
   /** {target}(으)로 옮기면 {portfolio}와의 연결은 해제돼요. */
   portfolios_move_unlinked_after: (inputs: { target: CopyValue; portfolio: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_move_unlinked_after", inputs, options),
+  /** 고르지 않아도 돼요. 나중에 포트폴리오의 계좌 탭에서 연결할 수 있어요. */
+  portfolios_new_accounts_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_accounts_description", inputs, options),
+  /** 연결할 계좌가 없어요. */
+  portfolios_new_accounts_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_accounts_empty", inputs, options),
+  /** {portfolio}에서 옮겨요 */
+  portfolios_new_accounts_moving: (inputs: { portfolio: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_new_accounts_moving", inputs, options),
   /** 포트폴리오 {n} */
   portfolios_new_default_name: (inputs: { n: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_new_default_name", inputs, options),
+  /** 그만두기 */
+  portfolios_new_leave_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_leave_confirm", inputs, options),
+  /** 적은 내용은 저장되지 않아요. */
+  portfolios_new_leave_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_leave_description", inputs, options),
+  /** 포트폴리오 만들기를 그만둘까요? */
+  portfolios_new_leave_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_leave_title", inputs, options),
+  /** 비워 두면 칸에 보이는 이름으로 만들어요. 나중에 바꿀 수 있어요. */
+  portfolios_new_name_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_name_description", inputs, options),
+  /** 포트폴리오 이름 */
+  portfolios_new_name_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_name_label", inputs, options),
+  /** 어떤 계좌를 이 비중으로 관리할까요? */
+  portfolios_new_question_accounts: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_question_accounts", inputs, options),
+  /** 포트폴리오 이름을 지어 주세요 */
+  portfolios_new_question_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_question_name", inputs, options),
+  /** 종목마다 비중을 정해 주세요 */
+  portfolios_new_question_stocks: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_question_stocks", inputs, options),
+  /** 건너뛰기 */
+  portfolios_new_skip: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_skip", inputs, options),
+  /** 계좌 */
+  portfolios_new_step_accounts: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_step_accounts", inputs, options),
+  /** {index}번째 단계 {name} */
+  portfolios_new_step_label: (inputs: { index: CopyValue; name: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_new_step_label", inputs, options),
+  /** 이름 */
+  portfolios_new_step_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_step_name", inputs, options),
+  /** 종목 비중 */
+  portfolios_new_step_stocks: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_step_stocks", inputs, options),
+  /** 포트폴리오 만들기 단계 */
+  portfolios_new_steps_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_steps_label", inputs, options),
+  /** 나중에 포트폴리오에서 바꿀 수 있어요. */
+  portfolios_new_stocks_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_stocks_description", inputs, options),
+  /** 포트폴리오 만들기 */
+  portfolios_new_submit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_submit", inputs, options),
+  /** 포트폴리오 만들기 */
+  portfolios_new_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_title", inputs, options),
   /** 아직 지난 목표가 없어요 */
   portfolios_past_goals_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_past_goals_empty", inputs, options),

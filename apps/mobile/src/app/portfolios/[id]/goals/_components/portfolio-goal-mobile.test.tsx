@@ -63,4 +63,20 @@ describe("GoalDetail", () => {
     expect(rowText("이루면 하고 싶은 일")).toBe("이루면 하고 싶은 일적지 않았어요");
     expect(screen.getByText("아직 이룬 단계가 없어요")).toBeTruthy();
   });
+
+  it("marks a stopped goal and talks about its wish in the past", () => {
+    render(
+      <GoalDetail
+        goal={goal({ status: "stopped", ripe: false, stage: "sprout" })}
+        portfolioId="p"
+      />
+    );
+    expect(screen.getByText("중지함")).toBeTruthy();
+    expect(rowText("이루면 하고 싶었던 일")).toBe("이루면 하고 싶었던 일비상금 모으기");
+  });
+
+  it("does not mark a harvested goal as stopped", () => {
+    render(<GoalDetail goal={goal()} portfolioId="p" />);
+    expect(screen.queryByText("중지함")).toBeNull();
+  });
 });
