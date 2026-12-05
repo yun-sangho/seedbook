@@ -138,7 +138,7 @@ describe("PortfolioGoalTab", () => {
       plantView: plant({ stage: 4, goalState: "needs-fruit-goal", goalAmount: null }),
       onPlantAction,
     });
-    fireEvent.click(screen.getByRole("button", { name: "열매 목표 정하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "다음 목표 정하기" }));
     expect(onPlantAction).toHaveBeenCalledWith("goal");
   });
 
@@ -161,6 +161,38 @@ describe("PortfolioGoalTab", () => {
     expect(screen.queryByText("이루면 하고 싶은 일")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "다음 목표 정하기" }));
     expect(onPlantAction).toHaveBeenCalledWith("harvest");
+  });
+
+  it("invites the wish once the goal is achieved", () => {
+    renderTab({
+      plantView: plant({
+        stage: 4,
+        goalState: "ripe",
+        goalAmount: null,
+        finalGoalAmount: null,
+        remainingToNextStage: null,
+        ripe: true,
+        wish: "제주 여행",
+      }),
+    });
+
+    expect(screen.getByText('이제 "제주 여행" 해 보세요')).toBeTruthy();
+  });
+
+  it("says nothing more about a wish when an achieved goal had none", () => {
+    renderTab({
+      plantView: plant({
+        stage: 4,
+        goalState: "ripe",
+        goalAmount: null,
+        finalGoalAmount: null,
+        remainingToNextStage: null,
+        ripe: true,
+        wish: "",
+      }),
+    });
+
+    expect(screen.queryByText(/해 보세요/)).toBeNull();
   });
 
   it("asks to set a goal for a seed that has no goal yet, in one line without a wish row", () => {

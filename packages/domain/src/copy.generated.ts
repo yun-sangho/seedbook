@@ -381,12 +381,13 @@ registerBundledCopy("ko", {
   portfolios_detail_past_goals: "지난 목표 보기",
   portfolios_detail_plant_3d_toggle: "식물 크게 보기",
   portfolios_detail_plant_action_harvest: "다음 목표 정하기",
-  portfolios_detail_plant_action_set_fruit_goal: "열매 목표 정하기",
+  portfolios_detail_plant_action_set_fruit_goal: "다음 목표 정하기",
   portfolios_detail_plant_action_set_goal: "목표 정하기",
   portfolios_detail_plant_goal_bar_label: "식물 목표 도달",
   portfolios_detail_plant_remaining: "{target} {amount} 남았어요",
   portfolios_detail_plant_remaining_under_unit: "1만원 미만",
   portfolios_detail_plant_ripe: "목표를 달성했어요",
+  portfolios_detail_plant_ripe_wish: "이제 \"{wish}\" 해 보세요",
   portfolios_detail_plant_to_goal: "목표까지",
   portfolios_detail_plant_to_next_stage: "다음 단계 {amount}까지",
   portfolios_detail_principal_line: "투자원금 {amount}원 · 계좌 {count}개",
@@ -2156,7 +2157,7 @@ export const m = {
   /** 다음 목표 정하기 */
   portfolios_detail_plant_action_harvest: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_plant_action_harvest", inputs, options),
-  /** 열매 목표 정하기 */
+  /** 다음 목표 정하기 */
   portfolios_detail_plant_action_set_fruit_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_plant_action_set_fruit_goal", inputs, options),
   /** 목표 정하기 */
@@ -2174,6 +2175,9 @@ export const m = {
   /** 목표를 달성했어요 */
   portfolios_detail_plant_ripe: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_plant_ripe", inputs, options),
+  /** 이제 "{wish}" 해 보세요 */
+  portfolios_detail_plant_ripe_wish: (inputs: { wish: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_detail_plant_ripe_wish", inputs, options),
   /** 목표까지 */
   portfolios_detail_plant_to_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_plant_to_goal", inputs, options),
