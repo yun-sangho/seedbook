@@ -48,6 +48,14 @@ describe("PastGoalList", () => {
     expect(onOpenGoal.mock.calls).toEqual([["h1"], ["h0"]]);
   });
 
+  it("marks a stopped goal", () => {
+    render(<PastGoalList goals={[goal({ status: "stopped" }), older]} onOpenGoal={vi.fn()} />);
+    expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      "800만원중지함2026.01.01 ~ 2026.06.03",
+      "500만원2025.06.01 ~ 2025.12.20",
+    ]);
+  });
+
   it("says there is no past goal yet", () => {
     render(<PastGoalList goals={[]} onOpenGoal={vi.fn()} />);
     expect(screen.getByText("아직 지난 목표가 없어요")).toBeTruthy();
