@@ -12,6 +12,7 @@ import { basicRendererPlugin } from "@stackflow/plugin-renderer-basic";
 import { stackflow } from "@stackflow/react";
 import {
   AccountDetailActivity,
+  AccountNewActivity,
   AccountRecordsMonthActivity,
   DataBackupActivity,
   DeleteAccountActivity,
@@ -59,6 +60,8 @@ declare module "@stackflow/config" {
   interface Register {
     Tabs: TabsParams;
     AccountDetail: { id: string };
+    /** 투자 계좌 추가. `portfolio` — 포트폴리오 계좌 탭에서 들어오면 만든 계좌를 그 포트폴리오에 연결한다. */
+    AccountNew: { portfolio?: string };
     /** 모든 계좌를 합친 총 평가금액과 월별 총액 (홈 바텀시트 머리의 `›`). */
     TotalValue: Record<string, never>;
     /** 그달(`YYYY-MM`) 날짜별 총액 (총 평가금액의 달을 누르면). */
@@ -140,6 +143,11 @@ const config = defineConfig({
           { activityName: "AccountDetail" as const, activityParams: { id: params.id ?? "" } },
         ],
       },
+    },
+    {
+      // 투자 계좌 추가 (유형 → 이름 → 종목 → 현금성 자산, 화면 안의 step). 정적 경로(`new`)가 `:id` 보다 먼저 매칭된다.
+      name: "AccountNew",
+      route: { path: "/accounts/new", defaultHistory: underTab("accounts") },
     },
     {
       name: "AccountDetail",
@@ -312,6 +320,7 @@ export const { Stack, actions, stepActions } = stackflow({
   components: {
     Tabs: TabsActivity,
     AccountDetail: AccountDetailActivity,
+    AccountNew: AccountNewActivity,
     TotalValue: TotalValueActivity,
     TotalValueMonth: TotalValueMonthActivity,
     AccountRecordsMonth: AccountRecordsMonthActivity,
