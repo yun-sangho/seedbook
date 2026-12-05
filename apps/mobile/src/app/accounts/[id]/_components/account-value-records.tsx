@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
-import { EmptyLine, TabToolbar } from "@mobile/components/mobile/detail-layout";
+import { EmptyLine } from "@mobile/components/mobile/detail-layout";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import {
   useMonthlyValueRecords,
@@ -92,12 +92,7 @@ export function ValueRecordsList<S extends ValueRecordSubject>({
   if (state.status === "loading") return null;
   if (state.status === "error") return <EmptyLine>{m.accounts_records_load_failed()}</EmptyLine>;
   if (rows.length === 0) return <EmptyLine>{empty ?? m.accounts_records_empty()}</EmptyLine>;
-  return (
-    <>
-      <TabToolbar meta={m.accounts_records_note_monthly()} />
-      <MonthlyRecords records={rows} onOpenMonth={onOpenMonth} />
-    </>
-  );
+  return <MonthlyRecords records={rows} onOpenMonth={onOpenMonth} />;
 }
 
 /** 월별 — 그달 마지막 줄의 값과 직전 달 대비. 달 말 전 줄이면 그 날짜를 붙인다. 누르면 그달 기록. */

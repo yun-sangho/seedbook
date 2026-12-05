@@ -78,12 +78,6 @@ describe("AccountValueRecords", () => {
     expect(push).toHaveBeenCalledWith("AccountRecordsMonth", { id: "a1", month: "2026-10" });
   });
 
-  it("says the list shows each month's last record", () => {
-    render(<AccountValueRecords accountId="a1" />);
-
-    expect(screen.getByText("달마다 가장 마지막 기록을 보여 줘요.")).toBeTruthy();
-  });
-
   it("says there are no records yet", () => {
     recordsState = { status: "ready", records: [] };
     render(<AccountValueRecords accountId="a1" />);
