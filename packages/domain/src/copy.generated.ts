@@ -979,6 +979,7 @@ registerBundledCopy("ko", {
   settings_version_build: "빌드 {build}",
   settings_version_title: "버전 {version}",
   site_brand_name: "씨드북",
+  site_home_app_store_badge_alt: "App Store에서 다운로드하기",
   site_home_check_example_bond: "채권",
   site_home_check_example_domestic_stock: "국내 주식",
   site_home_check_example_domestic_stock_action: "240만원 줄이기",
@@ -1005,8 +1006,7 @@ registerBundledCopy("ko", {
   site_home_facts_title: "자산 관리를 대신하지 않고, 자산 정보를 다른 곳에 쓰지 않아요",
   site_home_footer_privacy: "개인정보처리방침",
   site_home_footer_terms: "이용약관",
-  site_home_get_app_description: "App Store 출시를 준비하고 있어요.",
-  site_home_get_app_title: "씨드북은 iPhone 앱으로 써요",
+  site_home_get_app_note: "iPhone 앱이에요. Android는 준비하고 있어요.",
   site_home_goal_example_house_goal: "내 집 마련 1억원",
   site_home_goal_example_house_name: "내 집 마련 포트폴리오",
   site_home_goal_example_house_standard: "국내 주식 40% · 해외 주식 40% · 채권 20%",
@@ -3991,6 +3991,9 @@ export const m = {
   /** 씨드북 */
   site_brand_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_brand_name", inputs, options),
+  /** App Store에서 다운로드하기 */
+  site_home_app_store_badge_alt: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_app_store_badge_alt", inputs, options),
   /** 채권 */
   site_home_check_example_bond: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_check_example_bond", inputs, options),
@@ -4069,12 +4072,9 @@ export const m = {
   /** 이용약관 */
   site_home_footer_terms: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_footer_terms", inputs, options),
-  /** App Store 출시를 준비하고 있어요. */
-  site_home_get_app_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_get_app_description", inputs, options),
-  /** 씨드북은 iPhone 앱으로 써요 */
-  site_home_get_app_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("site_home_get_app_title", inputs, options),
+  /** iPhone 앱이에요. Android는 준비하고 있어요. */
+  site_home_get_app_note: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("site_home_get_app_note", inputs, options),
   /** 내 집 마련 1억원 */
   site_home_goal_example_house_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("site_home_goal_example_house_goal", inputs, options),
