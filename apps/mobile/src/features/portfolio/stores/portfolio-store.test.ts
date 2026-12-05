@@ -857,19 +857,15 @@ describe("Portfolio Store", () => {
       expect(asks).toEqual(["drift", "drift"]);
     });
 
-    it("asks about drift once after creating a portfolio with weights, not an empty one", () => {
-      usePortfolioStore.getState().addPortfolio();
-      usePortfolioStore.getState().addPortfolio("빈 비중", {
-        allocations: [{ market: "KOSPI", ticker: "005930", name: "삼성전자", targetPercent: 0 }],
-      });
-      expect(asks).toEqual([]);
+    it("does not ask about drift when a portfolio is created, even with weights", () => {
+      // 만들자마자 상세 위에 묻지 않는다 — 나중에 상세에서 비중을 고쳐 저장할 때 묻는다.
       usePortfolioStore.getState().addPortfolio("비중 있음", {
         allocations: [
           { market: "KOSPI", ticker: "005930", name: "삼성전자", targetPercent: 50 },
           { market: "KOSPI", ticker: "000660", name: "SK하이닉스", targetPercent: 50 },
         ],
       });
-      expect(asks).toEqual(["drift"]);
+      expect(asks).toEqual([]);
     });
 
     it("does not ask when portfolios are loaded with goals and weights (sync, new device)", () => {

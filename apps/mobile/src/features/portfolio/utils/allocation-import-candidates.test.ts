@@ -5,7 +5,11 @@ import {
 } from "@mobile/features/investments/utils/use-stock-prices";
 import type { PortfolioAllocation, PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { describe, expect, it } from "vitest";
-import { candidatesFromAccount, candidatesFromPortfolio } from "./allocation-import-candidates";
+import {
+  candidatesFromAccount,
+  candidatesFromPortfolio,
+  roundedToHundred,
+} from "./allocation-import-candidates";
 
 function holding(ticker: string, quantity: number, market = "KOSPI"): StockHolding {
   return {
@@ -139,5 +143,36 @@ describe("candidatesFromAccount", () => {
     const result = candidatesFromAccount(source, new Map(), new Set([stockPriceKey("KOSPI", "B")]));
 
     expect(result.map((c) => c.alreadyAdded)).toEqual([false, true]);
+  });
+});
+
+describe("roundedToHundred", () => {
+  const candidate = (ticker: string, targetPercent: number) => ({
+    key: `KOSPI:${ticker}`,
+    stock: { market: "KOSPI", ticker, name: ticker },
+    targetPercent,
+    alreadyAdded: false,
+  });
+
+  it("puts the rounding gap on the largest weight so the total is exactly 100%", () => {
+    const result = roundedToHundred([
+      candidate("A", 33.3),
+      candidate("B", 33.3),
+      candidate("C", 33.3),
+    ]);
+
+    expect(result.map((c) => c.targetPercent)).toEqual([33.4, 33.3, 33.3]);
+  });
+
+  it("takes the gap off the largest weight when rounding went over 100%", () => {
+    const result = roundedToHundred([candidate("A", 66.7), candidate("B", 33.4)]);
+
+    expect(result.map((c) => c.targetPercent)).toEqual([66.6, 33.4]);
+  });
+
+  it("leaves weights alone when nothing has a price yet", () => {
+    const result = roundedToHundred([candidate("A", 0), candidate("B", 0)]);
+
+    expect(result.map((c) => c.targetPercent)).toEqual([0, 0]);
   });
 });

@@ -67,3 +67,23 @@ export function candidatesFromAccount(
   }
   return candidates;
 }
+
+/**
+ * 계좌 종목을 통째로 채울 때 — 0.1% 반올림으로 합계가 99.9%·100.1% 가 되지 않게, 그 차이를 가장 큰 비중에 얹는다.
+ * 시세가 하나도 없어 모두 0% 면 그대로 둔다.
+ */
+export function roundedToHundred(
+  candidates: AllocationImportCandidate[]
+): AllocationImportCandidate[] {
+  const total = candidates.reduce((sum, c) => sum + c.targetPercent, 0);
+  if (total <= 0) return candidates;
+  const gap = roundToTenth(100 - total);
+  if (gap === 0) return candidates;
+  const largest = candidates.reduce(
+    (best, c, i) => (c.targetPercent > (candidates[best]?.targetPercent ?? -1) ? i : best),
+    0
+  );
+  return candidates.map((c, i) =>
+    i === largest ? { ...c, targetPercent: roundToTenth(c.targetPercent + gap) } : c
+  );
+}

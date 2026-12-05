@@ -512,6 +512,7 @@ registerBundledCopy("ko", {
   portfolios_new_accounts_description: "고르지 않아도 돼요. 나중에 포트폴리오의 계좌 탭에서 연결할 수 있어요.",
   portfolios_new_accounts_empty: "연결할 계좌가 없어요.",
   portfolios_new_accounts_moving: "{portfolio}에서 옮겨요",
+  portfolios_new_created: "포트폴리오를 만들었어요",
   portfolios_new_default_name: "포트폴리오 {n}",
   portfolios_new_leave_confirm: "그만두기",
   portfolios_new_leave_description: "적은 내용은 저장되지 않아요.",
@@ -528,8 +529,15 @@ registerBundledCopy("ko", {
   portfolios_new_step_stocks: "종목 비중",
   portfolios_new_steps_label: "포트폴리오 만들기 단계",
   portfolios_new_stocks_description: "나중에 포트폴리오에서 바꿀 수 있어요.",
+  portfolios_new_stocks_empty: "아직 고른 종목이 없어요.",
+  portfolios_new_stocks_fill_from_account: "{account} 종목으로 채우기",
+  portfolios_new_stocks_over: "{percent}% 넘었어요",
+  portfolios_new_stocks_remaining: "{percent}% 남았어요",
   portfolios_new_submit: "포트폴리오 만들기",
   portfolios_new_title: "포트폴리오 만들기",
+  portfolios_new_under_confirm: "이대로 넘어가기",
+  portfolios_new_under_description: "남은 {remaining}%는 현금으로 두는 것으로 봐요. 이대로 넘어갈까요?",
+  portfolios_new_under_title: "비중 합계가 {total}%예요",
   portfolios_past_goals_empty: "아직 지난 목표가 없어요",
   portfolios_past_goals_title: "지난 목표",
   portfolios_plant_bar_blocked_by_drift: "비중을 맞추면 자라요",
@@ -2585,6 +2593,9 @@ export const m = {
   /** {portfolio}에서 옮겨요 */
   portfolios_new_accounts_moving: (inputs: { portfolio: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_new_accounts_moving", inputs, options),
+  /** 포트폴리오를 만들었어요 */
+  portfolios_new_created: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_created", inputs, options),
   /** 포트폴리오 {n} */
   portfolios_new_default_name: (inputs: { n: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_new_default_name", inputs, options),
@@ -2633,12 +2644,33 @@ export const m = {
   /** 나중에 포트폴리오에서 바꿀 수 있어요. */
   portfolios_new_stocks_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_new_stocks_description", inputs, options),
+  /** 아직 고른 종목이 없어요. */
+  portfolios_new_stocks_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_stocks_empty", inputs, options),
+  /** {account} 종목으로 채우기 */
+  portfolios_new_stocks_fill_from_account: (inputs: { account: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_new_stocks_fill_from_account", inputs, options),
+  /** {percent}% 넘었어요 */
+  portfolios_new_stocks_over: (inputs: { percent: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_new_stocks_over", inputs, options),
+  /** {percent}% 남았어요 */
+  portfolios_new_stocks_remaining: (inputs: { percent: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_new_stocks_remaining", inputs, options),
   /** 포트폴리오 만들기 */
   portfolios_new_submit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_new_submit", inputs, options),
   /** 포트폴리오 만들기 */
   portfolios_new_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_new_title", inputs, options),
+  /** 이대로 넘어가기 */
+  portfolios_new_under_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_new_under_confirm", inputs, options),
+  /** 남은 {remaining}%는 현금으로 두는 것으로 봐요. 이대로 넘어갈까요? */
+  portfolios_new_under_description: (inputs: { remaining: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_new_under_description", inputs, options),
+  /** 비중 합계가 {total}%예요 */
+  portfolios_new_under_title: (inputs: { total: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_new_under_title", inputs, options),
   /** 아직 지난 목표가 없어요 */
   portfolios_past_goals_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_past_goals_empty", inputs, options),
