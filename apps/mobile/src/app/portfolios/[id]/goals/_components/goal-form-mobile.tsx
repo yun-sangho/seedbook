@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { BottomAction } from "@mobile/components/mobile/bottom-action";
-import { formatMoneyDraft } from "@mobile/components/mobile/input-format";
+import { formatMoneyDraft, WON_PER_MANWON } from "@mobile/components/mobile/input-format";
 import { MoneyField } from "@mobile/components/mobile/money-field";
 import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
 import { PLANT_KINDS, plantKindLabel } from "@mobile/features/garden/plant-3d/plant-options";
@@ -40,7 +40,7 @@ import { Chip } from "@mobile/seed-design/ui/chip";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { SegmentedControl, SegmentedControlItem } from "@mobile/seed-design/ui/segmented-control";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
-import { numberToKorean, parseNumericString } from "@mobile/utils/number-format";
+import { formatWithCommas, numberToKorean, parseNumericString } from "@mobile/utils/number-format";
 import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
@@ -115,6 +115,19 @@ export function goalNewText(harvestedWish: string | undefined): {
  * 기준 금액 + 그 값을 칸에 바꿔 넣는다. 칸의 값이 어느 칩의 값과 같으면 그 칩이 골라진 것으로 보인다.
  * 시세가 다 오기 전(기준 금액을 모를 때)에는 칩을 두지 않는다.
  */
+/** 원 → 목표 칸에 적는 만원 수 ("13,590,000" 원 → "1,359"). 만원 미만은 올린다 (목표가 지금보다 작아지지 않게). */
+export function goalDraftOf(won: number): string {
+  return formatMoneyDraft(String(Math.ceil(won / WON_PER_MANWON)));
+}
+
+/** 목표 칸의 만원 수 → 원. 비었으면 0. */
+export function goalAmountOf(draft: string): number {
+  return draft.trim() === "" ? 0 : parseNumericString(draft) * WON_PER_MANWON;
+}
+
+/**
+ * 목표 금액 칸 — 만원 단위로 적는다 (천원·원 단위 목표는 받지 않는다). 빈 칸에는 지금 평가금액을 만원으로 흐리게 보여준다.
+ */
 export function GoalAmountField({
   value,
   onValueChange,
@@ -134,7 +147,7 @@ export function GoalAmountField({
 }) {
   useCopyVersion();
   const presets = useMemo(() => (base === null ? [] : goalPresets(base)), [base]);
-  const selected = presets.find((p) => formatMoneyDraft(String(p.amount)) === value)?.key ?? "";
+  const selected = presets.find((p) => goalDraftOf(p.amount) === value)?.key ?? "";
   return (
     <div className="flex flex-col gap-x3">
       <MoneyField
@@ -144,6 +157,14 @@ export function GoalAmountField({
         onValueChange={onValueChange}
         errorMessage={errorMessage}
         autoFocus={autoFocus}
+        unit="manwon"
+        placeholder={
+          base === null
+            ? undefined
+            : m.portfolios_goal_amount_placeholder({
+                amount: formatWithCommas(Math.floor(base / WON_PER_MANWON)),
+              })
+        }
       />
       {base !== null && (
         <div className="flex flex-col gap-x2">
@@ -152,7 +173,7 @@ export function GoalAmountField({
             value={selected}
             onValueChange={(key) => {
               const preset = presets.find((p) => p.key === key);
-              if (preset) onValueChange(formatMoneyDraft(String(preset.amount)));
+              if (preset) onValueChange(goalDraftOf(preset.amount));
             }}
             className="flex flex-col gap-x2"
           >
@@ -265,7 +286,7 @@ export function GoalNewForm({
   const base = goalPresetBase(valuation);
 
   const plant = () => {
-    const goalAmount = goalDraft.trim() === "" ? 0 : parseNumericString(goalDraft);
+    const goalAmount = goalAmountOf(goalDraft);
     const error = nextGoalError(progress, goalAmount, valuation);
     if (error) {
       setGoalError(nextGoalErrorMessage(error));
@@ -383,12 +404,12 @@ export function GoalEditForm({
 }) {
   useCopyVersion();
   const finalGoal = finalGoalOf(progress);
-  const [draft, setDraft] = useState(finalGoal === null ? "" : formatMoneyDraft(String(finalGoal)));
+  const [draft, setDraft] = useState(finalGoal === null ? "" : goalDraftOf(finalGoal));
   const [error, setError] = useState<string | undefined>();
   const base = goalPresetBase(valuation);
 
   const save = () => {
-    const amount = parseNumericString(draft);
+    const amount = goalAmountOf(draft);
     const invalid = nextGoalError(progress, amount, valuation);
     if (invalid) {
       setError(nextGoalErrorMessage(invalid));

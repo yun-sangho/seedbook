@@ -198,6 +198,7 @@ registerBundledCopy("ko", {
   common_money_clear: "초기화",
   common_money_label: "금액",
   common_money_unit: "원",
+  common_money_unit_manwon: "만원",
   common_next: "다음",
   common_not_found_description: "삭제되었거나 잘못된 링크일 수 있습니다.",
   common_onboarding_checking: "가입 단계를 확인하는 중...",
@@ -434,10 +435,11 @@ registerBundledCopy("ko", {
   portfolios_drift_sheet_title: "기준 정하기",
   portfolios_gap_cash_row: "주문가능금액",
   portfolios_goal_amount: "목표 금액",
+  portfolios_goal_amount_placeholder: "현재 {amount}",
   portfolios_goal_edit_delete: "목표 지우기",
   portfolios_goal_edit_description: "목표에 가까워질수록 자라요. 처음엔 빨리, 목표에 가까울수록 천천히 자라고, 포트폴리오가 기준 안이어야 자라요.",
   portfolios_goal_edit_save: "저장",
-  portfolios_goal_error_invalid: "목표 금액을 1원 이상으로 입력해 주세요",
+  portfolios_goal_error_invalid: "목표 금액을 1만원 이상으로 입력해 주세요",
   portfolios_goal_error_not_above_value: "지금 평가금액보다 큰 금액을 적어 주세요",
   portfolios_goal_error_prices_loading: "시세를 불러오는 중이에요",
   portfolios_goal_error_ripe: "목표를 달성했어요 — 다음 목표를 정해요",
@@ -449,7 +451,7 @@ registerBundledCopy("ko", {
   portfolios_goal_new_title: "씨앗 심기",
   portfolios_goal_new_title_again: "다시 씨앗 심기",
   portfolios_goal_new_wish_description: "비워 둬도 돼요. 나중에 고칠 수 있어요",
-  portfolios_goal_new_wish_placeholder: "예: 부모님과 제주 여행",
+  portfolios_goal_new_wish_placeholder: "목표를 달성하면 하고 싶은 일을 적어 보세요",
   portfolios_goal_not_found_title: "목표를 찾을 수 없어요",
   portfolios_goal_period_in_progress: "진행 중",
   portfolios_goal_period_ripe: "목표를 달성했어요",
@@ -538,7 +540,7 @@ registerBundledCopy("ko", {
   portfolios_wish_sheet_history_cleared: "지웠어요",
   portfolios_wish_sheet_history_first: "처음",
   portfolios_wish_sheet_input_label: "이루면 하고 싶은 일",
-  portfolios_wish_sheet_placeholder: "예: 부모님과 제주 여행",
+  portfolios_wish_sheet_placeholder: "목표를 달성하면 하고 싶은 일을 적어 보세요",
   portfolios_wish_sheet_save: "저장",
   portfolios_wish_sheet_title: "이루면 하고 싶은 일",
   push_drift_body: "{days, plural, =0 {포트폴리오가 기준을 벗어났어요.} other {포트폴리오가 기준을 벗어난 지 #일째예요.}} {worst, select, cash {가장 많이 벗어난 것} other {가장 많이 벗어난 종목}}: {detail}",
@@ -1607,6 +1609,9 @@ export const m = {
   /** 원 */
   common_money_unit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_money_unit", inputs, options),
+  /** 만원 */
+  common_money_unit_manwon: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("common_money_unit_manwon", inputs, options),
   /** 다음 */
   common_next: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_next", inputs, options),
@@ -2315,6 +2320,9 @@ export const m = {
   /** 목표 금액 */
   portfolios_goal_amount: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_amount", inputs, options),
+  /** 현재 {amount} */
+  portfolios_goal_amount_placeholder: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_goal_amount_placeholder", inputs, options),
   /** 목표 지우기 */
   portfolios_goal_edit_delete: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_edit_delete", inputs, options),
@@ -2324,7 +2332,7 @@ export const m = {
   /** 저장 */
   portfolios_goal_edit_save: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_edit_save", inputs, options),
-  /** 목표 금액을 1원 이상으로 입력해 주세요 */
+  /** 목표 금액을 1만원 이상으로 입력해 주세요 */
   portfolios_goal_error_invalid: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_error_invalid", inputs, options),
   /** 지금 평가금액보다 큰 금액을 적어 주세요 */
@@ -2360,7 +2368,7 @@ export const m = {
   /** 비워 둬도 돼요. 나중에 고칠 수 있어요 */
   portfolios_goal_new_wish_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_new_wish_description", inputs, options),
-  /** 예: 부모님과 제주 여행 */
+  /** 목표를 달성하면 하고 싶은 일을 적어 보세요 */
   portfolios_goal_new_wish_placeholder: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_new_wish_placeholder", inputs, options),
   /** 목표를 찾을 수 없어요 */
@@ -2627,7 +2635,7 @@ export const m = {
   /** 이루면 하고 싶은 일 */
   portfolios_wish_sheet_input_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_wish_sheet_input_label", inputs, options),
-  /** 예: 부모님과 제주 여행 */
+  /** 목표를 달성하면 하고 싶은 일을 적어 보세요 */
   portfolios_wish_sheet_placeholder: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_wish_sheet_placeholder", inputs, options),
   /** 저장 */
