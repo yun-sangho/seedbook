@@ -13,6 +13,9 @@ import {
   parseTotalValueRecords,
   type TotalValueRecord,
   totalValueRecord,
+  type ValueRecordsRange,
+  type ValueRecordsRequest,
+  valueRecordsQuery,
 } from "@seedbook/domain/v1/value-record";
 import { recordsFromChanges } from "@seedbook/domain/v1/value-records-from-changes";
 import { baselineChanges, type ValueBaseline } from "./value-record-baseline";
@@ -261,7 +264,7 @@ function upsert<T extends { id: string; occurredAt: string }>(
   return [...records.filter((r) => !replaced.has(r.id)), ...lines].sort(compareRecords);
 }
 
-/** 서버 기록 (cloud 의 기록 탭·총 평가금액 화면). 실패하면 throw. */
+/** 서버 기록 전부 (cloud → local 모드 전환). 실패하면 throw. */
 export async function fetchServerValueRecords(): Promise<LocalValueRecords> {
   const res = await accountFetch("/api/value-records", { credentials: "include" });
   if (!res.ok) throw new Error(m.error_value_records_download_failed({ status: res.status }));
@@ -271,6 +274,46 @@ export async function fetchServerValueRecords(): Promise<LocalValueRecords> {
     portfolios: parsePortfolioValueRecords(body.portfolios ?? []) ?? [],
     totals: parseTotalValueRecords(body.totals ?? []) ?? [],
   };
+}
+
+/** 서버 계좌·포트폴리오 기록 일부를 받은 것 — 월별은 시간 순, 쪽은 최근부터 (`hasMore` 면 다음 쪽이 있다). */
+export interface ValueRecordsSlice<T> {
+  records: T[];
+  hasMore: boolean;
+}
+
+/** 서버 계좌 기록 일부 (cloud 의 계좌 "기록" 탭·계좌 홈 "월별 내역"). 실패하면 throw. */
+export function fetchServerAccountValueRecords(
+  range: ValueRecordsRange
+): Promise<ValueRecordsSlice<AccountValueRecord>> {
+  return fetchSlice({ ...range, only: "accounts" }, (body) =>
+    parseAccountValueRecords(body.accounts ?? [])
+  );
+}
+
+/** 서버 포트폴리오 기록 일부 (cloud 의 포트폴리오 "기록" 탭). 실패하면 throw. */
+export function fetchServerPortfolioValueRecords(
+  range: ValueRecordsRange
+): Promise<ValueRecordsSlice<PortfolioValueRecord>> {
+  return fetchSlice({ ...range, only: "portfolios" }, (body) =>
+    parsePortfolioValueRecords(body.portfolios ?? [])
+  );
+}
+
+async function fetchSlice<T>(
+  request: ValueRecordsRequest,
+  read: (body: { accounts?: unknown; portfolios?: unknown }) => T[] | null
+): Promise<ValueRecordsSlice<T>> {
+  const res = await accountFetch(`/api/value-records?${valueRecordsQuery(request)}`, {
+    credentials: "include",
+  });
+  if (!res.ok) throw new Error(m.error_value_records_download_failed({ status: res.status }));
+  const body = (await res.json()) as {
+    accounts?: unknown;
+    portfolios?: unknown;
+    hasMore?: unknown;
+  };
+  return { records: read(body) ?? [], hasMore: body.hasMore === true };
 }
 
 /** 기기에 쌓인 총액 기록 (날짜 순). */

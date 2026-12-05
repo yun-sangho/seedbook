@@ -107,12 +107,10 @@ registerBundledCopy("ko", {
   accounts_records_cash_changed: "{name} {before} → {after}",
   accounts_records_cash_removed: "{name} {before} 삭제",
   accounts_records_empty: "아직 기록이 없어요.",
-  accounts_records_fold: "접기",
   accounts_records_holding_added: "{name} {after}주 추가",
   accounts_records_holding_removed: "{name} {before}주 삭제",
   accounts_records_load_failed: "기록을 불러오지 못했어요.",
   accounts_records_month_as_of: "{date} 기준",
-  accounts_records_more: "기록 {count}건 더 보기",
   accounts_records_note_all: "모든 기록을 보여 줘요.",
   accounts_records_note_monthly: "달마다 가장 마지막 기록을 보여 줘요.",
   accounts_records_portfolio_linked: "{portfolio}에 연결",
@@ -1344,9 +1342,6 @@ export const m = {
   /** 아직 기록이 없어요. */
   accounts_records_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_empty", inputs, options),
-  /** 접기 */
-  accounts_records_fold: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_records_fold", inputs, options),
   /** {name} {after}주 추가 */
   accounts_records_holding_added: (inputs: { name: CopyValue; after: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_records_holding_added", inputs, options),
@@ -1359,9 +1354,6 @@ export const m = {
   /** {date} 기준 */
   accounts_records_month_as_of: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_records_month_as_of", inputs, options),
-  /** 기록 {count}건 더 보기 */
-  accounts_records_more: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
-    copyText("accounts_records_more", inputs, options),
   /** 모든 기록을 보여 줘요. */
   accounts_records_note_all: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_note_all", inputs, options),

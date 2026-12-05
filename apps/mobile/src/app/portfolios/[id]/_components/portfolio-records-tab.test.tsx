@@ -1,16 +1,24 @@
-import type { PortfolioValueRecordsState } from "@mobile/features/investments/utils/account-value-records";
+import type { ValueRecordsState } from "@mobile/features/investments/utils/account-value-records";
+import type { PortfolioValueRecord } from "@seedbook/domain/v1/value-record";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PortfolioRecordsTab } from "./portfolio-records-tab";
 
-let recordsState: PortfolioValueRecordsState = { status: "loading" };
-const asked: string[] = [];
+let recordsState: ValueRecordsState<PortfolioValueRecord> = { status: "loading" };
+const asked: unknown[] = [];
 
+// 월별과 "전체" 가 같은 줄을 돌려준다 (쪽은 한 쪽뿐).
 vi.mock("@mobile/features/investments/utils/account-value-records", () => ({
-  usePortfolioValueRecords: (portfolioId: string) => {
-    asked.push(portfolioId);
+  useMonthlyValueRecords: (subject: unknown) => {
+    asked.push(subject);
     return recordsState;
   },
+  usePagedValueRecords: () => ({
+    ...(recordsState.status === "ready"
+      ? { ...recordsState, hasMore: false, more: "idle" }
+      : recordsState),
+    loadMore: () => {},
+  }),
 }));
 
 beforeEach(() => {
@@ -52,7 +60,7 @@ describe("PortfolioRecordsTab", () => {
     fireEvent.click(screen.getByRole("button", { name: "월별" }));
     fireEvent.click(screen.getByRole("button", { name: "전체" }));
 
-    expect(asked).toContain("p1");
+    expect(asked).toContainEqual({ only: "portfolios", id: "p1" });
     expect(screen.getByText("리밸런싱 완료")).toBeTruthy();
     expect(screen.getByText("ISA 계좌 연결")).toBeTruthy();
     expect(screen.getByText("150만원")).toBeTruthy();

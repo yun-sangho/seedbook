@@ -8,13 +8,17 @@ import { kstDateString } from "@seedbook/domain/kst";
 import {
   type AccountValueRecord,
   autoRecordId,
+  compareRecords,
   dailyAutoRecordTime,
   type PortfolioValueRecord,
   type TotalValuePart,
   type TotalValueRecord,
   totalValueRecord,
+  type ValueRecordCursor,
+  type ValueRecordsRange,
 } from "@seedbook/domain/v1/value-record";
 import { and, asc, desc, eq, gt, inArray, isNull, lte, type SQL, sql } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
 import type { Database } from "./client";
 import * as schema from "./schema";
 
@@ -416,6 +420,117 @@ export async function listPortfolioValueRecords(
     .where(eq(t.userId, userId))
     .orderBy(asc(t.occurredAt), asc(t.id));
   return rows.map((row) => ({ ...row, occurredAt: row.occurredAt.toISOString() }));
+}
+
+/** 쪽으로 받은 줄 (최근부터) — `hasMore` 면 마지막 줄의 `valueRecordCursor` 로 다음 쪽을 받는다. */
+export interface ValueRecordsPage<T> {
+  records: T[];
+  hasMore: boolean;
+}
+
+/** 이 사용자의 계좌 기록 일부 — 월별(계좌·달마다 마지막 줄, 시간 순) 또는 한 쪽(최근부터). */
+export async function queryAccountValueRecords(
+  db: Database,
+  userId: string,
+  slice: ValueRecordsRange
+): Promise<ValueRecordsPage<AccountValueRecord>> {
+  const t = schema.accountValueRecord;
+  const columns = {
+    id: t.id,
+    accountId: t.accountId,
+    occurredAt: t.occurredAt,
+    totalValue: t.totalValue,
+    detail: t.detail,
+  };
+  const where = and(
+    eq(t.userId, userId),
+    slice.subjectId === null ? undefined : eq(t.accountId, slice.subjectId),
+    slice.view === "page" ? olderThan(t.occurredAt, t.id, slice.before) : undefined
+  );
+  if (slice.view === "monthly") {
+    const month = kstMonth(t.occurredAt);
+    const rows = await db
+      .selectDistinctOn([t.accountId, month], columns)
+      .from(t)
+      .where(where)
+      .orderBy(t.accountId, month, desc(t.occurredAt), desc(t.id));
+    return { records: rows.map(withIsoTime).sort(compareRecords), hasMore: false };
+  }
+  const rows = await db
+    .select(columns)
+    .from(t)
+    .where(where)
+    .orderBy(desc(t.occurredAt), desc(t.id))
+    .limit(slice.limit + 1);
+  return pageOf(rows.map(withIsoTime), slice.limit);
+}
+
+/** 이 사용자의 포트폴리오 기록 일부 — 월별(포트폴리오·달마다 마지막 줄, 시간 순) 또는 한 쪽(최근부터). */
+export async function queryPortfolioValueRecords(
+  db: Database,
+  userId: string,
+  slice: ValueRecordsRange
+): Promise<ValueRecordsPage<PortfolioValueRecord>> {
+  const t = schema.portfolioValueRecord;
+  const columns = {
+    id: t.id,
+    portfolioId: t.portfolioId,
+    occurredAt: t.occurredAt,
+    totalValue: t.totalValue,
+    detail: t.detail,
+  };
+  const where = and(
+    eq(t.userId, userId),
+    slice.subjectId === null ? undefined : eq(t.portfolioId, slice.subjectId),
+    slice.view === "page" ? olderThan(t.occurredAt, t.id, slice.before) : undefined
+  );
+  if (slice.view === "monthly") {
+    const month = kstMonth(t.occurredAt);
+    const rows = await db
+      .selectDistinctOn([t.portfolioId, month], columns)
+      .from(t)
+      .where(where)
+      .orderBy(t.portfolioId, month, desc(t.occurredAt), desc(t.id));
+    return { records: rows.map(withIsoTime).sort(compareRecords), hasMore: false };
+  }
+  const rows = await db
+    .select(columns)
+    .from(t)
+    .where(where)
+    .orderBy(desc(t.occurredAt), desc(t.id))
+    .limit(slice.limit + 1);
+  return pageOf(rows.map(withIsoTime), slice.limit);
+}
+
+/** 그 시각의 KST 달 (월별 묶음의 키 — 앱의 `kstDateString(...).substring(0, 7)` 과 같은 달). */
+const kstMonth = (occurredAt: PgColumn) =>
+  sql`date_trunc('month', ${occurredAt} AT TIME ZONE 'Asia/Seoul')`;
+
+/**
+ * `(occurredAt, id) < before` — 커서 줄보다 오래된 줄. `occurredAt <= 시각` 을 따로 두어 `(userId, occurredAt)` 인덱스를
+ * 범위로 탄다. `OR` 로 풀어 쓰지 않는다 — 플래너가 `id < …` 를 기본 키로 따로 훑어 다른 사용자의 줄까지 읽는다 (EXPLAIN).
+ */
+function olderThan(
+  occurredAt: PgColumn,
+  id: PgColumn,
+  before: ValueRecordCursor | null
+): SQL | undefined {
+  if (before === null) return undefined;
+  const at = new Date(before.occurredAt);
+  return and(
+    lte(occurredAt, at),
+    sql`(${occurredAt}, ${id}) < (${before.occurredAt}::timestamptz, ${before.id}::uuid)`
+  );
+}
+
+const withIsoTime = <T extends { occurredAt: Date }>(row: T) => ({
+  ...row,
+  occurredAt: row.occurredAt.toISOString(),
+});
+
+/** `limit + 1` 줄을 받아 한 쪽과 다음 쪽이 있는지로. */
+function pageOf<T>(rows: T[], limit: number): ValueRecordsPage<T> {
+  return { records: rows.slice(0, limit), hasMore: rows.length > limit };
 }
 
 /** 사용자의 총액 기록 전부, 날짜 순. */
