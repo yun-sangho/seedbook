@@ -188,7 +188,7 @@ export const usePortfolioStore = create<PortfolioState>()(
         set({
           portfolios: [newPortfolio, ...portfolios.map((p) => withoutAccounts(p, moved))],
         });
-        if (allocations.some((a) => a.targetPercent > 0)) requestNotificationAsk("drift");
+        // 만들 때는 비중 이탈 알림을 묻지 않는다 — 막 만든 포트폴리오 상세 위에 팝업이 뜨지 않게. 비중을 고쳐 저장할 때 묻는다.
         return id;
       },
 

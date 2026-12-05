@@ -1,5 +1,9 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
-import { IconArrowDownHorizlineLine, IconPlusLine } from "@karrotmarket/react-monochrome-icon";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import {
+  IconArrowDownHorizlineLine,
+  IconChevronRightLine,
+  IconPlusLine,
+} from "@karrotmarket/react-monochrome-icon";
 import { setLeaveGuard } from "@mobile/app/_stack/stack-control";
 import {
   AddAllocationFlow,
@@ -12,26 +16,32 @@ import { EmptyLine } from "@mobile/components/mobile/detail-layout";
 import { StepProgress, type StepProgressItem } from "@mobile/components/mobile/step-progress";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { accountKindLabel } from "@mobile/features/investments/utils/account-kind";
+import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
+import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
 import {
   type NewAllocation,
   nextDefaultName,
   usePortfolioStore,
 } from "@mobile/features/portfolio/stores/portfolio-store";
+import { MAX_TOTAL_PERCENT } from "@mobile/features/portfolio/types/constants";
 import type { PortfolioAllocation } from "@mobile/features/portfolio/types/types";
+import {
+  candidatesFromAccount,
+  roundedToHundred,
+} from "@mobile/features/portfolio/utils/allocation-import-candidates";
 import {
   accountPortfolioMap,
   otherLinkedPortfolio,
 } from "@mobile/features/portfolio/utils/portfolio-links";
-import { validateAllocations } from "@mobile/features/portfolio/utils/validate-allocations";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Badge } from "@mobile/seed-design/ui/badge";
-import { Callout } from "@mobile/seed-design/ui/callout";
 import { Checkmark } from "@mobile/seed-design/ui/checkbox";
 import { List, ListButtonItem, ListCheckItem, ListDivider } from "@mobile/seed-design/ui/list";
+import { Snackbar, useSnackbarAdapter } from "@mobile/seed-design/ui/snackbar";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
-import { parseNumericString } from "@mobile/utils/number-format";
+import { numberToKorean, parseNumericString } from "@mobile/utils/number-format";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 import { useActivity, useFlow, useStepFlow } from "@stackflow/react";
@@ -55,6 +65,10 @@ export interface PortfolioDraft {
 
 const stockKey = (a: Pick<NewAllocation, "market" | "ticker">) => `${a.market}:${a.ticker}`;
 
+/** 비중 합계 (0.1% 단위 — 33.3% 세 개가 99.89999… 가 되지 않게). */
+export const allocationTotal = (allocations: NewAllocation[]) =>
+  Math.round(allocations.reduce((sum, a) => sum + (a.targetPercent || 0), 0) * 10) / 10;
+
 /** 처음 상태 — 계좌 상세에서 들어오면 그 계좌를 골라 둔다. */
 export function initialPortfolioDraft(accountId: string | null): PortfolioDraft {
   return { name: "", allocations: [], accountIds: accountId ? [accountId] : [] };
@@ -75,7 +89,8 @@ export function PortfolioNewMobile({ accountId }: { accountId: string | null }) 
   const addPortfolio = usePortfolioStore((s) => s.addPortfolio);
   const { pop, replace } = useFlow();
   // 단계는 화면 안의 step 이다 — 앱 바·시스템 뒤로가기가 이전 단계로 가고, 적은 값은 그대로 남는다.
-  const { steps, isActive } = useActivity();
+  const { steps, isActive, transitionState } = useActivity();
+  const snackbar = useSnackbarAdapter();
   const { pushStep, popStep } = useStepFlow("PortfolioNew");
   const step =
     PORTFOLIO_NEW_STEPS[Math.min(steps.length, PORTFOLIO_NEW_STEPS.length) - 1] ?? "name";
@@ -109,12 +124,18 @@ export function PortfolioNewMobile({ accountId }: { accountId: string | null }) 
         }}
         draft={draft}
         onDraftChange={setDraft}
+        entryAccountId={accountId}
+        // 화면이 다 들어온 뒤에 이름 칸에 커서를 둔다 (들어오는 중에는 포커스가 잡히지 않는다).
+        focusName={transitionState === "enter-done"}
         onCreate={() => {
           const id = addPortfolio(draft.name, {
             allocations: draft.allocations,
             accountIds: draft.accountIds,
           });
           replace("PortfolioDetail", { id });
+          snackbar.create({
+            render: () => <Snackbar variant="positive" message={m.portfolios_new_created()} />,
+          });
         }}
       />
       <ConfirmDialog
@@ -141,14 +162,21 @@ export function PortfolioNewForm({
   draft,
   onDraftChange,
   onCreate,
+  entryAccountId = null,
+  focusName = true,
 }: {
   step: PortfolioNewStep;
   onStepChange: (step: PortfolioNewStep) => void;
   draft: PortfolioDraft;
   onDraftChange: (draft: PortfolioDraft) => void;
   onCreate: () => void;
+  /** 계좌 상세에서 들어왔으면 그 계좌 — 종목 단계에서 그 계좌 종목으로 채울 수 있다. */
+  entryAccountId?: string | null;
+  /** 이름 칸에 커서를 둘 때가 됐는지 (화면이 다 들어왔는지). */
+  focusName?: boolean;
 }) {
   useCopyVersion();
+  const [confirmingUnder, setConfirmingUnder] = useState(false);
   const stepIndex = PORTFOLIO_NEW_STEPS.indexOf(step);
   const stepNames: Record<PortfolioNewStep, string> = {
     name: m.portfolios_new_step_name(),
@@ -165,15 +193,26 @@ export function PortfolioNewForm({
     })
   );
 
-  const next = () => {
+  const total = allocationTotal(draft.allocations);
+  const hasStocks = draft.allocations.length > 0;
+  // 합계가 100% 를 넘으면 넘어갈 수 없고, 모자라면 한 번 묻는다 (남은 비중은 현금으로 본다).
+  const overLimit = step === "stocks" && total > MAX_TOTAL_PERCENT;
+  const goNext = () => {
     const nextStep = PORTFOLIO_NEW_STEPS[stepIndex + 1];
     if (nextStep) onStepChange(nextStep);
     else onCreate();
   };
+  const next = () => {
+    if (step === "stocks" && hasStocks && total < MAX_TOTAL_PERCENT) {
+      setConfirmingUnder(true);
+      return;
+    }
+    goNext();
+  };
   const nextLabel =
     step === "accounts"
       ? m.portfolios_new_submit()
-      : step === "stocks" && draft.allocations.length === 0
+      : step === "stocks" && !hasStocks
         ? m.portfolios_new_skip()
         : m.common_next();
 
@@ -194,12 +233,18 @@ export function PortfolioNewForm({
         </span>
       </div>
       {step === "name" && (
-        <NameStep name={draft.name} onNameChange={(name) => onDraftChange({ ...draft, name })} />
+        <NameStep
+          name={draft.name}
+          onNameChange={(name) => onDraftChange({ ...draft, name })}
+          focus={focusName}
+        />
       )}
       {step === "stocks" && (
         <StocksStep
           allocations={draft.allocations}
           onAllocationsChange={(allocations) => onDraftChange({ ...draft, allocations })}
+          total={total}
+          entryAccountId={entryAccountId}
         />
       )}
       {step === "accounts" && (
@@ -209,10 +254,21 @@ export function PortfolioNewForm({
         />
       )}
       <BottomAction>
-        <ActionButton size="large" className="w-full" onClick={next}>
+        <ActionButton size="large" className="w-full" onClick={next} disabled={overLimit}>
           {nextLabel}
         </ActionButton>
       </BottomAction>
+      <ConfirmDialog
+        open={confirmingUnder}
+        onOpenChange={setConfirmingUnder}
+        title={m.portfolios_new_under_title({ total: total.toFixed(1) })}
+        description={m.portfolios_new_under_description({
+          remaining: (MAX_TOTAL_PERCENT - total).toFixed(1),
+        })}
+        confirmLabel={m.portfolios_new_under_confirm()}
+        confirmVariant="neutralSolid"
+        onConfirm={goNext}
+      />
     </div>
   );
 }
@@ -226,8 +282,23 @@ function StepHeading({ title, description }: { title: string; description: strin
   );
 }
 
-function NameStep({ name, onNameChange }: { name: string; onNameChange: (name: string) => void }) {
+function NameStep({
+  name,
+  onNameChange,
+  focus,
+}: {
+  name: string;
+  onNameChange: (name: string) => void;
+  focus: boolean;
+}) {
   useCopyVersion();
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!focus) return;
+    // 화면(SEED AppScreen)이 들어오기를 마치면 자기 층에 포커스를 준다 — 부모 효과라 이 효과 뒤에 돈다. 다음 프레임에 가져온다.
+    const frame = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [focus]);
   const portfolios = usePortfolioStore((s) => s.portfolios);
   const defaultName = useMemo(() => nextDefaultName(portfolios), [portfolios]);
   return (
@@ -241,7 +312,7 @@ function NameStep({ name, onNameChange }: { name: string; onNameChange: (name: s
           <TextFieldInput
             aria-label={m.portfolios_new_name_label()}
             placeholder={defaultName}
-            autoFocus
+            ref={inputRef}
           />
         </TextField>
       </div>
@@ -255,18 +326,19 @@ const asAllocation = (a: NewAllocation): PortfolioAllocation => ({ ...a, id: sto
 function StocksStep({
   allocations,
   onAllocationsChange,
+  total,
+  entryAccountId,
 }: {
   allocations: NewAllocation[];
   onAllocationsChange: (allocations: NewAllocation[]) => void;
+  total: number;
+  entryAccountId: string | null;
 }) {
-  const copyVersion = useCopyVersion();
+  useCopyVersion();
   const [editing, setEditing] = useState<Editing | null>(null);
   const rows = useMemo(() => allocations.map(asAllocation), [allocations]);
-  // 검사 문구는 카탈로그 문구라 문구가 바뀌면 다시 만든다.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: copyVersion 은 받은 문구로 다시 만들기 위한 의존성
-  const validation = useMemo(() => validateAllocations(rows), [copyVersion, rows]);
   const usedKeys = useMemo(() => new Set(allocations.map(stockKey)), [allocations]);
-  const remainingPercent = 100 - validation.totalPercent;
+  const remainingPercent = MAX_TOTAL_PERCENT - total;
   const editingRow =
     editing?.kind === "allocation" ? rows.find((r) => r.id === editing.key) : undefined;
   const close = () => setEditing(null);
@@ -290,28 +362,35 @@ function StocksStep({
         description={m.portfolios_new_stocks_description()}
       />
       {allocations.length > 0 && (
-        <p className="t3-regular text-fg-neutral-subtle px-x4 pb-x2">
-          {m.portfolios_detail_stocks_summary({ count: allocations.length })}{" "}
-          <span
-            className={cn(
-              "tabular-nums",
-              validation.code === "OK" ? "text-fg-positive" : "text-fg-warning"
-            )}
-          >
-            {m.portfolios_detail_stocks_total({ percent: validation.totalPercent.toFixed(1) })}
+        <div className="flex items-baseline justify-between gap-x2 px-x4 pb-x2 t3-regular tabular-nums">
+          <span className="text-fg-neutral-subtle">
+            {m.portfolios_detail_stocks_summary({ count: allocations.length })}{" "}
+            <span className={cn(remainingPercent === 0 && "text-fg-positive")}>
+              {m.portfolios_detail_stocks_total({ percent: total.toFixed(1) })}
+            </span>
           </span>
-        </p>
-      )}
-      {validation.code !== "OK" && allocations.length > 0 && (
-        <div className="px-x4 pb-x2">
-          <Callout
-            tone={validation.code === "UNDER_100" ? "warning" : "critical"}
-            description={validation.message}
-          />
+          {remainingPercent > 0 && (
+            <span className="text-fg-warning">
+              {m.portfolios_new_stocks_remaining({ percent: remainingPercent.toFixed(1) })}
+            </span>
+          )}
+          {remainingPercent < 0 && (
+            <span className="text-fg-critical">
+              {m.portfolios_new_stocks_over({ percent: (-remainingPercent).toFixed(1) })}
+            </span>
+          )}
         </div>
       )}
       {rows.length === 0 ? (
-        <EmptyLine>{m.portfolios_detail_stocks_empty()}</EmptyLine>
+        <>
+          <EmptyLine>{m.portfolios_new_stocks_empty()}</EmptyLine>
+          {entryAccountId && (
+            <FillFromAccount
+              accountId={entryAccountId}
+              onFill={(items) => onAllocationsChange(items)}
+            />
+          )}
+        </>
       ) : (
         <List>
           {rows.map((row, index) => (
@@ -320,7 +399,12 @@ function StocksStep({
               <ListButtonItem
                 title={row.name || row.ticker}
                 detail={`${row.market} · ${row.ticker}`}
-                suffix={<span className="t5-bold tabular-nums">{row.targetPercent}%</span>}
+                suffix={
+                  <span className="flex items-center gap-x1">
+                    <span className="t5-bold tabular-nums">{row.targetPercent}%</span>
+                    <Icon svg={<IconChevronRightLine />} size="x4" color="fg.neutralSubtle" />
+                  </span>
+                }
                 onClick={() => setEditing({ kind: "allocation", key: row.id })}
               />
             </Fragment>
@@ -387,6 +471,47 @@ function StocksStep({
   );
 }
 
+/** 계좌 상세에서 들어왔을 때 — 그 계좌의 지금 종목·비중(합계 100%)으로 한 번에 채운다. 채울 종목이 없으면 안 보인다. */
+function FillFromAccount({
+  accountId,
+  onFill,
+}: {
+  accountId: string;
+  onFill: (allocations: NewAllocation[]) => void;
+}) {
+  useCopyVersion();
+  const account = useInvestmentStore((s) => s.investments.find((inv) => inv.id === accountId));
+  const holdings = useMemo(() => account?.holdings ?? [], [account]);
+  const { prices } = useStockPrices(holdings);
+  const candidates = useMemo(
+    () => (account ? roundedToHundred(candidatesFromAccount(account, prices, new Set())) : []),
+    [account, prices]
+  );
+  if (!account || candidates.length === 0) return null;
+  return (
+    <div className="flex justify-center px-x4 pb-x2">
+      <ActionButton
+        variant="neutralWeak"
+        size="medium"
+        onClick={() =>
+          onFill(
+            candidates.map(({ stock, targetPercent }) => ({
+              market: stock.market,
+              ticker: stock.ticker,
+              name: stock.name,
+              targetPercent,
+            }))
+          )
+        }
+      >
+        {m.portfolios_new_stocks_fill_from_account({
+          account: account.accountName || m.portfolios_detail_accounts_unnamed(),
+        })}
+      </ActionButton>
+    </div>
+  );
+}
+
 function AccountsStep({
   accountIds,
   onAccountIdsChange,
@@ -395,7 +520,9 @@ function AccountsStep({
   onAccountIdsChange: (accountIds: string[]) => void;
 }) {
   useCopyVersion();
-  const investments = useInvestmentStore((s) => s.investments);
+  const storedInvestments = useInvestmentStore((s) => s.investments);
+  // 고를 때 어떤 계좌인지 알아보게 지금 시세로 계산한 평가금액을 같이 보인다 (계좌 목록과 같은 값).
+  const investments = useLiveAccounts(storedInvestments);
   const portfolios = usePortfolioStore((s) => s.portfolios);
   const portfolioByAccount = useMemo(() => accountPortfolioMap(portfolios), [portfolios]);
   const picked = useMemo(() => new Set(accountIds), [accountIds]);
@@ -418,16 +545,30 @@ function AccountsStep({
             const otherName = other
               ? other.name || m.portfolios_detail_accounts_other_portfolio()
               : null;
+            const moving = otherName !== null && picked.has(inv.id);
             return (
               <ListCheckItem
                 key={inv.id}
                 title={inv.accountName || m.portfolios_detail_accounts_unnamed()}
                 detail={
-                  otherName === null
-                    ? undefined
-                    : picked.has(inv.id)
-                      ? m.portfolios_new_accounts_moving({ portfolio: otherName })
-                      : m.portfolios_detail_accounts_linked_elsewhere({ portfolio: otherName })
+                  <>
+                    <span className="tabular-nums">
+                      {numberToKorean(inv.value) || m.common_zero_won()}
+                    </span>
+                    {otherName !== null && (
+                      <>
+                        {" · "}
+                        {/* 고르면 다른 포트폴리오에서 빠진다 — 놓치지 않게 경고색으로. */}
+                        <span className={cn(moving && "text-fg-warning")}>
+                          {moving
+                            ? m.portfolios_new_accounts_moving({ portfolio: otherName })
+                            : m.portfolios_detail_accounts_linked_elsewhere({
+                                portfolio: otherName,
+                              })}
+                        </span>
+                      </>
+                    )}
+                  </>
                 }
                 suffix={
                   <div className="flex items-center gap-x2">
