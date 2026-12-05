@@ -7,8 +7,9 @@
  * - 동기화 `MIN_SCHEMA` 는 모든 지원 빌드의 `schemaVersion` 이하 (`apps/server/test/app-compat`).
  * - `/api/app-config` `minSupportedVersion` 은 모든 지원 빌드의 `version` 이하 (같은 곳).
  * - 동기화 밖 API 는 지원 빌드가 보내는 요청·읽는 응답을 그대로 받아 준다 (`apps/server/test/app-compat/build-<버전>`).
- * - 지원 빌드가 받을 수 있는 OTA 번들(`minNative ≤ version ≤ 번들 버전`)은 `SCHEMA_VERSION` 이 그 빌드의
- *   `schemaVersion` 을 넘지 않는다 (`apps/mobile/scripts/bundle-local-lib.ts` `publishProblems`).
+ * - 지원 빌드가 받을 수 있는 OTA 번들(`minNative ≤ version ≤ 번들 버전`)은 그 빌드가 읽지 못하는 기기 행을 쓰지
+ *   않는다 — `MIN_SCHEMA` 가 그 빌드의 `schemaVersion` 이하이고, 그 사이 확장이 옛 앱이 읽는 것뿐이다
+ *   (`apps/mobile/scripts/bundle-local-lib.ts` `publishProblems`).
  *
  * 빌드를 출시하면 여기에 더한다. 목록에서 빼는 것은 그 빌드를 업데이트 화면으로 막는 것(`minSupportedVersion` 을
  * 올리는 것)과 같은 결정이다 — `storeUpdateButton: false` 인 빌드는 업데이트 화면에 스토어로 가는 버튼이 없어,

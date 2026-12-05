@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkSchema, classifyChanges } from "./compat";
+import { checkSchema, classifyChanges, unreadableByOldApp } from "./compat";
 import { defineRecord, type RecordFields } from "./define-record";
 import { f, shape } from "./fields";
 import { createSnapshot } from "./snapshot";
@@ -118,6 +118,56 @@ describe("classifyChanges", () => {
 
     expect(classifyChanges(plain, sorted).map((c) => c.kind)).toEqual(["extension"]);
     expect(classifyChanges(sorted, plain).map((c) => c.kind)).toEqual(["breaking"]);
+  });
+});
+
+describe("unreadableByOldApp", () => {
+  const unreadable = (before: RecordFields, after: RecordFields, sortable = false) =>
+    unreadableByOldApp(snapshotOf(before), snapshotOf(after, 2, 1, sortable)).map((c) => c.message);
+
+  it("lets the old app read rows after adding a field with a default", () => {
+    expect(unreadable({}, { a: f.text({ default: "" }) })).toEqual([]);
+  });
+
+  it("lets the old app read rows after adding a record type", () => {
+    const before = createSnapshot([], { schemaVersion: 1, minSchema: 1 });
+
+    expect(unreadableByOldApp(before, snapshotOf({ a: f.text() }, 2))).toEqual([]);
+  });
+
+  it("lets the old app read rows after adding a value to an open enum", () => {
+    expect(unreadable({ a: f.enum(["x"]) }, { a: f.enum(["x", "y"]) })).toEqual([]);
+  });
+
+  it("lets the old app read rows after narrowing a clamped range", () => {
+    const before = { a: f.int({ min: 0, normalize: ["clamp"] }) };
+    const after = { a: f.int({ min: 1, normalize: ["clamp"] }) };
+
+    expect(unreadable(before, after)).toEqual([]);
+  });
+
+  it("flags a relaxed bound — the old app rejects the new values", () => {
+    expect(unreadable({ a: f.int({ min: 1 }) }, { a: f.int({ min: 0 }) })).toEqual([
+      "min 완화 (1 → 0)",
+    ]);
+  });
+
+  it("flags allowing null — the old app rejects null", () => {
+    expect(unreadable({ a: f.text() }, { a: f.text({ nullable: true }) })).toEqual(["null 허용"]);
+  });
+
+  it("flags opening a closed enum — the old app rejects the new values", () => {
+    const before = { a: f.enum(["x"], { open: false }) };
+
+    expect(unreadable(before, { a: f.enum(["x"]) })).toEqual(["enum 을 open 으로"]);
+  });
+
+  it("flags adding a sortKey — the old app does not keep the new order", () => {
+    expect(unreadable({}, {}, true)).toEqual(["sortKey 추가"]);
+  });
+
+  it("flags breaking changes too", () => {
+    expect(unreadable({ a: f.text() }, {})).toEqual(["필드 제거"]);
   });
 });
 

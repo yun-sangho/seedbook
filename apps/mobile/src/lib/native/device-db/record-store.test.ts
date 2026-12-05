@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { SCHEMA_VERSION } from "@seedbook/domain";
+import { MIN_SCHEMA, SCHEMA_VERSION } from "@seedbook/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { canonicalStringify, sha256Hex } from "./canonical-json";
 import { migrateDeviceDatabase } from "./migrations";
@@ -55,13 +55,13 @@ async function readAccount() {
 }
 
 describe("writeRecords", () => {
-  it("stores canonical JSON with its checksum, schema version and writer", async () => {
+  it("stores canonical JSON with its checksum, the lowest schema that reads it (MIN_SCHEMA) and writer", async () => {
     await putAccount(accountFields);
 
     const row = (await rawRow()) ?? {};
     expect(row.data).toBe(canonicalStringify(accountFields));
     expect(row.checksum).toBe(await sha256Hex(row.data as string));
-    expect(row.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(row.schemaVersion).toBe(MIN_SCHEMA);
     expect(row.writtenBy).toBe("test@1");
     expect(row.sortKey).toBe("a0");
   });

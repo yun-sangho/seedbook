@@ -1,6 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { compareAppVersions } from "@seedbook/domain/app-version";
+import { unreadableByOldApp } from "@seedbook/domain/compat";
+import { RECORDS } from "@seedbook/domain/records";
+import { createSnapshot, type SchemaSnapshot } from "@seedbook/domain/snapshot";
 import { SUPPORTED_BUILDS } from "@seedbook/domain/supported-builds";
 import { MIN_SCHEMA, SCHEMA_VERSION } from "@seedbook/domain/version";
 import { APP_CONFIG } from "@server/lib/app-config";
@@ -70,6 +73,22 @@ describe("supported store builds", () => {
   });
 });
 
+/** `schema:old-app-reads` 와 같은 값 — 지원 빌드 스키마마다 그 앱이 이 커밋이 쓴 기기 행을 읽지 못하게 하는 변경. */
+function oldAppUnreadable(): Record<number, string[]> {
+  const current = createSnapshot(RECORDS, { schemaVersion: SCHEMA_VERSION, minSchema: MIN_SCHEMA });
+  const result: Record<number, string[]> = {};
+  for (const build of SUPPORTED_BUILDS) {
+    const old = JSON.parse(
+      readFileSync(
+        resolve(REPO_ROOT, `packages/domain/schema-snapshots/v${build.schemaVersion}.json`),
+        "utf8"
+      )
+    ) as SchemaSnapshot;
+    result[build.schemaVersion] = unreadableByOldApp(old, current).map((c) => c.path);
+  }
+  return result;
+}
+
 describe("OTA bundle from this commit", () => {
   it("does not send a higher SCHEMA_VERSION to a supported build by default (minNative = app version)", () => {
     const appVersion = JSON.parse(
@@ -83,6 +102,8 @@ describe("OTA bundle from this commit", () => {
         minNative: null,
         serverFirst: true,
         schemaVersion: SCHEMA_VERSION,
+        minSchema: MIN_SCHEMA,
+        oldAppUnreadable: oldAppUnreadable(),
         supportedBuilds: SUPPORTED_BUILDS,
       })
     ).toEqual([]);
