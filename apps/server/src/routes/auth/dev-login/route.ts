@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { db } from "@seedbook/database";
 import { devDatabaseProblem } from "@server/dev-scenarios/guard";
 import { DEFAULT_SCENARIO, DEV_SCENARIOS, findScenario } from "@server/dev-scenarios/scenarios";
-import { resetScenario, type ScenarioDeviceState } from "@server/dev-scenarios/seed";
+import { resetScenario } from "@server/dev-scenarios/seed";
 
 /**
  * 개발 환경 전용 카카오 우회 로그인 엔드포인트.
@@ -60,9 +60,8 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   let sessionToken: string;
-  let device: ScenarioDeviceState;
   try {
-    ({ sessionToken, device } = await resetScenario(db, name));
+    ({ sessionToken } = await resetScenario(db, name));
   } catch (error) {
     // 세션이 없으면 쿠키를 받아도 이후 요청이 401 이 되므로 쿠키를 내리지 않는다.
     console.error(`[dev-login] failed to ensure the ${name} scenario user`, error);
@@ -86,6 +85,5 @@ export async function POST(request: Request): Promise<Response> {
     ].join("; ")
   );
   headers.set("set-auth-token", decodeURIComponent(cookieValue));
-  // 기기에만 두는 상태(식물 시듦의 이탈 시작일)는 앱이 받아 그 기기에 쓴다 (`lib/dev-login.ts`).
-  return Response.json({ device }, { headers });
+  return new Response(null, { status: 204, headers });
 }

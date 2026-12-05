@@ -6,10 +6,15 @@ import type { StockPricePoint } from "@mobile/features/investments/utils/use-sto
 import { stockPriceKey } from "@mobile/features/investments/utils/use-stock-prices";
 import { projectValueBaseline } from "@mobile/features/investments/utils/value-record-baseline";
 import {
+  type LocalDriftJudgement,
   type LocalValueState,
+  recordLocalDrift,
   recordLocalValues,
 } from "@mobile/features/investments/utils/value-records-storage";
+import { refreshDriftSince } from "@mobile/features/portfolio/stores/drift-since-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import { portfolioPlantEvaluation } from "@mobile/features/portfolio/utils/portfolio-plant-view";
+import { resolvePortfolioAccounts } from "@mobile/features/portfolio/utils/resolve-portfolio-accounts";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { getStorageMode } from "@mobile/lib/storage-mode";
 
@@ -23,14 +28,21 @@ const RECORD_DELAY_MS = 1_000;
  *   - 앱을 열 때·다시 볼 때, 그리고 그동안 시세가 들어오면 오늘 자동 반영 줄을 지금 값으로 고친다. 앱을 열지 않은 날은
  *     줄이 없다 — 지난 날을 채우지 않는다.
  *
+ *   - 그때마다 비중 판정으로 이탈 줄(“기준 벗어남”·“기준 안으로”)을 쓰고 식물 시듦의 이탈일을 다시 읽는다
+ *     (`recordLocalDrift` — 이탈은 장중 시세로도 시작하고, 끝은 종가로만).
+ *
  * cloud 모드는 서버가 기록하므로 비교 기준만 지운다 — local 로 돌아와도 cloud 동안 바뀐 것을 이 기기의 줄로 만들지
- * 않는다. store 가 하이드레이션된 뒤(`HydrationGate` 안)에 그린다.
+ * 않는다. 이탈일은 앱을 열 때·다시 볼 때 서버에서 받는다. store 가 하이드레이션된 뒤(`HydrationGate` 안)에 그린다.
  */
 export function ValueRecordsRunner() {
   useEffect(() => {
     if (getStorageMode() !== "local") {
       void recordLocalValues(null).catch(warn);
-      return;
+      const refresh = () => void refreshDriftSince().catch(warn);
+      refresh();
+      const onVisible = () => document.visibilityState === "visible" && refresh();
+      document.addEventListener("visibilitychange", onVisible);
+      return () => document.removeEventListener("visibilitychange", onVisible);
     }
 
     let actionTimer: ReturnType<typeof setTimeout> | null = null;
@@ -40,7 +52,10 @@ export function ValueRecordsRunner() {
       actionTimer = null;
       if (auto && autoTimer) clearTimeout(autoTimer);
       if (auto) autoTimer = null;
-      return recordLocalValues(currentState(), { auto }).catch(warn);
+      return recordLocalValues(currentState(), { auto })
+        .then(() => recordLocalDrift(currentDriftJudgements()))
+        .then(() => refreshDriftSince())
+        .catch(warn);
     };
     const openAndRecord = () => {
       ensureHoldingPrices();
@@ -85,9 +100,7 @@ export function ValueRecordsRunner() {
 /** 지금 store 의 상태와 계좌별 지금 총액 (캐시된 시세 — 화면과 같은 값), 투자원금의 합. */
 function currentState(): LocalValueState {
   const investments = useInvestmentStore.getState().investments;
-  const entries = useStockPriceStore.getState().entries;
-  const prices = new Map<string, StockPricePoint>();
-  for (const [key, entry] of Object.entries(entries)) if (entry.point) prices.set(key, entry.point);
+  const prices = currentPrices();
   return {
     baseline: projectValueBaseline(
       investments,
@@ -97,6 +110,37 @@ function currentState(): LocalValueState {
     accountTotals: new Map(investments.map((inv) => [inv.id, liveAccountValue(inv, prices)])),
     principal: investments.reduce((sum, inv) => sum + (inv.principal || 0), 0),
   };
+}
+
+/** 포트폴리오마다 지금 비중 판정 (화면과 같은 캐시된 시세). 종가 여부는 연결 계좌 종목의 시세가 모두 종가인지. */
+function currentDriftJudgements(): Map<string, LocalDriftJudgement> {
+  const investments = useInvestmentStore.getState().investments;
+  const prices = currentPrices();
+  const judgements = new Map<string, LocalDriftJudgement>();
+  for (const portfolio of usePortfolioStore.getState().portfolios) {
+    const evaluation = portfolioPlantEvaluation(portfolio, investments, prices);
+    const closing = resolvePortfolioAccounts(portfolio, investments)
+      .flatMap((account) => account.holdings ?? [])
+      .every((h) => prices.get(stockPriceKey(h.market, h.ticker))?.kind !== "realtime");
+    judgements.set(portfolio.id, {
+      state: evaluation.rebalancing,
+      pricesComplete: evaluation.pricesComplete,
+      closing,
+      name: portfolio.name,
+      totalValue: evaluation.value,
+      legacyDriftSince: portfolio.driftSince,
+    });
+  }
+  return judgements;
+}
+
+/** 캐시된 시세 (화면과 같은 값). */
+function currentPrices(): Map<string, StockPricePoint> {
+  const prices = new Map<string, StockPricePoint>();
+  for (const [key, entry] of Object.entries(useStockPriceStore.getState().entries)) {
+    if (entry.point) prices.set(key, entry.point);
+  }
+  return prices;
 }
 
 /** 보유 종목 시세를 받아 둔다 (캐시가 신선하면 묻지 않는다). */

@@ -3,12 +3,19 @@ import { uuidv7 } from "@seedbook/domain";
 import { m } from "@seedbook/domain/copy";
 import { kstDateString } from "@seedbook/domain/kst";
 import {
+  type DriftJudgement,
+  driftSinceByPortfolio,
+  driftSinceFromRecords,
+  nextDriftLine,
+} from "@seedbook/domain/v1/drift-since";
+import {
   type AccountValueRecord,
   autoRecordId,
   compareRecords,
   MAX_VALUE_RECORDS_PER_REQUEST,
   type PortfolioValueRecord,
   parseAccountValueRecords,
+  parseDriftSince,
   parsePortfolioValueRecords,
   parseTotalValueRecords,
   type TotalValueRecord,
@@ -191,6 +198,77 @@ export function recordLocalValues(
     }
     return added;
   });
+}
+
+/** 포트폴리오 하나의 지금 비중 판정 (local 이탈 줄). */
+export interface LocalDriftJudgement extends DriftJudgement {
+  name: string;
+  /** 지금 평가금액 (원) — 줄의 총액. */
+  totalValue: number;
+  /**
+   * 예전 앱이 기기에 둔 이탈 시작 시각 (`portfolio.driftSince`, ISO). 이 포트폴리오에 이탈 줄이 하나도 없을 때 한 번만
+   * 그 시각의 “기준 벗어남” 줄로 옮긴다.
+   */
+  legacyDriftSince: string | null;
+}
+
+/**
+ * 비중 판정으로 이탈 줄을 쓴다 (local 모드, `nextDriftLine` — 상태가 바뀔 때만). 기록과 같은 줄에 한 번에 하나씩 돌아
+ * 같은 이탈을 두 번 쓰지 않는다. 쓴 줄 수.
+ */
+export function recordLocalDrift(
+  judgements: ReadonlyMap<string, LocalDriftJudgement>,
+  { now = new Date(), newId = uuidv7 }: { now?: Date; newId?: () => string } = {}
+): Promise<number> {
+  return exclusive(async () => {
+    const stored = await readRecords();
+    const lines: PortfolioValueRecord[] = [];
+    for (const [portfolioId, judged] of judgements) {
+      const own = stored.portfolios.filter((r) => r.portfolioId === portfolioId);
+      const line = (kind: "drift_started" | "drift_ended", occurredAt: string) => {
+        const record: PortfolioValueRecord = {
+          id: newId(),
+          portfolioId,
+          occurredAt,
+          totalValue: judged.totalValue,
+          detail: { kind, portfolioName: judged.name },
+        };
+        own.push(record);
+        lines.push(record);
+      };
+      const hasDriftLine = own.some(
+        (r) => r.detail.kind === "drift_started" || r.detail.kind === "drift_ended"
+      );
+      if (!hasDriftLine && judged.legacyDriftSince !== null) {
+        const at = Date.parse(judged.legacyDriftSince);
+        if (!Number.isNaN(at) && at <= now.getTime()) {
+          line("drift_started", new Date(at).toISOString());
+        }
+      }
+      const kind = nextDriftLine(driftSinceFromRecords(own), judged);
+      if (kind !== null) line(kind, now.toISOString());
+    }
+    if (lines.length === 0) return 0;
+    await writeRecords(
+      { ...stored, portfolios: [...stored.portfolios, ...lines].sort(compareRecords) },
+      stored
+    );
+    return lines.length;
+  });
+}
+
+/** 기기 기록으로 계산한 이탈 중인 포트폴리오와 이탈일 (KST 날짜, local 모드). */
+export async function readLocalDriftSince(): Promise<Map<string, string>> {
+  return driftSinceByPortfolio((await readLocalValueRecords()).portfolios);
+}
+
+/** 서버 기록으로 계산한 이탈 중인 포트폴리오와 이탈일 (cloud 모드, `only=drift`). 실패하면 throw. */
+export async function fetchServerDriftSince(): Promise<Map<string, string>> {
+  const res = await accountFetch("/api/value-records?only=drift", { credentials: "include" });
+  if (!res.ok) throw new Error(m.error_value_records_download_failed({ status: res.status }));
+  const body = (await res.json()) as { drift?: unknown };
+  const rows = parseDriftSince(body.drift ?? []) ?? [];
+  return new Map(rows.map((row) => [row.portfolioId, row.driftSince]));
 }
 
 /** 오늘 자동 반영 줄을 지금 값으로 (계좌마다 한 줄, 포트폴리오는 0원이 아닐 때만). */

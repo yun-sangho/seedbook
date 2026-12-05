@@ -122,7 +122,7 @@ describe("portfolioPlantView", () => {
       }
     );
 
-    expect(portfolioPlantView(p, [balanced], prices, NOW)).toEqual({
+    expect(portfolioPlantView(p, [balanced], prices, NOW, null)).toEqual({
       portfolioId: P,
       name: "안정형",
       color: "#111",
@@ -151,7 +151,7 @@ describe("portfolioPlantView", () => {
   });
 
   it("shows a seed for a portfolio without accounts or a goal", () => {
-    expect(portfolioPlantView(portfolio(), [], prices, NOW)).toMatchObject({
+    expect(portfolioPlantView(portfolio(), [], prices, NOW, null)).toMatchObject({
       value: 0,
       stage: 0,
       goalState: "needs-goal",
@@ -163,18 +163,19 @@ describe("portfolioPlantView", () => {
   it("waits for the weights when a linked account drifts past the threshold", () => {
     const p = portfolio({ accountIds: ["skewed"] }, { goalAmount: 100_000 });
 
-    expect(portfolioPlantView(p, [skewed], prices, NOW)).toMatchObject({
+    expect(portfolioPlantView(p, [skewed], prices, NOW, null)).toMatchObject({
       stage: 0,
       goalState: "blocked-by-drift",
       drifting: true,
-      changed: true,
+      // 자라지 않았고 이탈일은 기록이 정한다 — 저장할 것이 없다.
+      changed: false,
     });
   });
 
   it("grows on the amount alone when the portfolio has no target weights", () => {
     const p = portfolio({ accountIds: ["skewed"], allocations: [] }, { goalAmount: 100_000 });
 
-    expect(portfolioPlantView(p, [skewed], prices, NOW)).toMatchObject({
+    expect(portfolioPlantView(p, [skewed], prices, NOW, null)).toMatchObject({
       stage: 1,
       drifting: false,
     });
@@ -183,7 +184,7 @@ describe("portfolioPlantView", () => {
   it("has no rain without linked accounts (no market to drop)", () => {
     const p = portfolio({}, { growthStage: 1, goalHistory: [{ amount: 100_000, reachedAt: "x" }] });
 
-    expect(portfolioPlantView(p, [], prices, NOW).rain).toBe(0);
+    expect(portfolioPlantView(p, [], prices, NOW, null).rain).toBe(0);
   });
 
   it("rains when one linked account is below its principal, even if the portfolio is up", () => {
@@ -192,7 +193,7 @@ describe("portfolioPlantView", () => {
     const down = { ...balanced, id: "down", principal: 110_000 };
     const p = portfolio({ accountIds: ["up", "down"] });
 
-    expect(portfolioPlantView(p, [up, down], prices, NOW).rain).toBeGreaterThan(0);
+    expect(portfolioPlantView(p, [up, down], prices, NOW, null).rain).toBeGreaterThan(0);
   });
 
   it("stays dry when every linked account is at or above its principal", () => {
@@ -200,7 +201,7 @@ describe("portfolioPlantView", () => {
     const noPrincipal = { ...balanced, id: "none", principal: 0 };
     const p = portfolio({ accountIds: ["even", "none"] });
 
-    expect(portfolioPlantView(p, [even, noPrincipal], prices, NOW).rain).toBe(0);
+    expect(portfolioPlantView(p, [even, noPrincipal], prices, NOW, null).rain).toBe(0);
   });
 
   it("does not judge an account's loss before its prices arrive", () => {
@@ -210,12 +211,12 @@ describe("portfolioPlantView", () => {
     };
     const p = portfolio({ accountIds: ["unpriced"] });
 
-    expect(portfolioPlantView(p, [unpriced], prices, NOW).rain).toBe(0);
+    expect(portfolioPlantView(p, [unpriced], prices, NOW, null).rain).toBe(0);
   });
 
   it("uses the plant kind chosen at planting", () => {
     const p = portfolio({}, { plantKind: "fern", goalAmount: 100_000 });
 
-    expect(portfolioPlantView(p, [], prices, NOW).kind).toBe("fern");
+    expect(portfolioPlantView(p, [], prices, NOW, null).kind).toBe("fern");
   });
 });

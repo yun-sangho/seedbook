@@ -1,5 +1,6 @@
 import {
   apnsConfigFromEnv,
+  backfillDriftLines,
   createApnsSender,
   type Database,
   type PushSender,
@@ -50,6 +51,7 @@ export const USAGE = `usage: cli <command> [args]
   notify [YYYY-MM-DD]                      send the daily push notifications (APNs keys required)
   migrate                                  apply drizzle migrations (the server also does this on start)
   backfill:scrub-personal-info             one-off: scrub stored OAuth tokens, session IPs
+  backfill:drift-lines [--dry-run]         one-off: write the old server drift days as drift lines in the portfolio records
   legal:publish [--allow-short-notice]     publish the legal document versions in the repo
   legal:prune [--apply]                    pre-launch only: list (or with --apply delete) published legal
                                            versions that differ from the repo and the consents to them
@@ -118,6 +120,11 @@ export async function runCli(args: string[], deps: CliDeps): Promise<number> {
           migrationsFolder: deps.migrationsFolder,
           log: (message) => deps.out(`migrate: ${message}`),
         });
+        return 0;
+      case "backfill:drift-lines":
+        deps.out(
+          `drift lines: ${JSON.stringify(await backfillDriftLines(deps.db, { dryRun: rest.includes("--dry-run") }))}`
+        );
         return 0;
       case "backfill:scrub-personal-info":
         deps.out(`personal info scrubbed: ${JSON.stringify(await scrubPersonalInfo(deps.db))}`);

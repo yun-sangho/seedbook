@@ -23,7 +23,7 @@ import {
   PORTFOLIO_STORE,
   REBALANCING_STORE,
 } from "@mobile/lib/sync/v2/store-records";
-import { schema } from "@seedbook/database";
+import { queryDriftSince, schema } from "@seedbook/database";
 import {
   ACCOUNT_KINDS_BY_COUNTRY,
   LEGACY_ACCOUNT_KINDS,
@@ -312,13 +312,17 @@ describe("scenario states as the app sees them", () => {
     expect(past?.wishes.map((w) => [w.text, w.doneAt !== null])).toEqual([["비상금 모으기", true]]);
   });
 
-  it("drifting plants start wilting on this device (the drift day is device state)", async () => {
+  it("drifting plants have drifted 7, 14 and 28 days by the drift lines in the records", async () => {
     const { portfolios } = await appState("drifting");
-    expect(portfolios.map((p) => p.driftSince)).toEqual([null, null, null]);
     expect(portfolios.every((p) => progressOf(p).growthStage > 0)).toBe(true);
+    const drift = await queryDriftSince(db, userOf("drifting").userId);
+    expect(drift.map((d) => d.portfolioId).sort()).toEqual(portfolios.map((p) => p.id).sort());
+    const today = kstDateString(now);
+    const days = drift.map((d) => kstDaysBetween(d.driftSince, today)).sort((a, b) => a - b);
+    expect(days).toEqual([7, 14, 28]);
   });
 
-  it("drifting has changed notification settings and server drift states", async () => {
+  it("drifting has changed notification settings and the notified days", async () => {
     const { portfolios } = await appState("drifting");
     const { settings, saved } = await readNotificationSettingsOf(db, userOf("drifting").userId);
     expect(saved).toBe(true);
@@ -362,14 +366,20 @@ describe("scenario states as the app sees them", () => {
   it("plant-conditions shows every wilt and rain case, one pot each", async () => {
     const { portfolios, investments } = await appState("plant-conditions");
     const prices = await latestPrices();
-    const { driftSince } = userOf("plant-conditions").device;
-    // 시듦은 기기 상태 — 빠른 로그인이 이 기기에 쓰는 이탈 시작일(`device`)을 붙여 본다.
+    // 시듦은 포트폴리오 기록의 이탈 줄로 계산한 이탈일 — 앱이 받는 것과 같다 (`only=drift`).
+    const drift = new Map(
+      (await queryDriftSince(db, userOf("plant-conditions").userId)).map((d) => [
+        d.portfolioId,
+        new Date(`${d.driftSince}T00:00:00+09:00`).toISOString(),
+      ])
+    );
     const conditions = portfolios.map((p) => {
       const plant = portfolioPlantView(
-        { ...p, driftSince: driftSince[p.id] ?? null },
+        p,
         investments,
         prices,
-        now.toISOString()
+        now.toISOString(),
+        drift.get(p.id) ?? null
       );
       return [p.name, plantConditionLabel(plant)];
     });
