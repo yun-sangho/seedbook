@@ -57,7 +57,8 @@ describe("AccountRecordsMonthMobile", () => {
   it("shows the month's last value and the change from the month before on top", () => {
     render(<AccountRecordsMonthMobile id="a1" month="2026-11" />);
 
-    expect(screen.getByText("1,200,000원 · 11/20 기준")).toBeTruthy();
+    expect(screen.getByText("1,200,000원")).toBeTruthy();
+    expect(screen.getByText("11/20 기준")).toBeTruthy();
     expect(screen.getByText(/이전 달보다 \+200,000원/)).toBeTruthy();
   });
 
