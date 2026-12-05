@@ -12,6 +12,11 @@ import {
   type GoalNewStep,
 } from "./goal-form-mobile";
 
+// 3D 캔버스는 jsdom 에서 그리지 않는다 (WebGL 없음).
+vi.mock("@mobile/features/garden/components/garden-canvas", () => ({
+  GardenCanvas: () => <div data-testid="plant-3d" />,
+}));
+
 /** 화면 셸처럼 하단 고정 버튼 자리를 준다. */
 function WithBottomSlot({ children }: { children: ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -81,6 +86,7 @@ function NewForm({ onPlant }: { onPlant: (input: unknown) => void }) {
   return (
     <WithBottomSlot>
       <GoalNewForm
+        portfolioId="p1"
         step={step}
         onStepChange={setStep}
         initialKind="tree"
@@ -100,6 +106,7 @@ describe("GoalNewForm", () => {
     render(<NewForm onPlant={vi.fn()} />);
     expect(screen.getByText("어떤 식물을 심을까요?")).toBeTruthy();
     expect(screen.getByText("1/3")).toBeTruthy();
+    expect(screen.getByTestId("plant-3d")).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
     next();
     expect(screen.getByText("얼마나 더 모을까요?")).toBeTruthy();

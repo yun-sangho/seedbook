@@ -7,8 +7,13 @@ import {
 } from "@mobile/components/mobile/input-format";
 import { MoneyField } from "@mobile/components/mobile/money-field";
 import { StepProgress, type StepProgressItem } from "@mobile/components/mobile/step-progress";
-import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
-import { PLANT_KINDS, plantKindLabel } from "@mobile/features/garden/plant-3d/plant-options";
+import { Plant3DView } from "@mobile/features/garden/components/plant-3d-view";
+import {
+  PLANT_KINDS,
+  type PlantOptions,
+  plantKindLabel,
+} from "@mobile/features/garden/plant-3d/plant-options";
+import { hashString, potForPortfolio } from "@mobile/features/garden/utils/garden-home";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
 import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
@@ -238,6 +243,7 @@ function GoalNewScreen({ portfolio }: { portfolio: PortfolioItem }) {
   }
   return (
     <GoalNewForm
+      portfolioId={portfolio.id}
       step={step}
       onStepChange={(next) => {
         const nextIndex = GOAL_NEW_STEPS.indexOf(next);
@@ -265,6 +271,7 @@ function GoalNewScreen({ portfolio }: { portfolio: PortfolioItem }) {
  * 단계는 화면이 쥔다 (`step`·`onStepChange`) — 적은 값은 이 폼이 쥐고 있어 단계를 오가도 남는다.
  */
 export function GoalNewForm({
+  portfolioId,
   step,
   onStepChange,
   initialKind,
@@ -272,6 +279,8 @@ export function GoalNewForm({
   valuation,
   onPlant,
 }: {
+  /** 3D 식물의 화분·모양을 정원과 같게 (`potForPortfolio`). */
+  portfolioId: string;
   step: GoalNewStep;
   onStepChange: (step: GoalNewStep) => void;
   initialKind: PlantKind;
@@ -287,6 +296,21 @@ export function GoalNewForm({
   const invalidWish = wishError(wish) !== null;
   const base = goalPresetBase(valuation);
   const stepIndex = GOAL_NEW_STEPS.indexOf(step);
+  // 고른 종류의 어린 식물을 정원과 같은 3D 그림·같은 화분으로.
+  const plantOptions = useMemo<PlantOptions>(
+    () => ({
+      stage: "sapling",
+      kind,
+      ripe: false,
+      empty: false,
+      rain: 0,
+      wilt: 0,
+      needsRebalance: false,
+      pot: potForPortfolio(portfolioId),
+      seed: hashString(portfolioId) % 1000,
+    }),
+    [kind, portfolioId]
+  );
 
   /** 목표 금액 단계로 돌아가 오류를 보인다. */
   const showGoalError = (message: string): null => {
@@ -353,8 +377,8 @@ export function GoalNewForm({
         {step === "kind" && (
           <>
             <h2 className="t9-bold">{m.portfolios_goal_new_question_kind()}</h2>
-            <div className="flex flex-col items-center gap-x4 pt-x6">
-              <PlantAvatar stage="sapling" kind={kind} size={96} />
+            <div className="flex flex-col gap-x4 pt-x4">
+              <Plant3DView id={`${portfolioId}-goal-new`} options={plantOptions} />
               <SegmentedControl
                 aria-label={m.portfolios_goal_new_kind_label()}
                 value={kind}
