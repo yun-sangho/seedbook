@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IconChevronDownSmallLine } from "@karrotmarket/react-monochrome-icon";
 import {
   type SortOptionList,
@@ -10,6 +10,10 @@ import { ConfirmDialog } from "@mobile/components/mobile/confirm-dialog";
 import { HeaderAction } from "@mobile/components/mobile/header-action";
 import { PriceBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
+import {
+  focusRebalancingLiveCardTask,
+  followRebalancingLiveCard,
+} from "@mobile/features/rebalancing/components/rebalancing-live-card-runner";
 import { RebalancingTaskList } from "@mobile/features/rebalancing/components/rebalancing-task-list";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import type { RebalancingTask } from "@mobile/features/rebalancing/types/types";
@@ -57,13 +61,24 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
   useCopyVersion();
   const session = useRebalancingStore((s) => s.sessions.find((x) => x.id === id));
   const removeRebalancing = useRebalancingStore((s) => s.removeRebalancing);
+  const inProgress = session?.status === "in_progress";
+  // 진행 중인 리밸런싱을 열면 그 리밸런싱을 앱 밖(잠금화면·다이내믹 아일랜드·진행 알림)에 띄운다 —
+  // 증권사 앱으로 가서 주문하는 동안 남은 거래를 넘겨 본다.
+  useEffect(() => {
+    if (inProgress) followRebalancingLiveCard(id);
+  }, [id, inProgress]);
   const { pop } = useFlow();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [completing, setCompleting] = useState(false);
   // 진행 중에는 매매를 하나씩 단계로 본다. "전체 보기" 로 팔기·사기 목록을 연다.
   const [view, setView] = useState<"steps" | "list">("steps");
-  /** 고른 단계. null 이면 추천 단계를 따른다 (기록하면 다시 null 로 — 다음 추천 단계로 넘어간다). */
+  /** 고른 단계. null 이면 추천 단계를 따른다 (기록하면 다시 null 로 — 다음 추천 단계로 넘어간다).
+   * 앱 밖 카드도 이 거래를 보인다. */
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectStep = (taskId: string | null) => {
+    setSelectedId(taskId);
+    focusRebalancingLiveCardTask(id, taskId);
+  };
   const topRef = useRef<HTMLDivElement>(null);
   const [sortOpen, setSortOpen] = useState(false);
   // 정렬은 개인 설정 — 계정에 저장되어 어느 기기에서든 이어진다.
@@ -75,7 +90,7 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
   );
   // 목록에서 매매를 누르면 그 매매의 단계를 연다.
   const openTrade = (taskId: string) => {
-    setSelectedId(taskId);
+    selectStep(taskId);
     setView("steps");
     topRef.current?.scrollIntoView();
   };
@@ -139,7 +154,7 @@ export function RebalancingSessionMobile({ id }: { id: string }) {
           tasks={sortRebalancingTasks(session.tasks, sort, holdingQuantity)}
           available={cash?.now ?? null}
           selectedId={selectedId}
-          onSelect={setSelectedId}
+          onSelect={selectStep}
           footerTop={readyToComplete && completeButton}
           onShowList={() => {
             setView("list");

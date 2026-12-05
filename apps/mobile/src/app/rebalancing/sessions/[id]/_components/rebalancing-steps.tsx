@@ -19,6 +19,7 @@ import {
   rebalancingTaskStatus,
   remainingOrderQuantity,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
+import { TRADE_TEXT_CLASS } from "@mobile/features/rebalancing/utils/trade-tone";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
@@ -202,15 +203,7 @@ function CurrentStep({
           )}
           <span className="whitespace-nowrap">
             {copy.quantity && <>{copy.quantity} </>}
-            <span
-              className={cn(
-                "font-normal",
-                status === "pending" && task.action === "sell" && "text-fg-critical",
-                status === "pending" && task.action === "buy" && "text-fg-positive"
-              )}
-            >
-              {copy.verb}
-            </span>
+            <span className={cn("font-normal", TRADE_TEXT_CLASS[task.action])}>{copy.verb}</span>
           </span>
         </p>
         {copy.note && (
@@ -265,7 +258,7 @@ function stepCopy(
     case "filled": {
       const quantity = executedQuantityOf(task);
       const price = executedPriceOf(task);
-      // 끝난 거래도 가격과 수량으로 — "21,990원에 111주 팔았어요" (평균가는 원 단위로).
+      // 끝난 거래도 가격과 수량으로 — "21,990원에 111주 매도했어요" (평균가는 원 단위로).
       return {
         price:
           price === null

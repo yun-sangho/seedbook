@@ -1,6 +1,7 @@
 import type { RebalancingResult, RebalancingTask } from "@mobile/features/rebalancing/types/types";
 import { formatQuantityChange } from "@mobile/features/rebalancing/utils/format-quantity-change";
 import { executedPriceFor } from "@mobile/features/rebalancing/utils/rebalancing-session";
+import { quantityChangeClass } from "@mobile/features/rebalancing/utils/trade-tone";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
 import { formatSignedWon, formatWithCommas } from "@mobile/utils/number-format";
@@ -51,12 +52,7 @@ export function RebalancingResultSection({
                 <span className="min-w-0 flex-1">
                   {m.rebalancing_task_quantity({ quantity: formatWithCommas(h.quantity) })}
                   {h.change !== 0 && (
-                    <span
-                      className={cn(
-                        "ml-x2 font-bold",
-                        h.change > 0 ? "text-fg-positive" : "text-fg-critical"
-                      )}
-                    >
+                    <span className={cn("ml-x2 font-bold", quantityChangeClass(h.change))}>
                       {formatQuantityChange(h.change)}
                     </span>
                   )}

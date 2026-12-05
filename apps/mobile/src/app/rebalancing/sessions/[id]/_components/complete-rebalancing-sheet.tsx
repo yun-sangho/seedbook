@@ -16,6 +16,7 @@ import {
   rebalancingTaskStatus,
   sessionAccountId,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
+import { quantityChangeClass } from "@mobile/features/rebalancing/utils/trade-tone";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
@@ -206,7 +207,7 @@ function ApplyPreview({
               key={change.task.id}
               label={change.task.name || change.task.ticker}
               aside={
-                <span className={delta > 0 ? "text-fg-positive" : "text-fg-critical"}>
+                <span className={quantityChangeClass(delta)}>
                   {m.rebalancing_complete_quantity_change({ change: formatQuantityChange(delta) })}
                 </span>
               }

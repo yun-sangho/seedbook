@@ -39,11 +39,11 @@ describe("RebalancingTaskList", () => {
     );
 
     expect(screen.getByText("KODEX 200")).toBeTruthy();
-    expect(screen.getByText("팔기")).toBeTruthy();
+    expect(screen.getByText("매도")).toBeTruthy();
     expect(screen.getByText("5주")).toBeTruthy();
     expect(screen.getByText("총 100,000원")).toBeTruthy();
     expect(screen.getByText("주당 20,000원")).toBeTruthy();
-    expect(screen.getByText("사기")).toBeTruthy();
+    expect(screen.getByText("매수")).toBeTruthy();
     expect(screen.getByText("3주")).toBeTruthy();
   });
 

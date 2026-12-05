@@ -29,6 +29,7 @@ import {
 } from "@seedbook/domain/notifications";
 import type { StorageMode } from "@seedbook/domain/storage-mode";
 import { useFlow } from "@stackflow/react";
+import { LiveCardSettingsSection } from "./live-card-settings-section";
 
 const chevron = <Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />;
 
@@ -111,6 +112,8 @@ export function NotificationSettingsMobile() {
             onClick={() => push("StorageMode", {})}
           />
         </List>
+        {/* 진행 카드는 기기에서만 그리므로 저장 위치와 상관없이 쓴다. */}
+        <LiveCardSettingsSection />
       </div>
     );
   }
@@ -222,6 +225,8 @@ export function NotificationSettingsMobile() {
           quietEnd: QUIET_END_HOUR,
         })}
       </p>
+      {/* 서버 알림과 달리 이 기기에서만 그리는 카드라 위 설명(모든 기기에 적용) 밖에 둔다. */}
+      <LiveCardSettingsSection />
     </div>
   );
 }

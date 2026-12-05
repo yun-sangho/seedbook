@@ -8,6 +8,7 @@ import {
   rebalancingTaskStatus,
   remainingOrderQuantity,
 } from "@mobile/features/rebalancing/utils/rebalancing-session";
+import { TRADE_BADGE_TONE } from "@mobile/features/rebalancing/utils/trade-tone";
 import { Badge } from "@mobile/seed-design/ui/badge";
 import { List, ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
 import { formatWithCommas } from "@mobile/utils/number-format";
@@ -71,7 +72,7 @@ function RebalancingTaskRow({
     suffix: (
       <span className="flex flex-col items-end gap-x0_5">
         <span className="flex items-center gap-x2 max-[359px]:flex-col max-[359px]:items-end max-[359px]:gap-x0_5">
-          <Badge tone={isBuy(task) ? "positive" : "critical"} variant="outline">
+          <Badge tone={TRADE_BADGE_TONE[task.action]} variant="outline">
             {isBuy(task) ? m.rebalancing_task_buy() : m.rebalancing_task_sell()}
           </Badge>
           <TaskQuantity task={task} />
