@@ -19,10 +19,10 @@ function WithBottomSlot({ children }: { children: ReactNode }) {
 const amountBox = () => screen.getByRole("textbox", { name: "목표 금액" }) as HTMLInputElement;
 
 describe("goalNewText", () => {
-  it("plants the first seed", () => {
+  it("plants the first seed without a note on top", () => {
     expect(goalNewText(undefined)).toEqual({
       title: "씨앗 심기",
-      description: "목표에 가까워질수록 식물이 자라요.",
+      description: null,
     });
   });
 
@@ -95,7 +95,7 @@ describe("GoalAmountField", () => {
 
 describe("GoalNewForm", () => {
   const props = {
-    description: "목표에 가까워질수록 식물이 자라요.",
+    description: null,
     initialKind: "tree" as const,
     progress: INITIAL_PLANT_PROGRESS,
     valuation: { value: 1_000_000, pricesComplete: true },

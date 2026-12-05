@@ -442,7 +442,6 @@ registerBundledCopy("ko", {
   portfolios_goal_error_prices_loading: "시세를 불러오는 중이에요",
   portfolios_goal_error_ripe: "목표를 달성했어요 — 다음 목표를 정해요",
   portfolios_goal_growth_hint: "목표에 가까워질수록 자라요. 처음엔 빨리, 목표에 가까울수록 천천히 자라고, 포트폴리오가 기준 안이어야 자라요.",
-  portfolios_goal_new_description: "목표에 가까워질수록 식물이 자라요.",
   portfolios_goal_new_description_harvested: "목표를 달성했어요. 이제 하고 싶었던 일을 해 보세요. 다음 목표도 정할 수 있어요.",
   portfolios_goal_new_description_harvested_wish: "목표를 달성했어요. 이제 \"{wish}\" 해 보세요. 다음 목표도 정할 수 있어요.",
   portfolios_goal_new_kind_label: "식물 종류",
@@ -2340,9 +2339,6 @@ export const m = {
   /** 목표에 가까워질수록 자라요. 처음엔 빨리, 목표에 가까울수록 천천히 자라고, 포트폴리오가 기준 안이어야 자라요. */
   portfolios_goal_growth_hint: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_growth_hint", inputs, options),
-  /** 목표에 가까워질수록 식물이 자라요. */
-  portfolios_goal_new_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_goal_new_description", inputs, options),
   /** 목표를 달성했어요. 이제 하고 싶었던 일을 해 보세요. 다음 목표도 정할 수 있어요. */
   portfolios_goal_new_description_harvested: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_new_description_harvested", inputs, options),

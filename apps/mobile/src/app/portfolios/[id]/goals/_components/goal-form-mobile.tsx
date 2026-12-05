@@ -91,16 +91,16 @@ function NotFound({ title }: { title: string }) {
   );
 }
 
-/** 목표 만들기 화면의 제목·설명. 방금 수확했으면(`harvestedWish` 가 있으면) 다시 심기. */
+/**
+ * 목표 만들기 화면의 제목·설명. 방금 목표를 이뤘으면(`harvestedWish` 가 있으면) 다시 심기 — 그때만 맨 위 설명이 있다
+ * (처음 심을 때는 목표 금액 아래 설명이 같은 말을 한다).
+ */
 export function goalNewText(harvestedWish: string | undefined): {
   title: string;
-  description: string;
+  description: string | null;
 } {
   if (harvestedWish === undefined) {
-    return {
-      title: m.portfolios_goal_new_title(),
-      description: m.portfolios_goal_new_description(),
-    };
+    return { title: m.portfolios_goal_new_title(), description: null };
   }
   return {
     title: m.portfolios_goal_new_title_again(),
@@ -249,7 +249,8 @@ export function GoalNewForm({
   valuation,
   onPlant,
 }: {
-  description: string;
+  /** 맨 위 설명 (없으면 그리지 않는다). */
+  description: string | null;
   initialKind: PlantKind;
   progress: Pick<PlantProgress, "goalHistory" | "fruitGoal">;
   valuation: Pick<PortfolioValuation, "value" | "pricesComplete">;
@@ -275,7 +276,7 @@ export function GoalNewForm({
 
   return (
     <div className="px-x4 pt-x4 pb-x6">
-      <p className="t4-regular text-fg-neutral-subtle pb-x3">{description}</p>
+      {description && <p className="t4-regular text-fg-neutral-subtle pb-x3">{description}</p>}
       <div className="flex flex-col items-center gap-x3 pb-x4">
         <PlantAvatar stage="sapling" kind={kind} size={72} />
         <SegmentedControl

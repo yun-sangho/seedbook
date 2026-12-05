@@ -249,7 +249,6 @@
   "portfolios_goal_edit_save": "저장",
   "portfolios_goal_new_title": "씨앗 심기",
   "portfolios_goal_new_title_again": "다시 씨앗 심기",
-  "portfolios_goal_new_description": "목표에 가까워질수록 식물이 자라요.",
   "portfolios_goal_new_description_harvested": "목표를 달성했어요. 이제 하고 싶었던 일을 해 보세요. 다음 목표도 정할 수 있어요.",
   "portfolios_goal_new_description_harvested_wish": "목표를 달성했어요. 이제 \"{wish}\" 해 보세요. 다음 목표도 정할 수 있어요.",
   "portfolios_goal_new_kind_label": "식물 종류",
