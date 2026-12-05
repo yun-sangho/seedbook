@@ -4,7 +4,6 @@ import { EmptyLine, TabToolbar } from "@mobile/components/mobile/detail-layout";
 import { HoldingsPriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
-import type { ValuedAccount } from "@mobile/features/investments/types/types";
 import { useTotalValueRecords } from "@mobile/features/investments/utils/account-value-records";
 import { summarizeAccounts } from "@mobile/features/investments/utils/summarize-accounts";
 import {
@@ -12,6 +11,11 @@ import {
   type TotalValueRow,
 } from "@mobile/features/investments/utils/total-value-rows";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
+import { PortfolioPlantAvatar } from "@mobile/features/portfolio/components/portfolio-plant-avatar";
+import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { goalPeriod, goalSeasons, pastGoals } from "@mobile/features/portfolio/utils/goal-seasons";
+import { usePortfolioPlantViews } from "@mobile/features/portfolio/utils/use-portfolio-plants";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import {
   ChipTabsContent,
@@ -32,11 +36,11 @@ export function monthLabel(yearMonth: string): string {
   return m.accounts_monthly_month({ year: Number(year), month: Number(month) });
 }
 
-type Tab = "summary" | "records";
+type Tab = "goals" | "records";
 
 /**
- * 총 평가금액 화면 (`/accounts/total`, 홈 바텀시트의 총액 줄): 맨 위에 모든 자산을 합친 지금 총액·수익 (만원으로 줄인 값을
- * 크게, 원 단위 금액을 그 옆에 작게), 그 아래 계좌 상세처럼 칩 탭 — "요약" (투자원금·현금성 자산, 계좌마다 금액·비중) 과
+ * 한눈에 보기 화면 (`/accounts/total`, 홈 바텀시트의 총액 줄): 맨 위에 모든 자산을 합친 지금 총액·수익 (만원으로 줄인 값을
+ * 크게, 원 단위 금액을 그 옆에 작게), 그 아래 계좌 상세처럼 칩 탭 — "목표" (진행 중인 목표와 이룬 목표) 와
  * "기록" (월별 총액 — `total_value_record`, 하루 한 줄. 달을 누르면 그달 일별 총액 화면 `/accounts/total/:month`).
  */
 export function TotalValueMobile() {
@@ -45,7 +49,7 @@ export function TotalValueMobile() {
   // 저장된 평가금액이 아니라 지금 시세로 다시 계산한 금액 (홈·계좌 상세와 같은 값).
   const investments = useLiveAccounts(storedInvestments);
   const totals = useMemo(() => summarizeAccounts(investments), [investments]);
-  const [tab, setTab] = useState<Tab>("summary");
+  const [tab, setTab] = useState<Tab>("goals");
 
   return (
     <div className="pb-x4">
@@ -73,16 +77,12 @@ export function TotalValueMobile() {
       >
         <div className="pt-x3">
           <ChipTabsList>
-            <ChipTabsTrigger value="summary">{m.accounts_total_tab_summary()}</ChipTabsTrigger>
+            <ChipTabsTrigger value="goals">{m.accounts_overview_tab_goals()}</ChipTabsTrigger>
             <ChipTabsTrigger value="records">{m.accounts_total_tab_records()}</ChipTabsTrigger>
           </ChipTabsList>
         </div>
-        <ChipTabsContent value="summary">
-          <TotalSummary
-            investments={investments}
-            principal={totals.initial}
-            total={totals.current}
-          />
+        <ChipTabsContent value="goals">
+          <Goals />
         </ChipTabsContent>
         <ChipTabsContent value="records">
           <MonthlyTotals />
@@ -93,52 +93,87 @@ export function TotalValueMobile() {
 }
 
 /**
- * 요약 탭 — 지금 총 자산 상태: 투자원금·현금성 자산 합, 그리고 계좌마다 평가금액과 전체에서의 비중 (큰 순). 계좌를 누르면
- * 그 계좌 상세.
+ * 목표 탭 — 진행 중인 목표 (목표 금액을 정해 자라는 중이거나 열매가 열린 포트폴리오) 와 이룬(수확한) 목표. 진행 중은
+ * 포트폴리오 목록과 같은 식물 아바타·이름·목표 금액·진행률 (열매가 열렸으면 "수확할 수 있어요"), 누르면 그 포트폴리오.
+ * 이룬 목표는 최근 수확부터 포트폴리오 이름·기간·금액, 누르면 그 목표 페이지 (`/portfolios/:id/goals/:goal`).
  */
-function TotalSummary({
-  investments,
-  principal,
-  total,
-}: {
-  investments: ValuedAccount[];
-  principal: number;
-  total: number;
-}) {
+function Goals() {
+  const copyVersion = useCopyVersion();
   const { push } = useFlow();
-  const cash = useMemo(
-    () =>
-      investments.reduce(
-        (sum, inv) => sum + inv.cashItems.reduce((acc, c) => acc + (c.amount || 0), 0),
-        0
-      ),
-    [investments]
-  );
-  const accounts = useMemo(() => [...investments].sort((a, b) => b.value - a.value), [investments]);
+  const portfolios = usePortfolioStore((s) => s.portfolios);
+  const { plants } = usePortfolioPlantViews();
+  const current = useMemo(() => {
+    const byId = new Map(portfolios.map((p) => [p.id, p]));
+    return plants.flatMap((plant) => {
+      const portfolio = byId.get(plant.portfolioId);
+      const inProgress = plant.ripe || (!plant.empty && plant.finalGoalAmount !== null);
+      return portfolio && inProgress ? [{ plant, portfolio }] : [];
+    });
+  }, [plants, portfolios]);
+  // 기간·단계 이름이 카탈로그 문구라 문구가 바뀌면 다시 만든다.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: copyVersion 은 받은 문구로 다시 만들기 위한 의존성
+  const achieved = useMemo(() => achievedGoals(portfolios), [copyVersion, portfolios]);
+
+  if (current.length === 0 && achieved.length === 0) {
+    return <EmptyLine>{m.accounts_overview_goals_empty()}</EmptyLine>;
+  }
   return (
     <>
-      <List className="pt-x2">
-        <AmountLine label={m.accounts_detail_principal_label()} value={principal} />
-        <AmountLine label={m.accounts_detail_cash_label()} value={cash} />
-      </List>
-      {accounts.length > 0 && (
+      {current.length > 0 && (
         <>
-          <TabToolbar meta={m.accounts_list_count({ count: accounts.length })} />
+          <TabToolbar meta={m.accounts_overview_goals_current()} />
           <List>
-            {accounts.map((inv) => (
+            {current.map(({ plant, portfolio }) => (
               <ListButtonItem
-                key={inv.id}
-                title={inv.accountName}
-                onClick={() => push("AccountDetail", { id: inv.id })}
+                key={plant.portfolioId}
+                alignItems="center"
+                onClick={() => push("PortfolioDetail", { id: plant.portfolioId })}
+                prefix={
+                  <PortfolioPlantAvatar
+                    portfolio={portfolio}
+                    size={44}
+                    needsRebalance={plant.rebalancing === "needs-rebalancing"}
+                  />
+                }
+                title={<span className="t5-bold block truncate">{plant.name}</span>}
+                detail={
+                  plant.finalGoalAmount !== null
+                    ? m.accounts_overview_goal_amount({
+                        amount: numberToKorean(plant.finalGoalAmount),
+                      })
+                    : undefined
+                }
                 suffix={
                   <span className="flex items-center gap-x2">
-                    <span className="block text-right">
-                      <span className="t4-medium text-fg-neutral block tabular-nums">
-                        {numberToKorean(inv.value) || m.common_zero_won()}
-                      </span>
-                      <span className="t2-regular text-fg-neutral-subtle block tabular-nums">
-                        {formatShare(inv.value, total)}
-                      </span>
+                    <span className="t5-bold text-fg-neutral tabular-nums">
+                      {plant.ripe ? m.portfolios_goal_period_ripe() : `${plant.goalPercent ?? 0}%`}
+                    </span>
+                    {chevron}
+                  </span>
+                }
+              />
+            ))}
+          </List>
+        </>
+      )}
+      {achieved.length > 0 && (
+        <>
+          <TabToolbar meta={m.accounts_overview_goals_achieved()} />
+          <List>
+            {achieved.map(({ portfolio, goal }) => (
+              <ListButtonItem
+                key={goal.key}
+                onClick={() => push("PortfolioGoal", { id: portfolio.id, goal: goal.key })}
+                title={
+                  <span className="t5-bold block truncate">
+                    {portfolio.name || m.home_garden_unnamed_portfolio()}
+                  </span>
+                }
+                detail={<span className="tabular-nums">{goalPeriod(goal)}</span>}
+                suffix={
+                  <span className="flex items-center gap-x2">
+                    <span className="t4-medium text-fg-neutral tabular-nums">
+                      {numberToKorean(goal.amount) || m.common_zero_won()}
                     </span>
                     {chevron}
                   </span>
@@ -152,21 +187,11 @@ function TotalSummary({
   );
 }
 
-/** 금액 한 줄 — 계좌 상세 머리의 투자원금·현금성 자산 줄과 같은 모양 (누르지 않는다). */
-function AmountLine({ label, value }: { label: string; value: number }) {
-  return (
-    <ListItem
-      title={<span className="t5-regular text-fg-neutral-muted">{label}</span>}
-      suffix={
-        <span className="t5-medium text-fg-neutral tabular-nums">{formatSignedWon(value)}</span>
-      }
-    />
-  );
-}
-
-/** 전체에서의 비중 — "38%" (전체가 0원이면 0%). */
-function formatShare(value: number, total: number): string {
-  return `${total > 0 ? Math.round((value / total) * 100) : 0}%`;
+/** 모든 포트폴리오의 이룬(수확한) 목표 — 최근 수확부터. */
+function achievedGoals(portfolios: PortfolioItem[]) {
+  return portfolios
+    .flatMap((portfolio) => pastGoals(goalSeasons(portfolio)).map((goal) => ({ portfolio, goal })))
+    .sort((a, b) => (b.goal.endDay ?? "").localeCompare(a.goal.endDay ?? ""));
 }
 
 /** 기록 탭 — 월별 총액 (최근 달부터). 달을 누르면 그달 일별 총액 화면. */

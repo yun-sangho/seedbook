@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { kstDay } from "@mobile/features/garden/utils/basket";
 import type { PlantProgress } from "@mobile/features/portfolio/types/types";
+import { kstDay } from "@mobile/features/portfolio/utils/goal-seasons";
 import {
   WISH_MAX_LENGTH,
   wishError,

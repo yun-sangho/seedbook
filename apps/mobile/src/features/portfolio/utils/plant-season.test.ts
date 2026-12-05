@@ -81,8 +81,8 @@ describe("nextGoalError", () => {
   });
 
   it("explains each error", () => {
-    expect(nextGoalErrorMessage("invalid")).toBe("목표 금액을 1원 이상으로 입력해 주세요");
-    expect(nextGoalErrorMessage("ripe")).toBe("열매가 열렸어요 — 수확한 뒤 새 목표를 정해요");
+    expect(nextGoalErrorMessage("invalid")).toBe("목표 금액을 1만원 이상으로 입력해 주세요");
+    expect(nextGoalErrorMessage("ripe")).toBe("목표를 달성했어요 — 다음 목표를 정해요");
     expect(nextGoalErrorMessage("prices-loading")).toBe("시세를 불러오는 중이에요");
     expect(nextGoalErrorMessage("not-above-value")).toBe("지금 평가금액보다 큰 금액을 적어 주세요");
   });

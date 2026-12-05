@@ -3,7 +3,7 @@ import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { m } from "@seedbook/domain/copy";
-import { formatMoneyDraft, moneyDraftReading } from "./input-format";
+import { formatMoneyDraft, manwonDraftReading, moneyDraftReading } from "./input-format";
 
 interface MoneyFieldProps {
   /**
@@ -23,6 +23,11 @@ interface MoneyFieldProps {
   clearable?: boolean;
   /** 만원 단위 읽기 뒤에 " · " 로 이어 붙일 설명들. 읽기와 같은 줄에 둬서 설명이 여러 줄로 늘지 않게 한다. */
   hints?: React.ReactNode[];
+  /**
+   * 칸에 적는 단위. `manwon` 이면 만원 수를 적고 (끝에 "만원"), 1억 이상일 때만 아래에 읽기("1억 5,000만원")를
+   * 보여준다. 값은 그대로 적은 숫자라 원으로 바꾸는 것은 호출측이 한다.
+   */
+  unit?: "won" | "manwon";
 }
 
 /**
@@ -39,16 +44,17 @@ export function MoneyField({
   autoFocus,
   clearable = false,
   hints = [],
+  unit = "won",
 }: MoneyFieldProps) {
   useCopyVersion();
-  const reading = moneyDraftReading(value);
+  const reading = unit === "won" ? moneyDraftReading(value) : manwonDraftReading(value);
   const showClear = clearable && !readOnly && value !== "";
   return (
     <TextField
       label={label}
       value={value}
       onValueChange={({ value: next }) => onValueChange(formatMoneyDraft(next))}
-      suffix={m.common_money_unit()}
+      suffix={unit === "won" ? m.common_money_unit() : m.common_money_unit_manwon()}
       description={
         <DescriptionLine
           items={[

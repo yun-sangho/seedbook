@@ -1,6 +1,6 @@
 import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
 import { describe, expect, it } from "vitest";
-import { amountPresetSteps, goalPresetBase, goalPresets } from "./goal-presets";
+import { goalFromIncrease, goalPresetBase } from "./goal-presets";
 import { nextGoalError } from "./plant-season";
 
 describe("goalPresetBase", () => {
@@ -17,68 +17,42 @@ describe("goalPresetBase", () => {
   });
 });
 
-describe("amountPresetSteps", () => {
-  it("is +100만 · +500만 · +1,000만 for a value in the 천만 range", () => {
-    expect(amountPresetSteps(34_000_000)).toEqual([1_000_000, 5_000_000, 10_000_000]);
-  });
-
-  it("scales up for a value in the 억 range", () => {
-    expect(amountPresetSteps(120_000_000)).toEqual([10_000_000, 50_000_000, 100_000_000]);
-  });
-
-  it("scales down for a value in the 백만 range", () => {
-    expect(amountPresetSteps(3_200_000)).toEqual([100_000, 500_000, 1_000_000]);
-  });
-
-  it("is exact at a power of ten", () => {
-    expect(amountPresetSteps(10_000_000)).toEqual([1_000_000, 5_000_000, 10_000_000]);
-  });
-
-  it("never goes below 1만 steps", () => {
-    expect(amountPresetSteps(50_000)).toEqual([10_000, 50_000, 100_000]);
-  });
-
-  it("uses the 천만 range steps when there is no value", () => {
-    expect(amountPresetSteps(0)).toEqual([1_000_000, 5_000_000, 10_000_000]);
-  });
-});
-
-describe("goalPresets", () => {
-  it("lists +5% · +10% · +20% · +50% and three amounts, rounded up to 만원", () => {
-    expect(goalPresets(12_345_678).map((p) => [p.key, p.amount])).toEqual([
-      ["percent-5", 12_970_000],
-      ["percent-10", 13_590_000],
-      ["percent-20", 14_820_000],
-      ["percent-50", 18_520_000],
-      ["amount-1000000", 13_350_000],
-      ["amount-5000000", 17_350_000],
-      ["amount-10000000", 22_350_000],
-    ]);
+describe("goalFromIncrease", () => {
+  it("adds a percent to the current value, rounded up to 만원", () => {
+    expect(goalFromIncrease(12_345_678, "percent", 10)).toBe(13_590_000);
+    expect(goalFromIncrease(12_345_678, "percent", 2.5)).toBe(12_660_000);
   });
 
   it("does not round an exact 만원 amount up (no float error)", () => {
-    expect(goalPresets(1_000_000).find((p) => p.key === "percent-10")?.amount).toBe(1_100_000);
+    expect(goalFromIncrease(1_000_000, "percent", 10)).toBe(1_100_000);
   });
 
-  it("leaves out percent presets when there is no value", () => {
-    expect(goalPresets(0).map((p) => p.key)).toEqual([
-      "amount-1000000",
-      "amount-5000000",
-      "amount-10000000",
-    ]);
+  it("adds an amount in 만원 to the current value, rounded up to 만원", () => {
+    expect(goalFromIncrease(12_345_678, "amount", 100)).toBe(13_350_000);
+    expect(goalFromIncrease(0, "amount", 50)).toBe(500_000);
+  });
+
+  it("has no goal without something to add", () => {
+    expect(goalFromIncrease(1_000_000, "amount", 0)).toBeNull();
+    expect(goalFromIncrease(1_000_000, "percent", Number.NaN)).toBeNull();
   });
 });
 
-describe("goal presets and the goal rule", () => {
+describe("goal increases and the goal rule", () => {
   it.each([
-    0, 1, 9_999, 10_000, 999_999, 1_000_000, 1_234_567.6, 9_740_000, 12_345_678, 99_999_999,
+    1, 9_999, 10_000, 999_999, 1_000_000, 1_234_567.6, 9_740_000, 12_345_678, 99_999_999,
     100_000_000, 123_456_789_012,
-  ])("every preset for a value of %s is above it", (value) => {
+  ])("a goal from any increase on a value of %s is above it", (value) => {
     const valuation = { value, pricesComplete: true };
-    const base = goalPresetBase(valuation);
-    expect(base).not.toBeNull();
-    for (const preset of goalPresets(base ?? 0)) {
-      expect(nextGoalError(INITIAL_PLANT_PROGRESS, preset.amount, valuation)).toBeNull();
+    const base = goalPresetBase(valuation) ?? 0;
+    const goals = [
+      goalFromIncrease(base, "percent", 0.1),
+      goalFromIncrease(base, "percent", 10),
+      goalFromIncrease(base, "amount", 1),
+      goalFromIncrease(base, "amount", 1_000),
+    ];
+    for (const goal of goals) {
+      expect(nextGoalError(INITIAL_PLANT_PROGRESS, goal ?? 0, valuation)).toBeNull();
     }
   });
 });

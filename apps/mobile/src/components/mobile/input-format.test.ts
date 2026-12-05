@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatMoneyDraft,
+  manwonDraftReading,
   moneyDraftReading,
   sanitizePercentDraft,
   signMoneyDraft,
@@ -67,6 +68,17 @@ describe("moneyDraftReading", () => {
   it("shows nothing for empty or zero input", () => {
     expect(moneyDraftReading("")).toBeUndefined();
     expect(moneyDraftReading("0")).toBeUndefined();
+  });
+});
+
+describe("manwonDraftReading", () => {
+  it("reads 1억 and above", () => {
+    expect(manwonDraftReading("15,000")).toBe("1억5,000만원");
+  });
+
+  it("says nothing below 1억 — the field already reads as 만원", () => {
+    expect(manwonDraftReading("9,999")).toBeUndefined();
+    expect(manwonDraftReading("")).toBeUndefined();
   });
 });
 

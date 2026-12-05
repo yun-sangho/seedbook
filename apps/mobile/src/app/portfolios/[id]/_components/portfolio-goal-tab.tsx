@@ -73,7 +73,7 @@ export function PortfolioGoalTab({
   );
 }
 
-/** 식물 이름·단계·상태(시듦·비)와 목표 도달 막대, 필요한 버튼. */
+/** 식물 이름·단계·상태(시듦·비)와 목표 도달 막대, 필요한 버튼. 목표를 이뤘으면 하고 싶은 일을 권하는 한 줄. */
 function PlantSummary({
   plant,
   onAction,
@@ -102,6 +102,12 @@ function PlantSummary({
           )}
         >
           {condition}
+        </p>
+      )}
+      {plant.ripe && plant.wish && (
+        // 목표를 이뤘으면 적어 둔 하고 싶은 일을 해 보라고 권한다 (적지 않았으면 말하지 않는다).
+        <p className="t4-regular text-fg-neutral-muted mt-x1">
+          {m.portfolios_detail_plant_ripe_wish({ wish: plant.wish })}
         </p>
       )}
       {!plant.ripe && !plant.empty && (

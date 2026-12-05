@@ -1,5 +1,10 @@
 import { numberToKorean, parseNumericString } from "@mobile/utils/number-format";
 
+/** 1만원 (원). */
+export const WON_PER_MANWON = 10_000;
+/** 1억 = 10,000만원. */
+const MANWON_PER_EOK = 10_000;
+
 /** 만원 단위 읽기는 1만원부터 의미가 있다 — 그보다 작으면 "0원" 이 되어 입력값과 어긋난다. */
 const MIN_READABLE_WON = 10_000;
 
@@ -32,4 +37,11 @@ export function moneyDraftReading(draft: string): string | undefined {
   const won = parseNumericString(draft);
   if (!Number.isFinite(won) || won < MIN_READABLE_WON) return undefined;
   return numberToKorean(won);
+}
+
+/** 만원 칸의 읽기 — 1억 이상만 ("15,000" → "1억 5,000만원"). 그보다 작으면 칸의 숫자와 같은 말이라 두지 않는다. */
+export function manwonDraftReading(draft: string): string | undefined {
+  const manwon = parseNumericString(draft);
+  if (!Number.isFinite(manwon) || manwon < MANWON_PER_EOK) return undefined;
+  return numberToKorean(manwon * WON_PER_MANWON);
 }

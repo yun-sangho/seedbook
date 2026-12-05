@@ -187,7 +187,7 @@ describe("goalPeriod", () => {
 
   it("says the fruit can be harvested", () => {
     expect(goalPeriod({ startDay: "2026.01.01", endDay: null, status: "ripe" })).toBe(
-      "2026.01.01 ~ 수확할 수 있어요"
+      "2026.01.01 ~ 목표를 달성했어요"
     );
   });
 

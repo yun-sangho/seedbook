@@ -3,7 +3,14 @@ import { BottomActionSlotContext } from "@mobile/components/mobile/bottom-action
 import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { GoalAmountField, GoalEditForm, GoalNewForm, goalNewText } from "./goal-form-mobile";
+import {
+  EMPTY_GOAL_INCREASE,
+  GoalAmountField,
+  GoalEditForm,
+  type GoalIncrease,
+  GoalNewForm,
+  goalNewText,
+} from "./goal-form-mobile";
 
 /** 화면 셸처럼 하단 고정 버튼 자리를 준다. */
 function WithBottomSlot({ children }: { children: ReactNode }) {
@@ -16,93 +23,89 @@ function WithBottomSlot({ children }: { children: ReactNode }) {
   );
 }
 
-const amountBox = () => screen.getByRole("textbox", { name: "목표 금액" }) as HTMLInputElement;
-
 describe("goalNewText", () => {
-  it("plants the first seed", () => {
+  it("plants the first seed without a note on top", () => {
     expect(goalNewText(undefined)).toEqual({
       title: "씨앗 심기",
-      description: "목표에 닿으면 열매를 수확해 바구니에 담아요.",
+      description: null,
     });
   });
 
   it("plants again right after a harvest, naming the harvested wish", () => {
     expect(goalNewText("제주 여행")).toEqual({
       title: "다시 씨앗 심기",
-      description:
-        '"제주 여행" 열매를 바구니에 담았어요. 다음에 키울 식물과 하고 싶은 일을 정해요.',
+      description: '목표를 달성했어요. 이제 "제주 여행" 해 보세요. 다음 목표도 정할 수 있어요.',
     });
   });
 
   it("plants again after harvesting a goal without a wish", () => {
     expect(goalNewText("").description).toBe(
-      "열매를 바구니에 담았어요. 다음에 키울 식물과 하고 싶은 일을 정해요."
+      "목표를 달성했어요. 이제 하고 싶었던 일을 해 보세요. 다음 목표도 정할 수 있어요."
     );
   });
 });
 
 /** 목표 금액 칸을 화면처럼 상태와 함께 그린다. */
 function Field({ base }: { base: number | null }) {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState<GoalIncrease>(EMPTY_GOAL_INCREASE);
   return <GoalAmountField value={value} onValueChange={setValue} base={base} />;
 }
 
+const percentBox = () => screen.getByRole("textbox", { name: "더 모을 비율" }) as HTMLInputElement;
+const amountBox = () => screen.getByRole("textbox", { name: "더 모을 금액" }) as HTMLInputElement;
+const chooseAmount = () => fireEvent.click(screen.getByRole("radio", { name: "금액 더 모으기" }));
+
 describe("GoalAmountField", () => {
-  it("puts the base plus the percent into the field, rounded up to 만원", () => {
+  it("starts with a percent to add and shows the current value", () => {
     render(<Field base={12_345_678} />);
-    fireEvent.click(screen.getByRole("radio", { name: "+10%" }));
-    expect(amountBox().value).toBe("13,590,000");
-    expect((screen.getByRole("radio", { name: "+10%" }) as HTMLInputElement).checked).toBe(true);
+    expect(percentBox().value).toBe("");
+    expect(screen.getByText("현재 1,234만원")).toBeTruthy();
   });
 
-  it("replaces the field instead of adding up", () => {
-    render(<Field base={10_000_000} />);
-    fireEvent.click(screen.getByRole("radio", { name: "+500만원" }));
-    fireEvent.click(screen.getByRole("radio", { name: "+100만원" }));
-    expect(amountBox().value).toBe("11,000,000");
-  });
-
-  it("scales the amount presets to the base", () => {
-    render(<Field base={150_000_000} />);
-    expect(screen.getByRole("radio", { name: "+1,000만원" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "+5,000만원" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "+1억원" })).toBeTruthy();
-  });
-
-  it("tells the base the presets add to", () => {
+  it("shows the goal from a percent, rounded up to 만원", () => {
     render(<Field base={12_345_678} />);
-    expect(screen.getByText("1,234만원 기준")).toBeTruthy();
+    fireEvent.change(percentBox(), { target: { value: "10" } });
+    expect(screen.getByText("현재 1,234만원 → 목표 1,359만원")).toBeTruthy();
   });
 
-  it("unselects the chip once the amount is typed by hand", () => {
+  it("takes a typed percent", () => {
     render(<Field base={10_000_000} />);
-    fireEvent.click(screen.getByRole("radio", { name: "+5%" }));
-    fireEvent.change(amountBox(), { target: { value: "10,600,000" } });
-    expect(screen.getAllByRole("radio").some((r) => (r as HTMLInputElement).checked)).toBe(false);
+    fireEvent.change(percentBox(), { target: { value: "15" } });
+    expect(screen.getByText("현재 1,000만원 → 목표 1,150만원")).toBeTruthy();
   });
 
-  it("has only amount presets without a value", () => {
-    render(<Field base={0} />);
+  it("switches to an amount in 만원 and clears the field", () => {
+    render(<Field base={10_000_000} />);
+    fireEvent.change(percentBox(), { target: { value: "15" } });
+    chooseAmount();
+    expect(amountBox().value).toBe("");
+    expect(screen.getByText("만원")).toBeTruthy();
+    fireEvent.change(amountBox(), { target: { value: "250" } });
+    expect(screen.getByText("현재 1,000만원 → 목표 1,250만원")).toBeTruthy();
+  });
+
+  it("has no chips", () => {
+    render(<Field base={10_000_000} />);
     expect(screen.queryByRole("radio", { name: "+5%" })).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "+100만원" }));
-    expect(amountBox().value).toBe("1,000,000");
+    chooseAmount();
+    expect(screen.queryByRole("radio", { name: "+100만원" })).toBeNull();
   });
 
-  it("has no presets while prices are loading", () => {
+  it("shows no goal while prices are loading", () => {
     render(<Field base={null} />);
-    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(screen.queryByText(/현재/)).toBeNull();
   });
 });
 
 describe("GoalNewForm", () => {
   const props = {
-    description: "목표에 닿으면 열매를 수확해 바구니에 담아요.",
+    description: null,
     initialKind: "tree" as const,
     progress: INITIAL_PLANT_PROGRESS,
     valuation: { value: 1_000_000, pricesComplete: true },
   };
 
-  it("plants a seed of the chosen kind with a preset goal and a wish", () => {
+  it("plants a seed of the chosen kind with a percent goal and a wish", () => {
     const onPlant = vi.fn();
     render(
       <WithBottomSlot>
@@ -110,7 +113,7 @@ describe("GoalNewForm", () => {
       </WithBottomSlot>
     );
     fireEvent.click(screen.getByRole("radio", { name: "고사리" }));
-    fireEvent.click(screen.getByRole("radio", { name: "+20%" }));
+    fireEvent.change(percentBox(), { target: { value: "20" } });
     fireEvent.change(screen.getByLabelText("이루면 하고 싶은 일"), {
       target: { value: "부모님과 제주 여행" },
     });
@@ -122,20 +125,20 @@ describe("GoalNewForm", () => {
     });
   });
 
-  it("refuses a goal not above the current value", () => {
+  it("plants the current value plus an amount typed in 만원", () => {
     const onPlant = vi.fn();
     render(
       <WithBottomSlot>
         <GoalNewForm {...props} onPlant={onPlant} />
       </WithBottomSlot>
     );
-    fireEvent.change(amountBox(), { target: { value: "500,000" } });
+    chooseAmount();
+    fireEvent.change(amountBox(), { target: { value: "150" } });
     fireEvent.click(screen.getByRole("button", { name: "심기" }));
-    expect(screen.getByText("지금 평가금액보다 큰 금액을 적어 주세요")).toBeTruthy();
-    expect(onPlant).not.toHaveBeenCalled();
+    expect(onPlant).toHaveBeenCalledWith({ plantKind: "tree", wish: "", goalAmount: 2_500_000 });
   });
 
-  it("needs a goal", () => {
+  it("needs something to add", () => {
     const onPlant = vi.fn();
     render(
       <WithBottomSlot>
@@ -143,7 +146,7 @@ describe("GoalNewForm", () => {
       </WithBottomSlot>
     );
     fireEvent.click(screen.getByRole("button", { name: "심기" }));
-    expect(screen.getByText("목표 금액을 1원 이상으로 입력해 주세요")).toBeTruthy();
+    expect(screen.getByText("얼마나 더 모을지 적어 주세요")).toBeTruthy();
     expect(onPlant).not.toHaveBeenCalled();
   });
 });
@@ -156,7 +159,7 @@ describe("GoalEditForm", () => {
     goalAmount: 1_250_000,
   };
 
-  it("starts from the current goal and saves the preset", () => {
+  it("starts from how much the current goal adds and saves a percent", () => {
     const onSave = vi.fn();
     render(
       <WithBottomSlot>
@@ -167,8 +170,9 @@ describe("GoalEditForm", () => {
         />
       </WithBottomSlot>
     );
-    expect(amountBox().value).toBe("2,000,000");
-    fireEvent.click(screen.getByRole("radio", { name: "+50%" }));
+    expect(amountBox().value).toBe("100");
+    fireEvent.click(screen.getByRole("radio", { name: "% 더 모으기" }));
+    fireEvent.change(percentBox(), { target: { value: "50" } });
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
     expect(onSave).toHaveBeenCalledWith(1_500_000);
   });
