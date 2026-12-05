@@ -621,7 +621,6 @@
   "accounts_list_sort_value_asc": "평가액 낮은 순",
   "accounts_list_monthly_empty": "아직 기록이 없어요.",
   "accounts_total_title": "총 평가금액",
-  "accounts_total_row_profit": "수익 {profit} ({rate})",
   "accounts_total_empty": "아직 기록이 없어요. 하루에 한 줄씩 남아요.",
   "accounts_list_holdings_empty": "보유 종목이 없습니다.",
   "accounts_list_holdings_count": "{count}종목",

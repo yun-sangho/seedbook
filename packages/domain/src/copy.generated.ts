@@ -118,7 +118,6 @@ registerBundledCopy("ko", {
   accounts_sort_default: "기본 순서",
   accounts_tab_label: "계좌",
   accounts_total_empty: "아직 기록이 없어요. 하루에 한 줄씩 남아요.",
-  accounts_total_row_profit: "수익 {profit} ({rate})",
   accounts_total_title: "총 평가금액",
   common_app_lock_label: "앱 잠금",
   common_app_lock_reason: "자산 정보를 보려면 잠금을 해제하세요",
@@ -1369,9 +1368,6 @@ export const m = {
   /** 아직 기록이 없어요. 하루에 한 줄씩 남아요. */
   accounts_total_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_total_empty", inputs, options),
-  /** 수익 {profit} ({rate}) */
-  accounts_total_row_profit: (inputs: { profit: CopyValue; rate: CopyValue }, options?: CopyOptions): string =>
-    copyText("accounts_total_row_profit", inputs, options),
   /** 총 평가금액 */
   accounts_total_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_total_title", inputs, options),

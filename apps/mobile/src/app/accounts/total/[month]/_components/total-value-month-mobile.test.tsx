@@ -40,7 +40,7 @@ describe("TotalValueMonthMobile", () => {
   it("shows the month-end total and the change from the month before on top", () => {
     render(<TotalValueMonthMobile month="2026-11" />);
 
-    expect(screen.getByText("130만원")).toBeTruthy();
+    expect(screen.getByText("1,300,000원")).toBeTruthy();
     expect(screen.getByText(/이전 달보다 \+300,000원/)).toBeTruthy();
   });
 
@@ -49,8 +49,9 @@ describe("TotalValueMonthMobile", () => {
 
     const days = screen.getAllByText(/11월 \d+일/).map((el) => el.textContent);
     expect(days).toEqual(["11월 30일 (월)", "11월 2일 (월)"]);
-    expect(screen.getByText("+200,000원 (+18.18%)")).toBeTruthy();
-    expect(screen.getByText("+100,000원 (+10.00%)")).toBeTruthy();
+    expect(screen.getByText("+20만원 (+18.18%)")).toBeTruthy();
+    expect(screen.getByText("+10만원 (+10.00%)")).toBeTruthy();
+    expect(screen.queryByText(/수익/)).toBeNull();
     expect(screen.queryByText(/10월 31일/)).toBeNull();
   });
 
