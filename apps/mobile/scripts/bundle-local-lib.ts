@@ -127,6 +127,13 @@ export type PublishState = {
   serverFirst: boolean;
   /** 이 번들의 동기화 `SCHEMA_VERSION` (`packages/domain/src/version.ts`) */
   schemaVersion: number;
+  /** 이 번들의 `MIN_SCHEMA` — 이 번들이 쓰는 기기 행의 버전 (`record-store.ts`) */
+  minSchema: number;
+  /**
+   * 옛 스키마 버전 → 그 버전의 앱이 이 번들이 쓴 기기 행을 읽지 못하게 하는 정의 변경 (`pnpm --filter
+   * @seedbook/domain schema:old-app-reads`, `unreadableByOldApp`). 확인하지 못했으면 null.
+   */
+  oldAppUnreadable: Readonly<Record<number, readonly string[]>> | null;
   /** 아직 기기에 남은 스토어 빌드 (`packages/domain/src/supported-builds.ts`) */
   supportedBuilds: readonly BundleTargetBuild[];
 };
@@ -139,27 +146,68 @@ export type BundleTargetBuild = {
   schemaVersion: number;
 };
 
+const ROLLBACK_HINT =
+  '스토어 빌드와 함께 내고 --min-native 를 그 버전으로 둔다 (app-release 스킬 "지원 빌드")';
+
 /**
- * 이 번들을 받을 수 있는 지원 스토어 빌드(`minNative ≤ 빌드 버전 ≤ 앱 버전`) 중 내장 번들의 `SCHEMA_VERSION` 이
- * 이 번들보다 낮은 것. 번들이 halt·롤백되거나 ready 전에 죽으면 기기는 내장 번들로 돌아오는데, 내장 번들은 자기보다
- * 높은 스키마로 쓴 기기 레코드를 읽지 못하고 격리한다 (계좌·종목이 사라져 보인다). `SCHEMA_VERSION` 을 올리는
- * 정의 변경은 스토어 빌드와 함께 내고 `--min-native` 를 그 빌드 버전으로 둔다.
+ * 이 번들을 받을 수 있는 지원 스토어 빌드(`minNative ≤ 빌드 버전 ≤ 앱 버전`) 중, 이 번들이 쓴 기기 레코드를 내장 번들이
+ * 읽지 못하는 것. 번들이 halt·롤백되거나 ready 전에 죽으면 기기는 내장 번들로 돌아오는데, 내장 번들은 자기 스키마보다
+ * 높은 버전의 행을 격리한다 (계좌·종목이 사라져 보인다).
+ *
+ * 기기 행의 버전은 쓴 번들의 `MIN_SCHEMA` 라서, 확장만 한(`SCHEMA_VERSION` 만 올린) 번들은 옛 빌드에 보낼 수 있다.
+ * 다만 확장 중 검증 완화(범위·길이·null·enum 을 open 으로 등)는 새 값을 옛 빌드의 읽기 검증이 거부하니 막는다.
+ * 깨는 변경(`MIN_SCHEMA` 를 올림)도 막는다.
  */
 export function schemaProblems(state: PublishState): string[] {
   const minNative = state.minNative ?? state.appVersion;
   if (!APP_VERSION.test(minNative) || !APP_VERSION.test(state.appVersion)) return [];
-  return state.supportedBuilds
-    .filter(
-      (build) =>
-        compareVersions(build.version, minNative) >= 0 &&
-        compareVersions(build.version, state.appVersion) <= 0 &&
-        build.schemaVersion < state.schemaVersion
-    )
-    .map(
-      (build) =>
-        `SCHEMA_VERSION ${state.schemaVersion} 번들이 ${build.platform} ${build.version}(${build.build}) (내장 스키마 ${build.schemaVersion}) 에 간다 — ` +
-        "롤백되면 이 번들이 쓴 레코드를 내장 번들이 읽지 못한다. 스키마를 그대로 두거나, 스토어 빌드와 함께 내고 --min-native 를 그 버전으로 둔다"
-    );
+  const problems: string[] = [];
+  for (const build of state.supportedBuilds) {
+    if (compareVersions(build.version, minNative) < 0) continue;
+    if (compareVersions(build.version, state.appVersion) > 0) continue;
+    if (build.schemaVersion >= state.schemaVersion) continue;
+    const target = `${build.platform} ${build.version}(${build.build}) (내장 스키마 ${build.schemaVersion})`;
+    if (state.minSchema > build.schemaVersion) {
+      problems.push(
+        `MIN_SCHEMA ${state.minSchema} 번들이 ${target} 에 간다 — 깨는 변경이라 롤백되면 이 번들이 쓴 레코드를 ` +
+          `내장 번들이 격리한다. ${ROLLBACK_HINT}`
+      );
+      continue;
+    }
+    const unreadable = state.oldAppUnreadable?.[build.schemaVersion];
+    if (unreadable === undefined) {
+      problems.push(
+        `${target} 가 이 번들이 쓴 레코드를 읽는지 확인하지 못했다 (schema:old-app-reads ${build.schemaVersion})`
+      );
+    } else if (unreadable.length > 0) {
+      problems.push(
+        `SCHEMA_VERSION ${state.schemaVersion} 번들이 ${target} 에 간다 — 롤백되면 내장 번들이 이 번들이 쓴 값을 ` +
+          `거부해 레코드를 격리한다 (${unreadable.join(", ")}). 검증 완화를 빼거나, ${ROLLBACK_HINT}`
+      );
+    }
+  }
+  return problems;
+}
+
+/**
+ * `schema:old-app-reads` 출력(pnpm 머리말 뒤 마지막 줄의 JSON)을 읽는다. 모양이 틀리면 null (확인하지 못함 → 막는다).
+ */
+export function parseOldAppReads(stdout: string): Record<number, string[]> | null {
+  const line = stdout.trim().split("\n").at(-1) ?? "";
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(line);
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+  const result: Record<number, string[]> = {};
+  for (const [version, changes] of Object.entries(parsed)) {
+    if (!/^\d+$/.test(version)) return null;
+    if (!Array.isArray(changes) || !changes.every((c) => typeof c === "string")) return null;
+    result[Number(version)] = changes;
+  }
+  return result;
 }
 
 /** publish 를 막는 이유들 (빌드 전에 본다). 비어 있으면 낼 수 있다. */

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bundleOpRunArgs,
   parseBundleArgs,
+  parseOldAppReads,
   publishProblems,
   releaseBuildEnv,
 } from "./bundle-local-lib.ts";
@@ -71,6 +72,8 @@ describe("publishProblems", () => {
     minNative: null,
     serverFirst: true,
     schemaVersion: 9,
+    minSchema: 9,
+    oldAppUnreadable: {},
     supportedBuilds: [],
   };
 
@@ -116,30 +119,65 @@ describe("publishProblems", () => {
     ]);
   });
 
-  it("stops a bundle whose SCHEMA_VERSION is above a supported store build it can reach", () => {
-    const build = { platform: "ios" as const, version: "1.0.0", build: 6, schemaVersion: 9 };
-    expect(
-      publishProblems({
-        ...ok,
-        appVersion: "1.1.0",
-        minNative: "1.0.0",
-        schemaVersion: 10,
-        supportedBuilds: [build],
-      })
-    ).toEqual([expect.stringContaining("ios 1.0.0(6)")]);
-  });
+  const build = { platform: "ios" as const, version: "1.0.0", build: 6, schemaVersion: 9 };
+  /** 1.0.0 바이너리도 받는 다음 번들 (앱 1.1.0, minNative 1.0.0). */
+  const toOldBinary = { ...ok, appVersion: "1.1.0", minNative: "1.0.0", supportedBuilds: [build] };
 
-  it("allows a higher SCHEMA_VERSION when minNative skips the older store build", () => {
-    const build = { platform: "ios" as const, version: "1.0.0", build: 6, schemaVersion: 9 };
+  it("allows a bundle that only extends the schema (MIN_SCHEMA same) when the old build reads its rows", () => {
     expect(
-      publishProblems({ ...ok, appVersion: "1.1.0", schemaVersion: 10, supportedBuilds: [build] })
+      publishProblems({ ...toOldBinary, schemaVersion: 10, oldAppUnreadable: { 9: [] } })
     ).toEqual([]);
   });
 
-  it("allows a bundle that keeps the store build's SCHEMA_VERSION", () => {
-    const build = { platform: "ios" as const, version: "1.0.0", build: 6, schemaVersion: 9 };
+  it("stops an extension the old build cannot read (relaxed validation)", () => {
     expect(
-      publishProblems({ ...ok, appVersion: "1.0.0", schemaVersion: 9, supportedBuilds: [build] })
+      publishProblems({
+        ...toOldBinary,
+        schemaVersion: 10,
+        oldAppUnreadable: { 9: ["holding.quantity: min 완화 (0 → -1)"] },
+      })
+    ).toEqual([expect.stringMatching(/ios 1\.0\.0\(6\).*holding\.quantity: min 완화/)]);
+  });
+
+  it("stops when it could not check whether the old build reads the rows", () => {
+    for (const oldAppUnreadable of [null, {}]) {
+      expect(publishProblems({ ...toOldBinary, schemaVersion: 10, oldAppUnreadable })).toEqual([
+        expect.stringContaining("확인하지 못했다"),
+      ]);
+    }
+  });
+
+  it("stops a breaking change (MIN_SCHEMA above the store build) that the old build would isolate", () => {
+    expect(
+      publishProblems({
+        ...toOldBinary,
+        schemaVersion: 10,
+        minSchema: 10,
+        oldAppUnreadable: { 9: [] },
+      })
+    ).toEqual([expect.stringMatching(/MIN_SCHEMA 10.*ios 1\.0\.0\(6\)/)]);
+  });
+
+  it("allows any schema when minNative skips the older store build", () => {
+    expect(
+      publishProblems({
+        ...toOldBinary,
+        minNative: null,
+        schemaVersion: 10,
+        minSchema: 10,
+        oldAppUnreadable: null,
+      })
+    ).toEqual([]);
+  });
+
+  it("allows a bundle that keeps the store build's SCHEMA_VERSION without checking", () => {
+    expect(
+      publishProblems({
+        ...ok,
+        appVersion: "1.0.0",
+        oldAppUnreadable: null,
+        supportedBuilds: [build],
+      })
     ).toEqual([]);
   });
 
@@ -147,6 +185,19 @@ describe("publishProblems", () => {
     expect(publishProblems({ ...ok, dirty: true, onMain: false, serverFirst: false })).toHaveLength(
       3
     );
+  });
+});
+
+describe("parseOldAppReads", () => {
+  it("reads the JSON on the last line after the pnpm banner", () => {
+    const stdout =
+      "> @seedbook/domain schema:old-app-reads\n> tsx …\n\n" + '{"9":["a.b: null 허용"]}\n';
+
+    expect(parseOldAppReads(stdout)).toEqual({ 9: ["a.b: null 허용"] });
+  });
+
+  it.each([["not json"], ['{"9":"x"}'], ['{"v9":[]}'], ["[]"]])("returns null for %s", (stdout) => {
+    expect(parseOldAppReads(stdout)).toBeNull();
   });
 });
 

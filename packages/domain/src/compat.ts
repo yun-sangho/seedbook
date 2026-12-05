@@ -8,6 +8,13 @@ import { type RecordSnapshot, type SchemaSnapshot, sameRecords, stableStringify 
  */
 export interface SchemaChange {
   kind: "extension" | "breaking";
+  /**
+   * 새 앱이 쓴 기기 행을 옛 앱(이전 정의)의 읽기 검증이 그대로 받는지 — 필드·레코드 타입 추가처럼 옛 앱이 모르는
+   * 값을 무시하면 되는 변경만 true. 검증 완화(범위·길이·null·pattern·enum 을 open 으로)는 확장이어도 false 다:
+   * 새 앱이 쓴 값을 옛 앱이 거부해 그 행을 격리한다. 기기 행에 `MIN_SCHEMA` 를 붙이는 OTA 가 이걸로 막힌다
+   * (`unreadableByOldApp`, `apps/mobile/scripts/bundle-local-lib.ts` `schemaProblems`).
+   */
+  oldAppReads: boolean;
   /** 예: `holding.quantity`, `rebalancing.result.holdings[].cash`. */
   path: string;
   message: string;
@@ -22,20 +29,22 @@ export function classifyChanges(prev: SchemaSnapshot, next: SchemaSnapshot): Sch
     else compareRecord(type, before, after, changes);
   }
   for (const type of Object.keys(next.records)) {
-    if (!prev.records[type]) changes.push(extension(type, "레코드 타입 추가"));
+    if (!prev.records[type]) changes.push(extension(type, "레코드 타입 추가", true));
   }
   return changes;
 }
 
-const extension = (path: string, message: string): SchemaChange => ({
+const extension = (path: string, message: string, oldAppReads: boolean): SchemaChange => ({
   kind: "extension",
   path,
   message,
+  oldAppReads,
 });
 const breaking = (path: string, message: string): SchemaChange => ({
   kind: "breaking",
   path,
   message,
+  oldAppReads: false,
 });
 
 const same = (a: unknown, b: unknown) => stableStringify(a) === stableStringify(b);
@@ -50,7 +59,8 @@ function compareRecord(
   if (!same(before.parent, after.parent)) changes.push(breaking(type, "부모 변경"));
   if (!same(before.key, after.key)) changes.push(breaking(type, "키 변경"));
   if (before.sortable && !after.sortable) changes.push(breaking(type, "sortKey 제거"));
-  if (!before.sortable && after.sortable) changes.push(extension(type, "sortKey 추가"));
+  // 옛 앱은 그 타입의 sortKey 를 모른다 — 고칠 때 새 앱이 정한 순서를 덮을 수 있다.
+  if (!before.sortable && after.sortable) changes.push(extension(type, "sortKey 추가", false));
   compareFields(type, before.fields, after.fields, changes);
 }
 
@@ -69,7 +79,7 @@ function compareFields(
     if (before[name]) continue;
     changes.push(
       spec.default
-        ? extension(`${path}.${name}`, "필드 추가 (기본값 있음)")
+        ? extension(`${path}.${name}`, "필드 추가 (기본값 있음)", true)
         : breaking(`${path}.${name}`, "기본값 없는 필드 추가 — 옛 앱이 만든 레코드가 무효가 된다")
     );
   }
@@ -79,8 +89,9 @@ function compareFields(
 const clamps = (spec: FieldSpec) => spec.normalize?.includes("clamp") === true;
 
 function compareField(path: string, before: FieldSpec, after: FieldSpec, changes: SchemaChange[]) {
-  const push = (kind: SchemaChange["kind"], message: string) =>
-    changes.push({ kind, path, message });
+  /** 확장은 옛 앱이 새 값을 읽는지(`oldAppReads`)를 함께 적는다. */
+  const push = (kind: SchemaChange["kind"], message: string, oldAppReads = false) =>
+    changes.push({ kind, path, message, oldAppReads: kind === "extension" && oldAppReads });
 
   if (before.kind !== after.kind) {
     push("breaking", `타입 변경 (${before.kind} → ${after.kind}) — 새 필드로 추가한다`);
@@ -90,15 +101,15 @@ function compareField(path: string, before: FieldSpec, after: FieldSpec, changes
   if (!before.nullable && after.nullable) push("extension", "null 허용");
 
   if (before.default && !after.default) push("breaking", "기본값 제거");
-  if (!before.default && after.default) push("extension", "기본값 추가");
+  if (!before.default && after.default) push("extension", "기본값 추가", true);
   if (before.default && after.default && !same(before.default, after.default)) {
-    push("extension", "기본값 변경 (새로 만드는 레코드에만 적용)");
+    push("extension", "기본값 변경 (새로 만드는 레코드에만 적용)", true);
   }
 
   const removedRules = (before.normalize ?? []).filter((r) => !after.normalize?.includes(r));
   const addedRules = (after.normalize ?? []).filter((r) => !before.normalize?.includes(r));
   if (removedRules.length) push("breaking", `정리 규칙 제거 (${removedRules.join(", ")})`);
-  if (addedRules.length) push("extension", `정리 규칙 추가 (${addedRules.join(", ")})`);
+  if (addedRules.length) push("extension", `정리 규칙 추가 (${addedRules.join(", ")})`, true);
 
   compareBound(push, "min", before.min, after.min, (b, a) => a > b, clamps(after));
   compareBound(push, "max", before.max, after.max, (b, a) => a < b, clamps(after));
@@ -109,13 +120,13 @@ function compareField(path: string, before: FieldSpec, after: FieldSpec, changes
 
   if (before.kind === "enum") compareEnum(push, before, after);
   if (before.deprecated !== after.deprecated) {
-    push("extension", after.deprecated ? "deprecated 표시" : "deprecated 해제");
+    push("extension", after.deprecated ? "deprecated 표시" : "deprecated 해제", true);
   }
   if (before.shape && after.shape) compareShape(path, before.shape, after.shape, changes);
 }
 
 function compareBound(
-  push: (kind: SchemaChange["kind"], message: string) => void,
+  push: (kind: SchemaChange["kind"], message: string, oldAppReads?: boolean) => void,
   name: string,
   before: number | undefined,
   after: number | undefined,
@@ -125,12 +136,14 @@ function compareBound(
   if (before === after) return;
   const tightened = after !== undefined && (before === undefined || tighter(before, after));
   if (!tightened) push("extension", `${name} 완화 (${before} → ${after})`);
-  else if (fixable) push("extension", `${name} 강화 (${before} → ${after}), clamp 로 고쳐 받음`);
+  // 좁힌 범위의 값은 옛 앱의 넓은 범위에 든다.
+  else if (fixable)
+    push("extension", `${name} 강화 (${before} → ${after}), clamp 로 고쳐 받음`, true);
   else push("breaking", `${name} 강화 (${before} → ${after}) — 옛 앱이 만든 값이 거부된다`);
 }
 
 function compareEnum(
-  push: (kind: SchemaChange["kind"], message: string) => void,
+  push: (kind: SchemaChange["kind"], message: string, oldAppReads?: boolean) => void,
   before: FieldSpec,
   after: FieldSpec
 ) {
@@ -141,8 +154,8 @@ function compareEnum(
   const added = (after.values ?? []).filter((v) => !before.values?.includes(v));
   if (removed.length) push("breaking", `enum 값 제거 (${removed.join(", ")})`);
   if (added.length) {
-    // open 이 아닌 enum 은 옛 앱이 새 값을 받지 못한다.
-    push(before.open ? "extension" : "breaking", `enum 값 추가 (${added.join(", ")})`);
+    // open 이 아닌 enum 은 옛 앱이 새 값을 받지 못한다. open 이면 옛 앱이 모르는 값을 그대로 둔다.
+    push(before.open ? "extension" : "breaking", `enum 값 추가 (${added.join(", ")})`, true);
   }
 }
 
@@ -164,7 +177,7 @@ function compareShape(path: string, before: JsonShape, after: JsonShape, changes
       changes.push(
         tightened
           ? breaking(itemPath, `maxItems 강화 (${before.maxItems} → ${after.maxItems})`)
-          : extension(itemPath, `maxItems 완화 (${before.maxItems} → ${after.maxItems})`)
+          : extension(itemPath, `maxItems 완화 (${before.maxItems} → ${after.maxItems})`, false)
       );
     }
     if (isShape(before.item) && isShape(after.item)) {
@@ -175,6 +188,14 @@ function compareShape(path: string, before: JsonShape, after: JsonShape, changes
       changes.push(breaking(itemPath, "목록 항목 모양 변경"));
     }
   }
+}
+
+/**
+ * `old`(옛 앱의 출시 스냅샷) → `current` 변경 중 옛 앱이 새 앱이 쓴 기기 행을 읽지 못하게 하는 것 (깨는 변경 포함).
+ * 비어 있으면 새 앱이 쓴 행을 옛 앱이 격리하지 않는다 — 기기 행의 버전은 `MIN_SCHEMA` 다 (`record-store.ts`).
+ */
+export function unreadableByOldApp(old: SchemaSnapshot, current: SchemaSnapshot): SchemaChange[] {
+  return classifyChanges(old, current).filter((change) => !change.oldAppReads);
 }
 
 export interface SchemaCheckResult {

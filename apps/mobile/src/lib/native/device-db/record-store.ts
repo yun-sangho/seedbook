@@ -1,5 +1,6 @@
 import {
   keyFields,
+  MIN_SCHEMA,
   parsePatch,
   RECORDS,
   type RecordDefinition,
@@ -21,6 +22,11 @@ import type { SqlDriver, SqlStatement } from "./sql-driver";
  *   4. SHA-256 체크섬.
  *   5. 덮어쓰기 전 값을 `records_history` 에 (레코드당 최근 3개).
  *   6. 모두 한 트랜잭션. 각 행에 `schemaVersion`·`writtenBy` 를 함께 쓴다.
+ *
+ * 행의 `schemaVersion` 은 **그 행을 읽을 수 있는 가장 낮은 버전 `MIN_SCHEMA`** 다 (쓴 앱의 `SCHEMA_VERSION` 이 아님).
+ * 읽는 앱은 행 버전이 자기 `SCHEMA_VERSION` 보다 높으면 격리한다 — 깨는 변경(`MIN_SCHEMA` 를 올림)을 한 앱이 쓴
+ * 행만 옛 앱에서 격리되고, 확장만 한 앱이 쓴 행은 옛 앱(롤백된 내장 번들 포함)도 읽는다. 옛 앱이 읽지 못하는
+ * 확장(검증 완화 등)은 OTA 로 옛 바이너리에 보내지 않는다 (`apps/mobile/scripts/bundle-local-lib.ts` `schemaProblems`).
  *
  * 읽기는 행마다 parse → 체크섬 → 정의 검증을 하고, 실패한 행은 **지우지 않고** 격리 표시한 뒤
  * 이력의 가장 최근 정상 값을 돌려준다.
@@ -176,6 +182,7 @@ export async function verifyStoredRow(type: string, row: HistoryRow): Promise<Ve
     return { ok: false, code: "json" };
   }
   if ((await sha256Hex(row.data)) !== row.checksum) return { ok: false, code: "checksum" };
+  // 이 앱이 읽을 수 없는 행 (자기보다 높은 `MIN_SCHEMA` 의 앱이 썼다 — 깨는 변경 뒤의 모양).
   if (Number(row.schemaVersion) > SCHEMA_VERSION) return { ok: false, code: "schema" };
   const definition = DEFINITIONS.get(type);
   // 모르는 타입(새 앱이 만든 레코드)은 그대로 둔다 (§7.4).
@@ -415,7 +422,7 @@ export async function prepareRecordWrites(
       existing.row.deletedAt === null &&
       existing.row.parentId === parentId &&
       existing.row.sortKey === sortKey &&
-      Number(existing.row.schemaVersion) === SCHEMA_VERSION
+      Number(existing.row.schemaVersion) === MIN_SCHEMA
     ) {
       outcome.unchanged += 1;
       continue;
@@ -436,7 +443,7 @@ export async function prepareRecordWrites(
         parentId,
         text,
         checksum,
-        SCHEMA_VERSION,
+        MIN_SCHEMA,
         context.writtenBy,
         sortKey,
         now,

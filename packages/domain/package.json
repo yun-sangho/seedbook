@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "schema:check": "tsx scripts/schema-check.ts",
+    "schema:old-app-reads": "tsx scripts/old-app-reads.ts",
     "schema:snapshot": "tsx scripts/schema-snapshot.ts"
   },
   "devDependencies": {

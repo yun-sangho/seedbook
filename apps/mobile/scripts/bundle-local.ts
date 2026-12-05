@@ -2,13 +2,14 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SUPPORTED_BUILDS } from "../../../packages/domain/src/supported-builds.ts";
-import { SCHEMA_VERSION } from "../../../packages/domain/src/version.ts";
+import { MIN_SCHEMA, SCHEMA_VERSION } from "../../../packages/domain/src/version.ts";
 import {
   type BundleArgs,
   bundleOpRunArgs,
   OP_ADMIN_ENV_FILE,
   OP_SIGNING_ENV_FILE,
   parseBundleArgs,
+  parseOldAppReads,
   publishProblems,
   releaseBuildEnv,
 } from "./bundle-local-lib.ts";
@@ -85,6 +86,21 @@ function runOp(
   process.exit(run.status ?? 1);
 }
 
+/** 지원 빌드의 스키마 버전마다, 그 버전 앱이 이 커밋의 번들이 쓴 기기 행을 읽지 못하게 하는 정의 변경. */
+function oldAppUnreadable(): Record<number, string[]> | null {
+  const versions = [...new Set(SUPPORTED_BUILDS.map((build) => build.schemaVersion))];
+  const result = spawnSync(
+    "pnpm",
+    ["--filter", "@seedbook/domain", "schema:old-app-reads", ...versions.map(String)],
+    { cwd: REPO_ROOT, encoding: "utf8" }
+  );
+  if (result.status !== 0) {
+    console.error(result.stderr);
+    return null;
+  }
+  return parseOldAppReads(result.stdout);
+}
+
 /** HEAD 가 origin/main 의 조상(또는 그 자체)인지. 확인하지 못하면 null */
 function headOnMain(): boolean | null {
   if (git(["fetch", "--quiet", "origin", "main"]).status !== 0) return null;
@@ -112,6 +128,8 @@ function publish(args: Extract<BundleArgs, { command: "publish" }>, server: stri
     minNative: args.minNative,
     serverFirst: serverFirst.status === 0,
     schemaVersion: SCHEMA_VERSION,
+    minSchema: MIN_SCHEMA,
+    oldAppUnreadable: oldAppUnreadable(),
     supportedBuilds: SUPPORTED_BUILDS,
   });
   if (problems.length > 0) {
