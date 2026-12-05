@@ -1027,7 +1027,7 @@
   "settings_delete_account_reauth_action": "다시 로그인",
   "settings_delete_account_failed": "탈퇴하지 못했어요. 잠시 후 다시 시도해주세요.",
   "common_app_name": "씨드북",
-  "accounts_tab_label": "계좌",
+  "accounts_tab_label": "자산",
   "rebalancing_tab_label": "리밸런싱",
   "rebalancing_new_screen_title": "새 리밸런싱",
   "accounts_detail_title_fallback": "계좌",
