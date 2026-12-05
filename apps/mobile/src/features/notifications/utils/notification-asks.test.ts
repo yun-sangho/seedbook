@@ -49,8 +49,11 @@ describe("askDecision", () => {
     expect(askDecision("granted", false)).toBe("skip");
   });
 
-  it("asks before the system popup and when already allowed", () => {
+  it("asks only while the system permission is undecided", () => {
     expect(askDecision("prompt", true)).toBe("ask");
-    expect(askDecision("granted", true)).toBe("ask");
+  });
+
+  it("does not ask when alerts are already allowed and the kind is on (it is already on)", () => {
+    expect(askDecision("granted", true)).toBe("skip");
   });
 });
