@@ -107,7 +107,8 @@ export function EditHoldingSheet({
   holding: StockHolding;
   price: number | null;
   onSave: (quantity: string) => void;
-  onDelete: () => void;
+  /** 종목을 지운다. null 이면 지울 수 없다 (포트폴리오에 연결된 계좌). */
+  onDelete: (() => void) | null;
 }) {
   useCopyVersion();
   const [quantity, setQuantity] = useState(() => toDraft(holding.quantity));
@@ -152,7 +153,7 @@ export function EditHoldingSheet({
                 onSave(quantity);
                 onOpenChange(false);
               }}
-              onDelete={() => setConfirmOpen(true)}
+              onDelete={onDelete ? () => setConfirmOpen(true) : undefined}
             />
           </BottomSheetFooter>
         </BottomSheetContent>
@@ -162,7 +163,7 @@ export function EditHoldingSheet({
         onOpenChange={setConfirmOpen}
         title={m.accounts_edit_holding_delete_confirm_title({ name })}
         onConfirm={() => {
-          onDelete();
+          onDelete?.();
           onOpenChange(false);
         }}
       />

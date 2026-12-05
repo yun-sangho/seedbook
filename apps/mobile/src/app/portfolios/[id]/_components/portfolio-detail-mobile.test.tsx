@@ -41,12 +41,12 @@ const harvestedGoal = goal({
   endedAt: "2026-06-01T00:00:00.000Z",
 });
 
-function setPortfolio(goals: GoalItem[]) {
+function setPortfolio(goals: GoalItem[], allocations: PortfolioItem["allocations"] = []) {
   const portfolio: PortfolioItem = {
     id: P,
     name: "안정형",
     color: "#111",
-    allocations: [],
+    allocations,
     accountIds: [],
     driftMode: "absolute",
     driftThresholdPercent: 5,
@@ -93,5 +93,28 @@ describe("PortfolioDetailMobile tabs", () => {
     setPortfolio([goal()]);
     await renderDetail();
     expect(screen.queryByRole("button", { name: /지난 목표 보기/ })).toBeNull();
+  });
+});
+
+describe("PortfolioDetailMobile 종목 탭", () => {
+  const allocations = [
+    { id: "a1", market: "KOSPI", ticker: "069500", name: "KODEX 200", targetPercent: 60 },
+  ];
+
+  it("opens 종목 추가 and 비중 수정 as their own pages", async () => {
+    setPortfolio([goal()], allocations);
+    await renderDetail();
+    fireEvent.click(screen.getByRole("tab", { name: /종목/ }));
+    fireEvent.click(screen.getByRole("button", { name: "종목 추가" }));
+    expect(push).toHaveBeenCalledWith("PortfolioStocksEdit", { id: P });
+    fireEvent.click(screen.getByRole("button", { name: "비중 수정" }));
+    expect(push).toHaveBeenCalledWith("PortfolioWeightsEdit", { id: P });
+  });
+
+  it("does not offer 비중 수정 before there is any stock", async () => {
+    setPortfolio([goal()]);
+    await renderDetail();
+    fireEvent.click(screen.getByRole("tab", { name: /종목/ }));
+    expect(screen.queryByRole("button", { name: "비중 수정" })).toBeNull();
   });
 });

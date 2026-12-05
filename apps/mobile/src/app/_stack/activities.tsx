@@ -30,6 +30,10 @@ import { monthLabel, TotalValueMobile } from "../accounts/total/_components/tota
 import { TotalValueMonthMobile } from "../accounts/total/[month]/_components/total-value-month-mobile";
 import { HomeMobile } from "../home/_components/home-mobile";
 import { PortfolioListMobile } from "../portfolios/_components/portfolio-list-mobile";
+import {
+  PortfolioStocksEditMobile,
+  PortfolioWeightsEditMobile,
+} from "../portfolios/[id]/_components/portfolio-allocations-edit-mobile";
 import { PortfolioDetailMobile } from "../portfolios/[id]/_components/portfolio-detail-mobile";
 import {
   PortfolioGoalEditMobile,
@@ -290,6 +294,36 @@ export function PortfolioNewActivity({ params }: { params: { account?: string } 
   return (
     <DetailScreen title={m.portfolios_new_title()} preventSwipeBack>
       <PortfolioNewMobile accountId={params.account ?? null} />
+    </DetailScreen>
+  );
+}
+
+/** 포트폴리오 종목 탭 → 종목 추가 (종목 → 비중). 저장하면 닫는다. 고친 것이 있으면 나갈 때 묻는다. */
+export function PortfolioStocksEditActivity({ params }: { params: { id: string } }) {
+  useCopyVersion();
+  const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === params.id));
+  return (
+    <DetailScreen
+      title={m.portfolios_detail_stocks_add()}
+      subtitle={portfolio?.name || undefined}
+      preventSwipeBack
+    >
+      <PortfolioStocksEditMobile id={params.id} />
+    </DetailScreen>
+  );
+}
+
+/** 포트폴리오 종목 탭 → 비중 수정. 저장하면 닫는다. */
+export function PortfolioWeightsEditActivity({ params }: { params: { id: string } }) {
+  useCopyVersion();
+  const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === params.id));
+  return (
+    <DetailScreen
+      title={m.portfolios_weights_edit()}
+      subtitle={portfolio?.name || undefined}
+      preventSwipeBack
+    >
+      <PortfolioWeightsEditMobile id={params.id} />
     </DetailScreen>
   );
 }

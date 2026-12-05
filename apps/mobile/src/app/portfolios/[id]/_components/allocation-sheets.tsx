@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { sanitizePercentDraft } from "@mobile/components/mobile/input-format";
 import { StockSearchSheet } from "@mobile/features/investments/components/stock-search-sheet";
 import type { Stock } from "@mobile/features/investments/types/stock";
-import type { PortfolioAllocation } from "@mobile/features/portfolio/types/types";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
@@ -41,6 +40,7 @@ function PercentField({
 
 /**
  * 종목 추가: 검색 → 비중 입력. 결과는 `addAllocation(portfolioId, {...stock, targetPercent})`.
+ * `askPercent={false}` 면 고르기만 하고 비중 0 으로 넘긴다 (포트폴리오 만들기 — 비중은 다음 단계에서).
  */
 export function AddAllocationFlow({
   open,
@@ -48,11 +48,13 @@ export function AddAllocationFlow({
   disabledKeys,
   remainingPercent,
   onAdd,
+  askPercent = true,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   disabledKeys: Set<string>;
   remainingPercent: number;
+  askPercent?: boolean;
   onAdd: (stock: Stock, targetPercent: number) => void;
 }) {
   useCopyVersion();
@@ -84,6 +86,11 @@ export function AddAllocationFlow({
           if (!next && !selectedRef.current) close();
         }}
         onSelect={(selected) => {
+          if (!askPercent) {
+            onAdd(selected, 0);
+            close();
+            return;
+          }
           selectedRef.current = true;
           setStock(selected);
         }}
@@ -111,73 +118,5 @@ export function AddAllocationFlow({
         </BottomSheetContent>
       </BottomSheetRoot>
     </>
-  );
-}
-
-/** 기존 비중 수정 / 종목 삭제. 호출측이 `key={allocation.id}` 로 리마운트한다. */
-export function EditAllocationSheet({
-  open,
-  onOpenChange,
-  allocation,
-  remainingPercent,
-  onSave,
-  onDelete,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  allocation: PortfolioAllocation;
-  remainingPercent: number;
-  onSave: (percent: string) => void;
-  onDelete: () => void;
-}) {
-  useCopyVersion();
-  const [percent, setPercent] = useState(
-    allocation.targetPercent === 0 ? "" : String(allocation.targetPercent)
-  );
-
-  return (
-    <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
-      <BottomSheetContent
-        title={allocation.name || m.portfolios_allocation_unselected()}
-        description={
-          allocation.market && allocation.ticker
-            ? `${allocation.market} · ${allocation.ticker}`
-            : undefined
-        }
-        showHandle
-      >
-        <BottomSheetBody>
-          <PercentField
-            value={percent}
-            onValueChange={setPercent}
-            remainingPercent={remainingPercent + allocation.targetPercent}
-          />
-        </BottomSheetBody>
-        <BottomSheetFooter>
-          <div className="flex w-full gap-x2">
-            <ActionButton
-              variant="neutralWeak"
-              size="large"
-              onClick={() => {
-                onDelete();
-                onOpenChange(false);
-              }}
-            >
-              {m.portfolios_allocation_delete()}
-            </ActionButton>
-            <ActionButton
-              size="large"
-              flexGrow
-              onClick={() => {
-                onSave(percent);
-                onOpenChange(false);
-              }}
-            >
-              {m.portfolios_allocation_save()}
-            </ActionButton>
-          </div>
-        </BottomSheetFooter>
-      </BottomSheetContent>
-    </BottomSheetRoot>
   );
 }

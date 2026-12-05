@@ -1,7 +1,7 @@
 import { type CSSProperties, Fragment, useMemo, useState } from "react";
 import {
-  IconArrowDownHorizlineLine,
   IconChevronDownSmallLine,
+  IconPencilLine,
   IconPlusLine,
 } from "@karrotmarket/react-monochrome-icon";
 import {
@@ -9,7 +9,7 @@ import {
   SortSheet,
   sortOptionLabel,
 } from "@mobile/app/accounts/_components/investment-sheets";
-import { EditHint, EmptyLine, TabToolbar } from "@mobile/components/mobile/detail-layout";
+import { EmptyLine, TabToolbar } from "@mobile/components/mobile/detail-layout";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import type { StockPricePoint } from "@mobile/features/investments/utils/use-stock-prices";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
@@ -31,7 +31,7 @@ import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import { cn } from "@mobile/lib/utils";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { Callout } from "@mobile/seed-design/ui/callout";
-import { List, ListButtonItem, ListDivider, ListItem } from "@mobile/seed-design/ui/list";
+import { List, ListDivider, ListItem } from "@mobile/seed-design/ui/list";
 import { numberToKorean } from "@mobile/utils/number-format";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
@@ -63,26 +63,24 @@ function totalToneClass(totalPct: number, hasAllocations: boolean): string {
 }
 
 /**
- * 포트폴리오 상세 "종목" 탭: 목표 비중과 연결 계좌의 지금 비중을 한 목록에. 목표 종목은 누르면 비중을
- * 고치고, 목표에 없는 보유 종목은 보기만 한다. 지금 비중은 연결 계좌의 주식 평가금액 합 기준이라 계좌
- * 하나의 이격(예수금 포함)과는 다를 수 있다. 연결 계좌가 없으면 목표 비중만 보인다.
+ * 포트폴리오 상세 "종목" 탭: 정한 비중과 연결 계좌의 지금 비중을 한 목록에. 목록 아래 "종목 추가"·"비중 수정" 은
+ * 새 화면을 연다 (만들기의 종목·비중 단계와 같은 편집, 저장해야 반영). 지금 비중은 연결 계좌의 주식
+ * 평가금액 합 기준이라 계좌 하나의 이격(예수금 포함)과는 다를 수 있다. 연결 계좌가 없으면 정한 비중만 보인다.
  */
 export function PortfolioStocksTab({
   portfolio,
   linkedAccounts,
   prices,
   validation,
-  onEditAllocation,
   onAdd,
-  onImport,
+  onEditWeights,
 }: {
   portfolio: PortfolioItem;
   linkedAccounts: InvestmentItem[];
   prices: Map<string, StockPricePoint>;
   validation: AllocationValidationResult;
-  onEditAllocation: (allocationId: string) => void;
   onAdd: () => void;
-  onImport: () => void;
+  onEditWeights: () => void;
 }) {
   useCopyVersion();
   // 정렬은 계정 설정 — 화면을 다시 열거나 다른 기기에서도 이어진다.
@@ -95,7 +93,10 @@ export function PortfolioStocksTab({
     () =>
       withAllocationIds(
         sortPortfolioStockRows(
-          portfolioStockRows(portfolio.allocations, linkedAccounts, prices),
+          // 포트폴리오에 담은 종목만 보인다 — 연결 계좌에만 있는 종목은 지금 비중을 나누는 몫으로만 셈한다.
+          portfolioStockRows(portfolio.allocations, linkedAccounts, prices).filter(
+            (row) => row.targetPercent !== null
+          ),
           sortOption,
           portfolio.driftMode
         ),
@@ -147,26 +148,23 @@ export function PortfolioStocksTab({
           {rows.map((row, index) => (
             <Fragment key={row.key}>
               {index > 0 && <ListDivider style={ROW_DIVIDER_STYLE} />}
-              <StockRow
-                row={row}
-                portfolio={portfolio}
-                showActual={hasLinked}
-                onEdit={onEditAllocation}
-              />
+              <StockRow row={row} portfolio={portfolio} showActual={hasLinked} />
             </Fragment>
           ))}
         </List>
       )}
-      {/* 종목 추가는 목록 맨 아래에 둔다 (계좌 상세와 같은 흐름). 검색 또는 계좌·포트폴리오에서 가져오기. */}
+      {/* 종목 추가·비중 수정은 목록 맨 아래에 둔다 (계좌 상세와 같은 흐름). 둘 다 새 화면에서 고치고 저장한다. */}
       <div className="flex justify-center gap-x2 pt-x2">
         <ActionButton variant="ghost" size="medium" onClick={onAdd}>
           <Icon svg={<IconPlusLine />} />
           {m.portfolios_detail_stocks_add()}
         </ActionButton>
-        <ActionButton variant="ghost" size="medium" onClick={onImport}>
-          <Icon svg={<IconArrowDownHorizlineLine />} />
-          {m.portfolios_detail_stocks_import()}
-        </ActionButton>
+        {allocationCount > 0 && (
+          <ActionButton variant="ghost" size="medium" onClick={onEditWeights}>
+            <Icon svg={<IconPencilLine />} />
+            {m.portfolios_weights_edit()}
+          </ActionButton>
+        )}
       </div>
 
       <SortSheet
@@ -189,12 +187,10 @@ function StockRow({
   row,
   portfolio,
   showActual,
-  onEdit,
 }: {
   row: PortfolioStockListRow;
   portfolio: PortfolioItem;
   showActual: boolean;
-  onEdit: (allocationId: string) => void;
 }) {
   useCopyVersion();
   const name = row.name || row.ticker || m.portfolios_detail_stocks_unselected();
@@ -227,38 +223,15 @@ function StockRow({
     </span>
   ) : undefined;
 
-  const { allocationId } = row;
-  if (allocationId === null) {
-    return (
-      <ListItem
-        title={title}
-        detail={
-          <span className="t4-regular text-fg-neutral-muted mt-x0_5 tabular-nums">
-            {detailText}
-          </span>
-        }
-        suffix={suffix}
-        alignItems="center"
-        style={ROW_STYLE}
-      />
-    );
-  }
   return (
-    <ListButtonItem
+    <ListItem
       title={title}
       detail={
-        <span className="t4-regular text-fg-neutral-muted mt-x0_5 inline-flex items-center gap-x1 tabular-nums">
-          <span>{detailText}</span>
-          <EditHint />
-        </span>
+        <span className="t4-regular text-fg-neutral-muted mt-x0_5 tabular-nums">{detailText}</span>
       }
       suffix={suffix}
       alignItems="center"
-      rootProps={{ style: ROW_STYLE }}
-      aria-label={m.portfolios_detail_stocks_edit_label({
-        name: row.name || m.portfolios_detail_stocks_stock(),
-      })}
-      onClick={() => onEdit(allocationId)}
+      style={ROW_STYLE}
     />
   );
 }

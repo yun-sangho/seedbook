@@ -90,15 +90,18 @@ export function SortSheet<T extends string>({
 }
 
 /**
- * 종목 추가: 검색 시트에서 종목을 고르면 수량 입력 시트로 넘어간다.
+ * 종목 추가: 검색 시트에서 종목을 고르면 수량 입력 시트로 넘어간다. `choices` 를 주면 검색 대신 그 종목
+ * 중에서만 고른다 (포트폴리오에 연결된 계좌 — 포트폴리오 종목만 더할 수 있다).
  */
 export function AddHoldingFlow({
   open,
   onOpenChange,
   existingHoldingKeys,
+  choices = null,
   onAdd,
 }: SheetProps & {
   existingHoldingKeys: Set<string>;
+  choices?: Stock[] | null;
   onAdd: (stock: Stock, quantity: number) => void;
 }) {
   useCopyVersion();
@@ -129,20 +132,46 @@ export function AddHoldingFlow({
     close();
   };
 
+  const select = (selected: Stock) => {
+    selectedRef.current = true;
+    setStock(selected);
+  };
+  const closeUnlessSelected = (next: boolean) => {
+    if (!next && !selectedRef.current) close();
+  };
+
   return (
     <>
-      <StockSearchSheet
-        open={open && !stock}
-        onOpenChange={(next) => {
-          if (!next && !selectedRef.current) close();
-        }}
-        onSelect={(selected) => {
-          selectedRef.current = true;
-          setStock(selected);
-        }}
-        disabledKeys={existingHoldingKeys}
-        title={m.accounts_add_holding_title()}
-      />
+      {choices ? (
+        <BottomSheetRoot open={open && !stock} onOpenChange={closeUnlessSelected}>
+          <BottomSheetContent
+            title={m.accounts_add_holding_title()}
+            description={m.accounts_add_holding_portfolio_only()}
+            showHandle
+          >
+            <BottomSheetBody>
+              <List>
+                {choices.map((choice) => (
+                  <ListButtonItem
+                    key={`${choice.market}:${choice.ticker}`}
+                    title={choice.name || choice.ticker}
+                    detail={`${choice.market} · ${choice.ticker}`}
+                    onClick={() => select(choice)}
+                  />
+                ))}
+              </List>
+            </BottomSheetBody>
+          </BottomSheetContent>
+        </BottomSheetRoot>
+      ) : (
+        <StockSearchSheet
+          open={open && !stock}
+          onOpenChange={closeUnlessSelected}
+          onSelect={select}
+          disabledKeys={existingHoldingKeys}
+          title={m.accounts_add_holding_title()}
+        />
+      )}
       <BottomSheetRoot open={open && !!stock} onOpenChange={(next) => !next && close()}>
         <BottomSheetContent
           title={stock?.name ?? m.accounts_add_holding_quantity_title()}

@@ -49,6 +49,23 @@ describe("EditHoldingSheet", () => {
   });
 });
 
+describe("EditHoldingSheet without delete", () => {
+  it("offers no delete when deleting is not allowed (account linked to a portfolio)", () => {
+    render(
+      <EditHoldingSheet
+        open
+        onOpenChange={vi.fn()}
+        holding={holding}
+        price={70000}
+        onSave={vi.fn()}
+        onDelete={null}
+      />
+    );
+    expect(screen.queryByRole("button", { name: "삭제" })).toBeNull();
+    expect(screen.getByRole("button", { name: "저장" })).toBeTruthy();
+  });
+});
+
 describe("EditAmountSheet", () => {
   it("shows the description it is given", () => {
     render(
