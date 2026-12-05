@@ -22,7 +22,7 @@
 
 **Portfolio links**: 한 계좌는 최대 하나의 포트폴리오에만 연결된다 (`features/portfolio/utils/portfolio-links.ts`, 서버 `investment_account.portfolioId`).
 
-- **계좌 평가금액**은 저장하지 않는다 — 늘 보유 종목 × 시세 + 현금으로 계산한다 (`liveAccountValue`, v5 에서 `account.currentValue`·계좌 금액 기록 `accountRecord` 를 지웠다). 계좌·포트폴리오 상세 "기록" 탭·계좌 홈 "월별 내역" 은 계좌·포트폴리오 기록(`sync-storage` 스킬)을 읽는다 (`features/investments/utils/account-value-records.ts`). 식물 시듦의 이탈 시작일(`portfolio.driftSince`)은 레코드 필드가 아닌 기기 상태다 (store-records 가 `createdAt` 처럼 기기 레코드에만 둔다).
+- **계좌 평가금액**은 저장하지 않는다 — 늘 보유 종목 × 시세 + 현금으로 계산한다 (`liveAccountValue`, v5 에서 `account.currentValue`·계좌 금액 기록 `accountRecord` 를 지웠다). 계좌·포트폴리오 상세 "기록" 탭·계좌 홈 "월별 내역" 은 계좌·포트폴리오 기록(`sync-storage` 스킬)을 읽는다 (`features/investments/utils/account-value-records.ts`). 식물 시듦의 이탈일은 포트폴리오 기록의 이탈 줄로 계산한다 (`features/portfolio/stores/drift-since-store.ts` — local 은 기기 기록, cloud 는 `/api/value-records?only=drift`). 옛 기기 상태 `portfolio.driftSince` 는 읽기만 한다 (local 에서 한 번 줄로 옮길 때).
 
 ## 기기 저장소
 

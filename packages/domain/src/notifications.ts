@@ -208,36 +208,6 @@ export function dueDriftDays(
   return notifiedDays === null || due > notifiedDays ? due : null;
 }
 
-/** 서버가 기록하는 포트폴리오 하나의 이탈 상태 (`drift_notification_state`). 날짜는 KST `YYYY-MM-DD`. */
-export interface DriftTrackState {
-  /** 이번 이탈을 시작한 날. 기준 안이면 null. */
-  driftSince: string | null;
-  /** 마지막으로 기준 안이라고 판정한 날. */
-  lastOkOn: string | null;
-  /** 이번 이탈에서 마지막으로 알린 차례 — 벗어난 지 며칠째 (`dueDriftDays`). */
-  notifiedDays: number | null;
-}
-
-/**
- * 그날(`date`) 판정으로 이탈 상태를 넘긴다 (시세가 다 온 평가에서만 부른다). 그대로면 같은 참조.
- *
- * - 벗어났는데 진행 중인 이탈이 없으면 그날 시작한 새 이탈. 앱의 식물 시듦(기기 상태, 기기마다 다를 수 있다)은
- *   보지 않는다 — 알림의 "며칠째" 는 서버가 본 날로 센다.
- * - 기준 안이면 바로 이탈을 끝낸다 (앱 `trackDriftSince` 와 같음). 다시 벗어나면 새 이탈이다.
- */
-export function trackDrift(
-  previous: DriftTrackState | null,
-  drifting: boolean,
-  date: string
-): DriftTrackState {
-  if (!drifting) {
-    if (previous && previous.driftSince === null && previous.lastOkOn === date) return previous;
-    return { driftSince: null, lastOkOn: date, notifiedDays: null };
-  }
-  if (previous?.driftSince) return previous;
-  return { driftSince: date, lastOkOn: previous?.lastOkOn ?? null, notifiedDays: null };
-}
-
 /** 비중 이탈 알림의 중복 방지 키 — 이탈(시작일)·차례마다 한 번. */
 export function driftNotificationKey(portfolioId: string, driftSince: string, days: number) {
   return `drift:${portfolioId}:${driftSince}:${days}`;

@@ -283,6 +283,8 @@
   "portfolios_records_account_unlinked": "{account} 연결 해제",
   "portfolios_records_rebalancing_completed": "리밸런싱 완료",
   "portfolios_records_criteria_changed": "기준 변경",
+  "portfolios_records_drift_started": "기준 벗어남",
+  "portfolios_records_drift_ended": "기준 안으로",
   "portfolios_detail_no_linked_account_hint": "연결된 계좌가 없어요. 계좌 탭에서 연결하세요.",
   "portfolios_detail_accounts_need_account": "투자 계좌를 먼저 추가한 뒤 연결할 수 있습니다.",
   "portfolios_detail_accounts_empty": "연결된 계좌가 없어요. 연결한 계좌를 이 비중으로 리밸런싱해요.",

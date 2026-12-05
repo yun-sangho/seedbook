@@ -29,7 +29,6 @@ describe("POST /api/auth/dev-login", () => {
       name,
       userId: `dev-${name}-1`,
       sessionToken: name === "dev" ? "dev-session-token-v1" : `dev-session-token-${name}`,
-      device: { driftSince: name === "drifting" ? { p1: "2026-11-27T15:00:00.000Z" } : {} },
     });
     ensureScenario.mockReset();
     ensureScenario.mockImplementation(scenarioUser);
@@ -47,7 +46,7 @@ describe("POST /api/auth/dev-login", () => {
     const res = await POST(post());
 
     expect(resetScenario).toHaveBeenCalledWith(expect.anything(), "dev");
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(204);
     expect(res.headers.get("Set-Cookie")).toContain(
       "better-auth.session_token=dev-session-token-v1."
     );
@@ -59,14 +58,6 @@ describe("POST /api/auth/dev-login", () => {
     expect(resetScenario).toHaveBeenCalledWith(expect.anything(), "drifting");
     expect(ensureScenario).not.toHaveBeenCalled();
     expect(cookieValueOf(res)).toMatch(/^dev-session-token-drifting\./);
-  });
-
-  it("hands the scenario's device-only state to the app (the drift start for wilting)", async () => {
-    const res = await POST(post({ scenario: "drifting" }));
-
-    expect(await res.json()).toEqual({
-      device: { driftSince: { p1: "2026-11-27T15:00:00.000Z" } },
-    });
   });
 
   it("does not reset an unknown scenario", async () => {

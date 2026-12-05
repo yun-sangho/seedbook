@@ -6,6 +6,7 @@ import {
   advancePlant,
   changePlantWish,
   driftDays,
+  evaluatePlant,
   nextGoalError,
   nextGoalErrorMessage,
   planStageGoals,
@@ -16,7 +17,6 @@ import {
   setSeasonGoal,
   stageMarkPercents,
   startPlantSeason,
-  trackDriftSince,
   WISH_MAX_LENGTH,
   wishError,
   wishHistoryNewestFirst,
@@ -332,29 +332,12 @@ describe("seasonGoalState", () => {
   });
 });
 
-describe("trackDriftSince", () => {
-  it("starts counting at the start of today (KST) when drift is first seen", () => {
-    const next = trackDriftSince(progress(), true, NOW);
-
-    expect(next.driftSince).toBe(KST_TODAY);
-  });
-
-  it("keeps the first day while still drifting", () => {
+describe("evaluatePlant", () => {
+  it("leaves the drift day alone — the drift lines in the records decide it", () => {
     const p = progress({ driftSince: "2026-11-20T15:00:00.000Z" });
 
-    expect(trackDriftSince(p, true, NOW)).toBe(p);
-  });
-
-  it("clears the day once back within target", () => {
-    const p = progress({ driftSince: "2026-11-20T15:00:00.000Z" });
-
-    expect(trackDriftSince(p, false, NOW).driftSince).toBeNull();
-  });
-
-  it("returns the same progress when within target and not drifting before", () => {
-    const p = progress();
-
-    expect(trackDriftSince(p, false, NOW)).toBe(p);
+    expect(evaluatePlant(p, evaluation(0, { drifting: false }), NOW)).toBe(p);
+    expect(evaluatePlant(progress(), evaluation(0, { drifting: true }), NOW).driftSince).toBeNull();
   });
 });
 

@@ -12,6 +12,7 @@ import {
   type NotificationSettings,
 } from "@seedbook/domain/notifications";
 import type { SeedAvatarVariant } from "@seedbook/domain/seed-identity/seed-avatar";
+import { driftLineId, marketCloseTime } from "@seedbook/domain/v1/drift-since";
 import {
   type AccountValueRecord,
   autoRecordId,
@@ -41,12 +42,36 @@ import {
 /** 저장 방식. `null` 은 아직 고르지 않음 (첫 가입 흐름이 묻는다). */
 export type ScenarioStorage = "cloud" | "local" | null;
 
-/** 서버가 판정해 둔 비중 이탈 상태 (`drift_notification_state`). 날짜는 KST `YYYY-MM-DD`. */
+/**
+ * 비중 이탈 알림을 몇째 날에 보냈는지 (`drift_notification_state`). `driftSince` 는 그 알림을 보낸 이탈의 이탈일
+ * (KST `YYYY-MM-DD`) — 이탈일 자체는 포트폴리오 기록의 이탈 줄이 정한다.
+ */
 export interface ScenarioDriftState {
   portfolioId: string;
   driftSince: string | null;
-  lastOkOn: string | null;
   notifiedDays: number | null;
+}
+
+/**
+ * `days` 일 전에 기준을 벗어난 포트폴리오 — 그날 장 마감의 “기준 벗어남” 줄과, 그날마다 알렸다는 알림 차례. 서버 장 마감
+ * 작업이 쓰는 줄과 같은 id 다.
+ */
+function driftSeed(
+  now: Date,
+  portfolio: { id: string; name: string; value: number },
+  days: number
+): { line: PortfolioValueRecord; state: ScenarioDriftState } {
+  const since = kstDateString(daysAgo(now, days));
+  return {
+    line: {
+      id: driftLineId(portfolio.id, since, "drift_started"),
+      portfolioId: portfolio.id,
+      occurredAt: marketCloseTime(since),
+      totalValue: portfolio.value,
+      detail: { kind: "drift_started", portfolioName: portfolio.name },
+    },
+    state: { portfolioId: portfolio.id, driftSince: since, notifiedDays: days },
+  };
 }
 
 /** 레코드 밖의 서버 상태. */
@@ -555,13 +580,14 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
     name: "drifting",
     label: "비중 이탈 7·14·28일째",
     description:
-      "기준을 크게 벗어난 화분 세 개. 서버 이탈 상태는 7·14·28일째이고 알림 설정을 바꿔 두었다(매주 다시, 28일째 화분은 끔). 식물 시듦은 기기 상태라 이 기기가 처음 본 날부터 센다.",
+      "기준을 크게 벗어난 화분 세 개. 포트폴리오 기록에 7·14·28일 전 '기준 벗어남' 줄이 있어 세 단계로 시들고, 알림은 그날마다 보낸 것으로 두었다. 알림 설정을 바꿔 두었다(매주 다시, 28일째 화분은 끔).",
     consented: true,
     profile: { nickname: "시든잎", avatar: avatar("sprout", 1, "olive") },
     storage: "cloud",
     build(b) {
       const now = b.ctx.now;
       const driftStates: ScenarioDriftState[] = [];
+      const portfolioRecords: PortfolioValueRecord[] = [];
       const ids: string[] = [];
       for (const [i, days] of [7, 14, 28].entries()) {
         const key = `drift-${days}`;
@@ -582,12 +608,9 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
           allocations: BALANCED,
         });
         ids.push(portfolioId);
-        driftStates.push({
-          portfolioId,
-          driftSince: kstDateString(daysAgo(now, days)),
-          lastOkOn: kstDateString(daysAgo(now, days + 1)),
-          notifiedDays: days,
-        });
+        const seed = driftSeed(now, { id: portfolioId, name: `${days}일째 이탈`, value }, days);
+        portfolioRecords.push(seed.line);
+        driftStates.push(seed.state);
       }
       return {
         notificationSettings: {
@@ -596,6 +619,7 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
           mutedPortfolioIds: ids.slice(-1),
         },
         driftStates,
+        portfolioRecords,
       };
     },
   },
@@ -691,13 +715,14 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
     name: "plant-conditions",
     label: "식물 상태 모두 (시듦·비)",
     description:
-      "시듦과 비의 모든 경우를 화분 하나씩: 맑음 · 이탈 7·14·28일(시들기 시작·시들해요·많이 시듦) · 이룬 단계보다 -10%·-30%(비·많은 비) · 계좌 손실 -8%·-30%(비·많은 비) · 이탈 14일 + 계좌 손실(둘 다). 이탈 시작일은 기기 상태라 빠른 로그인이 이 기기에 쓴다.",
+      "시듦과 비의 모든 경우를 화분 하나씩: 맑음 · 이탈 7·14·28일(시들기 시작·시들해요·많이 시듦) · 이룬 단계보다 -10%·-30%(비·많은 비) · 계좌 손실 -8%·-30%(비·많은 비) · 이탈 14일 + 계좌 손실(둘 다). 이탈일은 포트폴리오 기록의 '기준 벗어남' 줄이다.",
     consented: true,
     profile: { nickname: "날씨", avatar: avatar("sprout", 2, "sky") },
     storage: "cloud",
     build(b) {
       const now = b.ctx.now;
       const driftStates: ScenarioDriftState[] = [];
+      const portfolioRecords: PortfolioValueRecord[] = [];
       const pots: Array<{
         key: string;
         name: string;
@@ -741,15 +766,12 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
           allocations: BALANCED,
         });
         if (pot.driftDays !== undefined) {
-          driftStates.push({
-            portfolioId,
-            driftSince: kstDateString(daysAgo(now, pot.driftDays)),
-            lastOkOn: kstDateString(daysAgo(now, pot.driftDays + 1)),
-            notifiedDays: pot.driftDays,
-          });
+          const seed = driftSeed(now, { id: portfolioId, name: pot.name, value }, pot.driftDays);
+          portfolioRecords.push(seed.line);
+          driftStates.push(seed.state);
         }
       }
-      return { driftStates };
+      return { driftStates, portfolioRecords };
     },
   },
   {

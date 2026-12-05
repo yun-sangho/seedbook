@@ -23,7 +23,6 @@ import {
   pushDeviceKinds,
   readNotificationInbox,
   readNotificationSettings,
-  trackDrift,
   wonLabel,
 } from "./notifications";
 
@@ -292,27 +291,6 @@ describe("goalReachedMessage", () => {
   });
   it("is null with nothing reached", () => {
     expect(goalReachedMessage([])).toBeNull();
-  });
-});
-
-describe("trackDrift", () => {
-  const ok = { driftSince: null, lastOkOn: "2026-11-20", notifiedDays: null };
-
-  it("starts a drift on the day the server sees it", () => {
-    expect(trackDrift(ok, true, "2026-11-27")).toEqual({ ...ok, driftSince: "2026-11-27" });
-    expect(trackDrift(null, true, "2026-11-27")?.driftSince).toBe("2026-11-27");
-  });
-  it("keeps an ongoing drift as is", () => {
-    const drifting = { ...ok, driftSince: "2026-11-21", notifiedDays: 3 };
-    expect(trackDrift(drifting, true, "2026-11-27")).toBe(drifting);
-  });
-  it("ends the drift as soon as it is back in range", () => {
-    const drifting = { ...ok, driftSince: "2026-11-21", notifiedDays: 3 };
-    expect(trackDrift(drifting, false, "2026-11-27")).toEqual({
-      driftSince: null,
-      lastOkOn: "2026-11-27",
-      notifiedDays: null,
-    });
   });
 });
 

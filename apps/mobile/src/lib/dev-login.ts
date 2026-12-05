@@ -1,6 +1,4 @@
 import { apiFetch } from "@mobile/lib/api-client";
-import { type DevDeviceState, savePendingDevDeviceState } from "@mobile/lib/dev-device-state";
-import { flushDeviceStorage } from "@mobile/lib/device-storage";
 import { noteSignedInForAppLock } from "@mobile/lib/native/app-lock";
 import { pendingSignOut } from "@mobile/lib/pending-sign-out";
 
@@ -20,12 +18,6 @@ export async function signInToDevScenario(scenario: string, returnPath: string):
     body: JSON.stringify({ scenario }),
   }).catch(() => null);
   if (!response?.ok) return false;
-  // 기기에만 두는 시나리오 상태(식물 시듦의 이탈 시작일) — 새로 연 뒤 개발용 FAB 이 이 기기에 쓴다.
-  const body = (await response.json().catch(() => null)) as { device?: DevDeviceState } | null;
-  if (body?.device) {
-    savePendingDevDeviceState(body.device);
-    await flushDeviceStorage();
-  }
   noteSignedInForAppLock();
   window.location.href = returnPath;
   return true;

@@ -5,10 +5,12 @@ import {
   snapshotPriceKey,
 } from "@seedbook/domain/account-snapshot-values";
 import { kstDateString } from "@seedbook/domain/kst";
+import { DRIFT_RECORD_KINDS, driftSinceByPortfolio } from "@seedbook/domain/v1/drift-since";
 import {
   type AccountValueRecord,
   autoRecordId,
   compareRecords,
+  type DriftSince,
   dailyAutoRecordTime,
   kstMonthRange,
   type PortfolioValueRecord,
@@ -422,6 +424,26 @@ export async function listPortfolioValueRecords(
     .where(eq(t.userId, userId))
     .orderBy(asc(t.occurredAt), asc(t.id));
   return rows.map((row) => ({ ...row, occurredAt: row.occurredAt.toISOString() }));
+}
+
+/**
+ * 이 사용자의 이탈 중인 포트폴리오와 이탈일 (`only=drift` — 포트폴리오 기록의 이탈 줄·기준 변경으로 계산,
+ * `@seedbook/domain/v1/drift-since`). 지운 포트폴리오는 뺀다.
+ */
+export async function queryDriftSince(db: Database, userId: string): Promise<DriftSince[]> {
+  const t = schema.portfolioValueRecord;
+  const p = schema.portfolio;
+  const rows = await db
+    .select({ id: t.id, portfolioId: t.portfolioId, occurredAt: t.occurredAt, detail: t.detail })
+    .from(t)
+    .innerJoin(p, and(eq(p.id, t.portfolioId), eq(p.userId, t.userId), isNull(p.deletedAt)))
+    .where(
+      and(eq(t.userId, userId), inArray(sql<string>`${t.detail}->>'kind'`, [...DRIFT_RECORD_KINDS]))
+    );
+  const since = driftSinceByPortfolio(
+    rows.map((row) => ({ ...row, occurredAt: row.occurredAt.toISOString() }))
+  );
+  return [...since].map(([portfolioId, driftSince]) => ({ portfolioId, driftSince }));
 }
 
 /** 쪽으로 받은 줄 (최근부터) — `hasMore` 면 마지막 줄의 `valueRecordCursor` 로 다음 쪽을 받는다. */

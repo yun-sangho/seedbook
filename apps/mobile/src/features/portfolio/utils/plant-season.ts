@@ -17,7 +17,8 @@ import { lastReachedGoal, type PortfolioValuation } from "./portfolio-plant";
  *   남은 단계를 나눈다.
  * - `season` 은 목표 순번(`goal.seq`)이다. 화면에는 보이지 않고 목표 id·아바타
  *   비교에만 쓴다.
- * - 비중 이탈을 처음 본 날(`driftSince`)부터 센 기간으로 시든다. 시듦은 보이기만 한다.
+ * - 비중 이탈일(`driftSince` — 포트폴리오 기록의 이탈 줄, `stores/drift-since-store.ts`)부터 센 기간으로 시든다.
+ *   시듦은 보이기만 한다.
  * - 시장 하락은 비로만 보인다 (마지막 달성 목표보다 5% 넘게 낮거나, 연결 계좌 하나라도 원금 아래일 때 —
  *   `accountLossRain`). 회복하면 그친다.
  *
@@ -265,22 +266,6 @@ function kstStartOfDay(now: string): string {
   return kstMidnight(new Date(now)).toISOString();
 }
 
-/**
- * 시세가 다 온 평가에서 이탈 시작일을 기록한다. 이탈인데 없으면 오늘(KST) 시작, 기준 안인데 있으면
- * 지운다 (바로 회복). 그대로면 같은 참조.
- */
-export function trackDriftSince<T extends PlantProgress>(
-  progress: T,
-  drifting: boolean,
-  now: string
-): T {
-  if (drifting && progress.driftSince === null) {
-    return { ...progress, driftSince: kstStartOfDay(now) };
-  }
-  if (!drifting && progress.driftSince !== null) return { ...progress, driftSince: null };
-  return progress;
-}
-
 /** 이탈한 지 며칠 (KST 달력일). 앱을 열지 않은 날도 센다. 이탈이 없거나 읽을 수 없으면 0. */
 export function driftDays(driftSince: string | null, now: string): number {
   if (driftSince === null) return 0;
@@ -342,8 +327,8 @@ export function accountLossRain(worstReturnRate: number | null): number {
 // ─── 한 평가 ────────────────────────────────────────────────────────────────
 
 /**
- * 한 평가로 저장할 진행 — 목표를 이뤘으면 자라고(`advancePlant`), 이탈 시작일을 기록한다
- * (`trackDriftSince`). 시세가 다 오기 전에는 아무것도 바꾸지 않는다. 그대로면 같은 참조.
+ * 한 평가로 저장할 진행 — 목표를 이뤘으면 자란다(`advancePlant`). 시세가 다 오기 전에는 아무것도 바꾸지 않는다.
+ * 그대로면 같은 참조. 이탈일은 바꾸지 않는다 (포트폴리오 기록의 이탈 줄이 정한다).
  */
 export function evaluatePlant<T extends PlantProgress>(
   progress: T,
@@ -351,7 +336,7 @@ export function evaluatePlant<T extends PlantProgress>(
   now: string
 ): T {
   if (!evaluation.pricesComplete) return progress;
-  return trackDriftSince(advancePlant(progress, evaluation, now), evaluation.drifting, now);
+  return advancePlant(progress, evaluation, now);
 }
 
 /** 화면이 그리는 식물 상태 (한 평가 뒤). */

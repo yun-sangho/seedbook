@@ -101,12 +101,16 @@ export function portfolioPlantEvaluation(
   };
 }
 
-/** `now` 는 이탈 기간을 재는 시각 (ISO). */
+/**
+ * `driftSince` 는 이탈일의 KST 0시 (ISO, `driftStartOf` — 포트폴리오 기록의 이탈 줄), 이탈이 아니면 null. `now` 는
+ * 이탈 기간을 재는 시각 (ISO).
+ */
 export function portfolioPlantView(
   portfolio: PortfolioItem,
   investments: InvestmentItem[],
   prices: Map<string, StockPricePoint>,
-  now: string
+  now: string,
+  driftSince: string | null
 ): PortfolioPlantView {
   const { rebalancing, accountCount, ...evaluation } = portfolioPlantEvaluation(
     portfolio,
@@ -114,7 +118,7 @@ export function portfolioPlantView(
     prices
   );
   // 지금 식물 = 진행 중 목표 (없으면 빈 화분).
-  const progress = progressOf(portfolio);
+  const progress = progressOf({ goals: portfolio.goals, driftSince });
   const status = computePlantStatus(progress, evaluation, now);
   return {
     portfolioId: portfolio.id,

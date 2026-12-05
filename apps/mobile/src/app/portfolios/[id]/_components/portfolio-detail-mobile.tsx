@@ -8,6 +8,10 @@ import { summarizeAccounts } from "@mobile/features/investments/utils/summarize-
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
 import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
 import { useNotificationSettingsStore } from "@mobile/features/notifications/stores/notification-settings-store";
+import {
+  driftStartOf,
+  useDriftSinceStore,
+} from "@mobile/features/portfolio/stores/drift-since-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { exampleTargetPercent } from "@mobile/features/portfolio/utils/drift-percent";
@@ -136,11 +140,12 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
     () => summarizePortfolioDrift(linkedAccounts.map((inv) => accountStatuses.get(inv.id) ?? null)),
     [linkedAccounts, accountStatuses]
   );
-  // 목표 달성으로 자라는 것·이탈 시작일은 앱 전체의 `PortfolioPlantGrowthRunner` 가 저장한다.
+  // 목표 달성으로 자라는 것은 앱 전체의 `PortfolioPlantGrowthRunner` 가 저장한다.
   const now = useHourlyNow();
+  const driftSince = useDriftSinceStore((s) => driftStartOf(s.since, portfolio.id));
   const plant = useMemo(
-    () => portfolioPlantView(portfolio, linkedAccounts, prices, now),
-    [portfolio, linkedAccounts, prices, now]
+    () => portfolioPlantView(portfolio, linkedAccounts, prices, now, driftSince),
+    [portfolio, linkedAccounts, prices, now, driftSince]
   );
   // 목표 탭의 "지난 목표 보기" 는 끝낸(수확·중지) 목표가 있을 때만.
   const seasons = useGoalSeasons(portfolio);

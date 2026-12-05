@@ -1,4 +1,5 @@
 export * from "@seedbook/domain/kst";
+export * from "./backfill-drift-lines";
 export * from "./client";
 export * from "./crawler";
 export * from "./push/apns";
