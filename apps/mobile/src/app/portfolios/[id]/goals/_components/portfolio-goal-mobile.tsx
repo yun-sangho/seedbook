@@ -8,6 +8,7 @@ import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { goalPeriod, type SeasonGoal } from "@mobile/features/portfolio/utils/goal-seasons";
 import { useGoalSeasons } from "@mobile/features/portfolio/utils/use-goal-seasons";
 import { useCopyVersion } from "@mobile/lib/live-copy";
+import { Badge } from "@mobile/seed-design/ui/badge";
 import { List, ListItem } from "@mobile/seed-design/ui/list";
 import { ListHeader } from "@mobile/seed-design/ui/list-header";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
@@ -46,8 +47,8 @@ export function NotFound({ title }: { title: string }) {
 }
 
 /**
- * 목표 하나 — 지금(지난 목표는 수확할 때) 모습의 3D 식물(정원과 같은 그림, 같은 화분), 목표 금액, 기간,
- * 이루면 하고 싶(었던) 일, 그리고 달성 기록(이룬 단계마다 이룬 날·금액, 최근 것부터).
+ * 목표 하나 — 지금(지난 목표는 수확·중지할 때) 모습의 3D 식물(정원과 같은 그림, 같은 화분), 목표 금액, 기간,
+ * (중지했으면 "중지함"), 이루면 하고 싶(었던) 일, 그리고 달성 기록(이룬 단계마다 이룬 날·금액, 최근 것부터).
  */
 export function GoalDetail({ goal, portfolioId }: { goal: SeasonGoal; portfolioId: string }) {
   useCopyVersion();
@@ -66,14 +67,21 @@ export function GoalDetail({ goal, portfolioId }: { goal: SeasonGoal; portfolioI
     }),
     [goal, portfolioId]
   );
-  const wishTitle =
-    goal.status === "harvested" ? m.portfolios_goal_wish_past() : m.portfolios_goal_wish();
+  const ended = goal.status === "harvested" || goal.status === "stopped";
+  const wishTitle = ended ? m.portfolios_goal_wish_past() : m.portfolios_goal_wish();
   return (
     <div className="pb-x6">
       <div className="px-x4 pt-x4 pb-x2">
         <Plant3DView id={`${portfolioId}-${goal.key}`} options={options} />
         <p className="t7-bold pt-x3 tabular-nums">{numberToKorean(goal.amount)}</p>
         <p className="t4-regular text-fg-neutral-subtle tabular-nums">{goalPeriod(goal)}</p>
+        {goal.status === "stopped" && (
+          <div className="pt-x2">
+            <Badge tone="neutral" variant="weak">
+              {m.portfolios_goal_stopped()}
+            </Badge>
+          </div>
+        )}
       </div>
       <List>
         {/* 소원은 길 수 있어(최대 100자) 옆 칸이 아니라 제목 아래(detail)에 — SEED List 가이드. */}

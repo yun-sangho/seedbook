@@ -45,12 +45,14 @@ function renderTab({
   onPlantAction = vi.fn(),
   hasPastGoals = false,
   onOpenPastGoals = vi.fn(),
+  onStopGoal = vi.fn(),
 }: {
   plantView?: PortfolioPlantView;
   increase?: GoalIncreaseValue | null;
   onPlantAction?: () => void;
   hasPastGoals?: boolean;
   onOpenPastGoals?: () => void;
+  onStopGoal?: () => void;
 } = {}) {
   return render(
     <PortfolioGoalTab
@@ -59,6 +61,7 @@ function renderTab({
       onPlantAction={onPlantAction}
       hasPastGoals={hasPastGoals}
       onOpenPastGoals={onOpenPastGoals}
+      onStopGoal={onStopGoal}
     />
   );
 }
@@ -67,6 +70,41 @@ function renderTab({
 const rowText = (title: string) => screen.getByText(title).closest("li")?.textContent;
 
 describe("PortfolioGoalTab", () => {
+  it("stops the goal in progress only after confirming", () => {
+    const onStopGoal = vi.fn();
+    renderTab({ onStopGoal });
+
+    fireEvent.click(screen.getByRole("button", { name: "목표 중지" }));
+    expect(screen.getByText("목표를 중지할까요?")).toBeTruthy();
+    expect(onStopGoal).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "중지하기" }));
+    expect(onStopGoal).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the goal when the stop is cancelled", () => {
+    const onStopGoal = vi.fn();
+    renderTab({ onStopGoal });
+
+    fireEvent.click(screen.getByRole("button", { name: "목표 중지" }));
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+
+    expect(onStopGoal).not.toHaveBeenCalled();
+  });
+
+  it("does not offer to stop an achieved goal or an empty pot", () => {
+    const { unmount } = renderTab({
+      plantView: plant({ stage: 4, goalState: "ripe", ripe: true, finalGoalAmount: null }),
+    });
+    expect(screen.queryByRole("button", { name: "목표 중지" })).toBeNull();
+    unmount();
+
+    renderTab({
+      plantView: plant({ stage: 0, goalState: "needs-goal", empty: true, finalGoalAmount: null }),
+    });
+    expect(screen.queryByRole("button", { name: "목표 중지" })).toBeNull();
+  });
+
   it("shows the stage name and fills the bar toward the goal", () => {
     renderTab();
     expect(screen.getByText("새싹")).toBeTruthy();

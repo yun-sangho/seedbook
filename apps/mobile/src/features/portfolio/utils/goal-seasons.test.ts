@@ -2,7 +2,7 @@ import { kindForPortfolio } from "@mobile/features/garden/utils/garden-home";
 import type { GoalItem } from "@mobile/features/portfolio/types/types";
 import { goalIdOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { describe, expect, it } from "vitest";
-import { goalPeriod, goalSeasons, pastGoals } from "./goal-seasons";
+import { achievedGoals, goalPeriod, goalSeasons, pastGoals } from "./goal-seasons";
 
 const P = "0b5e4e8c-5f3a-4c7e-9a51-6f0f2d1e8a11";
 
@@ -122,6 +122,26 @@ describe("goalSeasons", () => {
     expect(past?.steps.map((step) => step.label)).toEqual(["새싹", "묘목", "나무", "꽃", "열매"]);
   });
 
+  it("says a goal ended before all its stages were reached was stopped, as grown as it got", () => {
+    const stopped = goal({
+      startedAt: "2026-01-01T00:00:00.000Z",
+      stages: [stage(100, "2026-02-01T00:00:00.000Z"), stage(200), stage(300)],
+      endedAt: "2026-03-01T00:00:00.000Z",
+    });
+
+    const [past] = goalSeasons(portfolio([stopped]));
+
+    expect(past).toEqual(
+      expect.objectContaining({
+        status: "stopped",
+        endDay: "2026.03.01",
+        stage: "sprout",
+        ripe: false,
+        amount: 300,
+      })
+    );
+  });
+
   it("shows the latest wish written for the goal", () => {
     const changed = harvested({
       wishes: [
@@ -171,6 +191,26 @@ describe("pastGoals", () => {
     const ripe = harvested({ endedAt: null });
 
     expect(pastGoals(goalSeasons(portfolio([ripe])))).toEqual([]);
+  });
+
+  it("keeps stopped goals with the harvested ones", () => {
+    const done = harvested({ seq: 1 });
+    const stopped = goal({ seq: 2, stages: [stage(900)], endedAt: "2026-09-01T00:00:00.000Z" });
+
+    const rows = pastGoals(goalSeasons(portfolio([done, stopped])));
+
+    expect(rows.map((row) => row.key)).toEqual([stopped.id, done.id]);
+  });
+});
+
+describe("achievedGoals", () => {
+  it("keeps only harvested goals — a stopped goal was not achieved", () => {
+    const done = harvested({ seq: 1 });
+    const stopped = goal({ seq: 2, stages: [stage(900)], endedAt: "2026-09-01T00:00:00.000Z" });
+
+    const rows = achievedGoals(goalSeasons(portfolio([done, stopped])));
+
+    expect(rows.map((row) => row.key)).toEqual([done.id]);
   });
 });
 

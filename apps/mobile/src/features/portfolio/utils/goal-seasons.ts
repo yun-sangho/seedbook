@@ -25,7 +25,7 @@ export interface GoalStep {
 }
 
 /**
- * 화면의 목표 한 건 (`goal` 레코드 하나 = 새싹 ~ 열매 수확). 금액은 마지막 단계(목표 금액)이고, 이룬 단계들이
+ * 화면의 목표 한 건 (`goal` 레코드 하나 = 새싹 ~ 열매 수확, 또는 그 전에 중지). 금액은 마지막 단계(목표 금액)이고, 이룬 단계들이
  * 달성 기록(`steps`)이다.
  */
 export interface SeasonGoal {
@@ -33,14 +33,14 @@ export interface SeasonGoal {
   key: string;
   /** 목표 금액 (원, 마지막 단계). */
   amount: number;
-  /** 진행 중 · 열매가 열려 수확할 수 있음 · 수확함. */
-  status: "in-progress" | "ripe" | "harvested";
+  /** 진행 중 · 열매가 열려 수확할 수 있음 · 수확함(이룬 목표) · 이루기 전에 중지함. */
+  status: "in-progress" | "ripe" | "harvested" | "stopped";
   /** 시작한 날 (심은 날, 모르면 null). */
   startDay: string | null;
-  /** 수확한 날. 아직이면 null. */
+  /** 수확(중지)한 날. 아직이면 null. */
   endDay: string | null;
   steps: GoalStep[];
-  /** 지금(끝난 목표는 수확할 때) 모습 — 2D·3D 식물. */
+  /** 지금(끝난 목표는 수확·중지할 때) 모습 — 2D·3D 식물. */
   stage: PlantStage;
   kind: PlantKind;
   ripe: boolean;
@@ -62,10 +62,14 @@ function seasonGoal(portfolioId: string, goal: GoalItem): SeasonGoal {
   );
   const ripe = reached.length >= GOAL_STAGE_COUNT;
   const ended = goal.endedAt !== null;
+  // 수확은 다섯 단계를 다 이뤄야 하고 옛 수확 기록도 이룬 단계만 담는다 — 끝났는데 못 이룬 단계가 남았으면
+  // 중지한 목표다 (`stopGoal`).
+  const stopped = ended && reached.length < goal.stages.length;
+  const harvested = ended && !stopped;
   return {
     key: goal.id,
     amount: goal.stages.at(-1)?.amount ?? 0,
-    status: ended ? "harvested" : ripe ? "ripe" : "in-progress",
+    status: stopped ? "stopped" : harvested ? "harvested" : ripe ? "ripe" : "in-progress",
     startDay: goal.startedAt === null ? null : kstDay(goal.startedAt),
     endDay: goal.endedAt === null ? null : kstDay(goal.endedAt),
     steps: reached.map((s, i) => ({
@@ -73,9 +77,11 @@ function seasonGoal(portfolioId: string, goal: GoalItem): SeasonGoal {
       amount: s.amount,
       day: kstDay(s.reachedAt),
     })),
-    stage: ended ? "bloom" : (PLANT_STAGES[Math.min(reached.length, MAX_PLANT_STAGE)] ?? "seed"),
+    stage: harvested
+      ? "bloom"
+      : (PLANT_STAGES[Math.min(reached.length, MAX_PLANT_STAGE)] ?? "seed"),
     kind,
-    ripe: ended || ripe,
+    ripe: harvested || ripe,
     wish: currentWishOf(goal)?.text ?? "",
   };
 }
@@ -89,8 +95,15 @@ export function goalSeasons(portfolio: Pick<PortfolioItem, "id" | "goals">): Sea
   return [...open, ...ended].map((g) => seasonGoal(portfolio.id, g));
 }
 
-/** 지난 목표 — 수확해 끝난 목표만, 최근 것부터 (열매가 열렸어도 아직 수확하지 않았으면 지금 목표다). */
+/**
+ * 지난 목표 — 끝난(수확·중지) 목표만, 최근 것부터 (열매가 열렸어도 아직 수확하지 않았으면 지금 목표다).
+ */
 export function pastGoals(goals: SeasonGoal[]): SeasonGoal[] {
+  return goals.filter((goal) => goal.status === "harvested" || goal.status === "stopped");
+}
+
+/** 이룬 목표 — 수확한 목표만, 최근 것부터 (중지한 목표는 이루지 못했다). */
+export function achievedGoals(goals: SeasonGoal[]): SeasonGoal[] {
   return goals.filter((goal) => goal.status === "harvested");
 }
 

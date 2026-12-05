@@ -14,7 +14,11 @@ import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-acc
 import { PortfolioPlantAvatar } from "@mobile/features/portfolio/components/portfolio-plant-avatar";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
-import { goalPeriod, goalSeasons, pastGoals } from "@mobile/features/portfolio/utils/goal-seasons";
+import {
+  achievedGoals,
+  goalPeriod,
+  goalSeasons,
+} from "@mobile/features/portfolio/utils/goal-seasons";
 import { usePortfolioPlantViews } from "@mobile/features/portfolio/utils/use-portfolio-plants";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import {
@@ -112,7 +116,7 @@ function Goals() {
   }, [plants, portfolios]);
   // 기간·단계 이름이 카탈로그 문구라 문구가 바뀌면 다시 만든다.
   // biome-ignore lint/correctness/useExhaustiveDependencies: copyVersion 은 받은 문구로 다시 만들기 위한 의존성
-  const achieved = useMemo(() => achievedGoals(portfolios), [copyVersion, portfolios]);
+  const achieved = useMemo(() => achievedGoalsOf(portfolios), [copyVersion, portfolios]);
 
   if (current.length === 0 && achieved.length === 0) {
     return <EmptyLine>{m.accounts_overview_goals_empty()}</EmptyLine>;
@@ -188,9 +192,11 @@ function Goals() {
 }
 
 /** 모든 포트폴리오의 이룬(수확한) 목표 — 최근 수확부터. */
-function achievedGoals(portfolios: PortfolioItem[]) {
+function achievedGoalsOf(portfolios: PortfolioItem[]) {
   return portfolios
-    .flatMap((portfolio) => pastGoals(goalSeasons(portfolio)).map((goal) => ({ portfolio, goal })))
+    .flatMap((portfolio) =>
+      achievedGoals(goalSeasons(portfolio)).map((goal) => ({ portfolio, goal }))
+    )
     .sort((a, b) => (b.goal.endDay ?? "").localeCompare(a.goal.endDay ?? ""));
 }
 

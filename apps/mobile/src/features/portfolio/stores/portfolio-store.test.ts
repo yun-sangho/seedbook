@@ -497,6 +497,46 @@ describe("Portfolio Store", () => {
       expect(usePortfolioStore.getState().harvestPlant(id)).toBeNull();
     });
 
+    it("stops a goal in progress — keeps it as ended and goes back to an empty pot", () => {
+      const id = usePortfolioStore.getState().addPortfolio();
+      plantSeed(id);
+
+      const stopped = usePortfolioStore.getState().stopGoal(id);
+
+      expect(stopped).toBe(goalIdOf(id, 1));
+      expect(portfolioById(id).goals).toEqual([
+        expect.objectContaining({ id: goalIdOf(id, 1), endedAt: expect.any(String) }),
+      ]);
+      expect(openGoalOf(portfolioById(id))).toBeNull();
+      expect(plantOf(id)).toMatchObject({ season: 2, growthStage: 0, goalAmount: null });
+    });
+
+    it("plants the next goal after a stop with the next sequence", () => {
+      const id = usePortfolioStore.getState().addPortfolio();
+      plantSeed(id);
+      usePortfolioStore.getState().stopGoal(id);
+
+      plantSeed(id, "새 소원");
+
+      expect(openGoalOf(portfolioById(id))?.id).toBe(goalIdOf(id, 2));
+    });
+
+    it("does not stop a ripe goal — it is achieved", () => {
+      const id = usePortfolioStore.getState().addPortfolio();
+      plantSeed(id);
+      ripen(id);
+      const before = usePortfolioStore.getState().portfolios;
+
+      expect(usePortfolioStore.getState().stopGoal(id)).toBeNull();
+      expect(usePortfolioStore.getState().portfolios).toBe(before);
+    });
+
+    it("does not stop an empty pot", () => {
+      const id = usePortfolioStore.getState().addPortfolio();
+
+      expect(usePortfolioStore.getState().stopGoal(id)).toBeNull();
+    });
+
     it("marks the current wish of a goal as done, and undoes it", () => {
       const id = usePortfolioStore.getState().addPortfolio();
       plantSeed(id);
