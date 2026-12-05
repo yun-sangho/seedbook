@@ -26,6 +26,8 @@ import { type HoldingSeed, toHoldingSeeds } from "@mobile/features/investments/u
 import { stockPriceKey, useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
 import { PortfolioPlantAvatar } from "@mobile/features/portfolio/components/portfolio-plant-avatar";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import { linkAccountToPortfolio } from "@mobile/features/portfolio/utils/link-account";
+import { stocksOutsidePortfolio } from "@mobile/features/portfolio/utils/link-eligibility";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import {
@@ -104,7 +106,6 @@ export function mergeHoldings(current: HoldingSeed[], added: HoldingSeed[]): Hol
 export function AccountNewMobile({ portfolioId }: { portfolioId: string | null }) {
   useCopyVersion();
   const addInvestmentWithType = useInvestmentStore((s) => s.addInvestmentWithType);
-  const toggleAccountLink = usePortfolioStore((s) => s.toggleAccountLink);
   const { pop, replace } = useFlow();
   // 단계는 화면 안의 step 이다 — 앱 바·시스템 뒤로가기가 이전 단계로 가고, 적은 값은 그대로 남는다.
   const { steps, isActive } = useActivity();
@@ -150,9 +151,12 @@ export function AccountNewMobile({ portfolioId }: { portfolioId: string | null }
             holdings: draft.holdings,
             cashAmount: Number.isFinite(cash) ? cash : 0,
           });
-          const link = draft.linkPortfolioId;
-          if (link && usePortfolioStore.getState().portfolios.some((p) => p.id === link)) {
-            toggleAccountLink(link, id);
+          // 연결할 포트폴리오에 없는 종목이 있으면 연결하지 않는다. 연결하면 빠진 포트폴리오 종목을 0주로 더한다.
+          const linkTo = usePortfolioStore
+            .getState()
+            .portfolios.find((p) => p.id === draft.linkPortfolioId);
+          if (linkTo && stocksOutsidePortfolio(draft, linkTo.allocations).length === 0) {
+            linkAccountToPortfolio(linkTo.id, id);
           }
           replace("AccountDetail", { id });
           snackbar.create({
@@ -389,7 +393,10 @@ function StocksStep({
       />
       {linkPortfolio && (
         <p className="t3-regular text-fg-neutral-subtle px-x4 pb-x2">
-          {m.accounts_new_stocks_link_notice({ portfolio: linkPortfolio.name })}
+          {/* 포트폴리오에 없는 종목을 가진 계좌는 연결하지 않는다 (포트폴리오 종목 ⊇ 계좌 종목). */}
+          {stocksOutsidePortfolio({ holdings }, linkPortfolio.allocations).length > 0
+            ? m.accounts_new_stocks_link_blocked({ portfolio: linkPortfolio.name })
+            : m.accounts_new_stocks_link_notice({ portfolio: linkPortfolio.name })}
         </p>
       )}
       {rows.length === 0 ? (

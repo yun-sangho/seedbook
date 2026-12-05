@@ -148,6 +148,23 @@ describe("AccountNewForm", () => {
     expect(screen.getByText("만들면 노후 준비에 연결해요.")).toBeTruthy();
   });
 
+  it("says it will not link when the account holds a stock the portfolio does not have", () => {
+    const id = usePortfolioStore.getState().addPortfolio("노후 준비");
+    render(
+      <Form
+        start="stocks"
+        initial={{ ...initialAccountDraft(id), kind: "general", holdings: [kodex] }}
+        entryPortfolioId={id}
+      />
+    );
+    expect(screen.queryByText("만들면 노후 준비에 연결해요.")).toBeNull();
+    expect(
+      screen.getByText(
+        "노후 준비에 없는 종목이 있어 연결하지 않아요. 만든 뒤 포트폴리오에 종목을 담고 연결해 주세요."
+      )
+    ).toBeTruthy();
+  });
+
   it("creates with everything entered on the last step", () => {
     const onCreate = vi.fn();
     render(

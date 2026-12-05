@@ -121,6 +121,7 @@ registerBundledCopy("ko", {
   accounts_new_stocks_description: "종목과 수량을 적어 주세요. 나중에 계좌에서 바꿀 수 있어요.",
   accounts_new_stocks_empty: "아직 고른 종목이 없어요.",
   accounts_new_stocks_import: "가져오기",
+  accounts_new_stocks_link_blocked: "{portfolio}에 없는 종목이 있어 연결하지 않아요. 만든 뒤 포트폴리오에 종목을 담고 연결해 주세요.",
   accounts_new_stocks_link_notice: "만들면 {portfolio}에 연결해요.",
   accounts_new_stocks_quantity: "{quantity}주",
   accounts_new_stocks_quantity_missing: "수량을 적어 주세요",
@@ -1453,6 +1454,9 @@ export const m = {
   /** 가져오기 */
   accounts_new_stocks_import: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_stocks_import", inputs, options),
+  /** {portfolio}에 없는 종목이 있어 연결하지 않아요. 만든 뒤 포트폴리오에 종목을 담고 연결해 주세요. */
+  accounts_new_stocks_link_blocked: (inputs: { portfolio: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_new_stocks_link_blocked", inputs, options),
   /** 만들면 {portfolio}에 연결해요. */
   accounts_new_stocks_link_notice: (inputs: { portfolio: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_new_stocks_link_notice", inputs, options),

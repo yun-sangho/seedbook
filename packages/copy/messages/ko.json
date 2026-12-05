@@ -712,6 +712,7 @@
   "accounts_new_stocks_quantity": "{quantity}주",
   "accounts_new_stocks_quantity_missing": "수량을 적어 주세요",
   "accounts_new_stocks_link_notice": "만들면 {portfolio}에 연결해요.",
+  "accounts_new_stocks_link_blocked": "{portfolio}에 없는 종목이 있어 연결하지 않아요. 만든 뒤 포트폴리오에 종목을 담고 연결해 주세요.",
   "accounts_new_import_title": "어디서 종목을 가져올까요?",
   "accounts_new_import_description": "수량은 가져온 뒤 적어요.",
   "accounts_new_import_from_portfolio": "포트폴리오 종목",
