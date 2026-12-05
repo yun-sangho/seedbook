@@ -410,8 +410,6 @@ function NameStep({
           <TextFieldInput
             aria-label={m.accounts_new_name_label()}
             placeholder={defaultAccountName(NEW_ACCOUNT_COUNTRY, kind, accountCount + 1)}
-            // 단계는 화면 안에서 바뀌어 이미 들어온 화면이라 바로 커서를 둔다.
-            autoFocus
           />
         </TextField>
       </div>
@@ -759,7 +757,6 @@ function CashStep({ cash, onCashChange }: { cash: string; onCashChange: (cash: s
           ariaLabel={m.accounts_new_step_cash()}
           value={cash}
           onValueChange={onCashChange}
-          autoFocus
         />
       </div>
     </>
