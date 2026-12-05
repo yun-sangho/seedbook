@@ -382,7 +382,6 @@ registerBundledCopy("ko", {
   portfolios_detail_past_goals: "지난 목표 보기",
   portfolios_detail_plant_3d_toggle: "식물 크게 보기",
   portfolios_detail_plant_action_harvest: "다음 목표 정하기",
-  portfolios_detail_plant_action_set_fruit_goal: "다음 목표 정하기",
   portfolios_detail_plant_action_set_goal: "목표 정하기",
   portfolios_detail_plant_goal_bar_label: "식물 목표 도달",
   portfolios_detail_plant_increase_amount: "+{amount} 더 모으기",
@@ -472,7 +471,6 @@ registerBundledCopy("ko", {
   portfolios_goal_records_empty: "아직 이룬 단계가 없어요",
   portfolios_goal_screen_title: "목표",
   portfolios_goal_step_flower: "꽃",
-  portfolios_goal_step_fruit: "열매",
   portfolios_goal_wish: "이루면 하고 싶은 일",
   portfolios_goal_wish_empty: "아직 적지 않았어요",
   portfolios_goal_wish_none: "적지 않았어요",
@@ -508,7 +506,6 @@ registerBundledCopy("ko", {
   portfolios_past_goals_empty: "아직 지난 목표가 없어요",
   portfolios_past_goals_title: "지난 목표",
   portfolios_plant_bar_blocked_by_drift: "비중을 맞추면 자라요",
-  portfolios_plant_bar_bloom: "꽃이 피었어요",
   portfolios_plant_bar_goal_reached: "목표 달성!",
   portfolios_plant_bar_ripe: "목표를 달성했어요",
   portfolios_plant_condition_both: "{wilt} · {rain}",
@@ -2170,9 +2167,6 @@ export const m = {
   /** 다음 목표 정하기 */
   portfolios_detail_plant_action_harvest: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_plant_action_harvest", inputs, options),
-  /** 다음 목표 정하기 */
-  portfolios_detail_plant_action_set_fruit_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_detail_plant_action_set_fruit_goal", inputs, options),
   /** 목표 정하기 */
   portfolios_detail_plant_action_set_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_plant_action_set_goal", inputs, options),
@@ -2440,9 +2434,6 @@ export const m = {
   /** 꽃 */
   portfolios_goal_step_flower: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_step_flower", inputs, options),
-  /** 열매 */
-  portfolios_goal_step_fruit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_goal_step_fruit", inputs, options),
   /** 이루면 하고 싶은 일 */
   portfolios_goal_wish: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_wish", inputs, options),
@@ -2548,9 +2539,6 @@ export const m = {
   /** 비중을 맞추면 자라요 */
   portfolios_plant_bar_blocked_by_drift: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_bar_blocked_by_drift", inputs, options),
-  /** 꽃이 피었어요 */
-  portfolios_plant_bar_bloom: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_plant_bar_bloom", inputs, options),
   /** 목표 달성! */
   portfolios_plant_bar_goal_reached: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_plant_bar_goal_reached", inputs, options),
