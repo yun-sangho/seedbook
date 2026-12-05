@@ -68,6 +68,9 @@ export interface NewPortfolioInit {
   allocations?: NewAllocation[];
   /** 연결할 계좌. 다른 포트폴리오에 연결돼 있던 계좌는 그 포트폴리오에서 빠진다. */
   accountIds?: string[];
+  /** 리밸런싱 기준 (없으면 기본값). */
+  driftMode?: DriftMode;
+  driftThresholdPercent?: number;
 }
 
 interface PortfolioState {
@@ -89,6 +92,11 @@ interface PortfolioState {
     value: string | number
   ) => void;
   removeAllocation: (portfolioId: string, allocationId: string) => void;
+  /**
+   * 종목 비중을 통째로 바꾼다 (종목 추가·비중 수정 화면의 저장). 같은 종목(시장·코드)은 비중 id 를 그대로
+   * 두고, 새 종목은 새 id, 빠진 종목은 지운다.
+   */
+  replaceAllocations: (portfolioId: string, allocations: NewAllocation[]) => void;
 
   setPortfolioAccountIds: (portfolioId: string, accountIds: string[]) => void;
   toggleAccountLink: (portfolioId: string, accountId: string) => void;
@@ -146,6 +154,10 @@ interface PortfolioState {
 
 const touch = (p: PortfolioItem): PortfolioItem => ({ ...p, updatedAt: nowIso() });
 
+/** 리밸런싱 기준 숫자는 0 이상 (숫자가 아니면 기본값). */
+const clampDriftThreshold = (value: number) =>
+  Number.isFinite(value) ? Math.max(0, value) : DEFAULT_DRIFT_THRESHOLD_PERCENT;
+
 /**
  * 한 계좌는 하나의 포트폴리오에만 연결된다 — 다른 포트폴리오에 연결하면 기존 연결에서
  * 빠진다. 해당 계좌가 없던 포트폴리오는 같은 참조를 그대로 돌려준다.
@@ -177,8 +189,10 @@ export const usePortfolioStore = create<PortfolioState>()(
           color: getNextColor(portfolios),
           allocations,
           accountIds,
-          driftMode: DEFAULT_DRIFT_MODE,
-          driftThresholdPercent: DEFAULT_DRIFT_THRESHOLD_PERCENT,
+          driftMode: init?.driftMode ?? DEFAULT_DRIFT_MODE,
+          driftThresholdPercent: clampDriftThreshold(
+            init?.driftThresholdPercent ?? DEFAULT_DRIFT_THRESHOLD_PERCENT
+          ),
           goals: [],
           driftSince: null,
           createdAt: nowIso(),
@@ -260,6 +274,26 @@ export const usePortfolioStore = create<PortfolioState>()(
         }));
       },
 
+      replaceAllocations: (portfolioId, next) => {
+        const allocationKey = (a: Pick<PortfolioAllocation, "market" | "ticker">) =>
+          `${a.market}:${a.ticker}`;
+        set((state) => ({
+          portfolios: state.portfolios.map((p) => {
+            if (p.id !== portfolioId) return p;
+            const idByKey = new Map(p.allocations.map((a) => [allocationKey(a), a.id]));
+            const allocations: PortfolioAllocation[] = next.map((a) => ({
+              id: idByKey.get(allocationKey(a)) ?? uuidv7(),
+              market: a.market,
+              ticker: a.ticker,
+              name: a.name,
+              targetPercent: a.targetPercent,
+            }));
+            return touch({ ...p, allocations });
+          }),
+        }));
+        if (next.some((a) => a.targetPercent > 0)) requestNotificationAsk("drift");
+      },
+
       setPortfolioAccountIds: (portfolioId, accountIds) => {
         const unique = Array.from(new Set(accountIds));
         set((state) => ({
@@ -285,9 +319,7 @@ export const usePortfolioStore = create<PortfolioState>()(
       },
 
       setDriftThreshold: (portfolioId, value) => {
-        const clamped = Number.isFinite(value)
-          ? Math.max(0, value)
-          : DEFAULT_DRIFT_THRESHOLD_PERCENT;
+        const clamped = clampDriftThreshold(value);
         set((state) => ({
           portfolios: state.portfolios.map((p) =>
             p.id === portfolioId ? touch({ ...p, driftThresholdPercent: clamped }) : p

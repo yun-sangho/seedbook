@@ -34,6 +34,8 @@ const APP_PAGES = [
   "/portfolios/abc-123/goals/new",
   "/portfolios/abc-123/goals/now-1/edit",
   "/portfolios/abc-123/records/2026-11",
+  "/portfolios/abc-123/stocks",
+  "/portfolios/abc-123/weights",
   "/rebalancing",
   "/rebalancing/new",
   "/rebalancing/acc-1",

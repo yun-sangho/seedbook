@@ -150,6 +150,17 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
       ),
     [item.holdings]
   );
+  // 연결된 계좌가 더할 수 있는 종목 — 포트폴리오 종목 중 아직 없는 것 (연결이 없으면 검색으로 아무 종목이나).
+  const holdingChoices = useMemo(
+    () =>
+      linkedPortfolio
+        ? linkedPortfolio.allocations
+            .filter((a) => !existingHoldingKeys.has(stockPriceKey(a.market, a.ticker)))
+            // 금액은 모두 원화다 (AGENTS.md "Monetary unit").
+            .map(({ market, ticker, name }): Stock => ({ market, ticker, name, currency: "KRW" }))
+        : null,
+    [linkedPortfolio, existingHoldingKeys]
+  );
 
   const close = () => setEditing(null);
   const sheetProps = (open: boolean) => ({
@@ -288,17 +299,27 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
               })}
             </List>
           )}
-          {/* 종목 추가는 목록 맨 아래에 둔다 (목록을 다 본 뒤 이어서 추가하는 흐름). */}
-          <div className="flex justify-center pt-x2">
-            <ActionButton
-              variant="ghost"
-              size="medium"
-              onClick={() => setEditing({ kind: "add-holding" })}
-            >
-              <Icon svg={<IconPlusLine />} />
-              {m.accounts_detail_add_holding()}
-            </ActionButton>
-          </div>
+          {/* 종목 추가는 목록 맨 아래에 둔다 (목록을 다 본 뒤 이어서 추가하는 흐름). 포트폴리오에 연결된
+              계좌는 포트폴리오 종목만 더하고 빼지는 못한다 — 포트폴리오와 종목이 늘 맞게. */}
+          {(!linkedPortfolio || (holdingChoices?.length ?? 0) > 0) && (
+            <div className="flex justify-center pt-x2">
+              <ActionButton
+                variant="ghost"
+                size="medium"
+                onClick={() => setEditing({ kind: "add-holding" })}
+              >
+                <Icon svg={<IconPlusLine />} />
+                {m.accounts_detail_add_holding()}
+              </ActionButton>
+            </div>
+          )}
+          {linkedPortfolio && (
+            <p className="px-x4 pt-x3 t4-regular text-fg-neutral-subtle text-center">
+              {m.accounts_detail_holdings_locked({
+                portfolio: linkedPortfolio.name || m.portfolios_detail_accounts_other_portfolio(),
+              })}
+            </p>
+          )}
         </ChipTabsContent>
 
         <ChipTabsContent value="portfolio">
@@ -359,9 +380,8 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
           onSave={(quantity) => {
             updateStockHolding(item.id, editingHolding.id, "quantity", quantity);
           }}
-          onDelete={() => {
-            removeStockHolding(item.id, editingHolding.id);
-          }}
+          // 포트폴리오에 연결된 계좌는 종목을 빼지 못한다 (포트폴리오와 종목이 늘 맞게).
+          onDelete={linkedPortfolio ? null : () => removeStockHolding(item.id, editingHolding.id)}
         />
       )}
       <AccountSettingsSheet
@@ -374,6 +394,7 @@ function AccountDetailBody({ item }: { item: InvestmentItem }) {
       <AddHoldingFlow
         {...sheetProps(editing?.kind === "add-holding")}
         existingHoldingKeys={existingHoldingKeys}
+        choices={holdingChoices}
         onAdd={(stock: Stock, quantity: number) => {
           addStockHolding(item.id, {
             market: stock.market,

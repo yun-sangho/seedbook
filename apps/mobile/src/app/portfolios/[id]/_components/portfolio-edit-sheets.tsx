@@ -30,6 +30,72 @@ interface SheetProps {
   onOpenChange: (open: boolean) => void;
 }
 
+/** 기준 숫자 칸의 글자 → 숫자 (읽을 수 없으면 0). */
+export function parseDriftDraft(draft: string): number {
+  const parsed = parseNumericString(draft);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/**
+ * 리밸런싱 기준 입력 — 계산 방식, 그 방식으로 본 실제 범위 예시, 기준 숫자. 상세의 기준 시트와 포트폴리오
+ * 만들기의 기준 단계가 같이 쓴다. 숫자는 적는 중인 글자(`draft`) 그대로 받는다.
+ */
+export function DriftRuleFields({
+  mode,
+  onModeChange,
+  draft,
+  onDraftChange,
+  exampleTarget,
+  autoFocus = false,
+}: {
+  mode: DriftMode;
+  onModeChange: (mode: DriftMode) => void;
+  draft: string;
+  onDraftChange: (draft: string) => void;
+  /** 예시 범위에 쓸 비중 (%). */
+  exampleTarget: number;
+  autoFocus?: boolean;
+}) {
+  useCopyVersion();
+  return (
+    <>
+      <div className="pb-x3">
+        <SegmentedControl
+          aria-label={m.portfolios_drift_sheet_mode_label()}
+          value={mode}
+          onValueChange={(next) => onModeChange(next as DriftMode)}
+        >
+          {DRIFT_MODES.map((option) => (
+            <SegmentedControlItem key={option} value={option}>
+              {driftModeLabel(option)}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+      </div>
+      {/* 방식과 임계값을 바꿀 때마다 실제 범위가 어떻게 되는지 입력 전에 바로 보여준다. */}
+      <Box bg="bg.neutralWeak" borderRadius="r3" mb="x3" px="x4" py="x3" aria-live="polite">
+        <DriftRuleExample
+          rule={{ driftMode: mode, driftThresholdPercent: parseDriftDraft(draft) }}
+          targetPercent={exampleTarget}
+          highlight
+          className="t5-bold"
+        />
+      </Box>
+      <TextField
+        value={draft}
+        onValueChange={({ value: next }) => onDraftChange(sanitizePercentDraft(next))}
+        suffix={mode === "absolute" ? "%p" : "%"}
+      >
+        <TextFieldInput
+          aria-label={m.portfolios_drift_sheet_threshold_label()}
+          inputMode="decimal"
+          autoFocus={autoFocus}
+        />
+      </TextField>
+    </>
+  );
+}
+
 /**
  * 이격률 계산 방식과 경고 임계 (%) 를 고치는 시트. `notify` 가 있으면(알림을 받을 수 있는 cloud 모드) 이
  * 포트폴리오의 비중 이탈 알림을 켜고 끄는 스위치도 둔다 (설정 → 알림 → 포트폴리오별과 같은 값).
@@ -55,47 +121,21 @@ export function EditDriftThresholdSheet({
   const [modeDraft, setModeDraft] = useState(mode);
   const [notifyDraft, setNotifyDraft] = useState(notify);
   const [draft, setDraft] = useState(String(value));
-  const parsed = parseNumericString(draft);
-  const parsedDraft = Number.isFinite(parsed) ? parsed : 0;
+  const parsedDraft = parseDriftDraft(draft);
   return (
     <BottomSheetRoot open={open} onOpenChange={onOpenChange}>
       <BottomSheetContent title={m.portfolios_drift_sheet_title()} showHandle>
         {/* 키보드가 올라오면 시트가 키보드 위 공간에 들어가야 한다 (iOS 는 하단 안전 영역도 남는다).
             라벨 없이 간격을 줄여 한 화면에 들어가게 한다 — 무엇을 입력하는지는 제목과 예시가 말해 준다. */}
         <BottomSheetBody>
-          <div className="pb-x3">
-            <SegmentedControl
-              aria-label={m.portfolios_drift_sheet_mode_label()}
-              value={modeDraft}
-              onValueChange={(next) => setModeDraft(next as DriftMode)}
-            >
-              {DRIFT_MODES.map((mode) => (
-                <SegmentedControlItem key={mode} value={mode}>
-                  {driftModeLabel(mode)}
-                </SegmentedControlItem>
-              ))}
-            </SegmentedControl>
-          </div>
-          {/* 방식과 임계값을 바꿀 때마다 실제 범위가 어떻게 되는지 입력 전에 바로 보여준다. */}
-          <Box bg="bg.neutralWeak" borderRadius="r3" mb="x3" px="x4" py="x3" aria-live="polite">
-            <DriftRuleExample
-              rule={{ driftMode: modeDraft, driftThresholdPercent: parsedDraft }}
-              targetPercent={exampleTarget}
-              highlight
-              className="t5-bold"
-            />
-          </Box>
-          <TextField
-            value={draft}
-            onValueChange={({ value: next }) => setDraft(sanitizePercentDraft(next))}
-            suffix={modeDraft === "absolute" ? "%p" : "%"}
-          >
-            <TextFieldInput
-              aria-label={m.portfolios_drift_sheet_threshold_label()}
-              inputMode="decimal"
-              autoFocus
-            />
-          </TextField>
+          <DriftRuleFields
+            mode={modeDraft}
+            onModeChange={setModeDraft}
+            draft={draft}
+            onDraftChange={setDraft}
+            exampleTarget={exampleTarget}
+            autoFocus
+          />
           {notifyDraft !== null && (
             // 목록 행의 좌우 여백만큼 당겨 시트 제목·입력칸과 스위치 행 글자를 같은 선에 맞춘다 (SEED bleed —
             // Tailwind 의 `-mx-x4` 는 SEED 테마에 음수 여백 유틸리티가 없어 CSS 가 나오지 않는다).
@@ -143,6 +183,8 @@ export function PortfolioSettingsSheet({
   useCopyVersion();
   const [name, setName] = useState(portfolio.name);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // 이름은 비울 수 없다 (만들 때와 같다) — 앞뒤 공백은 떼고 저장한다.
+  const trimmedName = name.trim();
 
   return (
     <>
@@ -167,8 +209,9 @@ export function PortfolioSettingsSheet({
               <ActionButton
                 size="large"
                 flexGrow
+                disabled={trimmedName === ""}
                 onClick={() => {
-                  onRename(name);
+                  onRename(trimmedName);
                   onOpenChange(false);
                 }}
               >

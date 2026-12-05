@@ -28,6 +28,8 @@ import {
   PortfolioGoalsActivity,
   PortfolioNewActivity,
   PortfolioRecordsMonthActivity,
+  PortfolioStocksEditActivity,
+  PortfolioWeightsEditActivity,
   PrivacyActivity,
   ProfileActivity,
   RebalancingDetailActivity,
@@ -82,6 +84,10 @@ declare module "@stackflow/config" {
     PortfolioGoalEdit: { id: string; goal: string };
     /** 포트폴리오의 그달(`YYYY-MM`) 기록 (포트폴리오 "기록" 탭의 달을 누르면). */
     PortfolioRecordsMonth: { id: string; month: string };
+    /** 종목 탭의 종목 추가 (종목 → 비중, 화면 안의 step). */
+    PortfolioStocksEdit: { id: string };
+    /** 종목 탭의 비중 수정. */
+    PortfolioWeightsEdit: { id: string };
     Profile: Record<string, never>;
     StorageMode: Record<string, never>;
     Theme: Record<string, never>;
@@ -226,6 +232,16 @@ const config = defineConfig({
       route: { path: "/portfolios/:id/records/:month", defaultHistory: underPortfolio },
     },
     {
+      // 종목 탭의 종목 추가 (종목 고르기 → 비중, 화면 안의 step). 바로 들어와도 뒤로가기가 그 포트폴리오로 간다.
+      name: "PortfolioStocksEdit",
+      route: { path: "/portfolios/:id/stocks", defaultHistory: underPortfolio },
+    },
+    {
+      // 종목 탭의 비중 수정.
+      name: "PortfolioWeightsEdit",
+      route: { path: "/portfolios/:id/weights", defaultHistory: underPortfolio },
+    },
+    {
       // 포트폴리오 만들기 (이름 → 종목 비중 → 계좌, 화면 안의 step). 정적 경로(`new`)가 `:id` 보다 먼저 매칭된다.
       name: "PortfolioNew",
       route: { path: "/portfolios/new", defaultHistory: underTab("portfolios") },
@@ -336,6 +352,8 @@ export const { Stack, actions, stepActions } = stackflow({
     PortfolioGoalNew: PortfolioGoalNewActivity,
     PortfolioGoalEdit: PortfolioGoalEditActivity,
     PortfolioRecordsMonth: PortfolioRecordsMonthActivity,
+    PortfolioStocksEdit: PortfolioStocksEditActivity,
+    PortfolioWeightsEdit: PortfolioWeightsEditActivity,
     LoginMethods: LoginMethodsActivity,
     Profile: ProfileActivity,
     StorageMode: StorageModeActivity,
