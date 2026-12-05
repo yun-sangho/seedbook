@@ -134,7 +134,7 @@ describe("switching tabs", () => {
     fireEvent.click(tabButton("리밸런싱"));
     await tick();
     expect(visibleInput("accounts")).toBeNull();
-    fireEvent.click(tabButton("계좌"));
+    fireEvent.click(tabButton("자산"));
     await tick();
 
     expect(screen.getByLabelText("accounts")).toBe(before);
@@ -194,7 +194,7 @@ describe("root app bar (SEED Root Top Navigation)", () => {
     await open("/accounts");
 
     expect(screen.queryByRole("button", { name: "뒤로" })).toBeNull();
-    const title = screen.getByText("계좌", { selector: "[class*=app-bar-main__title]" });
+    const title = screen.getByText("자산", { selector: "[class*=app-bar-main__title]" });
     expect(title.closest("[class*=app-bar-main__root--theme_android]")).not.toBeNull();
   });
 
@@ -241,7 +241,7 @@ describe("tab bar", () => {
 
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
     const labels = [...nav.querySelectorAll("button")].map((button) => button.textContent);
-    expect(labels).toEqual(["홈", "계좌", "리밸런싱", "포트폴리오", "내 정보"]);
+    expect(labels).toEqual(["홈", "포트폴리오", "리밸런싱", "자산", "내 정보"]);
   });
 });
 

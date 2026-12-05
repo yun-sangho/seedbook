@@ -146,7 +146,7 @@ registerBundledCopy("ko", {
   accounts_records_portfolio_unlinked: "{portfolio} 연결 해제",
   accounts_records_quantity_changed: "{name} {before}주 → {after}주",
   accounts_sort_default: "기본 순서",
-  accounts_tab_label: "계좌",
+  accounts_tab_label: "자산",
   accounts_total_empty: "아직 기록이 없어요. 하루에 한 줄씩 남아요.",
   accounts_total_tab_records: "기록",
   accounts_total_title: "총 평가금액",
@@ -1516,7 +1516,7 @@ export const m = {
   /** 기본 순서 */
   accounts_sort_default: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_sort_default", inputs, options),
-  /** 계좌 */
+  /** 자산 */
   accounts_tab_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_tab_label", inputs, options),
   /** 아직 기록이 없어요. 하루에 한 줄씩 남아요. */

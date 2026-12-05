@@ -29,9 +29,9 @@ type Tab = TabBarItem & { key: TabKey };
 function tabItems(): Tab[] {
   return [
     { key: "home", label: m.home_tab_label(), icon: "house" },
-    { key: "accounts", label: m.accounts_tab_label(), icon: "linechart" },
-    { key: "rebalancing", label: m.rebalancing_tab_label(), icon: "arrows" },
     { key: "portfolios", label: m.portfolios_tab_label(), icon: "barchart" },
+    { key: "rebalancing", label: m.rebalancing_tab_label(), icon: "arrows" },
+    { key: "accounts", label: m.accounts_tab_label(), icon: "linechart" },
     { key: "settings", label: m.settings_tab_label(), icon: "person" },
   ];
 }
@@ -56,7 +56,7 @@ interface TabsScreenProps {
 }
 
 /**
- * 하단 탭 화면 5개 (홈·계좌·리밸런싱·포트폴리오·설정). 한 번 연 탭은 숨겨도 화면(스크롤·입력)이 남는다 — 숨은 탭은 `<Activity>` 가
+ * 하단 탭 화면 5개 (홈·포트폴리오·리밸런싱·자산(계좌)·설정). 한 번 연 탭은 숨겨도 화면(스크롤·입력)이 남는다 — 숨은 탭은 `<Activity>` 가
  * effect 를 멈춰 시세 갱신·store 구독이 돌지 않고, 다시 보일 때 최신 값으로 그린다.
  *
  * 스택 맨 아래(루트)일 때는 SEED "Root Top Navigation" 처럼 앱바 제목을 왼쪽에 두고 오른쪽에 알림 벨(앱에서만,
