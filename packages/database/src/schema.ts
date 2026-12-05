@@ -698,6 +698,10 @@ export const portfolioGoal = seedbook.table(
     endedAt: timestamp("endedAt", { withTimezone: true, precision: 3, mode: "date" }),
     // 식물 종류 ("tree" | "fern", 값이 늘 수 있다). null 이면 포트폴리오 id 해시로 정한다.
     plantKind: text("plantKind"),
+    // 목표를 정한 방식 ("percent" | "amount", 값이 늘 수 있다)과 그때 적은 값 — percent 면 더할 % (10 = 10%),
+    // amount 면 더할 금액 (원 정수). 종류별 검증은 도메인 `goalIncreaseValid`. 모르면 둘 다 null.
+    increaseUnit: text("increaseUnit"),
+    increaseValue: doublePrecision("increaseValue"),
     ...childSyncColumns(),
   },
   (t) => [

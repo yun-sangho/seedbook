@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 import { IconChevronLeftLine, IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { BottomAction } from "@mobile/components/mobile/bottom-action";
+import {
+  StepProgress,
+  type StepProgressItem,
+  type StepProgressState,
+} from "@mobile/components/mobile/step-progress";
 import type { RebalancingSession, RebalancingTask } from "@mobile/features/rebalancing/types/types";
 import {
   type NextRebalancingAction,
@@ -77,7 +82,7 @@ export function RebalancingSteps({
         >
           <Icon svg={<IconChevronLeftLine />} />
         </ActionButton>
-        <StepProgress
+        <TradeProgress
           tasks={tasks}
           currentId={current?.id ?? null}
           onSelect={(id) => onSelect(id)}
@@ -128,10 +133,15 @@ export function RebalancingSteps({
   );
 }
 
-/**
- * 매매마다 한 칸 — 끝난 거래는 채우고, 주문한 거래는 옅게, 지금 단계는 두껍게. 누르면 그 단계로.
- */
-function StepProgress({
+/** 매매 상태 → 진행 칸 (끝난 거래는 채움, 주문한 거래는 옅게). */
+const TRADE_STEP_STATE: Record<ReturnType<typeof rebalancingTaskStatus>, StepProgressState> = {
+  filled: "done",
+  ordered: "partial",
+  pending: "pending",
+};
+
+/** 매매마다 한 칸 — 끝난 거래는 채우고, 주문한 거래는 옅게, 지금 단계는 두껍게. 누르면 그 단계로. */
+function TradeProgress({
   tasks,
   currentId,
   onSelect,
@@ -140,46 +150,23 @@ function StepProgress({
   currentId: string | null;
   onSelect: (taskId: string) => void;
 }) {
-  const doneCount = tasks.filter((t) => rebalancingTaskStatus(t) === "filled").length;
+  const steps = tasks.map(
+    (task, i): StepProgressItem => ({
+      key: task.id,
+      label: m.rebalancing_steps_step_label({ index: i + 1, name: taskName(task) }),
+      state: TRADE_STEP_STATE[rebalancingTaskStatus(task)],
+    })
+  );
   return (
-    <div
-      // seed-ignore: SEED 에 단계 표시(스텝 인디케이터)가 없다 — ProgressCircle 은 원형 로딩, Slider 는 값 입력이라 매매마다 한 칸·누르면 그 단계로 가는 진행 칸이 안 된다. 토큰만 써서 만든다
-      role="progressbar"
-      aria-label={m.rebalancing_steps_progress_label()}
-      aria-valuemin={0}
-      aria-valuemax={tasks.length}
-      aria-valuenow={doneCount}
-      className="flex flex-1 items-center gap-x1"
-    >
-      {tasks.map((task, i) => {
-        const status = rebalancingTaskStatus(task);
-        const isCurrent = task.id === currentId;
-        return (
-          // seed-ignore: 진행 칸 하나 — 칸 모양(채움·옅음·두께)이 단계 상태라 ActionButton 의 모양으로는 나타낼 수 없다
-          <button
-            key={task.id}
-            type="button"
-            aria-label={m.rebalancing_steps_step_label({ index: i + 1, name: taskName(task) })}
-            aria-current={isCurrent ? "step" : undefined}
-            onClick={() => onSelect(task.id)}
-            // 누르기 쉽게 칸보다 넓은 영역을 준다.
-            className="flex h-x6 flex-1 items-center"
-          >
-            <span
-              className={cn(
-                "block w-full rounded-full transition-[height]",
-                // seed-ignore: 지금 단계가 아닌 칸의 3px 두께 — SEED 크기 토큰은 2px(x0_5) 다음이 4px(x1) 라 같은 두께가 없다
-                isCurrent ? "h-x1_5" : "h-[3px]",
-                status === "filled" && "bg-bg-brand-solid",
-                status === "ordered" && "bg-bg-brand-solid opacity-40",
-                status === "pending" &&
-                  (isCurrent ? "bg-bg-neutral-weak-pressed" : "bg-bg-neutral-weak")
-              )}
-            />
-          </button>
-        );
-      })}
-    </div>
+    <StepProgress
+      steps={steps}
+      currentIndex={tasks.findIndex((t) => t.id === currentId)}
+      onSelect={(i) => {
+        const task = tasks[i];
+        if (task) onSelect(task.id);
+      }}
+      ariaLabel={m.rebalancing_steps_progress_label()}
+    />
   );
 }
 

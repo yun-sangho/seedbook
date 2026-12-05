@@ -11,6 +11,25 @@ export const MAX_PLANT_STAGE = 4;
 /** 목표 하나의 단계 수 — 새싹·묘목·나무·꽃·열매. 마지막 단계 금액이 그 목표의 금액이다. */
 export const GOAL_STAGE_COUNT = MAX_PLANT_STAGE + 1;
 
+/** 목표를 정한 방식 — 지금 금액에 퍼센트(`percent`)나 금액(`amount`)을 더한다. 값 추가는 확장 (open enum). */
+export const GOAL_INCREASE_UNITS = ["percent", "amount"] as const;
+export type GoalIncreaseUnit = (typeof GOAL_INCREASE_UNITS)[number];
+
+/** 퍼센트로 정할 때 가장 큰 값 (%). 지금 금액의 열한 배까지. */
+export const GOAL_INCREASE_MAX_PERCENT = 1000;
+
+/**
+ * 목표를 정한 값이 그 종류에 맞는지 — `percent` 는 0 보다 크고 `GOAL_INCREASE_MAX_PERCENT` 이하, `amount` 는 0 보다 큰
+ * 원 정수. 모르는 종류는 맞지 않는다.
+ */
+export function goalIncreaseValid(unit: string, value: number): boolean {
+  if (unit === "percent") {
+    return Number.isFinite(value) && value > 0 && value <= GOAL_INCREASE_MAX_PERCENT;
+  }
+  if (unit === "amount") return Number.isSafeInteger(value) && value > 0;
+  return false;
+}
+
 /** 목표의 단계 하나 — 단계 금액과 이룬 시각 (아직이면 null). */
 export const goalStageShape = shape.object({
   amount: f.money({ min: 1 }),
@@ -29,6 +48,10 @@ export const goalStageShape = shape.object({
  * - `startedAt`: 심은 시각 (목표 시작일). 이 레코드가 생기기 전의 목표는 짐작한 값이거나 null.
  * - `endedAt`: 수확한 시각. null 이면 진행 중 — 포트폴리오마다 진행 중 목표는 하나다.
  * - `plantKind`: 식물 종류. null 이면 화면이 포트폴리오 id 해시로 정한다.
+ * - `increaseUnit`·`increaseValue`: 목표를 정한 방식과 그때 적은 값 — `percent` 면 지금 금액에 더할 % (`10` = 10%),
+ *   `amount` 면 더할 금액 (원 정수). 종류별 검증은 `goalIncreaseValid` (정의는 넓게 받는다 — 좁히면 깨는 변경).
+ *   null 이거나 맞지 않으면 정한 방식을 모른다 (v10 전의 목표). 옛 앱은 목표 금액을 고쳐도 이 값을 그대로 두므로,
+ *   화면은 `startValue`·목표 금액과 맞을 때만 쓴다.
  *
  * 이루면 하고 싶은 일은 하위 레코드 `wish` 다.
  */
@@ -44,6 +67,8 @@ export const goal = defineRecord({
     startedAt: f.timestamp({ nullable: true, default: null }),
     endedAt: f.timestamp({ nullable: true, default: null }),
     plantKind: f.enum(PLANT_KINDS, { nullable: true, default: null }),
+    increaseUnit: f.enum(GOAL_INCREASE_UNITS, { nullable: true, default: null }),
+    increaseValue: f.decimal({ nullable: true, default: null, min: 0 }),
   },
 });
 

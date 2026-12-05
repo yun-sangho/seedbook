@@ -1,3 +1,4 @@
+import type { GoalIncreaseUnit } from "@seedbook/domain";
 import type { GoalStage, PlantKind, PlantStage } from "@seedbook/domain/v1/portfolio-types";
 
 export type { GoalStage, PlantKind, PlantStage } from "@seedbook/domain/v1/portfolio-types";
@@ -22,6 +23,9 @@ export interface GoalItem {
   startedAt: string | null;
   endedAt: string | null;
   plantKind: PlantKind | null;
+  /** 목표를 정한 방식과 적은 값 — percent 면 더할 % (10 = 10%), amount 면 더할 금액(원). 읽기는 `storedGoalIncrease`. */
+  increaseUnit: GoalIncreaseUnit | null;
+  increaseValue: number | null;
   wishes: WishItem[];
 }
 

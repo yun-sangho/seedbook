@@ -233,6 +233,8 @@ export class ScenarioRecords {
       startedAt: input.startedAt,
       endedAt: input.endedAt,
       plantKind: input.plantKind,
+      increaseUnit: null,
+      increaseValue: null,
       wishes: input.wishes.map((w, i) => ({ id: this.id(`wish:${goalId}:${i}`), ...w })),
     });
     return goalId;

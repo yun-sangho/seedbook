@@ -49,33 +49,31 @@ export function MoneyField({
   useCopyVersion();
   const reading = unit === "won" ? moneyDraftReading(value) : manwonDraftReading(value);
   const showClear = clearable && !readOnly && value !== "";
+  // 읽을 것이 없으면 설명 줄을 두지 않는다 — 빈 줄이 칸 아래에 여백을 더한다.
+  const items = [
+    reading,
+    ...hints,
+    showClear && (
+      // 설명 줄 높이를 늘리지 않게 위아래 여백만큼 당긴다.
+      <ActionButton
+        variant="ghost"
+        size="xsmall"
+        color="fg.neutralMuted"
+        fontWeight="regular"
+        bleed="asPadding"
+        onClick={() => onValueChange("")}
+      >
+        <span className="underline underline-offset-2">{m.common_money_clear()}</span>
+      </ActionButton>
+    ),
+  ].filter((item) => item !== undefined && item !== null && item !== false && item !== "");
   return (
     <TextField
       label={label}
       value={value}
       onValueChange={({ value: next }) => onValueChange(formatMoneyDraft(next))}
       suffix={unit === "won" ? m.common_money_unit() : m.common_money_unit_manwon()}
-      description={
-        <DescriptionLine
-          items={[
-            reading,
-            ...hints,
-            showClear && (
-              // 설명 줄 높이를 늘리지 않게 위아래 여백만큼 당긴다.
-              <ActionButton
-                variant="ghost"
-                size="xsmall"
-                color="fg.neutralMuted"
-                fontWeight="regular"
-                bleed="asPadding"
-                onClick={() => onValueChange("")}
-              >
-                <span className="underline underline-offset-2">{m.common_money_clear()}</span>
-              </ActionButton>
-            ),
-          ]}
-        />
-      }
+      description={items.length > 0 ? <DescriptionLine items={items} /> : undefined}
       invalid={!!errorMessage}
       errorMessage={errorMessage}
       readOnly={readOnly}
@@ -90,13 +88,11 @@ export function MoneyField({
   );
 }
 
-/** 비어 있지 않은 항목만 " · " 로 잇는다. 모두 비면 설명을 두지 않는다. */
+/** 항목을 " · " 로 잇는다. */
 function DescriptionLine({ items }: { items: React.ReactNode[] }) {
-  const shown = items.filter((item) => item !== undefined && item !== null && item !== false);
-  if (shown.length === 0) return null;
   return (
     <span className="flex flex-wrap items-center gap-x-x1">
-      {shown.map((item, i) => (
+      {items.map((item, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: 항목 순서가 고정된 짧은 목록이다.
         <span key={i} className="flex items-center gap-x-x1">
           {i > 0 && <span aria-hidden>·</span>}

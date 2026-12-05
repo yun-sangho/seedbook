@@ -38,6 +38,8 @@ function goal(partial: Partial<GoalItem> = {}): GoalItem {
     startedAt: at("01-01"),
     endedAt: null,
     plantKind: "fern",
+    increaseUnit: null,
+    increaseValue: null,
     wishes: [{ id: "w1", text: "제주", writtenAt: at("01-01"), doneAt: null }],
     ...partial,
   };
@@ -120,6 +122,8 @@ describe("withProgress", () => {
       startedAt: NOW,
       endedAt: null,
       plantKind: "tree",
+      increaseUnit: null,
+      increaseValue: null,
       wishes: [{ id: "w-new", text: "여행", writtenAt: NOW, doneAt: null }],
     });
   });

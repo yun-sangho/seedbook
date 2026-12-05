@@ -145,6 +145,8 @@ describe("plantKindOf", () => {
     startedAt: null,
     endedAt,
     plantKind,
+    increaseUnit: null,
+    increaseValue: null,
     wishes: [],
   });
 

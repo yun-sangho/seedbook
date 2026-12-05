@@ -1,6 +1,11 @@
 import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
 import { describe, expect, it } from "vitest";
-import { goalFromIncrease, goalPresetBase } from "./goal-presets";
+import {
+  goalFromIncrease,
+  goalIncreaseFields,
+  goalPresetBase,
+  storedGoalIncrease,
+} from "./goal-presets";
 import { nextGoalError } from "./plant-season";
 
 describe("goalPresetBase", () => {
@@ -54,5 +59,59 @@ describe("goal increases and the goal rule", () => {
     for (const goal of goals) {
       expect(nextGoalError(INITIAL_PLANT_PROGRESS, goal ?? 0, valuation)).toBeNull();
     }
+  });
+});
+
+describe("storedGoalIncrease", () => {
+  const goalOf = (
+    finalGoal: number,
+    fields: { increaseUnit: "percent" | "amount" | null; increaseValue: number | null }
+  ) => ({
+    startValue: 9_636_970,
+    stages: [{ amount: finalGoal, reachedAt: null }],
+    ...fields,
+  });
+
+  it("reads the percent the goal was set with", () => {
+    const goal = goalOf(10_610_000, { increaseUnit: "percent", increaseValue: 10 });
+    expect(storedGoalIncrease(goal)).toEqual({ mode: "percent", value: 10 });
+  });
+
+  it("reads the amount the goal was set with, in 만원", () => {
+    const goal = goalOf(10_640_000, { increaseUnit: "amount", increaseValue: 1_000_000 });
+    expect(storedGoalIncrease(goal)).toEqual({ mode: "amount", value: 100 });
+  });
+
+  it("does not know how a goal from before v10 was set", () => {
+    const goal = goalOf(10_610_000, { increaseUnit: null, increaseValue: null });
+    expect(storedGoalIncrease(goal)).toBeNull();
+  });
+
+  it("ignores an amount that is not whole 원", () => {
+    const goal = goalOf(10_640_000, { increaseUnit: "amount", increaseValue: 1_000_000.5 });
+    expect(storedGoalIncrease(goal)).toBeNull();
+  });
+
+  it("ignores a percent above the highest one a goal can be set with", () => {
+    const goal = { ...goalOf(1_002_000_000, { increaseUnit: "percent", increaseValue: 10_000 }) };
+    expect(storedGoalIncrease({ ...goal, startValue: 10_000_000 })).toBeNull();
+  });
+
+  it("ignores a stale value after an older app changed the goal amount", () => {
+    const goal = goalOf(12_000_000, { increaseUnit: "percent", increaseValue: 10 });
+    expect(storedGoalIncrease(goal)).toBeNull();
+  });
+});
+
+describe("goalIncreaseFields", () => {
+  it("keeps a percent as typed and an amount in 원", () => {
+    expect(goalIncreaseFields({ mode: "percent", value: 12.5 })).toEqual({
+      increaseUnit: "percent",
+      increaseValue: 12.5,
+    });
+    expect(goalIncreaseFields({ mode: "amount", value: 150 })).toEqual({
+      increaseUnit: "amount",
+      increaseValue: 1_500_000,
+    });
   });
 });
