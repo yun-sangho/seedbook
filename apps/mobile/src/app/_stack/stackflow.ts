@@ -12,6 +12,7 @@ import { basicRendererPlugin } from "@stackflow/plugin-renderer-basic";
 import { stackflow } from "@stackflow/react";
 import {
   AccountDetailActivity,
+  AccountRecordsMonthActivity,
   DataBackupActivity,
   DeleteAccountActivity,
   LoginMethodsActivity,
@@ -24,6 +25,7 @@ import {
   PortfolioGoalEditActivity,
   PortfolioGoalNewActivity,
   PortfolioGoalsActivity,
+  PortfolioRecordsMonthActivity,
   PrivacyActivity,
   ProfileActivity,
   RebalancingDetailActivity,
@@ -36,6 +38,7 @@ import {
   TermsActivity,
   ThemeActivity,
   TotalValueActivity,
+  TotalValueMonthActivity,
 } from "./activities";
 import { createAddressBarHistory } from "./address-bar-history";
 import { registerAppRoutes, stackControlPlugin } from "./stack-control";
@@ -55,8 +58,12 @@ declare module "@stackflow/config" {
   interface Register {
     Tabs: TabsParams;
     AccountDetail: { id: string };
-    /** 모든 계좌를 합친 총 평가금액과 월별 내역 (홈 바텀시트 머리의 `›`). */
+    /** 모든 계좌를 합친 총 평가금액과 월별 총액 (홈 바텀시트 머리의 `›`). */
     TotalValue: Record<string, never>;
+    /** 그달(`YYYY-MM`) 날짜별 총액 (총 평가금액의 달을 누르면). */
+    TotalValueMonth: { month: string };
+    /** 계좌의 그달(`YYYY-MM`) 기록 (계좌 "기록" 탭의 달을 누르면). */
+    AccountRecordsMonth: { id: string; month: string };
     RebalancingNew: Record<string, never>;
     RebalancingDetail: { id: string };
     RebalancingPlan: { id: string };
@@ -68,6 +75,8 @@ declare module "@stackflow/config" {
     /** `harvested` 가 있으면 방금 수확한 뒤 다시 심기 (`?harvested=1`). */
     PortfolioGoalNew: { id: string; harvested?: string };
     PortfolioGoalEdit: { id: string; goal: string };
+    /** 포트폴리오의 그달(`YYYY-MM`) 기록 (포트폴리오 "기록" 탭의 달을 누르면). */
+    PortfolioRecordsMonth: { id: string; month: string };
     Profile: Record<string, never>;
     StorageMode: Record<string, never>;
     Theme: Record<string, never>;
@@ -107,6 +116,28 @@ const config = defineConfig({
       // 정적 경로(`total`)가 `:id` 보다 먼저 매칭된다 (history-sync 정렬). 홈에서 들어오는 화면이라 뒤로가기는 홈.
       name: "TotalValue",
       route: { path: "/accounts/total", defaultHistory: underTab("home") },
+    },
+    {
+      // 그달 총액. 바로 들어와도 뒤로가기가 총 평가금액(월별)으로 간다.
+      name: "TotalValueMonth",
+      route: {
+        path: "/accounts/total/:month",
+        defaultHistory: () => [
+          ...underTab("home")(),
+          { activityName: "TotalValue" as const, activityParams: {} },
+        ],
+      },
+    },
+    {
+      // 계좌의 그달 기록. 바로 들어와도 뒤로가기가 그 계좌로 간다.
+      name: "AccountRecordsMonth",
+      route: {
+        path: "/accounts/:id/records/:month",
+        defaultHistory: (params) => [
+          ...underTab("accounts")(),
+          { activityName: "AccountDetail" as const, activityParams: { id: params.id ?? "" } },
+        ],
+      },
     },
     {
       name: "AccountDetail",
@@ -178,6 +209,11 @@ const config = defineConfig({
         path: "/portfolios/:id/goals/:goal",
         defaultHistory: underPortfolio,
       },
+    },
+    {
+      // 포트폴리오의 그달 기록. 바로 들어와도 뒤로가기가 그 포트폴리오로 간다.
+      name: "PortfolioRecordsMonth",
+      route: { path: "/portfolios/:id/records/:month", defaultHistory: underPortfolio },
     },
     {
       name: "PortfolioDetail",
@@ -270,6 +306,8 @@ export const { Stack, actions } = stackflow({
     Tabs: TabsActivity,
     AccountDetail: AccountDetailActivity,
     TotalValue: TotalValueActivity,
+    TotalValueMonth: TotalValueMonthActivity,
+    AccountRecordsMonth: AccountRecordsMonthActivity,
     RebalancingNew: RebalancingNewActivity,
     RebalancingDetail: RebalancingDetailActivity,
     RebalancingPlan: RebalancingPlanActivity,
@@ -280,6 +318,7 @@ export const { Stack, actions } = stackflow({
     PortfolioGoal: PortfolioGoalActivity,
     PortfolioGoalNew: PortfolioGoalNewActivity,
     PortfolioGoalEdit: PortfolioGoalEditActivity,
+    PortfolioRecordsMonth: PortfolioRecordsMonthActivity,
     LoginMethods: LoginMethodsActivity,
     Profile: ProfileActivity,
     StorageMode: StorageModeActivity,

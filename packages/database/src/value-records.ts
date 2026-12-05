@@ -10,14 +10,16 @@ import {
   autoRecordId,
   compareRecords,
   dailyAutoRecordTime,
+  kstMonthRange,
   type PortfolioValueRecord,
   type TotalValuePart,
   type TotalValueRecord,
+  type TotalValueRecordsRequest,
   totalValueRecord,
   type ValueRecordCursor,
   type ValueRecordsRange,
 } from "@seedbook/domain/v1/value-record";
-import { and, asc, desc, eq, gt, inArray, isNull, lte, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import type { Database } from "./client";
 import * as schema from "./schema";
@@ -428,7 +430,10 @@ export interface ValueRecordsPage<T> {
   hasMore: boolean;
 }
 
-/** 이 사용자의 계좌 기록 일부 — 월별(계좌·달마다 마지막 줄, 시간 순) 또는 한 쪽(최근부터). */
+/**
+ * 이 사용자의 계좌 기록 일부 — 월별(계좌·달마다 마지막 줄, 시간 순), 그달(그달 줄 전부와 계좌마다 그달 앞 마지막 줄, 시간 순)
+ * 또는 한 쪽(최근부터).
+ */
 export async function queryAccountValueRecords(
   db: Database,
   userId: string,
@@ -456,6 +461,22 @@ export async function queryAccountValueRecords(
       .orderBy(t.accountId, month, desc(t.occurredAt), desc(t.id));
     return { records: rows.map(withIsoTime).sort(compareRecords), hasMore: false };
   }
+  if (slice.view === "month") {
+    const { start, end } = kstMonthRange(slice.month);
+    const [inMonth, before] = await Promise.all([
+      db
+        .select(columns)
+        .from(t)
+        .where(and(where, gte(t.occurredAt, new Date(start)), lt(t.occurredAt, new Date(end)))),
+      db
+        .selectDistinctOn([t.accountId], columns)
+        .from(t)
+        .where(and(where, lt(t.occurredAt, new Date(start))))
+        .orderBy(t.accountId, desc(t.occurredAt), desc(t.id)),
+    ]);
+    const records = [...before, ...inMonth].map(withIsoTime).sort(compareRecords);
+    return { records, hasMore: false };
+  }
   const rows = await db
     .select(columns)
     .from(t)
@@ -465,7 +486,7 @@ export async function queryAccountValueRecords(
   return pageOf(rows.map(withIsoTime), slice.limit);
 }
 
-/** 이 사용자의 포트폴리오 기록 일부 — 월별(포트폴리오·달마다 마지막 줄, 시간 순) 또는 한 쪽(최근부터). */
+/** 이 사용자의 포트폴리오 기록 일부 — 계좌 기록(`queryAccountValueRecords`)과 같게, 포트폴리오마다. */
 export async function queryPortfolioValueRecords(
   db: Database,
   userId: string,
@@ -492,6 +513,22 @@ export async function queryPortfolioValueRecords(
       .where(where)
       .orderBy(t.portfolioId, month, desc(t.occurredAt), desc(t.id));
     return { records: rows.map(withIsoTime).sort(compareRecords), hasMore: false };
+  }
+  if (slice.view === "month") {
+    const { start, end } = kstMonthRange(slice.month);
+    const [inMonth, before] = await Promise.all([
+      db
+        .select(columns)
+        .from(t)
+        .where(and(where, gte(t.occurredAt, new Date(start)), lt(t.occurredAt, new Date(end)))),
+      db
+        .selectDistinctOn([t.portfolioId], columns)
+        .from(t)
+        .where(and(where, lt(t.occurredAt, new Date(start))))
+        .orderBy(t.portfolioId, desc(t.occurredAt), desc(t.id)),
+    ]);
+    const records = [...before, ...inMonth].map(withIsoTime).sort(compareRecords);
+    return { records, hasMore: false };
   }
   const rows = await db
     .select(columns)
@@ -551,6 +588,58 @@ export async function listTotalValueRecords(
     .where(eq(t.userId, userId))
     .orderBy(asc(t.date));
   return rows.map((row) => ({ ...row, occurredAt: row.occurredAt.toISOString() }));
+}
+
+/**
+ * 이 사용자의 총액 기록 일부 (날짜 순) — 전부, 월별(달마다 그달 마지막 날 줄) 또는 그달(그달 줄 전부와 그달 앞 마지막 줄
+ * 하나 — 그달 첫 기록 날의 전날 대비·직전 달 대비를 계산한다).
+ */
+export async function queryTotalValueRecords(
+  db: Database,
+  userId: string,
+  request: TotalValueRecordsRequest
+): Promise<TotalValueRecord[]> {
+  const t = schema.totalValueRecord;
+  const columns = {
+    date: t.date,
+    occurredAt: t.occurredAt,
+    totalValue: t.totalValue,
+    principal: t.principal,
+    detail: t.detail,
+  };
+  if (request.view === "all") return listTotalValueRecords(db, userId);
+  const mine = eq(t.userId, userId);
+  const month = request.view === "month" ? request.month : null;
+  const rows =
+    month === null
+      ? await db
+          .selectDistinctOn([sql`date_trunc('month', ${t.date})`], columns)
+          .from(t)
+          .where(mine)
+          .orderBy(sql`date_trunc('month', ${t.date})`, desc(t.date))
+      : (
+          await Promise.all([
+            db
+              .select(columns)
+              .from(t)
+              .where(and(mine, lt(t.date, `${month}-01`)))
+              .orderBy(desc(t.date))
+              .limit(1),
+            db
+              .select(columns)
+              .from(t)
+              .where(and(mine, gte(t.date, `${month}-01`), lt(t.date, nextMonthFirst(month)))),
+          ])
+        ).flat();
+  return rows
+    .map((row) => ({ ...row, occurredAt: row.occurredAt.toISOString() }))
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
+/** 다음 달 1일 (`YYYY-MM-DD`). */
+function nextMonthFirst(month: string): string {
+  const [year, mon] = month.split("-").map(Number) as [number, number];
+  return new Date(Date.UTC(year, mon, 1)).toISOString().slice(0, 10);
 }
 
 /**

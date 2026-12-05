@@ -4,6 +4,7 @@ import {
   type AccountValueRecord,
   autoRecordId,
   dailyAutoRecordTime,
+  kstMonthRange,
   type PortfolioRecordDetail,
   type PortfolioValueRecord,
   parseAccountValueRecords,
@@ -12,6 +13,7 @@ import {
   parseValueRecordsRequest,
   recordDate,
   totalValueRecord,
+  totalValueRecordsQuery,
   VALUE_RECORDS_PAGE_SIZE,
   valueRecordsQuery,
 } from "./value-record";
@@ -228,14 +230,23 @@ describe("value records request", () => {
   const parse = (query: string) => parseValueRecordsRequest(new URLSearchParams(query));
   const CURSOR = { occurredAt: "2026-11-28T01:00:00.000Z", id: ACCOUNT };
 
-  it("reads no `only` as everything and `only=totals` as totals (what the app sent before)", () => {
+  it("reads no `only` as everything and `only=totals` as every total (what the app sent before)", () => {
     expect(parse("")).toBe("all");
-    expect(parse("only=totals")).toBe("totals");
+    expect(parse("only=totals")).toEqual({ only: "totals", view: "all" });
+  });
+
+  it.each([
+    { only: "totals", view: "monthly" },
+    { only: "totals", view: "month", month: "2026-11" },
+  ] as const)("reads back the totals query it writes ($view)", (request) => {
+    expect(parse(totalValueRecordsQuery(request))).toEqual(request);
   });
 
   it.each([
     { only: "accounts", subjectId: ACCOUNT, view: "monthly" },
     { only: "portfolios", subjectId: null, view: "monthly" },
+    { only: "accounts", subjectId: ACCOUNT, view: "month", month: "2026-11" },
+    { only: "portfolios", subjectId: PORTFOLIO, view: "month", month: "2026-01" },
     { only: "accounts", subjectId: null, view: "page", before: null, limit: 20 },
     { only: "portfolios", subjectId: PORTFOLIO, view: "page", before: CURSOR, limit: 30 },
   ] as const)("reads back the query it writes ($only, $view)", (request) => {
@@ -261,6 +272,12 @@ describe("value records request", () => {
       "a cursor on the monthly view",
       `only=accounts&view=monthly&before=${CURSOR.occurredAt}_${ACCOUNT}`,
     ],
+    ["a month view without a month", "only=accounts&view=month"],
+    ["a month that is not YYYY-MM", "only=accounts&view=month&month=2026-1"],
+    ["month 13", "only=accounts&view=month&month=2026-13"],
+    ["a limit on the month view", "only=accounts&view=month&month=2026-11&limit=5"],
+    ["a totals month without a month", "only=totals&view=month"],
+    ["an unknown totals view", "only=totals&view=page"],
     ["a broken cursor", "only=accounts&before=yesterday_x"],
     ["a cursor time that is not ISO", `only=accounts&before=2026-11-28_${ACCOUNT}`],
     ["a limit of 0", "only=accounts&limit=0"],
@@ -268,5 +285,18 @@ describe("value records request", () => {
     ["a limit that is not a number", "only=accounts&limit=ten"],
   ])("answers null to %s", (_, query) => {
     expect(parse(query)).toBeNull();
+  });
+});
+
+describe("kstMonthRange", () => {
+  it("spans the KST month from its first midnight to the next month's", () => {
+    expect(kstMonthRange("2026-11")).toEqual({
+      start: "2026-10-31T15:00:00.000Z",
+      end: "2026-11-30T15:00:00.000Z",
+    });
+  });
+
+  it("rolls December into January", () => {
+    expect(kstMonthRange("2026-12").end).toBe("2026-12-31T15:00:00.000Z");
   });
 });

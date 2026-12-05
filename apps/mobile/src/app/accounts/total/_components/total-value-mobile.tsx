@@ -1,23 +1,18 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
+import { EmptyLine } from "@mobile/components/mobile/detail-layout";
 import { HoldingsPriceAsOfBanner } from "@mobile/components/mobile/price-as-of-banner";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { useTotalValueRecords } from "@mobile/features/investments/utils/account-value-records";
 import { summarizeAccounts } from "@mobile/features/investments/utils/summarize-accounts";
 import {
-  dailyTotalRows,
   monthlyTotalRows,
   type TotalValueRow,
 } from "@mobile/features/investments/utils/total-value-rows";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
 import { useCopyVersion } from "@mobile/lib/live-copy";
-import {
-  ChipTabsContent,
-  ChipTabsList,
-  ChipTabsRoot,
-  ChipTabsTrigger,
-} from "@mobile/seed-design/ui/chip-tabs";
-import { List, ListItem } from "@mobile/seed-design/ui/list";
+import { List, ListButtonItem, ListItem } from "@mobile/seed-design/ui/list";
 import {
   calculateReturnRate,
   formatReturnRate,
@@ -25,45 +20,33 @@ import {
   numberToKorean,
 } from "@mobile/utils/number-format";
 import { formatProfitWon } from "@mobile/utils/profit-color";
+import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
-import { kstDateString } from "@seedbook/domain/kst";
+import { useFlow } from "@stackflow/react";
 
-type View = "daily" | "monthly";
-
-/** `YYYY-MM-DD` → "12월 4일 (금)" (올해가 아니면 연도를 붙인다). */
-function dayLabel(date: string): string {
-  const at = new Date(`${date}T12:00:00+09:00`);
-  const sameYear = date.slice(0, 4) === kstDateString(new Date()).slice(0, 4);
-  return at.toLocaleDateString("ko-KR", {
-    timeZone: "Asia/Seoul",
-    ...(sameYear ? {} : { year: "numeric" }),
-    month: "long",
-    day: "numeric",
-    weekday: "short",
-  });
-}
-
-function monthLabel(yearMonth: string): string {
+/** `YYYY-MM` → "2026년 11월" (월별 줄·그달 총액 화면 제목). */
+export function monthLabel(yearMonth: string): string {
   const [year, month] = yearMonth.split("-");
   return m.accounts_monthly_month({ year: Number(year), month: Number(month) });
 }
 
 /**
- * 총 평가금액 화면 (`/accounts/total`, 홈 바텀시트의 총액 줄): 모든 자산을 합친 지금 총액·수익과 총액 기록
+ * 총 평가금액 화면 (`/accounts/total`, 홈 바텀시트의 총액 줄): 모든 자산을 합친 지금 총액·수익과 월별 총액 기록
  * (`total_value_record` — 하루 한 줄, cloud 는 서버가 매일 밤, local 은 앱을 연 날). 지금 총액은 만원으로 줄인 값을 크게,
- * 원 단위 금액을 그 아래 작게, 기록은 원 단위까지 일별(기본)·월별로 보여준다.
+ * 원 단위 금액을 그 아래 작게. 달을 누르면 그달 일별 총액 화면(`/accounts/total/:month`).
  */
 export function TotalValueMobile() {
   useCopyVersion();
+  const { push } = useFlow();
   const storedInvestments = useInvestmentStore((s) => s.investments);
   // 저장된 평가금액이 아니라 지금 시세로 다시 계산한 금액 (홈·계좌 상세와 같은 값).
   const investments = useLiveAccounts(storedInvestments);
   const totals = useMemo(() => summarizeAccounts(investments), [investments]);
-  const state = useTotalValueRecords();
-  const [view, setView] = useState<View>("daily");
-  const records = useMemo(() => (state.status === "ready" ? state.records : []), [state]);
-  const daily = useMemo(() => dailyTotalRows(records), [records]);
-  const monthly = useMemo(() => monthlyTotalRows(records), [records]);
+  const state = useTotalValueRecords({ view: "monthly" });
+  const monthly = useMemo(
+    () => monthlyTotalRows(state.status === "ready" ? state.records : []),
+    [state]
+  );
 
   return (
     <div className="pb-x4">
@@ -81,70 +64,70 @@ export function TotalValueMobile() {
           </p>
         )}
       </section>
-      {state.status !== "loading" && (
-        <ChipTabsRoot
-          value={view}
-          onValueChange={(value) => setView(value as View)}
-          variant="neutralSolid"
-          size="medium"
-        >
-          <ChipTabsList>
-            <ChipTabsTrigger value="daily">{m.accounts_total_daily()}</ChipTabsTrigger>
-            <ChipTabsTrigger value="monthly">{m.accounts_total_monthly()}</ChipTabsTrigger>
-          </ChipTabsList>
-          <ChipTabsContent value="daily">
-            <TotalRows rows={daily} label={dayLabel} />
-          </ChipTabsContent>
-          <ChipTabsContent value="monthly">
-            <TotalRows rows={monthly} label={monthLabel} />
-          </ChipTabsContent>
-        </ChipTabsRoot>
+      {state.status === "error" ? (
+        <EmptyLine>{m.accounts_records_load_failed()}</EmptyLine>
+      ) : (
+        state.status === "ready" && (
+          <TotalRows
+            rows={monthly}
+            label={monthLabel}
+            onOpen={(month) => push("TotalValueMonth", { month })}
+          />
+        )
       )}
     </div>
   );
 }
 
-/** 총액 기록 줄 — 그날(그달) 총액과 이전 줄 대비 변화, 그때 수익. */
-function TotalRows({ rows, label }: { rows: TotalValueRow[]; label: (key: string) => string }) {
-  if (rows.length === 0) {
-    return (
-      <p className="t4-regular text-fg-neutral-subtle px-x4 py-x6 text-center">
-        {m.accounts_total_empty()}
-      </p>
-    );
-  }
+/**
+ * 총액 기록 줄 — 그날(그달) 총액과 이전 줄 대비 변화, 그때 수익. `onOpen` 이 있으면 줄을 누를 수 있다 (월별 → 그달 화면).
+ */
+export function TotalRows({
+  rows,
+  label,
+  onOpen,
+}: {
+  rows: TotalValueRow[];
+  label: (key: string) => string;
+  onOpen?: (key: string) => void;
+}) {
+  useCopyVersion();
+  if (rows.length === 0) return <EmptyLine>{m.accounts_total_empty()}</EmptyLine>;
   return (
     <List className="pt-x2">
       {rows.map((row) => {
         const profit = row.value - row.principal;
-        return (
-          <ListItem
-            key={row.key}
-            title={label(row.key)}
-            detail={
-              row.principal > 0 && (
-                <span className={`tabular-nums ${profitToneClass(profit)}`}>
-                  {m.accounts_total_row_profit({
-                    profit: formatProfitWon(profit),
-                    rate: formatReturnRate(calculateReturnRate(row.value, row.principal)),
-                  })}
-                </span>
-              )
-            }
-            suffix={
-              <div className="text-right">
-                <p className="t4-medium text-fg-neutral tabular-nums">
+        const props = {
+          title: label(row.key),
+          detail: row.principal > 0 && (
+            <span className={`tabular-nums ${profitToneClass(profit)}`}>
+              {m.accounts_total_row_profit({
+                profit: formatProfitWon(profit),
+                rate: formatReturnRate(calculateReturnRate(row.value, row.principal)),
+              })}
+            </span>
+          ),
+          suffix: (
+            <span className="flex items-center gap-x2">
+              <span className="block text-right">
+                <span className="t4-medium text-fg-neutral block tabular-nums">
                   {formatSignedWon(row.value)}
-                </p>
+                </span>
                 {row.change !== null && (
-                  <p className={`t2-regular tabular-nums ${profitToneClass(row.change)}`}>
+                  <span className={`t2-regular block tabular-nums ${profitToneClass(row.change)}`}>
                     {formatProfitWon(row.change)}
                     {row.changeRate !== null && ` (${formatReturnRate(row.changeRate)})`}
-                  </p>
+                  </span>
                 )}
-              </div>
-            }
-          />
+              </span>
+              {onOpen && <Icon svg={<IconChevronRightLine />} size="x4" color="fg.neutralSubtle" />}
+            </span>
+          ),
+        };
+        return onOpen ? (
+          <ListButtonItem key={row.key} {...props} onClick={() => onOpen(row.key)} />
+        ) : (
+          <ListItem key={row.key} {...props} />
         );
       })}
     </List>

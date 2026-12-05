@@ -236,7 +236,7 @@ describe("mode switch", () => {
     ]);
   });
 
-  it("asks the server for the total lines only on the total value screen", async () => {
+  it("asks the server for one month of total lines only", async () => {
     const total = {
       date: "2026-12-02",
       occurredAt: "2026-12-02T14:59:00.000Z",
@@ -247,7 +247,11 @@ describe("mode switch", () => {
     const fetchSpy = vi.fn(async (_url: string) => json({ totals: [total] }));
     vi.stubGlobal("fetch", fetchSpy);
 
-    expect(await fetchServerTotalValueRecords()).toEqual([total]);
-    expect(fetchSpy.mock.calls[0]![0]).toBe("/api/value-records?only=totals");
+    expect(await fetchServerTotalValueRecords({ view: "month", month: "2026-12" })).toEqual([
+      total,
+    ]);
+    expect(fetchSpy.mock.calls[0]![0]).toBe(
+      "/api/value-records?only=totals&view=month&month=2026-12"
+    );
   });
 });

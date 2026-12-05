@@ -3,12 +3,14 @@ import {
   listAccountValueRecords,
   queryAccountValueRecords,
   queryPortfolioValueRecords,
+  queryTotalValueRecords,
   saveValueRecords,
 } from "@seedbook/database";
 import {
   type AccountValueRecord,
   type PortfolioValueRecord,
   parseValueRecordCursor,
+  totalValueRecord,
   valueRecordCursor,
 } from "@seedbook/domain/v1/value-record";
 import { openTestDb } from "@test/db/test-db";
@@ -213,5 +215,127 @@ describe("queryPortfolioValueRecords", () => {
     expect(first.hasMore).toBe(true);
     expect(second).toMatchObject({ hasMore: false });
     expect(second.records.map((r) => r.totalValue)).toEqual([10]);
+  });
+});
+
+describe("queryAccountValueRecords — one month", () => {
+  it("reads the KST month's lines and each account's last line before it, in time order", async () => {
+    const userId = await createTestUser();
+    const a = randomUUID();
+    const b = randomUUID();
+    await saveValueRecords(db, userId, {
+      accounts: [
+        accountLine(a, "2026-09-30T03:00:00.000Z", 1),
+        accountLine(a, "2026-10-20T03:00:00.000Z", 2),
+        // 11/1 00:30 KST — 11월.
+        accountLine(a, "2026-10-31T15:30:00.000Z", 3),
+        accountLine(a, "2026-11-30T14:30:00.000Z", 4),
+        // 12/1 00:30 KST — 12월.
+        accountLine(a, "2026-11-30T15:30:00.000Z", 5),
+        accountLine(b, "2026-11-10T03:00:00.000Z", 6),
+      ],
+    });
+
+    const { records } = await queryAccountValueRecords(db, userId, {
+      subjectId: a,
+      view: "month",
+      month: "2026-11",
+    });
+
+    expect(records.map((r) => r.totalValue)).toEqual([2, 3, 4]);
+  });
+
+  it("reads only the month when nothing came before it", async () => {
+    const userId = await createTestUser();
+    const a = randomUUID();
+    await saveValueRecords(db, userId, {
+      accounts: [accountLine(a, "2026-11-10T03:00:00.000Z", 7)],
+    });
+
+    const { records } = await queryAccountValueRecords(db, userId, {
+      subjectId: a,
+      view: "month",
+      month: "2026-11",
+    });
+
+    expect(records.map((r) => r.totalValue)).toEqual([7]);
+  });
+});
+
+describe("queryPortfolioValueRecords — one month", () => {
+  it("reads the asked portfolio's month and its last line before it", async () => {
+    const userId = await createTestUser();
+    const p = randomUUID();
+    await saveValueRecords(db, userId, {
+      portfolios: [
+        portfolioLine(p, "2026-10-10T03:00:00.000Z", 1),
+        portfolioLine(p, "2026-10-20T03:00:00.000Z", 2),
+        portfolioLine(p, "2026-11-10T03:00:00.000Z", 3),
+        portfolioLine(randomUUID(), "2026-11-11T03:00:00.000Z", 9),
+      ],
+    });
+
+    const { records } = await queryPortfolioValueRecords(db, userId, {
+      subjectId: p,
+      view: "month",
+      month: "2026-11",
+    });
+
+    expect(records.map((r) => r.totalValue)).toEqual([2, 3]);
+  });
+});
+
+describe("queryTotalValueRecords", () => {
+  const total = (date: string, value: number) =>
+    totalValueRecord(date, `${date}T14:59:00.000Z`, { investments: { value, principal: 0 } });
+
+  async function userWithTotals() {
+    const userId = await createTestUser();
+    await saveValueRecords(db, userId, {
+      totals: [
+        total("2026-09-30", 1),
+        total("2026-10-05", 2),
+        total("2026-10-31", 3),
+        total("2026-11-01", 4),
+        total("2026-11-30", 5),
+        total("2026-12-01", 6),
+      ],
+    });
+    return userId;
+  }
+
+  it("reads every total by date without a view", async () => {
+    const userId = await userWithTotals();
+    const records = await queryTotalValueRecords(db, userId, { only: "totals", view: "all" });
+    expect(records.map((r) => r.totalValue)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("keeps each month's last day for the monthly view", async () => {
+    const userId = await userWithTotals();
+    const records = await queryTotalValueRecords(db, userId, { only: "totals", view: "monthly" });
+    expect(records.map((r) => r.date)).toEqual([
+      "2026-09-30",
+      "2026-10-31",
+      "2026-11-30",
+      "2026-12-01",
+    ]);
+  });
+
+  it("reads the month and the last day before it", async () => {
+    const userId = await userWithTotals();
+    const records = await queryTotalValueRecords(db, userId, {
+      only: "totals",
+      view: "month",
+      month: "2026-11",
+    });
+    expect(records.map((r) => r.date)).toEqual(["2026-10-31", "2026-11-01", "2026-11-30"]);
+  });
+
+  it("does not read another user's totals", async () => {
+    await userWithTotals();
+    const other = await createTestUser();
+    expect(await queryTotalValueRecords(db, other, { only: "totals", view: "monthly" })).toEqual(
+      []
+    );
   });
 });

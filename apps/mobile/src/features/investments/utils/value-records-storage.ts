@@ -13,8 +13,8 @@ import {
   parseTotalValueRecords,
   type TotalValueRecord,
   totalValueRecord,
+  totalValueRecordsQuery,
   type ValueRecordsRange,
-  type ValueRecordsRequest,
   valueRecordsQuery,
 } from "@seedbook/domain/v1/value-record";
 import { recordsFromChanges } from "@seedbook/domain/v1/value-records-from-changes";
@@ -42,6 +42,12 @@ export const VALUE_RECORD_BASELINE_KEY = "value-record-baseline";
 const ENVELOPE_VERSION = 1;
 /** `/api/value-records` 한 요청의 줄 수 (계좌·포트폴리오 각각). */
 const RECORDS_PER_REQUEST = Math.min(500, MAX_VALUE_RECORDS_PER_REQUEST);
+
+/** 앱이 받는 계좌·포트폴리오 기록 범위 — 월별 또는 그달 (쪽으로 받기는 서버에만 남아 있다). */
+export type AppValueRecordsRange = Exclude<ValueRecordsRange, { view: "page" }>;
+
+/** 앱이 받는 총액 기록 범위 — 월별 또는 그달. */
+export type TotalValueRecordsRange = { view: "monthly" } | { view: "month"; month: string };
 
 export interface LocalValueRecords {
   accounts: AccountValueRecord[];
@@ -276,57 +282,45 @@ export async function fetchServerValueRecords(): Promise<LocalValueRecords> {
   };
 }
 
-/** 서버 계좌·포트폴리오 기록 일부를 받은 것 — 월별은 시간 순, 쪽은 최근부터 (`hasMore` 면 다음 쪽이 있다). */
-export interface ValueRecordsSlice<T> {
-  records: T[];
-  hasMore: boolean;
-}
-
-/** 서버 계좌 기록 일부 (cloud 의 계좌 "기록" 탭·계좌 홈 "월별 내역"). 실패하면 throw. */
+/** 서버 계좌 기록 일부 (cloud 의 계좌 "기록" 탭·그달 기록·계좌 홈 "월별 내역"). 시간 순. 실패하면 throw. */
 export function fetchServerAccountValueRecords(
-  range: ValueRecordsRange
-): Promise<ValueRecordsSlice<AccountValueRecord>> {
-  return fetchSlice({ ...range, only: "accounts" }, (body) =>
+  range: AppValueRecordsRange
+): Promise<AccountValueRecord[]> {
+  return fetchRecords(valueRecordsQuery({ ...range, only: "accounts" }), (body) =>
     parseAccountValueRecords(body.accounts ?? [])
   );
 }
 
-/** 서버 포트폴리오 기록 일부 (cloud 의 포트폴리오 "기록" 탭). 실패하면 throw. */
+/** 서버 포트폴리오 기록 일부 (cloud 의 포트폴리오 "기록" 탭·그달 기록). 시간 순. 실패하면 throw. */
 export function fetchServerPortfolioValueRecords(
-  range: ValueRecordsRange
-): Promise<ValueRecordsSlice<PortfolioValueRecord>> {
-  return fetchSlice({ ...range, only: "portfolios" }, (body) =>
+  range: AppValueRecordsRange
+): Promise<PortfolioValueRecord[]> {
+  return fetchRecords(valueRecordsQuery({ ...range, only: "portfolios" }), (body) =>
     parsePortfolioValueRecords(body.portfolios ?? [])
   );
 }
 
-async function fetchSlice<T>(
-  request: ValueRecordsRequest,
-  read: (body: { accounts?: unknown; portfolios?: unknown }) => T[] | null
-): Promise<ValueRecordsSlice<T>> {
-  const res = await accountFetch(`/api/value-records?${valueRecordsQuery(request)}`, {
-    credentials: "include",
-  });
+/** 서버 총액 기록 일부 (cloud 의 총 평가금액 화면·그달 총액 — 계좌·포트폴리오 기록은 받지 않는다). 날짜 순. 실패하면 throw. */
+export function fetchServerTotalValueRecords(
+  range: TotalValueRecordsRange
+): Promise<TotalValueRecord[]> {
+  return fetchRecords(totalValueRecordsQuery({ only: "totals", ...range }), (body) =>
+    parseTotalValueRecords(body.totals ?? [])
+  );
+}
+
+async function fetchRecords<T>(
+  query: string,
+  read: (body: { accounts?: unknown; portfolios?: unknown; totals?: unknown }) => T[] | null
+): Promise<T[]> {
+  const res = await accountFetch(`/api/value-records?${query}`, { credentials: "include" });
   if (!res.ok) throw new Error(m.error_value_records_download_failed({ status: res.status }));
-  const body = (await res.json()) as {
-    accounts?: unknown;
-    portfolios?: unknown;
-    hasMore?: unknown;
-  };
-  return { records: read(body) ?? [], hasMore: body.hasMore === true };
+  return read(await res.json()) ?? [];
 }
 
 /** 기기에 쌓인 총액 기록 (날짜 순). */
 export async function readLocalTotalValueRecords(): Promise<TotalValueRecord[]> {
   return (await readLocalValueRecords()).totals;
-}
-
-/** 서버 총액 기록만 (cloud 의 총 평가금액 화면 — 계좌·포트폴리오 기록은 받지 않는다). 실패하면 throw. */
-export async function fetchServerTotalValueRecords(): Promise<TotalValueRecord[]> {
-  const res = await accountFetch("/api/value-records?only=totals", { credentials: "include" });
-  if (!res.ok) throw new Error(m.error_value_records_download_failed({ status: res.status }));
-  const body = (await res.json()) as { totals?: unknown };
-  return parseTotalValueRecords(body.totals ?? []) ?? [];
 }
 
 /** local → cloud: 기기 기록을 서버에 올린다 (같은 id·같은 날짜는 한 줄, 기기 우선). 실패하면 throw. */

@@ -111,19 +111,14 @@ registerBundledCopy("ko", {
   accounts_records_holding_removed: "{name} {before}주 삭제",
   accounts_records_load_failed: "기록을 불러오지 못했어요.",
   accounts_records_month_as_of: "{date} 기준",
-  accounts_records_note_all: "모든 기록을 보여 줘요.",
+  accounts_records_month_change: "이전 달보다 {change}",
   accounts_records_note_monthly: "달마다 가장 마지막 기록을 보여 줘요.",
   accounts_records_portfolio_linked: "{portfolio}에 연결",
   accounts_records_portfolio_unlinked: "{portfolio} 연결 해제",
   accounts_records_quantity_changed: "{name} {before}주 → {after}주",
-  accounts_records_view_all: "전체",
-  accounts_records_view_label: "기록 보기",
-  accounts_records_view_monthly: "월별",
   accounts_sort_default: "기본 순서",
   accounts_tab_label: "계좌",
-  accounts_total_daily: "일별",
   accounts_total_empty: "아직 기록이 없어요. 하루에 한 줄씩 남아요.",
-  accounts_total_monthly: "월별",
   accounts_total_row_profit: "수익 {profit} ({rate})",
   accounts_total_title: "총 평가금액",
   common_app_lock_label: "앱 잠금",
@@ -1354,9 +1349,9 @@ export const m = {
   /** {date} 기준 */
   accounts_records_month_as_of: (inputs: { date: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_records_month_as_of", inputs, options),
-  /** 모든 기록을 보여 줘요. */
-  accounts_records_note_all: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_records_note_all", inputs, options),
+  /** 이전 달보다 {change} */
+  accounts_records_month_change: (inputs: { change: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_records_month_change", inputs, options),
   /** 달마다 가장 마지막 기록을 보여 줘요. */
   accounts_records_note_monthly: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_records_note_monthly", inputs, options),
@@ -1369,30 +1364,15 @@ export const m = {
   /** {name} {before}주 → {after}주 */
   accounts_records_quantity_changed: (inputs: { name: CopyValue; before: CopyValue; after: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_records_quantity_changed", inputs, options),
-  /** 전체 */
-  accounts_records_view_all: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_records_view_all", inputs, options),
-  /** 기록 보기 */
-  accounts_records_view_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_records_view_label", inputs, options),
-  /** 월별 */
-  accounts_records_view_monthly: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_records_view_monthly", inputs, options),
   /** 기본 순서 */
   accounts_sort_default: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_sort_default", inputs, options),
   /** 계좌 */
   accounts_tab_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_tab_label", inputs, options),
-  /** 일별 */
-  accounts_total_daily: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_total_daily", inputs, options),
   /** 아직 기록이 없어요. 하루에 한 줄씩 남아요. */
   accounts_total_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_total_empty", inputs, options),
-  /** 월별 */
-  accounts_total_monthly: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_total_monthly", inputs, options),
   /** 수익 {profit} ({rate}) */
   accounts_total_row_profit: (inputs: { profit: CopyValue; rate: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_total_row_profit", inputs, options),

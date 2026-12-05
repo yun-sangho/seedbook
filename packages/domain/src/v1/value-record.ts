@@ -278,6 +278,8 @@ export function compareRecordsLatestFirst(
  *   - `only=accounts` (`accountId` 를 주면 그 계좌만) / `only=portfolios` (`portfolioId` 를 주면 그 포트폴리오만)
  *   - `view=monthly` — 대상·달(KST)마다 그달 마지막 줄만, 시간 순 (월별 묶음·월별 내역 — 그 계산은 그달 마지막 줄만 쓴다).
  *     응답 `{ accounts }` 또는 `{ portfolios }`.
+ *   - `view=month&month=YYYY-MM` — 그달(KST) 줄 전부와 대상마다 그달 앞 마지막 줄 하나, 시간 순 (그달 기록 화면 — 앞 줄로
+ *     직전 달 대비를 계산한다). 응답 `{ accounts }` 또는 `{ portfolios }`.
  *   - 그 밖(쪽) — 최근부터 `limit` 줄 (`VALUE_RECORDS_PAGE_SIZE`, `MAX_VALUE_RECORDS_PAGE_SIZE` 까지), `before`(앞 쪽 마지막
  *     줄의 `valueRecordCursor`) 뒤부터. 응답 `{ accounts | portfolios, hasMore }`.
  */
@@ -287,7 +289,36 @@ export type ValueRecordsRequest = { only: "accounts" | "portfolios" } & ValueRec
 export type ValueRecordsRange = {
   /** 이 계좌(`only=accounts`)·포트폴리오(`only=portfolios`)만. null 이면 모두. */
   subjectId: string | null;
-} & ({ view: "monthly" } | { view: "page"; before: ValueRecordCursor | null; limit: number });
+} & (
+  | { view: "monthly" }
+  | { view: "month"; month: string }
+  | { view: "page"; before: ValueRecordCursor | null; limit: number }
+);
+
+/**
+ * 총액 기록 쿼리 (`only=totals`) — 나중에 더한 것이다. 쿼리가 더 없으면 전부(날짜 순, 그전 앱), `view=monthly` 면 달마다 그달
+ * 마지막 줄, `view=month&month=YYYY-MM` 이면 그달 줄 전부와 그달 앞 마지막 줄 하나. 응답은 모두 `{ totals }` (날짜 순).
+ */
+export type TotalValueRecordsRequest = { only: "totals" } & (
+  | { view: "all" }
+  | { view: "monthly" }
+  | { view: "month"; month: string }
+);
+
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** `YYYY-MM` 인지 (그달 기록 화면 주소·쿼리). */
+export function isYearMonth(value: string): boolean {
+  return MONTH_RE.test(value);
+}
+
+/** KST 달(`YYYY-MM`)의 시작(포함)·끝(제외) 시각 (ISO). */
+export function kstMonthRange(month: string): { start: string; end: string } {
+  const [year, mon] = month.split("-").map(Number) as [number, number];
+  const kstMidnightOf = (y: number, m: number) =>
+    new Date(Date.UTC(y, m - 1, 1) - 9 * 60 * 60 * 1000).toISOString();
+  return { start: kstMidnightOf(year, mon), end: kstMidnightOf(year, mon + 1) };
+}
 
 /** 쪽 기준 — 이 줄보다 뒤(더 오래된) 줄부터. */
 export interface ValueRecordCursor {
@@ -326,6 +357,9 @@ export function valueRecordsQuery(request: ValueRecordsRequest): string {
   if (request.subjectId !== null) params.set(SUBJECT_PARAM[request.only], request.subjectId);
   if (request.view === "monthly") {
     params.set("view", "monthly");
+  } else if (request.view === "month") {
+    params.set("view", "month");
+    params.set("month", request.month);
   } else {
     params.set("limit", String(request.limit));
     if (request.before) params.set("before", valueRecordCursor(request.before));
@@ -333,16 +367,39 @@ export function valueRecordsQuery(request: ValueRecordsRequest): string {
   return params.toString();
 }
 
+/** 총액 기록 요청의 쿼리 문자열 (`?` 없이). */
+export function totalValueRecordsQuery(request: TotalValueRecordsRequest): string {
+  const params = new URLSearchParams({ only: "totals" });
+  if (request.view !== "all") params.set("view", request.view);
+  if (request.view === "month") params.set("month", request.month);
+  return params.toString();
+}
+
+/** `view=month` 의 달 — 없거나 `YYYY-MM` 이 아니면 null. */
+function monthParam(params: URLSearchParams): string | null {
+  const month = params.get("month");
+  return month !== null && isYearMonth(month) ? month : null;
+}
+
+function parseTotalValueRecordsRequest(params: URLSearchParams): TotalValueRecordsRequest | null {
+  const view = params.get("view");
+  if (view === null) return { only: "totals", view: "all" };
+  if (view === "monthly") return { only: "totals", view };
+  if (view !== "month") return null;
+  const month = monthParam(params);
+  return month === null ? null : { only: "totals", view, month };
+}
+
 /**
- * 서버가 쿼리를 읽는다. `only` 가 없으면 `"all"` (전부 — 옛 앱·모드 전환), `only=totals` 면 `"totals"`, 틀린 쿼리면 null
- * (모르는 `only`·다른 대상의 id·uuid 가 아닌 id·틀린 커서·범위 밖 `limit`).
+ * 서버가 쿼리를 읽는다. `only` 가 없으면 `"all"` (전부 — 옛 앱·모드 전환), `only=totals` 면 총액 요청, 틀린 쿼리면 null
+ * (모르는 `only`·다른 대상의 id·uuid 가 아닌 id·틀린 커서·범위 밖 `limit`·틀린 달).
  */
 export function parseValueRecordsRequest(
   params: URLSearchParams
-): ValueRecordsRequest | "all" | "totals" | null {
+): ValueRecordsRequest | TotalValueRecordsRequest | "all" | null {
   const only = params.get("only");
   if (only === null) return "all";
-  if (only === "totals") return "totals";
+  if (only === "totals") return parseTotalValueRecordsRequest(params);
   if (only !== "accounts" && only !== "portfolios") return null;
   const other = only === "accounts" ? SUBJECT_PARAM.portfolios : SUBJECT_PARAM.accounts;
   if (params.has(other)) return null;
@@ -353,6 +410,12 @@ export function parseValueRecordsRequest(
   const view = params.get("view");
   if (view === "monthly") {
     return params.has("before") || params.has("limit") ? null : { ...base, view };
+  }
+  if (view === "month") {
+    const month = monthParam(params);
+    return month === null || params.has("before") || params.has("limit")
+      ? null
+      : { ...base, view, month };
   }
   if (view !== null) return null;
   const rawLimit = params.get("limit");
