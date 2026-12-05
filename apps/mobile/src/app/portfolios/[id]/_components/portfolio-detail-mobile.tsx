@@ -11,6 +11,7 @@ import { useNotificationSettingsStore } from "@mobile/features/notifications/sto
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { exampleTargetPercent } from "@mobile/features/portfolio/utils/drift-percent";
+import { storedGoalIncrease } from "@mobile/features/portfolio/utils/goal-presets";
 import { openGoalOf, progressOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { pastGoals } from "@mobile/features/portfolio/utils/goal-seasons";
 import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
@@ -241,6 +242,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
         <ChipTabsContent value="goal" className={TAB_PANEL_CLASS}>
           <PortfolioGoalTab
             plant={plant}
+            increase={openGoal ? storedGoalIncrease(openGoal) : null}
             onPlantAction={onPlantAction}
             hasPastGoals={hasPastGoals}
             onOpenPastGoals={() => push("PortfolioGoals", { id: portfolio.id })}

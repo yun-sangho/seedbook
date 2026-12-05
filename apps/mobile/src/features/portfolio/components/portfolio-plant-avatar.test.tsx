@@ -32,6 +32,8 @@ const look = (
         startedAt: REACHED_AT,
         endedAt: null,
         plantKind,
+        increaseUnit: null,
+        increaseValue: null,
         wishes: [],
       },
     ],

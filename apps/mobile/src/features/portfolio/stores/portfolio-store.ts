@@ -14,11 +14,13 @@ import type {
   PortfolioAllocation,
   PortfolioItem,
 } from "@mobile/features/portfolio/types/types";
+import type { GoalIncreaseValue } from "@mobile/features/portfolio/utils/goal-presets";
 import {
   currentWishOf,
   endOpenGoal,
   openGoalOf,
   progressOf,
+  withOpenGoalIncrease,
   withProgress,
 } from "@mobile/features/portfolio/utils/goal-progress";
 import { setSeasonGoal } from "@mobile/features/portfolio/utils/plant-season";
@@ -85,7 +87,9 @@ interface PortfolioState {
   setPlantGoal: (
     portfolioId: string,
     amount: number | null,
-    valuation: Pick<PortfolioValuation, "value" | "pricesComplete">
+    valuation: Pick<PortfolioValuation, "value" | "pricesComplete">,
+    /** 목표를 정한 방식과 적은 값 (목표 레코드 `increaseUnit`·`increaseValue`). 모르면 null. */
+    increase?: GoalIncreaseValue | null
   ) => boolean;
   /**
    * 포트폴리오 평가 (id → 평가) 로 식물을 평가한다 (`evaluatePlant`: 목표를 이룬 식물은 한 단계 자라고,
@@ -98,7 +102,13 @@ interface PortfolioState {
    */
   plantSeed: (
     portfolioId: string,
-    input: { plantKind: PlantKind; wish: string; goalAmount: number },
+    input: {
+      plantKind: PlantKind;
+      wish: string;
+      goalAmount: number;
+      /** 목표를 정한 방식과 적은 값 (목표 레코드 `increaseUnit`·`increaseValue`). */
+      increase: GoalIncreaseValue | null;
+    },
     valuation: Pick<PortfolioValuation, "value" | "pricesComplete">
   ) => boolean;
   /** 소원을 고친다 (언제든, 소원 이력에 남는다). 규칙에 어긋나면 false. */
@@ -263,7 +273,7 @@ export const usePortfolioStore = create<PortfolioState>()(
         }));
       },
 
-      setPlantGoal: (portfolioId, amount, valuation) => {
+      setPlantGoal: (portfolioId, amount, valuation, increase = null) => {
         const portfolio = get().portfolios.find((p) => p.id === portfolioId);
         if (!portfolio) return false;
         const progress = progressOf(portfolio);
@@ -272,7 +282,12 @@ export const usePortfolioStore = create<PortfolioState>()(
         set((state) => ({
           portfolios: state.portfolios.map((p) =>
             p.id === portfolioId
-              ? touch(withProgress(p, setSeasonGoal(progressOf(p), amount, valuation.value), now))
+              ? touch(
+                  withOpenGoalIncrease(
+                    withProgress(p, setSeasonGoal(progressOf(p), amount, valuation.value), now),
+                    increase
+                  )
+                )
               : p
           ),
         }));
@@ -302,7 +317,9 @@ export const usePortfolioStore = create<PortfolioState>()(
         const planted = setSeasonGoal(seeded, input.goalAmount, valuation.value);
         set((state) => ({
           portfolios: state.portfolios.map((p) =>
-            p.id === portfolioId ? touch(withProgress(p, planted, now)) : p
+            p.id === portfolioId
+              ? touch(withOpenGoalIncrease(withProgress(p, planted, now), input.increase))
+              : p
           ),
         }));
         requestNotificationAsk("goal");

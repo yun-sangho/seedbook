@@ -170,6 +170,8 @@ describe("Portfolio Store", () => {
         startedAt: null,
         endedAt: null,
         plantKind: "tree",
+        increaseUnit: null,
+        increaseValue: null,
         wishes: [],
       };
       const state = {
@@ -310,13 +312,59 @@ describe("Portfolio Store", () => {
     const plantSeed = (id: string, wish = "제주 여행") =>
       usePortfolioStore
         .getState()
-        .plantSeed(id, { plantKind: "fern", wish, goalAmount: 1_000_000 }, complete(0));
+        .plantSeed(
+          id,
+          { plantKind: "fern", wish, goalAmount: 1_000_000, increase: null },
+          complete(0)
+        );
 
     it("starts a new portfolio with no goal and no wish", () => {
       const id = usePortfolioStore.getState().addPortfolio();
 
       expect(portfolioById(id)).toMatchObject({ goals: [], driftSince: null });
       expect(plantOf(id)).toMatchObject({ season: 1, plantKind: null, wish: "", fruitGoal: null });
+    });
+
+    it("keeps how the goal was set: the percent typed", () => {
+      const id = usePortfolioStore.getState().addPortfolio();
+      usePortfolioStore.getState().plantSeed(
+        id,
+        {
+          plantKind: "tree",
+          wish: "",
+          goalAmount: 1_100_000,
+          increase: { mode: "percent", value: 10 },
+        },
+        complete(1_000_000)
+      );
+
+      expect(openGoalOf(portfolioById(id))).toMatchObject({
+        startValue: 1_000_000,
+        increaseUnit: "percent",
+        increaseValue: 10,
+      });
+    });
+
+    it("keeps how the goal was set when the goal amount changes: the amount typed in 원", () => {
+      const id = usePortfolioStore.getState().addPortfolio();
+      usePortfolioStore.getState().plantSeed(
+        id,
+        {
+          plantKind: "tree",
+          wish: "",
+          goalAmount: 1_100_000,
+          increase: { mode: "percent", value: 10 },
+        },
+        complete(1_000_000)
+      );
+      usePortfolioStore
+        .getState()
+        .setPlantGoal(id, 1_500_000, complete(1_000_000), { mode: "amount", value: 50 });
+
+      expect(openGoalOf(portfolioById(id))).toMatchObject({
+        increaseUnit: "amount",
+        increaseValue: 500_000,
+      });
     });
 
     it("plants a seed: a new goal with its kind, wish and stage goals", () => {
@@ -344,7 +392,11 @@ describe("Portfolio Store", () => {
 
       const ok = usePortfolioStore
         .getState()
-        .plantSeed(id, { plantKind: "fern", wish: "", goalAmount: 0 }, complete(1_000_000));
+        .plantSeed(
+          id,
+          { plantKind: "fern", wish: "", goalAmount: 0, increase: null },
+          complete(1_000_000)
+        );
 
       expect(ok).toBe(false);
       expect(portfolioById(id).goals).toEqual([]);
@@ -706,7 +758,11 @@ describe("Portfolio Store", () => {
       const id = usePortfolioStore.getState().addPortfolio();
       usePortfolioStore
         .getState()
-        .plantSeed(id, { plantKind: "fern", wish: "", goalAmount: 1_000_000 }, complete(0));
+        .plantSeed(
+          id,
+          { plantKind: "fern", wish: "", goalAmount: 1_000_000, increase: null },
+          complete(0)
+        );
       expect(asks).toEqual(["goal"]);
     });
 

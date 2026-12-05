@@ -1,3 +1,4 @@
+import type { GoalIncreaseValue } from "@mobile/features/portfolio/utils/goal-presets";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -40,11 +41,13 @@ function plant(partial: Partial<PortfolioPlantView> = {}): PortfolioPlantView {
 
 function renderTab({
   plantView = plant(),
+  increase = null,
   onPlantAction = vi.fn(),
   hasPastGoals = false,
   onOpenPastGoals = vi.fn(),
 }: {
   plantView?: PortfolioPlantView;
+  increase?: GoalIncreaseValue | null;
   onPlantAction?: () => void;
   hasPastGoals?: boolean;
   onOpenPastGoals?: () => void;
@@ -52,6 +55,7 @@ function renderTab({
   return render(
     <PortfolioGoalTab
       plant={plantView}
+      increase={increase}
       onPlantAction={onPlantAction}
       hasPastGoals={hasPastGoals}
       onOpenPastGoals={onOpenPastGoals}
@@ -67,6 +71,17 @@ describe("PortfolioGoalTab", () => {
     renderTab();
     expect(screen.getByText("새싹")).toBeTruthy();
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("80");
+  });
+
+  it("shows the goal as the percent it was set with", () => {
+    renderTab({ increase: { mode: "percent", value: 10 } });
+    expect(screen.getByText("+10% 더 모으기")).toBeTruthy();
+    expect(screen.queryByText("새싹")).toBeNull();
+  });
+
+  it("shows the goal as the amount it was set with", () => {
+    renderTab({ increase: { mode: "amount", value: 100 } });
+    expect(screen.getByText("+100만원 더 모으기")).toBeTruthy();
   });
 
   it("uses the fern stage names", () => {

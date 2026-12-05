@@ -4,7 +4,7 @@ import type {
   PlantKind,
   WishItem,
 } from "@mobile/features/portfolio/types/types";
-import { GOAL_STAGE_COUNT } from "@seedbook/domain";
+import { GOAL_STAGE_COUNT, type GoalIncreaseUnit } from "@seedbook/domain";
 
 /**
  * 저장된 목표 목록을 레코드 정의가 받는 값으로 정리한다 (저장 전·읽을 때). 알 수 없는 줄·값은 버리거나 기본값으로.
@@ -55,6 +55,17 @@ function readGoal(value: unknown): GoalItem | null {
     plantKind:
       typeof value.plantKind === "string" && value.plantKind !== ""
         ? (value.plantKind as PlantKind)
+        : null,
+    // 정의가 받는 값은 그대로 둔다 (open enum·넓은 값 — 지우면 덮어쓴다). 종류별 검증은 읽는 쪽(`storedGoalIncrease`).
+    increaseUnit:
+      typeof value.increaseUnit === "string" && value.increaseUnit !== ""
+        ? (value.increaseUnit as GoalIncreaseUnit)
+        : null,
+    increaseValue:
+      typeof value.increaseValue === "number" &&
+      Number.isFinite(value.increaseValue) &&
+      value.increaseValue >= 0
+        ? value.increaseValue
         : null,
     wishes: (Array.isArray(value.wishes) ? value.wishes : [])
       .map(readWish)

@@ -1,6 +1,10 @@
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { GoalBar } from "@mobile/features/garden/components/goal-bar";
 import { plantConditionLabel, plantStageLabel } from "@mobile/features/garden/utils/garden-home";
+import {
+  GOAL_INCREASE_UNIT,
+  type GoalIncreaseValue,
+} from "@mobile/features/portfolio/utils/goal-presets";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
@@ -45,11 +49,14 @@ function plantButton(plant: PortfolioPlantView): { label: string; action: PlantR
  */
 export function PortfolioGoalTab({
   plant,
+  increase,
   onPlantAction,
   hasPastGoals,
   onOpenPastGoals,
 }: {
   plant: PortfolioPlantView;
+  /** 지금 목표를 정한 방식과 적은 값 (`storedGoalIncrease`). 모르면 null — 식물 단계 이름을 보인다. */
+  increase: GoalIncreaseValue | null;
   onPlantAction: (action: PlantRowAction) => void;
   /** 수확한 목표가 있는지 — 없으면 "지난 목표 보기" 를 숨긴다. */
   hasPastGoals: boolean;
@@ -58,7 +65,7 @@ export function PortfolioGoalTab({
   useCopyVersion();
   return (
     <div className="pb-x4">
-      <PlantSummary plant={plant} onAction={onPlantAction} />
+      <PlantSummary plant={plant} increase={increase} onAction={onPlantAction} />
       {!plant.ripe && <PlantGoalList plant={plant} onAction={onPlantAction} />}
       {hasPastGoals && (
         <List>
@@ -76,16 +83,20 @@ export function PortfolioGoalTab({
 /** 식물 이름·단계·상태(시듦·비)와 목표 도달 막대, 필요한 버튼. 목표를 이뤘으면 하고 싶은 일을 권하는 한 줄. */
 function PlantSummary({
   plant,
+  increase,
   onAction,
 }: {
   plant: PortfolioPlantView;
+  increase: GoalIncreaseValue | null;
   onAction: (action: PlantRowAction) => void;
 }) {
   const condition = plantConditionLabel(plant);
   const button = plantButton(plant);
   const title = plant.ripe
     ? m.portfolios_detail_plant_ripe()
-    : plantStageLabel(plant.kind, plant.stage, plant.empty);
+    : increase && !plant.empty
+      ? increaseLabel(increase)
+      : plantStageLabel(plant.kind, plant.stage, plant.empty);
   const showPercent = plant.goalState === "set" && plant.goalPercent !== null;
   const remaining = remainingText(plant);
   return (
@@ -142,6 +153,17 @@ function PlantSummary({
       )}
     </div>
   );
+}
+
+/** 목표를 정한 방식대로 — "+10% 더 모으기"·"+100만원 더 모으기". */
+function increaseLabel(increase: GoalIncreaseValue): string {
+  return increase.mode === "percent"
+    ? m.portfolios_detail_plant_increase_percent({
+        percent: increase.value.toLocaleString("ko-KR", { maximumFractionDigits: 2 }),
+      })
+    : m.portfolios_detail_plant_increase_amount({
+        amount: numberToKorean(increase.value * GOAL_INCREASE_UNIT),
+      });
 }
 
 /**

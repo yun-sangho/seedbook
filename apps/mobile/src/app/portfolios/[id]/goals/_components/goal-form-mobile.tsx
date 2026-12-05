@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BottomAction } from "@mobile/components/mobile/bottom-action";
 import {
   formatMoneyDraft,
@@ -25,6 +25,7 @@ import type {
 } from "@mobile/features/portfolio/types/types";
 import {
   type GoalIncreaseMode,
+  type GoalIncreaseValue,
   goalFromIncrease,
   goalPresetBase,
 } from "@mobile/features/portfolio/utils/goal-presets";
@@ -46,6 +47,7 @@ import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { SegmentedControl, SegmentedControlItem } from "@mobile/seed-design/ui/segmented-control";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
 import { numberToKorean, parseNumericString } from "@mobile/utils/number-format";
+import { GOAL_INCREASE_MAX_PERCENT } from "@seedbook/domain";
 import { m } from "@seedbook/domain/copy";
 import { useActivity, useFlow, useStepFlow } from "@stackflow/react";
 
@@ -107,8 +109,13 @@ export const EMPTY_GOAL_INCREASE: GoalIncrease = { mode: "percent", draft: "" };
 
 /** 적은 값으로 정한 목표 (원). 기준 금액을 모르거나(시세 대기) 더할 값이 없으면 null. */
 export function goalAmountOf(base: number | null, increase: GoalIncrease): number | null {
-  if (base === null || increase.draft.trim() === "") return null;
+  if (base === null || increase.draft.trim() === "" || percentTooHigh(increase)) return null;
   return goalFromIncrease(base, increase.mode, parseNumericString(increase.draft));
+}
+
+/** 목표 칸의 값을 정한 방식과 적은 값으로 (목표 레코드에 적는다). */
+function increaseValueOf(increase: GoalIncrease): GoalIncreaseValue {
+  return { mode: increase.mode, value: parseNumericString(increase.draft) };
 }
 
 /** 지금 목표를 칸에 — 기준 금액보다 큰 만큼을 만원으로 (아니면 빈 칸). */
@@ -121,8 +128,8 @@ export function goalIncreaseOf(goal: number | null, base: number | null): GoalIn
 }
 
 /**
- * 목표 금액 칸 — 지금 금액(`base`)에 얼마를 더할지 퍼센트나 금액(만원)으로 고르고 적는다. 아래에 "현재 → 목표" 를
- * 보여준다. 시세가 다 오기 전(기준 금액을 모를 때)에는 목표를 두지 않는다.
+ * 목표 금액 칸 — 지금 금액(`base`)에 얼마를 더할지 퍼센트나 금액(만원)으로 고르고 적는다. 위에 지금 금액과 목표를
+ * 보여준다 (칸 위에, 목표는 크게). 시세가 다 오기 전(기준 금액을 모를 때)에는 목표를 두지 않는다.
  */
 export function GoalAmountField({
   value,
@@ -144,16 +151,41 @@ export function GoalAmountField({
   useCopyVersion();
   const { mode, draft } = value;
   const goal = goalAmountOf(base, value);
+  // 지금 금액이 0원이면 몇 % 를 더해도 0원이라 % 로는 정할 수 없다 — 만원 단위로 옮긴다.
+  const percentBlocked = base === 0;
+  useEffect(() => {
+    if (percentBlocked && mode === "percent") onValueChange({ mode: "amount", draft: "" });
+  }, [percentBlocked, mode, onValueChange]);
   return (
     <div className="flex flex-col gap-x3">
       {label && <p className="t5-bold">{label}</p>}
+      {/* 칸의 설명이 아니라 이 화면의 답 — 칸보다 위에, 지금 금액과 정한 목표를 줄마다 크게 (목표가 가장 크다).
+          목표 줄은 늘 두어 적는 동안 칸이 움직이지 않게 한다 (적기 전에는 "—"). */}
+      {base !== null && (
+        <dl className="flex flex-col gap-x2 pb-x2 tabular-nums">
+          <div className="flex items-baseline justify-between">
+            <dt className="t5-regular text-fg-neutral-subtle">
+              {m.portfolios_goal_increase_current()}
+            </dt>
+            <dd className="t6-bold">{numberToKorean(base) || m.common_zero_won()}</dd>
+          </div>
+          <div className="flex items-baseline justify-between">
+            <dt className="t5-regular text-fg-neutral-subtle">
+              {m.portfolios_goal_increase_goal()}
+            </dt>
+            <dd className={goal === null ? "t8-bold text-fg-neutral-muted" : "t8-bold"}>
+              {goal === null ? "—" : numberToKorean(goal)}
+            </dd>
+          </div>
+        </dl>
+      )}
       <SegmentedControl
         aria-label={m.portfolios_goal_increase_mode_label()}
         value={mode}
         onValueChange={(next) => onValueChange({ mode: next as GoalIncreaseMode, draft: "" })}
         className="w-full"
       >
-        <SegmentedControlItem value="percent">
+        <SegmentedControlItem value="percent" disabled={percentBlocked}>
           {m.portfolios_goal_increase_percent()}
         </SegmentedControlItem>
         <SegmentedControlItem value="amount">
@@ -187,27 +219,26 @@ export function GoalAmountField({
           />
         </TextField>
       )}
-      {base !== null && (
-        <p className="t4-regular text-fg-neutral-muted tabular-nums">
-          {goal === null
-            ? m.portfolios_goal_increase_current({
-                current: numberToKorean(base) || m.common_zero_won(),
-              })
-            : m.portfolios_goal_increase_result({
-                current: numberToKorean(base) || m.common_zero_won(),
-                goal: numberToKorean(goal),
-              })}
-        </p>
-      )}
     </div>
   );
 }
 
-/** 목표를 정하지 못했을 때 — 시세를 기다리는 중이거나, 더할 값을 적지 않았다. */
-function goalMissingMessage(base: number | null): string {
-  return base === null
-    ? m.portfolios_goal_error_prices_loading()
-    : m.portfolios_goal_error_no_increase();
+/** 퍼센트가 정할 수 있는 가장 큰 값(`GOAL_INCREASE_MAX_PERCENT`)을 넘는다. */
+function percentTooHigh(increase: GoalIncrease): boolean {
+  return (
+    increase.mode === "percent" && parseNumericString(increase.draft) > GOAL_INCREASE_MAX_PERCENT
+  );
+}
+
+/** 목표를 정하지 못했을 때 — 시세를 기다리는 중이거나, 퍼센트가 너무 크거나, 더할 값을 적지 않았다. */
+function goalMissingMessage(base: number | null, increase: GoalIncrease): string {
+  if (base === null) return m.portfolios_goal_error_prices_loading();
+  if (percentTooHigh(increase)) {
+    return m.portfolios_goal_error_percent_too_high({
+      max: GOAL_INCREASE_MAX_PERCENT.toLocaleString("ko-KR"),
+    });
+  }
+  return m.portfolios_goal_error_no_increase();
 }
 
 // ─── 목표 정하기 ─────────────────────────────────────────────────────────────
@@ -286,7 +317,12 @@ export function GoalNewForm({
   initialKind: PlantKind;
   progress: Pick<PlantProgress, "goalHistory" | "fruitGoal">;
   valuation: Pick<PortfolioValuation, "value" | "pricesComplete">;
-  onPlant: (input: { plantKind: PlantKind; wish: string; goalAmount: number }) => void;
+  onPlant: (input: {
+    plantKind: PlantKind;
+    wish: string;
+    goalAmount: number;
+    increase: GoalIncreaseValue;
+  }) => void;
 }) {
   useCopyVersion();
   const [kind, setKind] = useState<PlantKind>(initialKind);
@@ -296,12 +332,12 @@ export function GoalNewForm({
   const invalidWish = wishError(wish) !== null;
   const base = goalPresetBase(valuation);
   const stepIndex = GOAL_NEW_STEPS.indexOf(step);
-  // 고른 종류의 어린 식물을 정원과 같은 3D 그림·같은 화분으로.
+  // 고른 종류가 목표를 이뤄 다 자란 모습(꽃·열매)을 정원과 같은 3D 그림·같은 화분으로.
   const plantOptions = useMemo<PlantOptions>(
     () => ({
-      stage: "sapling",
+      stage: "bloom",
       kind,
-      ripe: false,
+      ripe: true,
       empty: false,
       rain: 0,
       wilt: 0,
@@ -322,7 +358,7 @@ export function GoalNewForm({
   /** 적은 목표 금액 (원). 틀리면 오류를 보이고 null. */
   const checkedGoal = (): number | null => {
     const goalAmount = goalAmountOf(base, increase);
-    if (goalAmount === null) return showGoalError(goalMissingMessage(base));
+    if (goalAmount === null) return showGoalError(goalMissingMessage(base, increase));
     const invalid = nextGoalError(progress, goalAmount, valuation);
     if (invalid) return showGoalError(nextGoalErrorMessage(invalid));
     return goalAmount;
@@ -339,7 +375,12 @@ export function GoalNewForm({
     }
     const goalAmount = checkedGoal();
     if (goalAmount === null) return;
-    onPlant({ plantKind: kind, wish: wish.trim(), goalAmount });
+    onPlant({
+      plantKind: kind,
+      wish: wish.trim(),
+      goalAmount,
+      increase: increaseValueOf(increase),
+    });
   };
 
   const stepNames: Record<GoalNewStep, string> = {
@@ -377,6 +418,9 @@ export function GoalNewForm({
         {step === "kind" && (
           <>
             <h2 className="t9-bold">{m.portfolios_goal_new_question_kind()}</h2>
+            <p className="t4-regular text-fg-neutral-subtle pt-x1">
+              {m.portfolios_goal_new_kind_description()}
+            </p>
             <div className="flex flex-col gap-x4 pt-x4">
               <Plant3DView id={`${portfolioId}-goal-new`} options={plantOptions} />
               <SegmentedControl
@@ -396,7 +440,12 @@ export function GoalNewForm({
         )}
         {step === "amount" && (
           <>
-            <h2 className="t9-bold pb-x4">{m.portfolios_goal_new_question_amount()}</h2>
+            <h2 className="t9-bold">{m.portfolios_goal_new_question_amount()}</h2>
+            <p className="t4-regular text-fg-neutral-subtle pt-x1 pb-x4">
+              {base === null
+                ? m.portfolios_goal_error_prices_loading()
+                : m.portfolios_goal_new_amount_description()}
+            </p>
             <GoalAmountField
               value={increase}
               onValueChange={(value) => {
@@ -407,20 +456,17 @@ export function GoalNewForm({
               base={base}
               autoFocus
             />
-            <p className="t3-regular text-fg-neutral-subtle pt-x2">
-              {base === null
-                ? m.portfolios_goal_error_prices_loading()
-                : m.portfolios_goal_growth_hint()}
-            </p>
           </>
         )}
         {step === "wish" && (
           <>
-            <h2 className="t9-bold pb-x4">{m.portfolios_goal_new_question_wish()}</h2>
+            <h2 className="t9-bold">{m.portfolios_goal_new_question_wish()}</h2>
+            <p className="t4-regular text-fg-neutral-subtle pt-x1 pb-x4">
+              {m.portfolios_goal_new_wish_intro()}
+            </p>
             <TextField
               value={wish}
               onValueChange={({ value }) => setWish(value)}
-              description={m.portfolios_goal_new_wish_description()}
               maxGraphemeCount={WISH_MAX_LENGTH}
               invalid={invalidWish}
             >
@@ -475,8 +521,8 @@ function GoalEditScreen({ portfolio, goalKey }: { portfolio: PortfolioItem; goal
     <GoalEditForm
       progress={progress}
       valuation={valuation}
-      onSave={(amount) => {
-        if (!setPlantGoal(portfolio.id, amount, valuation)) return;
+      onSave={(amount, increase) => {
+        if (!setPlantGoal(portfolio.id, amount, valuation, increase ?? null)) return;
         setSaved(true);
         pop();
       }}
@@ -495,8 +541,8 @@ export function GoalEditForm({
 }: {
   progress: Pick<PlantProgress, "goalHistory" | "fruitGoal" | "stageGoals" | "goalAmount">;
   valuation: Pick<PortfolioValuation, "value" | "pricesComplete">;
-  /** `null` 이면 목표를 지운다. */
-  onSave: (amount: number | null) => void;
+  /** `null` 이면 목표를 지운다. 정했으면 정한 방식과 적은 값도. */
+  onSave: (amount: number | null, increase?: GoalIncreaseValue) => void;
 }) {
   useCopyVersion();
   const finalGoal = finalGoalOf(progress);
@@ -507,7 +553,7 @@ export function GoalEditForm({
   const save = () => {
     const amount = goalAmountOf(base, increase);
     if (amount === null) {
-      setError(goalMissingMessage(base));
+      setError(goalMissingMessage(base, increase));
       return;
     }
     const invalid = nextGoalError(progress, amount, valuation);
@@ -515,7 +561,7 @@ export function GoalEditForm({
       setError(nextGoalErrorMessage(invalid));
       return;
     }
-    onSave(amount);
+    onSave(amount, increaseValueOf(increase));
   };
 
   return (

@@ -24,6 +24,8 @@ function goal(partial: Partial<GoalItem> = {}): GoalItem {
     startedAt: null,
     endedAt: null,
     plantKind: "tree",
+    increaseUnit: null,
+    increaseValue: null,
     wishes: [],
     ...partial,
   };

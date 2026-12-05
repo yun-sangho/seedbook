@@ -34,27 +34,36 @@ function Field({ base }: { base: number | null }) {
   return <GoalAmountField value={value} onValueChange={setValue} base={base} />;
 }
 
+/** 지금 금액과 정한 목표를 줄마다 보여준다. */
+const summaryRow = (label: string) =>
+  screen.getByText(label, { selector: "dt" }).nextSibling?.textContent;
+const expectGoal = (current: string, goal: string) => {
+  expect(summaryRow("현재")).toBe(current);
+  expect(summaryRow("목표")).toBe(goal);
+};
+
 const percentBox = () => screen.getByRole("textbox", { name: "더 모을 비율" }) as HTMLInputElement;
 const amountBox = () => screen.getByRole("textbox", { name: "더 모을 금액" }) as HTMLInputElement;
-const chooseAmount = () => fireEvent.click(screen.getByRole("radio", { name: "금액 더 모으기" }));
+const chooseAmount = () => fireEvent.click(screen.getByRole("radio", { name: "만원 단위" }));
 
 describe("GoalAmountField", () => {
   it("starts with a percent to add and shows the current value", () => {
     render(<Field base={12_345_678} />);
     expect(percentBox().value).toBe("");
-    expect(screen.getByText("현재 1,234만원")).toBeTruthy();
+    expect(summaryRow("현재")).toBe("1,234만원");
+    expect(summaryRow("목표")).toBe("—");
   });
 
   it("shows the goal from a percent, rounded up to 만원", () => {
     render(<Field base={12_345_678} />);
     fireEvent.change(percentBox(), { target: { value: "10" } });
-    expect(screen.getByText("현재 1,234만원 → 목표 1,359만원")).toBeTruthy();
+    expectGoal("1,234만원", "1,359만원");
   });
 
   it("takes a typed percent", () => {
     render(<Field base={10_000_000} />);
     fireEvent.change(percentBox(), { target: { value: "15" } });
-    expect(screen.getByText("현재 1,000만원 → 목표 1,150만원")).toBeTruthy();
+    expectGoal("1,000만원", "1,150만원");
   });
 
   it("switches to an amount in 만원 and clears the field", () => {
@@ -64,7 +73,7 @@ describe("GoalAmountField", () => {
     expect(amountBox().value).toBe("");
     expect(screen.getByText("만원")).toBeTruthy();
     fireEvent.change(amountBox(), { target: { value: "250" } });
-    expect(screen.getByText("현재 1,000만원 → 목표 1,250만원")).toBeTruthy();
+    expectGoal("1,000만원", "1,250만원");
   });
 
   it("has no chips", () => {
@@ -76,12 +85,18 @@ describe("GoalAmountField", () => {
 
   it("shows no goal while prices are loading", () => {
     render(<Field base={null} />);
-    expect(screen.queryByText(/현재/)).toBeNull();
+    expect(screen.queryByText("현재", { selector: "dt" })).toBeNull();
   });
 });
 
 /** 목표 정하기 폼을 화면처럼 — 단계를 상태로 쥔다. */
-function NewForm({ onPlant }: { onPlant: (input: unknown) => void }) {
+function NewForm({
+  onPlant,
+  valuation = { value: 1_000_000, pricesComplete: true },
+}: {
+  onPlant: (input: unknown) => void;
+  valuation?: { value: number; pricesComplete: boolean };
+}) {
   const [step, setStep] = useState<GoalNewStep>("kind");
   return (
     <WithBottomSlot>
@@ -91,7 +106,7 @@ function NewForm({ onPlant }: { onPlant: (input: unknown) => void }) {
         onStepChange={setStep}
         initialKind="tree"
         progress={INITIAL_PLANT_PROGRESS}
-        valuation={{ value: 1_000_000, pricesComplete: true }}
+        valuation={valuation}
         onPlant={onPlant}
       />
     </WithBottomSlot>
@@ -132,6 +147,7 @@ describe("GoalNewForm", () => {
       plantKind: "fern",
       wish: "부모님과 제주 여행",
       goalAmount: 1_200_000,
+      increase: { mode: "percent", value: 20 },
     });
   });
 
@@ -143,7 +159,28 @@ describe("GoalNewForm", () => {
     fireEvent.change(amountBox(), { target: { value: "150" } });
     next();
     setGoal();
-    expect(onPlant).toHaveBeenCalledWith({ plantKind: "tree", wish: "", goalAmount: 2_500_000 });
+    expect(onPlant).toHaveBeenCalledWith({
+      plantKind: "tree",
+      wish: "",
+      goalAmount: 2_500_000,
+      increase: { mode: "amount", value: 150 },
+    });
+  });
+
+  it("sets the goal in 만원 when there is nothing yet to add a percent to", () => {
+    render(<NewForm onPlant={vi.fn()} valuation={{ value: 0, pricesComplete: true }} />);
+    next();
+    expect(screen.getByRole("radio", { name: "% 단위" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("radio", { name: "만원 단위" })).toHaveProperty("checked", true);
+  });
+
+  it("stays on the amount step when the percent is above 1,000%", () => {
+    render(<NewForm onPlant={vi.fn()} />);
+    next();
+    fireEvent.change(percentBox(), { target: { value: "1001" } });
+    next();
+    expect(screen.getByText("1,000%까지 정할 수 있어요.")).toBeTruthy();
+    expect(screen.getByText("얼마나 더 모을까요?")).toBeTruthy();
   });
 
   it("stays on the amount step until something to add is typed", () => {
@@ -189,10 +226,10 @@ describe("GoalEditForm", () => {
       </WithBottomSlot>
     );
     expect(amountBox().value).toBe("100");
-    fireEvent.click(screen.getByRole("radio", { name: "% 더 모으기" }));
+    fireEvent.click(screen.getByRole("radio", { name: "% 단위" }));
     fireEvent.change(percentBox(), { target: { value: "50" } });
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
-    expect(onSave).toHaveBeenCalledWith(1_500_000);
+    expect(onSave).toHaveBeenCalledWith(1_500_000, { mode: "percent", value: 50 });
   });
 
   it("deletes the goal", () => {

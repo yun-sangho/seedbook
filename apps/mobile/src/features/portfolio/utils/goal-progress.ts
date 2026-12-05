@@ -9,6 +9,7 @@ import type {
   PortfolioItem,
   WishItem,
 } from "../types/types";
+import { type GoalIncreaseValue, goalIncreaseFields } from "./goal-presets";
 
 /**
  * 목표(`PortfolioItem.goals`) ↔ 식물 진행(`PlantProgress`). 식물 성장 규칙(`plant-season.ts`)은 진행 모양으로
@@ -133,6 +134,8 @@ export function withProgress(
     startedAt: now,
     endedAt: null,
     plantKind: null,
+    increaseUnit: null,
+    increaseValue: null,
     wishes: [],
   };
   const next: GoalItem = {
@@ -148,6 +151,20 @@ export function withProgress(
   return {
     ...base,
     goals: open ? portfolio.goals.map((g) => (g === open ? next : g)) : [...portfolio.goals, next],
+  };
+}
+
+/** 진행 중 목표에 정한 방식과 적은 값을 적는다 (`goalIncreaseFields`). 진행 중 목표가 없으면 그대로. */
+export function withOpenGoalIncrease(
+  portfolio: PortfolioItem,
+  increase: GoalIncreaseValue | null
+): PortfolioItem {
+  const open = openGoalOf(portfolio);
+  if (!open) return portfolio;
+  const fields = goalIncreaseFields(increase);
+  return {
+    ...portfolio,
+    goals: portfolio.goals.map((g) => (g === open ? { ...g, ...fields } : g)),
   };
 }
 

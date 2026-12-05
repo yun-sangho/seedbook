@@ -96,6 +96,8 @@ function randomCase(rand: () => number) {
             startedAt: NOW,
             endedAt: null,
             plantKind: null,
+            increaseUnit: null,
+            increaseValue: null,
             wishes: [],
           },
         ];

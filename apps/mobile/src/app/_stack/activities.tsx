@@ -295,9 +295,9 @@ export function PortfolioGoalActivity({ params }: { params: { id: string; goal: 
 /** 포트폴리오 목표 탭 → 목표 정하기 (처음이든 목표를 이룬 뒤든 같다). 정하면 닫는다. */
 export function PortfolioGoalNewActivity({ params }: { params: { id: string } }) {
   useCopyVersion();
-  const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === params.id));
+  // 포트폴리오 이름은 두지 않는다 — 포트폴리오 화면에서 바로 들어와 어느 것인지 안다.
   return (
-    <DetailScreen title={m.portfolios_goal_new_title()} subtitle={portfolio?.name || undefined}>
+    <DetailScreen title={m.portfolios_goal_new_title()}>
       <PortfolioGoalNewMobile id={params.id} />
     </DetailScreen>
   );
