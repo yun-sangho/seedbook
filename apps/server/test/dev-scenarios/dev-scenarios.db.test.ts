@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { plantConditionLabel } from "@mobile/features/garden/utils/garden-home";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import { liveAccountValue } from "@mobile/features/investments/utils/live-account-value";
 import {
@@ -10,6 +11,7 @@ import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { progressOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { linkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import { accountLossRain } from "@mobile/features/portfolio/utils/plant-season";
+import { portfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
 import { sessionResult } from "@mobile/features/rebalancing/utils/rebalancing-result";
 import { rebalancingTaskStatus } from "@mobile/features/rebalancing/utils/rebalancing-session";
@@ -247,7 +249,9 @@ describe.each(storedScenarios.map((s) => [s.name] as const))("%s portfolios", (n
     const { investments } = await appState(name);
     const prices = await latestPrices();
     const losing = investments.filter((a) => liveAccountValue(a, prices) < a.principal);
-    expect(losing.length > 0, "accounts below principal").toBe(name === "rain");
+    expect(losing.length > 0, "accounts below principal").toBe(
+      name === "rain" || name === "plant-conditions"
+    );
   });
 
   it("give every portfolio target weights that add up to 100%", async () => {
@@ -353,6 +357,33 @@ describe("scenario states as the app sees them", () => {
     );
     expect(rates.map((r) => Math.round(r)).sort((a, b) => a - b)).toEqual([-25, -10]);
     expect(accountLossRain(Math.min(...rates))).toBe(1);
+  });
+
+  it("plant-conditions shows every wilt and rain case, one pot each", async () => {
+    const { portfolios, investments } = await appState("plant-conditions");
+    const prices = await latestPrices();
+    const { driftSince } = userOf("plant-conditions").device;
+    // 시듦은 기기 상태 — 빠른 로그인이 이 기기에 쓰는 이탈 시작일(`device`)을 붙여 본다.
+    const conditions = portfolios.map((p) => {
+      const plant = portfolioPlantView(
+        { ...p, driftSince: driftSince[p.id] ?? null },
+        investments,
+        prices,
+        now.toISOString()
+      );
+      return [p.name, plantConditionLabel(plant)];
+    });
+    expect(Object.fromEntries(conditions)).toEqual({
+      맑음: null,
+      "시들기 시작 (이탈 7일)": "시들기 시작했어요",
+      "시들해요 (이탈 14일)": "시들해요",
+      "많이 시듦 (이탈 28일)": "많이 시들었어요",
+      "비 (단계보다 -10%)": "비가 와요",
+      "많은 비 (단계보다 -30%)": "비가 많이 와요",
+      "비 (계좌 -8%)": "비가 와요",
+      "많은 비 (계좌 -30%)": "비가 많이 와요",
+      "시듦 + 비 (이탈 14일·계좌 -30%)": "시들해요 · 비가 많이 와요",
+    });
   });
 
   it("rebalancing has one filled, one ordered and one pending task", async () => {

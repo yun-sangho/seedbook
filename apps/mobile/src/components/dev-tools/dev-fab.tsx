@@ -12,9 +12,16 @@ import {
   LEGACY_PROMPTED_KEY,
   notificationAskKey,
 } from "@mobile/features/notifications/utils/notification-asks";
+import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { accountFetch, accountStorage } from "@mobile/lib/account-storage";
 import { apiFetch } from "@mobile/lib/api-client";
 import { useSession } from "@mobile/lib/auth-client";
+import {
+  clearPendingDevDeviceState,
+  readPendingDevDeviceState,
+  withDevDriftSince,
+} from "@mobile/lib/dev-device-state";
 import { scenarioOfUserId, signInToDevScenario } from "@mobile/lib/dev-login";
 import { reloadApp, restartAppAt } from "@mobile/lib/device-storage";
 import {
@@ -67,7 +74,31 @@ const PAGES = [
 
 type PageId = (typeof PAGES)[number]["id"];
 
+/**
+ * 빠른 로그인이 받아 둔 시나리오의 기기 상태(`lib/dev-device-state.ts`)를 새 계정의 포트폴리오가 오면 쓴다 — 식물
+ * 시듦의 이탈 시작일은 동기화하지 않아 서버 시드로는 이 기기에 오지 않는다.
+ */
+function useApplyPendingDevDeviceState() {
+  useEffect(() => {
+    const pending = readPendingDevDeviceState();
+    if (!pending) return;
+    const apply = (portfolios: PortfolioItem[]) => {
+      const next = withDevDriftSince(portfolios, pending.driftSince);
+      if (!next) return false;
+      clearPendingDevDeviceState();
+      usePortfolioStore.setState({ portfolios: next });
+      return true;
+    };
+    if (apply(usePortfolioStore.getState().portfolios)) return;
+    const unsubscribe = usePortfolioStore.subscribe((state) => {
+      if (apply(state.portfolios)) unsubscribe();
+    });
+    return unsubscribe;
+  }, []);
+}
+
 export default function DevFab() {
+  useApplyPendingDevDeviceState();
   const [menuOpen, setMenuOpen] = useState(false);
   const [pageId, setPageId] = useState<PageId | null>(null);
   const { position, dragHandlers, wasDragged } = useDraggable();
