@@ -29,10 +29,12 @@ function Form({
   start = "name",
   initial = initialPortfolioDraft(null),
   onCreate = () => {},
+  entryAccountId = null,
 }: {
   start?: PortfolioNewStep;
   initial?: PortfolioDraft;
   onCreate?: (draft: PortfolioDraft) => void;
+  entryAccountId?: string | null;
 }) {
   const [step, setStep] = useState<PortfolioNewStep>(start);
   const [draft, setDraft] = useState(initial);
@@ -44,6 +46,7 @@ function Form({
         draft={draft}
         onDraftChange={setDraft}
         onCreate={() => onCreate(draft)}
+        entryAccountId={entryAccountId}
       />
     </WithBottomSlot>
   );
@@ -92,22 +95,67 @@ describe("PortfolioNewForm", () => {
     ).toBe("노후 준비");
   });
 
-  it("lets the stock step go on when weights do not add up to 100%, with a warning", () => {
+  const kodex = (targetPercent: number) => ({
+    market: "KOSPI",
+    ticker: "069500",
+    name: "KODEX 200",
+    targetPercent,
+  });
+
+  it("shows how much weight is left and asks once before going on under 100%", () => {
+    render(
+      <Form start="stocks" initial={{ ...initialPortfolioDraft(null), allocations: [kodex(60)] }} />
+    );
+    expect(screen.getByText("40.0% 남았어요")).toBeTruthy();
+
+    fireEvent.click(button("다음"));
+    expect(screen.getByText("비중 합계가 60.0%예요")).toBeTruthy();
+    fireEvent.click(button("이대로 넘어가기"));
+    expect(screen.getByText("어떤 계좌를 이 비중으로 관리할까요?")).toBeTruthy();
+  });
+
+  it("goes on without asking when weights add up to 100%", () => {
+    render(
+      <Form
+        start="stocks"
+        initial={{ ...initialPortfolioDraft(null), allocations: [kodex(100)] }}
+      />
+    );
+    fireEvent.click(button("다음"));
+    expect(screen.getByText("어떤 계좌를 이 비중으로 관리할까요?")).toBeTruthy();
+  });
+
+  it("does not go on while weights add up to more than 100%", () => {
     render(
       <Form
         start="stocks"
         initial={{
           ...initialPortfolioDraft(null),
-          allocations: [
-            { market: "KOSPI", ticker: "069500", name: "KODEX 200", targetPercent: 60 },
-          ],
+          allocations: [kodex(80), { ...kodex(30), ticker: "005930", name: "삼성전자" }],
         }}
       />
     );
+    expect(screen.getByText("10.0% 넘었어요")).toBeTruthy();
+    expect((button("다음") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("fills the stocks from the account it was opened from, adding up to 100%", () => {
+    useInvestmentStore.setState({
+      investments: [
+        {
+          ...account("acc-1", "ISA"),
+          holdings: [
+            { id: "h1", market: "KOSPI", ticker: "069500", name: "KODEX 200", quantity: 1 },
+            { id: "h2", market: "KOSPI", ticker: "005930", name: "삼성전자", quantity: 1 },
+          ],
+        },
+      ],
+    });
+    render(<Form start="stocks" initial={initialPortfolioDraft("acc-1")} entryAccountId="acc-1" />);
+    fireEvent.click(button("ISA 종목으로 채우기"));
     expect(screen.getByText("KODEX 200")).toBeTruthy();
-    expect(screen.getByText("미배정 40.0% 가 남아 있습니다.")).toBeTruthy();
-    fireEvent.click(button("다음"));
-    expect(screen.getByText("어떤 계좌를 이 비중으로 관리할까요?")).toBeTruthy();
+    expect(screen.getByText("삼성전자")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "ISA 종목으로 채우기" })).toBeNull();
   });
 
   it("says an account linked elsewhere will be moved once it is picked", () => {

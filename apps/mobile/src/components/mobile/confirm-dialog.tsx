@@ -16,16 +16,19 @@ interface ConfirmDialogProps {
   title: string;
   description?: string;
   confirmLabel?: string;
+  /** 확인 버튼 모양 — 지우기·그만두기 같은 파괴적 동작(기본)이 아니면 `neutralSolid`. */
+  confirmVariant?: "criticalSolid" | "neutralSolid";
   onConfirm: () => void;
 }
 
-/** 파괴적 동작 확인. 모바일에서 `window.confirm` 대신 쓴다. */
+/** 동작 확인 (기본은 파괴적 동작). 모바일에서 `window.confirm` 대신 쓴다. */
 export function ConfirmDialog({
   open,
   onOpenChange,
   title,
   description,
   confirmLabel,
+  confirmVariant = "criticalSolid",
   onConfirm,
 }: ConfirmDialogProps) {
   useCopyVersion();
@@ -41,7 +44,7 @@ export function ConfirmDialog({
             <AlertDialogAction variant="neutralWeak" size="large" flexGrow>
               {m.common_cancel()}
             </AlertDialogAction>
-            <AlertDialogAction variant="criticalSolid" size="large" flexGrow onClick={onConfirm}>
+            <AlertDialogAction variant={confirmVariant} size="large" flexGrow onClick={onConfirm}>
               {confirmLabel ?? m.common_delete()}
             </AlertDialogAction>
           </div>
