@@ -94,6 +94,26 @@ describe("Investment Store", () => {
       });
     });
 
+    it("names the new account with the given name, trimmed", () => {
+      useInvestmentStore.getState().addInvestmentWithType("isa", { name: "  내 ISA  " });
+
+      expect(useInvestmentStore.getState().investments[0]!.accountName).toBe("내 ISA");
+    });
+
+    it("falls back to the default name when the given name is blank", () => {
+      useInvestmentStore.getState().addInvestmentWithType("isa", { name: "   " });
+
+      expect(useInvestmentStore.getState().investments[0]!.accountName).toBe("ISA 계좌 1");
+    });
+
+    it("puts the given cash amount in the default cash item", () => {
+      useInvestmentStore.getState().addInvestmentWithType("general", { cashAmount: 120000 });
+
+      const cash = useInvestmentStore.getState().investments[0]!.cashItems;
+      expect(cash).toHaveLength(1);
+      expect(cash[0]!).toMatchObject({ label: "예수금", amount: 120000 });
+    });
+
     it("should remove an investment", () => {
       const { addInvestmentWithType, removeInvestment } = useInvestmentStore.getState();
 

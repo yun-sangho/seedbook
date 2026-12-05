@@ -19,8 +19,8 @@ import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { Divider, Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 import type { AccountSortOption } from "@seedbook/domain/sort-options";
+import { useFlow } from "@stackflow/react";
 import { AccountSummaryCard } from "./account-summary-card";
-import { AddAccountSheet } from "./add-account-sheet";
 import { accountSortOptions, SortSheet, sortOptionLabel } from "./investment-sheets";
 import { HoldingsSummaryList, MonthlySummaryList } from "./investment-stats";
 
@@ -39,7 +39,8 @@ export function InvestmentMobile() {
   const statusFor = useLinkedPortfolioStatus();
 
   const [tab, setTab] = useState<Tab>("accounts");
-  const [addOpen, setAddOpen] = useState(false);
+  const { push } = useFlow();
+  const addAccount = () => push("AccountNew", {});
   const [sortOpen, setSortOpen] = useState(false);
   // 정렬은 계정 설정 — 새로고침·다른 기기에서도 이어진다.
   const accountSort = usePreferencesStore((s) => s.accountSortOption);
@@ -56,8 +57,6 @@ export function InvestmentMobile() {
     [investments, statusFor]
   );
 
-  const addSheet = <AddAccountSheet open={addOpen} onOpenChange={setAddOpen} />;
-
   if (investments.length === 0) {
     return (
       <div
@@ -69,10 +68,9 @@ export function InvestmentMobile() {
           description={m.accounts_list_empty_description()}
           primaryActionProps={{
             children: m.accounts_list_add(),
-            onClick: () => setAddOpen(true),
+            onClick: addAccount,
           }}
         />
-        {addSheet}
       </div>
     );
   }
@@ -128,7 +126,7 @@ export function InvestmentMobile() {
 
           <Divider />
           <div className="flex justify-center pt-x4">
-            <ActionButton variant="ghost" size="medium" onClick={() => setAddOpen(true)}>
+            <ActionButton variant="ghost" size="medium" onClick={addAccount}>
               <Icon svg={<IconPlusLine />} />
               {m.accounts_list_add()}
             </ActionButton>
@@ -136,7 +134,6 @@ export function InvestmentMobile() {
         </ChipTabsContent>
       </ChipTabsRoot>
 
-      {addSheet}
       <SortSheet
         open={sortOpen}
         onOpenChange={setSortOpen}

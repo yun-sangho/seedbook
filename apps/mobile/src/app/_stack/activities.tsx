@@ -25,6 +25,7 @@ import {
 import { InvestmentMobile } from "../accounts/_components/investment-mobile";
 import { AccountDetailMobile } from "../accounts/[id]/_components/account-detail-mobile";
 import { AccountRecordsMonthMobile } from "../accounts/[id]/records/[month]/_components/value-records-month";
+import { AccountNewMobile } from "../accounts/new/_components/account-new-mobile";
 import { monthLabel, TotalValueMobile } from "../accounts/total/_components/total-value-mobile";
 import { TotalValueMonthMobile } from "../accounts/total/[month]/_components/total-value-month-mobile";
 import { HomeMobile } from "../home/_components/home-mobile";
@@ -123,6 +124,17 @@ export function AccountDetailActivity({ params }: DetailActivityProps) {
     <AccountScreen id={params.id}>
       <AccountDetailMobile id={params.id} />
     </AccountScreen>
+  );
+}
+
+/** 투자 계좌 추가 (유형 → 이름 → 종목 → 현금성 자산). */
+export function AccountNewActivity({ params }: { params: { portfolio?: string } }) {
+  useCopyVersion();
+  // 첫 단계에서 나갈 때 "그만둘까요?" 를 묻는다 — 스와이프는 묻지 않고 닫아 버리니 끈다.
+  return (
+    <DetailScreen title={m.accounts_new_title()} preventSwipeBack>
+      <AccountNewMobile portfolioId={params.portfolio ?? null} />
+    </DetailScreen>
   );
 }
 

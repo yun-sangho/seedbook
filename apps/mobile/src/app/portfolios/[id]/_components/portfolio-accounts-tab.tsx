@@ -1,5 +1,9 @@
 import { Fragment, useMemo, useState } from "react";
-import { IconChevronRightLine, IconPencilLine } from "@karrotmarket/react-monochrome-icon";
+import {
+  IconChevronRightLine,
+  IconPencilLine,
+  IconPlusLine,
+} from "@karrotmarket/react-monochrome-icon";
 import { EmptyLine } from "@mobile/components/mobile/detail-layout";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import type { InvestmentItem, ValuedAccount } from "@mobile/features/investments/types/types";
@@ -48,9 +52,25 @@ export function PortfolioAccountsTab({
   const [linking, setLinking] = useState(false);
   const [pendingMove, setPendingMove] = useState<AccountMove | null>(null);
   const toggleAccountLink = usePortfolioStore((s) => s.toggleAccountLink);
+  // 새 계좌를 만들어 바로 이 포트폴리오에 연결한다.
+  const addAccountButton = (
+    <ActionButton
+      variant="ghost"
+      size="medium"
+      onClick={() => push("AccountNew", { portfolio: portfolio.id })}
+    >
+      <Icon svg={<IconPlusLine />} />
+      {m.accounts_list_add()}
+    </ActionButton>
+  );
 
   if (investments.length === 0) {
-    return <EmptyLine>{m.portfolios_detail_accounts_need_account()}</EmptyLine>;
+    return (
+      <div>
+        <EmptyLine>{m.portfolios_detail_accounts_need_account()}</EmptyLine>
+        <div className="flex justify-center pt-x2">{addAccountButton}</div>
+      </div>
+    );
   }
 
   return (
@@ -89,11 +109,12 @@ export function PortfolioAccountsTab({
           ))}
         </List>
       )}
-      <div className="flex justify-center pt-x2">
+      <div className="flex flex-wrap justify-center gap-x2 pt-x2">
         <ActionButton variant="ghost" size="medium" onClick={() => setLinking(true)}>
           <Icon svg={<IconPencilLine />} />
           {m.portfolios_detail_accounts_link_action()}
         </ActionButton>
+        {addAccountButton}
       </div>
 
       <LinkAccountsSheet

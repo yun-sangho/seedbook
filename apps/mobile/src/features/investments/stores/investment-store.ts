@@ -24,10 +24,10 @@ export function defaultCashLabel(): string {
 }
 
 // 계좌마다 기본으로 두는 예수금 항목
-const createDefaultCashItem = (): CashItem => ({
+const createDefaultCashItem = (amount = 0): CashItem => ({
   id: uuidv7(),
   label: defaultCashLabel(),
-  amount: 0,
+  amount,
 });
 
 // 사용 가능한 색상을 반환하는 헬퍼 함수
@@ -36,13 +36,23 @@ const getNextColor = (existingInvestments: InvestmentItem[]): string => {
   return getNextColorUtil(usedColors, ACCOUNT_COLORS, COLOR_FAMILIES);
 };
 
+/** 새 계좌를 만들 때 함께 정하는 값. */
+export interface NewAccountOptions {
+  name?: string;
+  holdings?: HoldingSeed[];
+  cashAmount?: number;
+}
+
 // 투자 정보 상태 인터페이스
 interface InvestmentState {
   // 데이터
   investments: InvestmentItem[];
 
-  /** 새 계좌를 맨 앞에 추가하고 id 를 돌려준다. `holdings` 로 시작 종목을 넣을 수 있다. */
-  addInvestmentWithType: (kind: AccountKind, options?: { holdings?: HoldingSeed[] }) => string;
+  /**
+   * 새 계좌를 맨 앞에 추가하고 id 를 돌려준다. `name` 이 비어 있으면 기본 이름, `holdings` 는 시작 종목,
+   * `cashAmount` 는 기본 예수금 항목의 금액 (원).
+   */
+  addInvestmentWithType: (kind: AccountKind, options?: NewAccountOptions) => string;
   removeInvestment: (id: string) => void;
   updateInvestment: (
     id: string,
@@ -93,7 +103,9 @@ export const useInvestmentStore = create<InvestmentState>()(
           investments: [
             {
               id: newId,
-              accountName: defaultAccountName(NEW_ACCOUNT_COUNTRY, kind, investments.length + 1),
+              accountName:
+                options?.name?.trim() ||
+                defaultAccountName(NEW_ACCOUNT_COUNTRY, kind, investments.length + 1),
               country: NEW_ACCOUNT_COUNTRY,
               accountKind: kind,
               principal: 0,
@@ -102,7 +114,7 @@ export const useInvestmentStore = create<InvestmentState>()(
                 id: uuidv7(),
               })),
               // 모든 계좌는 예수금 항목 하나를 기본으로 가진다.
-              cashItems: [createDefaultCashItem()],
+              cashItems: [createDefaultCashItem(options?.cashAmount ?? 0)],
               color: newColor,
             },
             ...investments,
