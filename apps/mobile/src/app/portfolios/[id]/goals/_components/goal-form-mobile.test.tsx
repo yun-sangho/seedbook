@@ -22,21 +22,20 @@ describe("goalNewText", () => {
   it("plants the first seed", () => {
     expect(goalNewText(undefined)).toEqual({
       title: "씨앗 심기",
-      description: "목표에 닿으면 열매를 수확해요.",
+      description: "목표에 가까워질수록 식물이 자라요.",
     });
   });
 
   it("plants again right after a harvest, naming the harvested wish", () => {
     expect(goalNewText("제주 여행")).toEqual({
       title: "다시 씨앗 심기",
-      description:
-        '"제주 여행" 열매를 수확했어요. 다음에 키울 식물과 하고 싶은 일을 정해요.',
+      description: '목표를 달성했어요. 이제 "제주 여행" 해 보세요. 다음 목표도 정할 수 있어요.',
     });
   });
 
   it("plants again after harvesting a goal without a wish", () => {
     expect(goalNewText("").description).toBe(
-      "열매를 수확했어요. 다음에 키울 식물과 하고 싶은 일을 정해요."
+      "목표를 달성했어요. 이제 하고 싶었던 일을 해 보세요. 다음 목표도 정할 수 있어요."
     );
   });
 });
@@ -96,7 +95,7 @@ describe("GoalAmountField", () => {
 
 describe("GoalNewForm", () => {
   const props = {
-    description: "목표에 닿으면 열매를 수확해요.",
+    description: "목표에 가까워질수록 식물이 자라요.",
     initialKind: "tree" as const,
     progress: INITIAL_PLANT_PROGRESS,
     valuation: { value: 1_000_000, pricesComplete: true },

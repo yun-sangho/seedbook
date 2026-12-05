@@ -91,7 +91,7 @@ describe("TotalValueMobile goals tab", () => {
     expect(screen.getByText("진행 중인 목표")).toBeTruthy();
     expect(screen.getByText("목표 1,000만원")).toBeTruthy();
     expect(screen.getByText("42%")).toBeTruthy();
-    expect(screen.getByText("수확할 수 있어요")).toBeTruthy();
+    expect(screen.getByText("목표를 달성했어요")).toBeTruthy();
     expect(screen.queryByText("빈 화분")).toBeNull();
   });
 

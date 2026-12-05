@@ -156,10 +156,10 @@ describe("PortfolioGoalTab", () => {
       }),
       onPlantAction,
     });
-    expect(screen.getByText("열매가 열렸어요")).toBeTruthy();
+    expect(screen.getByText("목표를 달성했어요")).toBeTruthy();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.queryByText("이루면 하고 싶은 일")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "수확하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "다음 목표 정하기" }));
     expect(onPlantAction).toHaveBeenCalledWith("harvest");
   });
 

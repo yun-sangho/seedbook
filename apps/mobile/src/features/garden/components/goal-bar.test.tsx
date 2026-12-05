@@ -40,7 +40,7 @@ describe("goalBarState", () => {
   it("is full when the fruit is ripe", () => {
     expect(
       goalBarState({ stage: 4, goalState: "ripe", goalPercent: null, wilt: 1, rain: 0.5 })
-    ).toEqual({ percent: 100, label: "열매가 열렸어요", tone: "brand" });
+    ).toEqual({ percent: 100, label: "목표를 달성했어요", tone: "brand" });
   });
 
   it("turns to a neutral bar on a market drop, leaving the rain to the plant's condition", () => {
