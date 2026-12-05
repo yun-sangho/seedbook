@@ -94,39 +94,42 @@ registerBundledCopy("ko", {
   accounts_new_cash_description: "예수금·CMA·MMF 등 바로 쓸 수 있는 현금을 합쳐 적어 주세요. 비워 두면 0원으로 만들어요.",
   accounts_new_created: "계좌를 만들었어요",
   accounts_new_default_name: "{kind} {n}",
-  accounts_new_import_description: "수량은 가져온 뒤 적어요.",
-  accounts_new_import_from_account: "다른 계좌 종목",
+  accounts_new_import_description: "수량은 다음 단계에서 적어요.",
   accounts_new_import_from_account_detail: "{count}종목 · {kind}",
-  accounts_new_import_from_portfolio: "포트폴리오 종목",
-  accounts_new_import_from_portfolio_detail: "{count}종목 · 이 포트폴리오에 연결해요",
-  accounts_new_import_title: "어디서 종목을 가져올까요?",
+  accounts_new_import_title: "어느 계좌의 종목을 가져올까요?",
   accounts_new_kind_description: "증권사에서 만든 계좌의 유형을 골라 주세요.",
   accounts_new_leave_confirm: "그만두기",
   accounts_new_leave_description: "적은 내용은 저장되지 않아요.",
-  accounts_new_leave_title: "계좌 추가를 그만둘까요?",
+  accounts_new_leave_title: "계좌 만들기를 그만둘까요?",
   accounts_new_name_description: "비워 두면 칸에 보이는 이름으로 만들어요. 나중에 바꿀 수 있어요.",
   accounts_new_name_label: "계좌 이름",
+  accounts_new_quantity_description: "비워 두면 0주로 만들어요. 나중에 계좌에서 바꿀 수 있어요.",
+  accounts_new_quantity_input_label: "{name} 수량",
   accounts_new_question_cash: "현금성 자산이 얼마인가요?",
   accounts_new_question_kind: "어떤 계좌인가요?",
   accounts_new_question_name: "계좌 이름을 지어 주세요",
+  accounts_new_question_quantity: "몇 주씩 갖고 있나요?",
   accounts_new_question_stocks: "어떤 종목을 갖고 있나요?",
   accounts_new_skip: "건너뛰기",
+  accounts_new_source_direct: "직접 추가",
+  accounts_new_source_label: "종목을 넣는 방법",
+  accounts_new_source_portfolio: "포트폴리오",
+  accounts_new_source_portfolio_detail: "{count}종목",
+  accounts_new_source_portfolio_hint: "고른 포트폴리오에 연결돼요.",
   accounts_new_step_cash: "현금성 자산",
   accounts_new_step_kind: "유형",
   accounts_new_step_label: "{index}번째 단계 {name}",
   accounts_new_step_name: "이름",
+  accounts_new_step_quantity: "수량",
   accounts_new_step_stocks: "종목",
-  accounts_new_steps_label: "투자 계좌 추가 단계",
+  accounts_new_steps_label: "투자 계좌 만들기 단계",
   accounts_new_stocks_add: "종목 추가",
-  accounts_new_stocks_description: "종목과 수량을 적어 주세요. 나중에 계좌에서 바꿀 수 있어요.",
+  accounts_new_stocks_description: "갖고 있는 종목을 골라 주세요. 수량은 다음 단계에서 적어요.",
   accounts_new_stocks_empty: "아직 고른 종목이 없어요.",
-  accounts_new_stocks_import: "가져오기",
-  accounts_new_stocks_link_blocked: "{portfolio}에 없는 종목이 있어 연결하지 않아요. 만든 뒤 포트폴리오에 종목을 담고 연결해 주세요.",
-  accounts_new_stocks_link_notice: "만들면 {portfolio}에 연결해요.",
-  accounts_new_stocks_quantity: "{quantity}주",
-  accounts_new_stocks_quantity_missing: "수량을 적어 주세요",
+  accounts_new_stocks_import: "다른 계좌에서 가져오기",
+  accounts_new_stocks_remove_label: "{name} 빼기",
   accounts_new_submit: "계좌 만들기",
-  accounts_new_title: "투자 계좌 추가",
+  accounts_new_title: "투자 계좌 만들기",
   accounts_overview_goal_amount: "목표 {amount}",
   accounts_overview_goals_achieved: "이룬 목표",
   accounts_overview_goals_current: "진행 중인 목표",
@@ -1373,22 +1376,13 @@ export const m = {
   /** {kind} {n} */
   accounts_new_default_name: (inputs: { kind: CopyValue; n: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_new_default_name", inputs, options),
-  /** 수량은 가져온 뒤 적어요. */
+  /** 수량은 다음 단계에서 적어요. */
   accounts_new_import_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_import_description", inputs, options),
-  /** 다른 계좌 종목 */
-  accounts_new_import_from_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_new_import_from_account", inputs, options),
   /** {count}종목 · {kind} */
   accounts_new_import_from_account_detail: (inputs: { count: CopyValue; kind: CopyValue }, options?: CopyOptions): string =>
     copyText("accounts_new_import_from_account_detail", inputs, options),
-  /** 포트폴리오 종목 */
-  accounts_new_import_from_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_new_import_from_portfolio", inputs, options),
-  /** {count}종목 · 이 포트폴리오에 연결해요 */
-  accounts_new_import_from_portfolio_detail: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
-    copyText("accounts_new_import_from_portfolio_detail", inputs, options),
-  /** 어디서 종목을 가져올까요? */
+  /** 어느 계좌의 종목을 가져올까요? */
   accounts_new_import_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_import_title", inputs, options),
   /** 증권사에서 만든 계좌의 유형을 골라 주세요. */
@@ -1400,7 +1394,7 @@ export const m = {
   /** 적은 내용은 저장되지 않아요. */
   accounts_new_leave_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_leave_description", inputs, options),
-  /** 계좌 추가를 그만둘까요? */
+  /** 계좌 만들기를 그만둘까요? */
   accounts_new_leave_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_leave_title", inputs, options),
   /** 비워 두면 칸에 보이는 이름으로 만들어요. 나중에 바꿀 수 있어요. */
@@ -1409,6 +1403,12 @@ export const m = {
   /** 계좌 이름 */
   accounts_new_name_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_name_label", inputs, options),
+  /** 비워 두면 0주로 만들어요. 나중에 계좌에서 바꿀 수 있어요. */
+  accounts_new_quantity_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_new_quantity_description", inputs, options),
+  /** {name} 수량 */
+  accounts_new_quantity_input_label: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_new_quantity_input_label", inputs, options),
   /** 현금성 자산이 얼마인가요? */
   accounts_new_question_cash: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_question_cash", inputs, options),
@@ -1418,12 +1418,30 @@ export const m = {
   /** 계좌 이름을 지어 주세요 */
   accounts_new_question_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_question_name", inputs, options),
+  /** 몇 주씩 갖고 있나요? */
+  accounts_new_question_quantity: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_new_question_quantity", inputs, options),
   /** 어떤 종목을 갖고 있나요? */
   accounts_new_question_stocks: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_question_stocks", inputs, options),
   /** 건너뛰기 */
   accounts_new_skip: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_skip", inputs, options),
+  /** 직접 추가 */
+  accounts_new_source_direct: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_new_source_direct", inputs, options),
+  /** 종목을 넣는 방법 */
+  accounts_new_source_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_new_source_label", inputs, options),
+  /** 포트폴리오 */
+  accounts_new_source_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_new_source_portfolio", inputs, options),
+  /** {count}종목 */
+  accounts_new_source_portfolio_detail: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_new_source_portfolio_detail", inputs, options),
+  /** 고른 포트폴리오에 연결돼요. */
+  accounts_new_source_portfolio_hint: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_new_source_portfolio_hint", inputs, options),
   /** 현금성 자산 */
   accounts_new_step_cash: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_step_cash", inputs, options),
@@ -1436,40 +1454,34 @@ export const m = {
   /** 이름 */
   accounts_new_step_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_step_name", inputs, options),
+  /** 수량 */
+  accounts_new_step_quantity: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_new_step_quantity", inputs, options),
   /** 종목 */
   accounts_new_step_stocks: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_step_stocks", inputs, options),
-  /** 투자 계좌 추가 단계 */
+  /** 투자 계좌 만들기 단계 */
   accounts_new_steps_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_steps_label", inputs, options),
   /** 종목 추가 */
   accounts_new_stocks_add: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_stocks_add", inputs, options),
-  /** 종목과 수량을 적어 주세요. 나중에 계좌에서 바꿀 수 있어요. */
+  /** 갖고 있는 종목을 골라 주세요. 수량은 다음 단계에서 적어요. */
   accounts_new_stocks_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_stocks_description", inputs, options),
   /** 아직 고른 종목이 없어요. */
   accounts_new_stocks_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_stocks_empty", inputs, options),
-  /** 가져오기 */
+  /** 다른 계좌에서 가져오기 */
   accounts_new_stocks_import: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_stocks_import", inputs, options),
-  /** {portfolio}에 없는 종목이 있어 연결하지 않아요. 만든 뒤 포트폴리오에 종목을 담고 연결해 주세요. */
-  accounts_new_stocks_link_blocked: (inputs: { portfolio: CopyValue }, options?: CopyOptions): string =>
-    copyText("accounts_new_stocks_link_blocked", inputs, options),
-  /** 만들면 {portfolio}에 연결해요. */
-  accounts_new_stocks_link_notice: (inputs: { portfolio: CopyValue }, options?: CopyOptions): string =>
-    copyText("accounts_new_stocks_link_notice", inputs, options),
-  /** {quantity}주 */
-  accounts_new_stocks_quantity: (inputs: { quantity: CopyValue }, options?: CopyOptions): string =>
-    copyText("accounts_new_stocks_quantity", inputs, options),
-  /** 수량을 적어 주세요 */
-  accounts_new_stocks_quantity_missing: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("accounts_new_stocks_quantity_missing", inputs, options),
+  /** {name} 빼기 */
+  accounts_new_stocks_remove_label: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_new_stocks_remove_label", inputs, options),
   /** 계좌 만들기 */
   accounts_new_submit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_submit", inputs, options),
-  /** 투자 계좌 추가 */
+  /** 투자 계좌 만들기 */
   accounts_new_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_new_title", inputs, options),
   /** 목표 {amount} */
