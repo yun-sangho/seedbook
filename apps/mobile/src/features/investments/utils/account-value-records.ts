@@ -1,14 +1,20 @@
 import { useEffect, useState } from "react";
 import { getStorageMode } from "@mobile/lib/storage-mode";
-import type { AccountValueRecord, PortfolioValueRecord } from "@seedbook/domain/v1/value-record";
+import type {
+  AccountValueRecord,
+  PortfolioValueRecord,
+  TotalValueRecord,
+} from "@seedbook/domain/v1/value-record";
 import {
+  fetchServerTotalValueRecords,
   fetchServerValueRecords,
   type LocalValueRecords,
+  readLocalTotalValueRecords,
   readLocalValueRecords,
 } from "./value-records-storage";
 
 /**
- * 계좌·포트폴리오 기록 (`@seedbook/domain/v1/value-record`). cloud 모드는 서버 기록(서버가 매일 23:59·행동마다 쓴다),
+ * 계좌·포트폴리오·총액 기록 (`@seedbook/domain/v1/value-record`). cloud 모드는 서버 기록(서버가 매일 23:59·행동마다 쓴다),
  * local 모드는 기기 기록 (`value-records-storage.ts`). 두 기록은 모드를 바꿀 때 합쳐진다.
  */
 export function readValueRecords(
@@ -69,4 +75,26 @@ export function usePortfolioValueRecords(portfolioId: string): PortfolioValueRec
     ({ portfolios }) => portfolios.filter((r) => r.portfolioId === portfolioId),
     portfolioId
   );
+}
+
+/** 총액 기록 (날짜 순) — cloud 는 서버의 총액 기록만, local 은 기기 기록. */
+export function readTotalValueRecords(
+  mode: "local" | "cloud" = getStorageMode()
+): Promise<TotalValueRecord[]> {
+  return mode === "local" ? readLocalTotalValueRecords() : fetchServerTotalValueRecords();
+}
+
+/** 총액 기록 — 총 평가금액 화면 (화면이 열릴 때 한 번). 날짜 순. */
+export function useTotalValueRecords(): ValueRecordsState<TotalValueRecord> {
+  const [state, setState] = useState<ValueRecordsState<TotalValueRecord>>({ status: "loading" });
+  useEffect(() => {
+    let cancelled = false;
+    readTotalValueRecords()
+      .then((records) => !cancelled && setState({ status: "ready", records }))
+      .catch(() => !cancelled && setState({ status: "error" }));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return state;
 }

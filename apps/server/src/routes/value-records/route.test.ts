@@ -16,6 +16,7 @@ describe("/api/value-records", () => {
     ["a list", "[]"],
     ["accounts that are not a list", '{"accounts":{}}'],
     ["portfolios that are not a list", '{"portfolios":1}'],
+    ["totals that are not a list", '{"totals":{}}'],
   ])("answers 400 to a POST body that is %s", async (_, body) => {
     auth.userId = "user-1";
     expect((await post(body)).status).toBe(400);
@@ -26,11 +27,13 @@ describe("/api/value-records", () => {
     const many = Array.from({ length: 1001 }, () => ({}));
 
     expect((await post(JSON.stringify({ accounts: many }))).status).toBe(400);
+    expect((await post(JSON.stringify({ totals: many }))).status).toBe(400);
   });
 
   it("answers 401 without a signed-in user", async () => {
     auth.userId = null;
     expect((await GET(new Request(URL))).status).toBe(401);
+    expect((await GET(new Request(`${URL}?only=totals`))).status).toBe(401);
     expect((await post("{}")).status).toBe(401);
   });
 });

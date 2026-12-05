@@ -9,7 +9,11 @@ import type {
   REBALANCING_TASK_ACTIONS,
   STOCK_PRICE_KINDS,
 } from "@seedbook/domain/records/rebalancing-task";
-import type { AccountRecordDetail, PortfolioRecordDetail } from "@seedbook/domain/v1/value-record";
+import type {
+  AccountRecordDetail,
+  PortfolioRecordDetail,
+  TotalValueRecord,
+} from "@seedbook/domain/v1/value-record";
 import { relations, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -562,6 +566,31 @@ export const accountValueRecord = seedbook.table(
     detail: jsonb("detail").$type<AccountRecordDetail>().notNull(),
   },
   (t) => [index("account_value_record_userId_occurredAt_idx").on(t.userId, t.occurredAt)]
+);
+
+/**
+ * 총액 기록 — 사용자의 모든 자산을 합친 하루 한 줄 (KST 날짜, 모양은 `@seedbook/domain/v1/value-record`
+ * `TotalValueRecord`). cloud 모드는 서버 매일 23:59 작업이 쓰고(같은 날은 고쳐 쓴다 — `src/value-records.ts`), local 모드
+ * 기기의 줄은 모드를 바꿀 때 올라온다 (`/api/value-records` 의 `totals`). `detail.parts` 는 자산 종류별 합 (지금은
+ * 투자 계좌뿐). 금액은 원.
+ */
+export const totalValueRecord = seedbook.table(
+  "total_value_record",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    date: date("date", { mode: "string" }).notNull(),
+    occurredAt: timestamp("occurredAt", {
+      withTimezone: true,
+      precision: 3,
+      mode: "date",
+    }).notNull(),
+    totalValue: bigint("totalValue", { mode: "number" }).notNull(),
+    principal: bigint("principal", { mode: "number" }).notNull(),
+    detail: jsonb("detail").$type<TotalValueRecord["detail"]>().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.date], name: "total_value_record_pkey" })]
 );
 
 // ─── Portfolios ─────────────────────────────────────────────────────────────

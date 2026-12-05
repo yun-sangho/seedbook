@@ -8,7 +8,9 @@ import {
   type PortfolioValueRecord,
   parseAccountValueRecords,
   parsePortfolioValueRecords,
+  parseTotalValueRecords,
   recordDate,
+  totalValueRecord,
 } from "./value-record";
 
 const ACCOUNT = "11111111-1111-4111-8111-111111111111";
@@ -144,5 +146,77 @@ describe("dailyAutoRecordTime", () => {
 
     expect(time).toBe("2026-12-03T14:59:00.000Z");
     expect(recordDate({ occurredAt: time })).toBe("2026-12-03");
+  });
+});
+
+describe("totalValueRecord", () => {
+  it("sums every asset kind into the total value and principal", () => {
+    const record = totalValueRecord("2026-12-03", "2026-12-03T14:59:00.000Z", {
+      investments: { value: 1_000, principal: 800 },
+      savings: { value: 500, principal: 500 },
+    });
+
+    expect([record.totalValue, record.principal]).toEqual([1_500, 1_300]);
+  });
+});
+
+describe("parseTotalValueRecords", () => {
+  const valid = {
+    date: "2026-12-03",
+    occurredAt: "2026-12-03T14:59:00.000Z",
+    totalValue: 1_000,
+    principal: 800,
+    detail: { parts: { investments: { value: 1_000, principal: 800 } } },
+  };
+
+  it("keeps well-formed lines in date order", () => {
+    const earlier = { ...valid, date: "2026-12-01" };
+
+    expect(parseTotalValueRecords([valid, earlier])?.map((r) => r.date)).toEqual([
+      "2026-12-01",
+      "2026-12-03",
+    ]);
+  });
+
+  it("recomputes the totals from the parts instead of trusting the sent totals", () => {
+    expect(parseTotalValueRecords([{ ...valid, totalValue: 9, principal: 9 }])).toEqual([valid]);
+  });
+
+  it("accepts asset kinds it does not know yet (later apps add them)", () => {
+    const parts = {
+      investments: { value: 1_000, principal: 800 },
+      pension: { value: 5, principal: 5 },
+    };
+
+    expect(parseTotalValueRecords([{ ...valid, detail: { parts } }])?.[0]?.totalValue).toBe(1_005);
+  });
+
+  it("keeps one line per date (the last one)", () => {
+    const later = {
+      ...valid,
+      detail: { parts: { investments: { value: 2_000, principal: 800 } } },
+    };
+
+    expect(parseTotalValueRecords([valid, later])?.map((r) => r.totalValue)).toEqual([2_000]);
+  });
+
+  it.each([
+    ["a bad date", { ...valid, date: "2026/12/03" }],
+    ["a bad time", { ...valid, occurredAt: "어제" }],
+    [
+      "a non-integer amount",
+      { ...valid, detail: { parts: { investments: { value: 1.5, principal: 0 } } } },
+    ],
+    [
+      "a bad asset kind",
+      { ...valid, detail: { parts: { "Investments!": { value: 1, principal: 0 } } } },
+    ],
+    ["no parts", { ...valid, detail: {} }],
+  ])("drops a line with %s", (_, line) => {
+    expect(parseTotalValueRecords([line])).toEqual([]);
+  });
+
+  it("returns null when the value is not a list", () => {
+    expect(parseTotalValueRecords({})).toBeNull();
   });
 });

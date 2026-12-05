@@ -92,6 +92,8 @@ export interface ScenarioAccount {
   name: string;
   /** 평가금액 (보유 종목 × 종가 + 예수금). */
   value: number;
+  /** 투자원금. */
+  principal: number;
   cash: number;
   holdingCount: number;
   /** 연결한 포트폴리오. */
@@ -291,6 +293,7 @@ export class ScenarioRecords {
       id,
       name: input.name,
       value,
+      principal,
       cash: cashAmount,
       holdingCount: holdings.length,
       portfolioId: input.portfolioId ?? null,

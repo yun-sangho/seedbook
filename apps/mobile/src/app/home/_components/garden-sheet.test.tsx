@@ -10,16 +10,29 @@ beforeAll(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
-function renderSheet(onRowClick: () => void = () => {}) {
-  const areaRef = createRef<HTMLElement>();
+function renderSheet(onRowClick: () => void = () => {}, onHeaderAction: () => void = () => {}) {
+  const areaRef = createRef<HTMLDivElement>();
   render(
-    <GardenSheet areaRef={areaRef} header={<p>총 평가금액</p>}>
-      <button type="button" onClick={onRowClick}>
-        포트폴리오 행
-      </button>
-    </GardenSheet>
+    <div ref={areaRef}>
+      <GardenSheet
+        areaRef={areaRef}
+        header={
+          <div>
+            <p>총 평가금액</p>
+            <button type="button" data-sheet-action="" onClick={onHeaderAction}>
+              자세히
+            </button>
+          </div>
+        }
+      >
+        <button type="button" onClick={onRowClick}>
+          포트폴리오 행
+        </button>
+      </GardenSheet>
+    </div>
   );
   const button = screen.getByRole("button", { name: /^목록 / });
   const handle = button.querySelector("span")!;
@@ -90,5 +103,35 @@ describe("GardenSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "포트폴리오 행" }));
 
     expect(onRowClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a header action button work without changing the sheet height", () => {
+    vi.useFakeTimers();
+    // 정원 영역 높이 800 — 처음(중간) 높이와 전체 높이가 다르다.
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(800);
+    const onHeaderAction = vi.fn();
+    renderSheet(() => {}, onHeaderAction);
+    const action = screen.getByRole("button", { name: "자세히" });
+    const height = screen.getByRole("region", { name: "정원 목록" }).style.height;
+
+    fireEvent.pointerDown(action, { pointerId: 1, clientY: 500 });
+    fireEvent.pointerUp(action, { pointerId: 1, clientY: 500 });
+    fireEvent.click(action);
+
+    expect(onHeaderAction).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("region", { name: "정원 목록" }).style.height).toBe(height);
+  });
+
+  it("still changes the height when the rest of the header is tapped", () => {
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(800);
+    renderSheet();
+    const region = screen.getByRole("region", { name: "정원 목록" });
+    const height = region.style.height;
+    const header = screen.getByText("총 평가금액");
+
+    fireEvent.pointerDown(header, { pointerId: 1, clientY: 500 });
+    fireEvent.pointerUp(header, { pointerId: 1, clientY: 500 });
+
+    expect(region.style.height).not.toBe(height);
   });
 });

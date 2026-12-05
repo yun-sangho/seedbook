@@ -123,6 +123,11 @@ registerBundledCopy("ko", {
   accounts_records_view_monthly: "월별",
   accounts_sort_default: "기본 순서",
   accounts_tab_label: "계좌",
+  accounts_total_daily: "일별",
+  accounts_total_empty: "아직 기록이 없어요. 하루에 한 줄씩 남아요.",
+  accounts_total_monthly: "월별",
+  accounts_total_row_profit: "수익 {profit} ({rate})",
+  accounts_total_title: "총 평가금액",
   common_app_lock_label: "앱 잠금",
   common_app_lock_reason: "자산 정보를 보려면 잠금을 해제하세요",
   common_app_lock_title: "씨드북이 잠겨 있어요",
@@ -291,6 +296,7 @@ registerBundledCopy("ko", {
   home_garden_sheet_expand: "목록 펼치기",
   home_garden_sheet_label: "정원 목록",
   home_garden_total_label: "총 평가금액",
+  home_garden_total_open: "총 평가금액 자세히 보기",
   home_garden_unnamed_portfolio: "이름 없는 포트폴리오",
   home_garden_webgl_unavailable: "이 기기에서는 3D 를 그릴 수 없어요",
   home_garden_zero_won: "0원",
@@ -1386,6 +1392,21 @@ export const m = {
   /** 계좌 */
   accounts_tab_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("accounts_tab_label", inputs, options),
+  /** 일별 */
+  accounts_total_daily: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_total_daily", inputs, options),
+  /** 아직 기록이 없어요. 하루에 한 줄씩 남아요. */
+  accounts_total_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_total_empty", inputs, options),
+  /** 월별 */
+  accounts_total_monthly: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_total_monthly", inputs, options),
+  /** 수익 {profit} ({rate}) */
+  accounts_total_row_profit: (inputs: { profit: CopyValue; rate: CopyValue }, options?: CopyOptions): string =>
+    copyText("accounts_total_row_profit", inputs, options),
+  /** 총 평가금액 */
+  accounts_total_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("accounts_total_title", inputs, options),
   /** 앱 잠금 */
   common_app_lock_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("common_app_lock_label", inputs, options),
@@ -1890,6 +1911,9 @@ export const m = {
   /** 총 평가금액 */
   home_garden_total_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_garden_total_label", inputs, options),
+  /** 총 평가금액 자세히 보기 */
+  home_garden_total_open: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_total_open", inputs, options),
   /** 이름 없는 포트폴리오 */
   home_garden_unnamed_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_garden_unnamed_portfolio", inputs, options),

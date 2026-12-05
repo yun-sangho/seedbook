@@ -10,6 +10,9 @@ import {
   type PortfolioValueRecord,
   parseAccountValueRecords,
   parsePortfolioValueRecords,
+  parseTotalValueRecords,
+  type TotalValueRecord,
+  totalValueRecord,
 } from "@seedbook/domain/v1/value-record";
 import { recordsFromChanges } from "@seedbook/domain/v1/value-records-from-changes";
 import { baselineChanges, type ValueBaseline } from "./value-record-baseline";
@@ -19,8 +22,9 @@ import { baselineChanges, type ValueBaseline } from "./value-record-baseline";
  *
  *   - **사용자 행동**: 마지막으로 본 상태(`ValueBaseline`)와 지금 상태를 비교해 바뀐 것마다 한 줄씩 쌓는다 (덮어쓰지
  *     않는다, 줄은 서버와 같은 `recordsFromChanges`). 총액은 화면과 같은 지금 시세로 계산한 값.
- *   - **자동 반영**: 계좌·포트폴리오마다 그날 한 줄 (`autoRecordId`) — 앱을 열 때마다 지금 값으로 고친다. 앱을 열지
- *     않은 날은 줄이 없다 (지난 날을 채우지 않는다). 포트폴리오가 0원이면 그날 줄을 남기지 않는다.
+ *   - **자동 반영**: 계좌·포트폴리오마다 그날 한 줄 (`autoRecordId`), 그리고 모든 자산을 합친 총액 한 줄 (날짜마다) —
+ *     앱을 열 때마다 지금 값으로 고친다. 앱을 열지 않은 날은 줄이 없다 (지난 날을 채우지 않는다). 포트폴리오가 0원이면
+ *     그날 줄을 남기지 않는다.
  *
  * 계정 데이터라 `accountStorage` 를 거친다 (브라우저 localStorage, 앱은 `device_kv`). 기록과 기준 상태를 같이 고쳐
  * 쓰므로 한 번에 하나씩 돈다. 예전 기록 키(`account-snapshot-storage`·`portfolio-snapshot-storage`·
@@ -29,6 +33,7 @@ import { baselineChanges, type ValueBaseline } from "./value-record-baseline";
 
 export const ACCOUNT_VALUE_RECORDS_KEY = "account-value-records-storage";
 export const PORTFOLIO_VALUE_RECORDS_KEY = "portfolio-value-records-storage";
+export const TOTAL_VALUE_RECORDS_KEY = "total-value-records-storage";
 export const VALUE_RECORD_BASELINE_KEY = "value-record-baseline";
 
 const ENVELOPE_VERSION = 1;
@@ -38,12 +43,15 @@ const RECORDS_PER_REQUEST = Math.min(500, MAX_VALUE_RECORDS_PER_REQUEST);
 export interface LocalValueRecords {
   accounts: AccountValueRecord[];
   portfolios: PortfolioValueRecord[];
+  /** 총액 기록 (날짜 순). */
+  totals: TotalValueRecord[];
 }
 
-/** 지금 상태 — 비교할 상태와 계좌별 지금 총액 (지금 시세). */
+/** 지금 상태 — 비교할 상태와 계좌별 지금 총액 (지금 시세), 계좌 투자원금의 합 (총액 기록). */
 export interface LocalValueState {
   baseline: ValueBaseline;
   accountTotals: ReadonlyMap<string, number>;
+  principal: number;
 }
 
 let queue: Promise<unknown> = Promise.resolve();
@@ -76,6 +84,7 @@ async function readRecords(): Promise<LocalValueRecords> {
     accounts: parseAccountValueRecords(listOf(await readState(ACCOUNT_VALUE_RECORDS_KEY))) ?? [],
     portfolios:
       parsePortfolioValueRecords(listOf(await readState(PORTFOLIO_VALUE_RECORDS_KEY))) ?? [],
+    totals: parseTotalValueRecords(listOf(await readState(TOTAL_VALUE_RECORDS_KEY))) ?? [],
   };
 }
 
@@ -85,6 +94,9 @@ async function writeRecords(next: LocalValueRecords, previous: LocalValueRecords
   }
   if (next.portfolios !== previous.portfolios) {
     await writeState(PORTFOLIO_VALUE_RECORDS_KEY, { records: next.portfolios });
+  }
+  if (next.totals !== previous.totals) {
+    await writeState(TOTAL_VALUE_RECORDS_KEY, { records: next.totals });
   }
 }
 
@@ -159,7 +171,10 @@ export function recordLocalValues(
         next = { ...next, portfolios: [...next.portfolios, ...lines.portfolios] };
       }
     }
-    if (auto) next = withAutoLines(next, baseline, accountTotal, portfolioTotal, now);
+    if (auto) {
+      next = withAutoLines(next, baseline, accountTotal, portfolioTotal, now);
+      next = withTotalLine(next, baseline, accountTotal, state.principal, now);
+    }
 
     await writeRecords(next, stored);
     if (JSON.stringify(previous) !== JSON.stringify(baseline)) {
@@ -206,9 +221,34 @@ function withAutoLines(
     }));
   const todayPortfolioIds = new Set(portfolioIds.map((id) => autoRecordId(id, today)));
   return {
+    ...records,
     accounts: upsert(records.accounts, accountLines, new Set()),
     portfolios: upsert(records.portfolios, portfolioLines, todayPortfolioIds),
   };
+}
+
+/** 오늘 총액 줄을 지금 값으로 (지금은 투자 계좌뿐 — 계좌 총액·투자원금의 합). */
+function withTotalLine(
+  records: LocalValueRecords,
+  baseline: ValueBaseline,
+  accountTotal: (id: string) => number,
+  principal: number,
+  now: Date
+): LocalValueRecords {
+  const today = kstDateString(now);
+  const value = Object.keys(baseline.accounts).reduce((sum, id) => sum + accountTotal(id), 0);
+  const line = totalValueRecord(today, now.toISOString(), { investments: { value, principal } });
+  return { ...records, totals: mergeTotals(records.totals, [line]) };
+}
+
+/** 같은 날짜는 뒤의 줄로 (날짜 순). */
+function mergeTotals(
+  first: readonly TotalValueRecord[],
+  second: readonly TotalValueRecord[]
+): TotalValueRecord[] {
+  const byDate = new Map<string, TotalValueRecord>();
+  for (const r of [...first, ...second]) byDate.set(r.date, r);
+  return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
 /** 같은 id 는 새 줄로 바꾸고(새 시각 자리로), `drop` 의 id 는 지운다. 시간 순. */
@@ -221,22 +261,36 @@ function upsert<T extends { id: string; occurredAt: string }>(
   return [...records.filter((r) => !replaced.has(r.id)), ...lines].sort(compareRecords);
 }
 
-/** 서버 기록 (cloud 의 기록 탭). 실패하면 throw. */
+/** 서버 기록 (cloud 의 기록 탭·총 평가금액 화면). 실패하면 throw. */
 export async function fetchServerValueRecords(): Promise<LocalValueRecords> {
   const res = await accountFetch("/api/value-records", { credentials: "include" });
   if (!res.ok) throw new Error(m.error_value_records_download_failed({ status: res.status }));
-  const body = (await res.json()) as { accounts?: unknown; portfolios?: unknown };
+  const body = (await res.json()) as { accounts?: unknown; portfolios?: unknown; totals?: unknown };
   return {
     accounts: parseAccountValueRecords(body.accounts ?? []) ?? [],
     portfolios: parsePortfolioValueRecords(body.portfolios ?? []) ?? [],
+    totals: parseTotalValueRecords(body.totals ?? []) ?? [],
   };
 }
 
-/** local → cloud: 기기 기록을 서버에 올린다 (같은 id 는 한 줄, 기기 우선). 실패하면 throw. */
+/** 기기에 쌓인 총액 기록 (날짜 순). */
+export async function readLocalTotalValueRecords(): Promise<TotalValueRecord[]> {
+  return (await readLocalValueRecords()).totals;
+}
+
+/** 서버 총액 기록만 (cloud 의 총 평가금액 화면 — 계좌·포트폴리오 기록은 받지 않는다). 실패하면 throw. */
+export async function fetchServerTotalValueRecords(): Promise<TotalValueRecord[]> {
+  const res = await accountFetch("/api/value-records?only=totals", { credentials: "include" });
+  if (!res.ok) throw new Error(m.error_value_records_download_failed({ status: res.status }));
+  const body = (await res.json()) as { totals?: unknown };
+  return parseTotalValueRecords(body.totals ?? []) ?? [];
+}
+
+/** local → cloud: 기기 기록을 서버에 올린다 (같은 id·같은 날짜는 한 줄, 기기 우선). 실패하면 throw. */
 export function uploadValueRecords(): Promise<void> {
   return exclusive(async () => {
-    const { accounts, portfolios } = await readRecords();
-    const rounds = Math.max(accounts.length, portfolios.length);
+    const { accounts, portfolios, totals } = await readRecords();
+    const rounds = Math.max(accounts.length, portfolios.length, totals.length);
     for (let i = 0; i < rounds; i += RECORDS_PER_REQUEST) {
       const res = await accountFetch("/api/value-records", {
         method: "POST",
@@ -245,6 +299,7 @@ export function uploadValueRecords(): Promise<void> {
         body: JSON.stringify({
           accounts: accounts.slice(i, i + RECORDS_PER_REQUEST),
           portfolios: portfolios.slice(i, i + RECORDS_PER_REQUEST),
+          totals: totals.slice(i, i + RECORDS_PER_REQUEST),
         }),
       });
       if (!res.ok) throw new Error(m.error_value_records_upload_failed({ status: res.status }));
@@ -252,7 +307,7 @@ export function uploadValueRecords(): Promise<void> {
   });
 }
 
-/** cloud → local: 서버 기록을 기기 기록과 합친다 (같은 id 는 하나 — 기기 우선, 시간 순). 실패하면 throw. */
+/** cloud → local: 서버 기록을 기기 기록과 합친다 (같은 id·같은 날짜는 하나 — 기기 우선, 시간 순). 실패하면 throw. */
 export function downloadValueRecords(): Promise<void> {
   return exclusive(async () => {
     const incoming = await fetchServerValueRecords();
@@ -261,8 +316,9 @@ export function downloadValueRecords(): Promise<void> {
       {
         accounts: merge(incoming.accounts, stored.accounts),
         portfolios: merge(incoming.portfolios, stored.portfolios),
+        totals: mergeTotals(incoming.totals, stored.totals),
       },
-      { accounts: [], portfolios: [] }
+      { accounts: [], portfolios: [], totals: [] }
     );
   });
 }
