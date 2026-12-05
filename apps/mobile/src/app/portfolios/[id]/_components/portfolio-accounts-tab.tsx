@@ -10,6 +10,8 @@ import type { InvestmentItem, ValuedAccount } from "@mobile/features/investments
 import { accountKindLabel } from "@mobile/features/investments/utils/account-kind";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { linkAccountToPortfolio } from "@mobile/features/portfolio/utils/link-account";
+import { stocksOutsidePortfolio } from "@mobile/features/portfolio/utils/link-eligibility";
 import type { LinkedPortfolioStatus } from "@mobile/features/portfolio/utils/linked-portfolio-status";
 import {
   accountPortfolioMap,
@@ -122,7 +124,11 @@ export function PortfolioAccountsTab({
         onOpenChange={setLinking}
         portfolio={portfolio}
         investments={investments}
-        onToggle={(accountId) => toggleAccountLink(portfolio.id, accountId)}
+        onToggle={(accountId) =>
+          portfolio.accountIds.includes(accountId)
+            ? toggleAccountLink(portfolio.id, accountId)
+            : linkAccountToPortfolio(portfolio.id, accountId)
+        }
         onMove={(move) => {
           // 시트 위에 시트를 겹치지 않는다 — 연결 시트를 닫고 이동을 확인한다.
           setLinking(false);
@@ -132,7 +138,7 @@ export function PortfolioAccountsTab({
       <MoveAccountSheet
         move={pendingMove}
         toPortfolioName={portfolio.name}
-        onConfirm={(accountId) => toggleAccountLink(portfolio.id, accountId)}
+        onConfirm={(accountId) => linkAccountToPortfolio(portfolio.id, accountId)}
         onClose={() => setPendingMove(null)}
       />
     </div>
@@ -177,17 +183,15 @@ function LinkAccountsSheet({
           <List as="fieldset">
             {accounts.map((inv) => {
               const other = otherLinkedPortfolio(portfolioByAccount, inv.id, portfolio.id);
+              // 포트폴리오에 없는 종목을 가진 계좌는 새로 연결할 수 없다 (이미 연결된 계좌는 뺄 수 있다).
+              const outside = linkedIds.has(inv.id)
+                ? 0
+                : stocksOutsidePortfolio(inv, portfolio.allocations).length;
               return (
                 <ListCheckItem
                   key={inv.id}
                   title={inv.accountName || m.portfolios_detail_accounts_unnamed()}
-                  detail={
-                    other
-                      ? m.portfolios_detail_accounts_linked_elsewhere({
-                          portfolio: other.name || m.portfolios_detail_accounts_other_portfolio(),
-                        })
-                      : undefined
-                  }
+                  detail={linkDetail(outside, other)}
                   // 다른 포트폴리오에 연결된 계좌는 흐리게 — 체크하면 이동 확인 시트가 뜬다.
                   className={cn(other && "opacity-50")}
                   suffix={
@@ -197,6 +201,7 @@ function LinkAccountsSheet({
                     </div>
                   }
                   checked={linkedIds.has(inv.id)}
+                  disabled={outside > 0}
                   onCheckedChange={() => {
                     if (other) {
                       onMove({
@@ -217,6 +222,15 @@ function LinkAccountsSheet({
       </BottomSheetContent>
     </BottomSheetRoot>
   );
+}
+
+/** 연결 시트의 계좌 한 줄 설명 — 연결할 수 없는 이유가 먼저, 그다음 다른 포트폴리오에 연결됨. */
+function linkDetail(outside: number, other: PortfolioItem | undefined): string | undefined {
+  if (outside > 0) return m.portfolios_link_blocked_outside({ count: outside });
+  if (!other) return undefined;
+  return m.portfolios_detail_accounts_linked_elsewhere({
+    portfolio: other.name || m.portfolios_detail_accounts_other_portfolio(),
+  });
 }
 
 /** 계좌의 기준 안/기준 벗어남. 판정은 계좌 단위 (보유 + 예수금, 목표 비중 대비). */

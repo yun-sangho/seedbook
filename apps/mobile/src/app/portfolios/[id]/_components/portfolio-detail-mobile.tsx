@@ -33,8 +33,6 @@ import {
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
-import { AddAllocationFlow, EditAllocationSheet } from "./allocation-sheets";
-import { ImportAllocationsSheet } from "./import-allocations-sheet";
 import { PortfolioAccountsTab } from "./portfolio-accounts-tab";
 import { EditDriftThresholdSheet, PortfolioSettingsSheet } from "./portfolio-edit-sheets";
 import { PortfolioGoalTab } from "./portfolio-goal-tab";
@@ -53,10 +51,7 @@ type Editing =
   | { kind: "settings" }
   | { kind: "drift" }
   /** 소원 고치기·이력. */
-  | { kind: "plant-wish" }
-  | { kind: "add-allocation" }
-  | { kind: "import-allocations" }
-  | { kind: "allocation"; id: string };
+  | { kind: "plant-wish" };
 
 /** 모바일 포트폴리오 상세 (`/portfolios/[id]`). 계좌 상세와 같은 레이아웃. */
 export function PortfolioDetailMobile({ id }: { id: string }) {
@@ -99,9 +94,6 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   const updatePortfolio = usePortfolioStore((s) => s.updatePortfolio);
   const removePortfolio = usePortfolioStore((s) => s.removePortfolio);
   const deletePortfolio = usePopThenRemove(() => removePortfolio(portfolio.id));
-  const addAllocation = usePortfolioStore((s) => s.addAllocation);
-  const updateAllocation = usePortfolioStore((s) => s.updateAllocation);
-  const removeAllocation = usePortfolioStore((s) => s.removeAllocation);
   const setDriftThreshold = usePortfolioStore((s) => s.setDriftThreshold);
   const setDriftMode = usePortfolioStore((s) => s.setDriftMode);
   const harvestPlant = usePortfolioStore((s) => s.harvestPlant);
@@ -114,15 +106,6 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   const validation = useMemo(
     () => validateAllocations(portfolio.allocations),
     [copyVersion, portfolio.allocations]
-  );
-  const usedKeys = useMemo(
-    () =>
-      new Set(
-        portfolio.allocations
-          .filter((a) => a.market && a.ticker)
-          .map((a) => `${a.market}:${a.ticker}`)
-      ),
-    [portfolio.allocations]
   );
   // 삭제된 계좌는 연결 목록에 남아 있어도 빠진다.
   const storedLinkedAccounts = useMemo(
@@ -189,12 +172,6 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
     }
   };
 
-  const totalPct = validation.totalPercent;
-  const editingAllocation =
-    editing?.kind === "allocation"
-      ? portfolio.allocations.find((a) => a.id === editing.id)
-      : undefined;
-
   const close = () => setEditing(null);
   const sheetProps = (open: boolean) => ({
     open,
@@ -257,9 +234,8 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
             linkedAccounts={linkedAccounts}
             prices={prices}
             validation={validation}
-            onEditAllocation={(id) => setEditing({ kind: "allocation", id })}
-            onAdd={() => setEditing({ kind: "add-allocation" })}
-            onImport={() => setEditing({ kind: "import-allocations" })}
+            onAdd={() => push("PortfolioStocksEdit", { id: portfolio.id })}
+            onEditWeights={() => push("PortfolioWeightsEdit", { id: portfolio.id })}
           />
         </ChipTabsContent>
 
@@ -313,47 +289,6 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
         progress={progress}
         onSave={(wish) => setPlantWish(portfolio.id, wish)}
       />
-      <ImportAllocationsSheet
-        key={`import-${editing?.kind === "import-allocations"}`}
-        {...sheetProps(editing?.kind === "import-allocations")}
-        targetPortfolioId={portfolio.id}
-        existingKeys={usedKeys}
-        onImport={(items) =>
-          items.forEach(({ stock, targetPercent }) =>
-            addAllocation(portfolio.id, {
-              market: stock.market,
-              ticker: stock.ticker,
-              name: stock.name,
-              targetPercent,
-            })
-          )
-        }
-      />
-      <AddAllocationFlow
-        {...sheetProps(editing?.kind === "add-allocation")}
-        disabledKeys={usedKeys}
-        remainingPercent={100 - totalPct}
-        onAdd={(stock, targetPercent) =>
-          addAllocation(portfolio.id, {
-            market: stock.market,
-            ticker: stock.ticker,
-            name: stock.name,
-            targetPercent,
-          })
-        }
-      />
-      {editingAllocation && (
-        <EditAllocationSheet
-          key={editingAllocation.id}
-          {...sheetProps(true)}
-          allocation={editingAllocation}
-          remainingPercent={100 - totalPct}
-          onSave={(percent) =>
-            updateAllocation(portfolio.id, editingAllocation.id, "targetPercent", percent)
-          }
-          onDelete={() => removeAllocation(portfolio.id, editingAllocation.id)}
-        />
-      )}
     </div>
   );
 }

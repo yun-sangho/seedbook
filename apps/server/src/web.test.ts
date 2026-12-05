@@ -46,6 +46,7 @@ describe("web server", () => {
       "/accounts",
       "/accounts/abc",
       "/portfolios/p1/goals/new",
+      "/portfolios/p1/weights",
       "/rebalancing/sessions/s1",
       "/settings/storage",
       "/assets/investments",

@@ -216,3 +216,28 @@ describe("AccountPortfolioTab", () => {
     expect(names).toEqual(["종목B", "종목A"]);
   });
 });
+
+describe("AccountPortfolioTab 연결", () => {
+  it("does not let the account be linked to a portfolio missing some of its stocks", () => {
+    usePortfolioStore.setState({
+      portfolios: [
+        portfolio({ id: "p1", name: "안정형", accountIds: [] }),
+        portfolio({
+          id: "p2",
+          name: "공격형",
+          accountIds: [],
+          allocations: [allocation("A", 100)],
+        }),
+      ],
+    });
+    render(<AccountPortfolioTab account={account} prices={prices} />);
+    fireEvent.click(screen.getByRole("button", { name: "포트폴리오 연결하기" }));
+
+    expect((screen.getByRole("button", { name: /안정형/ }) as HTMLButtonElement).disabled).toBe(
+      false
+    );
+    const blocked = screen.getByRole("button", { name: /공격형/ }) as HTMLButtonElement;
+    expect(blocked.disabled).toBe(true);
+    expect(within(blocked).getByText("포트폴리오에 없는 종목 1개")).toBeTruthy();
+  });
+});

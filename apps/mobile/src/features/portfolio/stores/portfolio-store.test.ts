@@ -107,6 +107,18 @@ describe("Portfolio Store", () => {
       expect(created.accountIds).toEqual(["acc-1", "acc-2"]);
     });
 
+    it("creates with the rebalancing rule picked in the create flow, defaults otherwise", () => {
+      const picked = usePortfolioStore
+        .getState()
+        .addPortfolio("노후 준비", { driftMode: "absolute", driftThresholdPercent: 3 });
+      expect(portfolioById(picked).driftMode).toBe("absolute");
+      expect(portfolioById(picked).driftThresholdPercent).toBe(3);
+
+      const plain = usePortfolioStore.getState().addPortfolio("성장형");
+      expect(portfolioById(plain).driftMode).toBe(DEFAULT_DRIFT_MODE);
+      expect(portfolioById(plain).driftThresholdPercent).toBe(DEFAULT_DRIFT_THRESHOLD_PERCENT);
+    });
+
     it("moves accounts picked in the create flow out of the portfolio they were linked to", () => {
       const other = usePortfolioStore.getState().addPortfolio("안정형");
       usePortfolioStore.getState().setPortfolioAccountIds(other, ["acc-1", "acc-3"]);
@@ -878,6 +890,43 @@ describe("Portfolio Store", () => {
         ],
       });
       expect(asks).toEqual([]);
+    });
+  });
+
+  describe("replaceAllocations", () => {
+    const kodex = { market: "KOSPI", ticker: "069500", name: "KODEX 200", targetPercent: 60 };
+    const tiger = {
+      market: "KOSPI",
+      ticker: "360750",
+      name: "TIGER 미국S&P500",
+      targetPercent: 40,
+    };
+    const samsung = { market: "KOSPI", ticker: "005930", name: "삼성전자", targetPercent: 30 };
+
+    it("keeps the ids of stocks that stay, adds new ones and drops removed ones", () => {
+      const id = usePortfolioStore.getState().addPortfolio("A", { allocations: [kodex, tiger] });
+      const kodexId = portfolioById(id).allocations[0]!.id;
+
+      usePortfolioStore
+        .getState()
+        .replaceAllocations(id, [{ ...kodex, targetPercent: 70 }, samsung]);
+
+      const after = portfolioById(id).allocations;
+      expect(after.map((a) => [a.ticker, a.targetPercent])).toEqual([
+        ["069500", 70],
+        ["005930", 30],
+      ]);
+      expect(after[0]!.id).toBe(kodexId);
+      expect(after[1]!.id).not.toBe(kodexId);
+    });
+
+    it("asks about drift notifications once a weight is set", () => {
+      const asked: NotificationKind[] = [];
+      const off = onNotificationAskRequest((kind) => asked.push(kind));
+      const id = usePortfolioStore.getState().addPortfolio("A");
+      usePortfolioStore.getState().replaceAllocations(id, [kodex]);
+      off();
+      expect(asked).toEqual(["drift"]);
     });
   });
 });

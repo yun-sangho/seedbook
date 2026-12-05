@@ -20,6 +20,8 @@ import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-s
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { accountDrift } from "@mobile/features/portfolio/utils/account-drift";
 import type { RebalancingGapRow } from "@mobile/features/portfolio/utils/compute-rebalancing-gap";
+import { linkAccountToPortfolio } from "@mobile/features/portfolio/utils/link-account";
+import { stocksOutsidePortfolio } from "@mobile/features/portfolio/utils/link-eligibility";
 import { sortGapRows } from "@mobile/features/portfolio/utils/sort-portfolio-stock-rows";
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { findInProgressForAccount } from "@mobile/features/rebalancing/utils/rebalancing-session";
@@ -201,7 +203,6 @@ function NotLinked({
   portfolios: PortfolioItem[];
 }) {
   const [picking, setPicking] = useState(false);
-  const toggleAccountLink = usePortfolioStore((s) => s.toggleAccountLink);
   const { push } = useFlow();
   // 포트폴리오가 하나도 없으면 고를 것이 없다 — 이 계좌를 골라 둔 채 포트폴리오 만들기로 간다.
   const createLinked = () => push("PortfolioNew", { account: account.id });
@@ -224,17 +225,27 @@ function NotLinked({
         <BottomSheetContent title={m.accounts_detail_portfolio_link()} showHandle>
           <BottomSheetBody>
             <List>
-              {portfolios.map((p) => (
-                <ListButtonItem
-                  key={p.id}
-                  prefix={<PortfolioPlantAvatar portfolio={p} size={32} />}
-                  title={p.name}
-                  onClick={() => {
-                    toggleAccountLink(p.id, account.id);
-                    setPicking(false);
-                  }}
-                />
-              ))}
+              {portfolios.map((p) => {
+                // 이 계좌에 포트폴리오에 없는 종목이 있으면 연결할 수 없다.
+                const outside = stocksOutsidePortfolio(account, p.allocations).length;
+                return (
+                  <ListButtonItem
+                    key={p.id}
+                    prefix={<PortfolioPlantAvatar portfolio={p} size={32} />}
+                    title={p.name}
+                    detail={
+                      outside > 0
+                        ? m.portfolios_link_blocked_outside({ count: outside })
+                        : undefined
+                    }
+                    disabled={outside > 0}
+                    onClick={() => {
+                      linkAccountToPortfolio(p.id, account.id);
+                      setPicking(false);
+                    }}
+                  />
+                );
+              })}
             </List>
           </BottomSheetBody>
         </BottomSheetContent>

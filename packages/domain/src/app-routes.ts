@@ -44,6 +44,8 @@ const APP_PAGE_PATTERNS = [
   /^\/portfolios\/[^/]+$/,
   // 포트폴리오의 그달 기록 (포트폴리오 "기록" 탭의 달).
   /^\/portfolios\/[^/]+\/records\/[^/]+$/,
+  // 포트폴리오 종목 탭의 종목 추가 · 비중 수정.
+  /^\/portfolios\/[^/]+\/(stocks|weights)$/,
   // 포트폴리오의 지난 목표 목록 (목표 탭의 "지난 목표 보기").
   /^\/portfolios\/[^/]+\/goals$/,
   // 포트폴리오의 목표 하나 (지난 목표 목록에서 누르면) · 목표 만들기(`/goals/new`).
