@@ -39,8 +39,7 @@ function harvested(partial: Partial<GoalItem> = {}): GoalItem {
       stage(100, "2026-02-01T00:00:00.000Z"),
       stage(200, "2026-03-01T00:00:00.000Z"),
       stage(300, "2026-04-01T00:00:00.000Z"),
-      stage(400, "2026-05-01T00:00:00.000Z"),
-      stage(500, "2026-06-01T00:00:00.000Z"),
+      stage(400, "2026-06-01T00:00:00.000Z"),
     ],
     endedAt: "2026-06-03T00:00:00.000Z",
     wishes: [wish("w1", "노트북", "2026-01-01T00:00:00.000Z")],
@@ -62,7 +61,6 @@ describe("goalSeasons", () => {
         stage(1_000_000, "2026-10-01T00:00:00.000Z"),
         stage(2_000_000, "2026-11-01T00:00:00.000Z"),
         stage(3_000_000),
-        stage(4_000_000),
         stage(5_000_000),
       ],
       wishes: [wish("w1", "제주 여행", "2026-09-01T00:00:00.000Z")],
@@ -87,19 +85,13 @@ describe("goalSeasons", () => {
     });
   });
 
-  it("says the current goal can be harvested once the fruit is ripe", () => {
+  it("says the current goal can be harvested once the last stage (flowers) is reached", () => {
     const [current] = goalSeasons(portfolio([harvested({ endedAt: null })]));
 
     expect(current).toEqual(
-      expect.objectContaining({ amount: 500, status: "ripe", ripe: true, stage: "bloom" })
+      expect.objectContaining({ amount: 400, status: "ripe", ripe: true, stage: "bloom" })
     );
-    expect(current?.steps.map((step) => step.label)).toEqual([
-      "새싹",
-      "묘목",
-      "나무",
-      "꽃",
-      "열매",
-    ]);
+    expect(current?.steps.map((step) => step.label)).toEqual(["새싹", "묘목", "나무", "꽃"]);
   });
 
   it("lists each harvested goal as a reached goal, from planting to harvest", () => {
@@ -110,7 +102,7 @@ describe("goalSeasons", () => {
     expect(past).toEqual(
       expect.objectContaining({
         key: done.id,
-        amount: 500,
+        amount: 400,
         status: "harvested",
         startDay: "2026.01.01",
         endDay: "2026.06.03",
@@ -119,7 +111,7 @@ describe("goalSeasons", () => {
         wish: "노트북",
       })
     );
-    expect(past?.steps.map((step) => step.label)).toEqual(["새싹", "묘목", "나무", "꽃", "열매"]);
+    expect(past?.steps.map((step) => step.label)).toEqual(["새싹", "묘목", "나무", "꽃"]);
   });
 
   it("says a goal ended before all its stages were reached was stopped, as grown as it got", () => {

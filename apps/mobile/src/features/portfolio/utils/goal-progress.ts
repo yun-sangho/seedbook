@@ -1,6 +1,6 @@
-import { GOAL_STAGE_COUNT, goalIdFor } from "@seedbook/domain";
+import { goalIdFor } from "@seedbook/domain";
 import { uuidv7 } from "@seedbook/domain/uuid-v7";
-import { INITIAL_PLANT_PROGRESS, MAX_PLANT_STAGE } from "../types/constants";
+import { GOAL_STEP_COUNT, INITIAL_PLANT_PROGRESS, MAX_PLANT_STAGE } from "../types/constants";
 import type {
   GoalItem,
   PlantGoal,
@@ -65,8 +65,9 @@ export function progressOf(portfolio: Pick<PortfolioItem, "goals" | "driftSince"
     if (s.reachedAt === null) break;
     reached.push({ amount: s.amount, reachedAt: s.reachedAt });
   }
+  // 마지막(네 번째) 단계를 이루면 목표 달성 — 꽃 단계에 금꽃이 핀다.
   const fruitGoal =
-    reached.length >= GOAL_STAGE_COUNT ? (reached[GOAL_STAGE_COUNT - 1] ?? null) : null;
+    reached.length >= GOAL_STEP_COUNT ? (reached[GOAL_STEP_COUNT - 1] ?? null) : null;
   const wishes = wishesInOrder(goal.wishes);
   return {
     goalAmount: fruitGoal ? null : (goal.stages[reached.length]?.amount ?? null),
@@ -113,19 +114,15 @@ export function withProgress(
   if (!hasGoal(progress)) {
     return open ? { ...base, goals: portfolio.goals.filter((g) => g !== open) } : base;
   }
-  const fruit = progress.fruitGoal;
+  // 이룬 마지막 단계(`fruitGoal`)는 이력의 마지막이기도 하다 — 이력만 옮긴다.
   const amounts =
     progress.stageGoals.length > 0
       ? progress.stageGoals
       : [
           ...progress.goalHistory.map((g) => g.amount),
           ...(progress.goalAmount !== null ? [progress.goalAmount] : []),
-          ...(fruit ? [fruit.amount] : []),
         ];
-  const reachedAt = [
-    ...progress.goalHistory.map((g) => g.reachedAt),
-    ...(fruit ? [fruit.reachedAt] : []),
-  ];
+  const reachedAt = progress.goalHistory.map((g) => g.reachedAt);
   const current: GoalItem = open ?? {
     id: goalIdOf(portfolio.id, progress.season),
     seq: progress.season,
@@ -140,7 +137,7 @@ export function withProgress(
   };
   const next: GoalItem = {
     ...current,
-    stages: amounts.slice(0, GOAL_STAGE_COUNT).map((amount, i) => ({
+    stages: amounts.slice(0, GOAL_STEP_COUNT).map((amount, i) => ({
       amount,
       reachedAt: reachedAt[i] ?? null,
     })),

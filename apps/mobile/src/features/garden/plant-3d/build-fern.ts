@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { createBlossoms } from "./blossom";
+import { type BlossomMaterial, createGoldFlowers } from "./blossom";
 import { type PlantOptions, type PlantStage, wiltSag } from "./plant-options";
 
 /**
  * 보스턴고사리 몸통 (시안). `buildPlant` 가 `kind: "fern"` 일 때 화분·그림자·기울기·흔들림·배지는 그대로 두고
  * 몸통만 이걸로 그린다. 씨앗은 나무와 모양은 같고 색(연두)만 달라 어떤 식물이 될지 알 수 있다.
- * 4단계(꽃·열매)는 나무와 같은 꽃(`blossom.ts`)이 잎줄기 위에 피고, 열매가 열리면 잎줄기 아래에 매달린다.
+ * 4단계(꽃)는 잎줄기가 더 많고, 목표를 이루면 나무와 같은 금꽃(`blossom.ts`)이 잎줄기 곳곳에 핀다.
  *
  * 그림체는 나무와 같은 카툰 (3단 툰 셰이딩, 외곽선 없음). 작은 잎(소엽)이 수백 장이라 잎줄기(엽축)마다
  * 소엽·엽축을 정점 색이 있는 지오메트리 하나로 합친다 → 잎줄기 하나 = draw call 하나.
@@ -25,9 +25,14 @@ const COLORS = {
   seedHighlight: "#DDF4D2",
 } as const;
 
-/** 꽃·열매 단계: 꽃을 피울 잎줄기 수(둘레에 고르게), 열매를 달 잎줄기 수(바깥 고리). */
-const FLOWER_FRONDS = 6;
-const FRUIT_FRONDS = 3;
+/** 금꽃 (목표 달성): 송이 수 범위, 크기 (나무 꽃 대비), 잎줄기에서 거는 구간 (시작 0 ~ 끝 1). */
+const GOLD_FLOWERS_MIN = 8;
+const GOLD_FLOWERS_MAX = 10;
+const GOLD_FLOWER_SIZE = 0.75;
+const GOLD_SPAN_START = 0.08;
+const GOLD_SPAN_END = 0.95;
+/** 금꽃을 잎줄기 윗면에서 띄우는 거리 — 잎에 묻히지 않게. */
+const GOLD_FLOWER_LIFT = 0.07;
 
 /** 늘어짐 1 일 때 잎줄기가 더 숙여지는 각도(라디안). 모양(아치)에도 따로 늘어짐을 넣는다. */
 const SAG_PITCH = 0.3;
@@ -44,12 +49,16 @@ const BADGE_HEIGHT: Record<PlantStage, number> = {
 export interface FernBuildContext {
   options: PlantOptions;
   rand: () => number;
-  /** 색 → 재질 (buildPlant 의 캐시). 꽃·열매가 쓴다. */
-  material(color: THREE.Color): THREE.Material;
+  /** 색 → 재질 (buildPlant 의 캐시). 금꽃이 쓴다. */
+  material: BlossomMaterial;
   /** 다 쓰면 dispose 할 지오메트리 (buildPlant 가 모은다). */
   geometries: THREE.BufferGeometry[];
   /** 흔들릴 잎 (buildPlant 의 update 가 `rotation.x` 를 basePitch 둘레로 흔든다). */
   leaves: { mesh: THREE.Object3D; basePitch: number; phase: number }[];
+  /** 매 프레임 부를 것 (초 단위 시간) — 금꽃 빛·반짝임. */
+  animations: ((time: number) => void)[];
+  /** 다 쓰면 부를 정리. */
+  disposers: (() => void)[];
 }
 
 export interface FernBody {
@@ -405,46 +414,57 @@ function buildFernSeed(
 }
 
 /**
- * 꽃: 잎줄기 `FLOWER_FRONDS` 개의 아치 꼭대기 위에 하나씩. 열매(`ripe`): 바깥 고리 잎줄기 `FRUIT_FRONDS` 개의
- * 내려가기 시작하는 곳 윗면에 하나씩. 잎줄기에 붙여 같이 흔들리고, 시들어 잎줄기가
- * 떨어지면 함께 사라진다. 난수를 쓰지 않아 열매가 열려도 다른 배치는 그대로다.
+ * 목표를 이루면(`ripe`) 피는 금꽃 — 고사리는 꽃이 피는 식물이 아니라 그 전에는 꽃이 없다. 작은 금꽃 8~10송이를
+ * 잎줄기마다 하나씩(무작위로 골라 겹치지 않게) 건다. 거는 자리는 잎줄기 시작부터 끝까지를 송이 수만큼 칸으로
+ * 나눠 칸마다 한 송이 — 칸 순서는 섞고 칸 안에서도 무작위라 고루 퍼지되 간격이 일정해 보이지 않는다. 잎에 눕지
+ * 않게 늘 카메라 쪽으로 얼굴을 돌린다. 잎줄기에 붙여 같이 흔들리고, 시들어 잎줄기가 떨어지면 함께 사라진다.
+ * 몸통을 다 만든 뒤라 난수를 더 써도 다른 배치는 그대로다.
  */
-function addBlossoms(
+function addGoldFlowers(
   ctx: FernBuildContext,
   fronds: readonly { group: THREE.Group; curve: THREE.CubicBezierCurve3; inner: boolean }[]
 ) {
-  const blossoms = createBlossoms(ctx.options.wilt, ctx.material, (geometry) =>
-    ctx.geometries.push(geometry)
+  const flowers = createGoldFlowers(
+    ctx.options.wilt,
+    ctx.material,
+    (geometry) => ctx.geometries.push(geometry),
+    { size: GOLD_FLOWER_SIZE }
+  );
+  ctx.animations.push(flowers.update);
+  ctx.disposers.push(flowers.dispose);
+  const picked = shuffle(ctx, [...fronds]);
+  const count = Math.min(
+    picked.length,
+    GOLD_FLOWERS_MIN + Math.floor(ctx.rand() * (GOLD_FLOWERS_MAX - GOLD_FLOWERS_MIN + 1))
+  );
+  const slots = shuffle(
+    ctx,
+    Array.from({ length: count }, (_, k) => k)
   );
   const point = new THREE.Vector3();
   const tangent = new THREE.Vector3();
   const frondUp = new THREE.Vector3();
-  // 꽃은 둘레에 고르게 (모든 잎줄기에서 띄엄띄엄), 아치 꼭대기 근처 윗면에.
-  const flowerStep = Math.max(1, Math.floor(fronds.length / FLOWER_FRONDS));
-  for (let i = 0; i < FLOWER_FRONDS; i++) {
-    const frond = fronds[(i * flowerStep) % fronds.length];
+  for (let i = 0; i < count; i++) {
+    const frond = picked[i];
     if (!frond) continue;
-    const s = frond.inner ? 0.42 : 0.3;
+    const slot = ((slots[i] ?? 0) + ctx.rand()) / count;
+    const s = GOLD_SPAN_START + slot * (GOLD_SPAN_END - GOLD_SPAN_START);
     frond.curve.getPoint(s, point);
     frond.curve.getTangent(s, tangent);
     frondUp.crossVectors(tangent, RIGHT).normalize();
-    // 위를 보고 피되 잎줄기 윗면 쪽으로 조금 기운다.
-    const normal = frondUp.clone().add(UP).normalize();
-    blossoms.addFlower(frond.group, point.clone().addScaledVector(frondUp, 0.03), normal);
+    flowers.add(frond.group, point.clone().addScaledVector(frondUp, GOLD_FLOWER_LIFT), frondUp, {
+      faceCamera: true,
+    });
   }
-  if (!ctx.options.ripe) return;
-  // 열매는 바깥 고리 잎줄기가 내려가기 시작하는 곳의 윗면에 얹혀 위·옆에서 보인다.
-  const outer = fronds.filter((f) => !f.inner);
-  const fruitStep = Math.max(1, Math.floor(outer.length / FRUIT_FRONDS));
-  for (let i = 0; i < FRUIT_FRONDS; i++) {
-    const frond = outer[(i * fruitStep + 1) % outer.length];
-    if (!frond) continue;
-    const s = 0.52;
-    frond.curve.getPoint(s, point);
-    frond.curve.getTangent(s, tangent);
-    frondUp.crossVectors(tangent, RIGHT).normalize();
-    blossoms.addFruit(frond.group, point.clone().addScaledVector(frondUp, 0.07));
+}
+
+/** 제자리 섞기 (Fisher–Yates, 식물의 난수). */
+function shuffle<T>(ctx: FernBuildContext, items: T[]): T[] {
+  for (let k = items.length - 1; k > 0; k--) {
+    const r = Math.floor(ctx.rand() * (k + 1));
+    [items[k], items[r]] = [items[r] as T, items[k] as T];
   }
+  return items;
 }
 
 export function buildFernBody(ctx: FernBuildContext, body: THREE.Group): FernBody {
@@ -481,7 +501,7 @@ export function buildFernBody(ctx: FernBuildContext, body: THREE.Group): FernBod
 
   const golden = 2.399963;
   const azimuthStart = ctx.rand() * Math.PI * 2;
-  /** 꽃·열매를 달 잎줄기. */
+  /** 금꽃을 달 잎줄기. */
   const fronds: { group: THREE.Group; curve: THREE.CubicBezierCurve3; inner: boolean }[] = [];
   let index = 0;
   for (const ring of spec.rings) {
@@ -530,7 +550,7 @@ export function buildFernBody(ctx: FernBuildContext, body: THREE.Group): FernBod
     ctx.leaves.push({ mesh: head, basePitch, phase: ctx.rand() * Math.PI * 2 });
   });
 
-  if (stage === "bloom") addBlossoms(ctx, fronds);
+  if (stage === "bloom" && ctx.options.ripe) addGoldFlowers(ctx, fronds);
 
   return {
     badgeHeight: BADGE_HEIGHT[stage],

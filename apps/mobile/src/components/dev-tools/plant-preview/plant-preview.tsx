@@ -114,7 +114,7 @@ export interface PlantCondition {
   dropPercent: number;
   /** 비중 이탈 기간 (일). 0 이면 이탈 아님. */
   driftDays: number;
-  /** 열매가 열림 (= 수확할 수 있음). */
+  /** 목표 달성 — 꽃 단계에서 금꽃이 핀다 (= 수확할 수 있음). */
   ripe: boolean;
 }
 
@@ -163,7 +163,7 @@ function Slider({
   );
 }
 
-/** 비(시장 하락)·시듦(비중 이탈 기간)·익음 조절. 리밸런싱 기울기는 따로 고른다. */
+/** 비(시장 하락)·시듦(비중 이탈 기간)·목표 달성(금꽃) 조절. 리밸런싱 기울기는 따로 고른다. */
 export function ConditionControls({
   value,
   onChange,
@@ -209,10 +209,10 @@ export function ConditionControls({
         ))}
       </div>
       <Segmented
-        label="열매 (꽃·열매 단계, 열리면 수확할 수 있음)"
+        label="목표 달성 (꽃 단계에서 금꽃이 핀다 — 수확할 수 있음)"
         value={ripe ? "on" : "off"}
         options={["off", "on"] as const}
-        labels={{ off: "꽃만", on: "열매 열림" }}
+        labels={{ off: "아직", on: "금꽃" }}
         onChange={(v) => set("ripe", v === "on")}
       />
     </div>
@@ -470,7 +470,12 @@ function Garden() {
             onClick={() => setFocus(i)}
             className={`flex items-center gap-1 rounded-full py-1 pr-3 pl-1 text-[13px] font-medium ${focus === i ? "bg-neutral-900 text-white" : "bg-black/5"}`}
           >
-            <PlantAvatar stage={plant.options.stage} pot={plant.options.pot} size={22} />
+            <PlantAvatar
+              stage={plant.options.stage}
+              pot={plant.options.pot}
+              ripe={plant.options.ripe}
+              size={22}
+            />
             {plant.name}
           </button>
         ))}
@@ -491,18 +496,27 @@ function Garden() {
 
 const AVATAR_SIZES = [72, 48, 32] as const;
 
+/** 아바타 줄 — 단계마다 하나, 마지막에 목표 달성(꽃 단계 + 금꽃). */
+export const AVATAR_ROWS = [
+  ...PLANT_STAGES.map((stage) => ({ stage, ripe: false })),
+  { stage: "bloom" as const, ripe: true },
+];
+
 function Avatars() {
   const [pot, setPot] = useState<PotColor>("terracotta");
   return (
     <div className="flex flex-col gap-3">
       <PotPicker value={pot} onChange={setPot} />
-      {PLANT_STAGES.map((stage) => (
-        <div key={stage} className="flex items-end gap-3 rounded-2xl bg-black/[0.03] p-3">
+      {AVATAR_ROWS.map(({ stage, ripe }) => (
+        <div
+          key={`${stage}:${ripe}`}
+          className="flex items-end gap-3 rounded-2xl bg-black/[0.03] p-3"
+        >
           <span className="w-14 text-xs font-semibold text-neutral-500">
-            {plantStageName("tree", stage)}
+            {ripe ? "목표 달성" : plantStageName("tree", stage)}
           </span>
           {AVATAR_SIZES.map((size) => (
-            <PlantAvatar key={size} stage={stage} pot={pot} size={size} />
+            <PlantAvatar key={size} stage={stage} pot={pot} ripe={ripe} size={size} />
           ))}
         </div>
       ))}

@@ -31,13 +31,7 @@ describe("goalBarState", () => {
     ).toMatchObject({ percent: 100, label: "비중을 맞추면 자라요" });
   });
 
-  it("asks for the fruit goal once in flower", () => {
-    expect(
-      goalBarState({ stage: 4, goalState: "needs-fruit-goal", goalPercent: null, ...calm })
-    ).toMatchObject({ percent: 100, label: "꽃이 피었어요" });
-  });
-
-  it("is full when the fruit is ripe", () => {
+  it("is full once the goal is reached (gold flowers)", () => {
     expect(
       goalBarState({ stage: 4, goalState: "ripe", goalPercent: null, wilt: 1, rain: 0.5 })
     ).toEqual({ percent: 100, label: "목표를 달성했어요", tone: "brand" });

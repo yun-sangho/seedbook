@@ -72,19 +72,25 @@ describe("progressOf", () => {
     });
   });
 
-  it("reads the fifth stage reached as a ripe fruit", () => {
-    const stages = [1, 2, 3, 4, 5].map((amount, i) => ({ amount, reachedAt: at(`0${i + 1}-01`) }));
+  it("reads the fourth (last) stage reached as the goal reached, in flowers", () => {
+    const stages = [1, 2, 3, 4].map((amount, i) => ({ amount, reachedAt: at(`0${i + 1}-01`) }));
     const progress = progressOf(portfolio([goal({ stages })]));
     expect(progress).toMatchObject({
       growthStage: 4,
       goalAmount: null,
-      fruitGoal: { amount: 5, reachedAt: at("05-01") },
+      fruitGoal: { amount: 4, reachedAt: at("04-01") },
     });
-    expect(progress.goalHistory).toHaveLength(4);
+    expect(progress.goalHistory).toEqual(stages);
   });
 });
 
 describe("withProgress", () => {
+  it("keeps a reached goal as four reached stages", () => {
+    const stages = [1, 2, 3, 4].map((amount, i) => ({ amount, reachedAt: at(`0${i + 1}-01`) }));
+    const p = portfolio([goal({ stages })]);
+    expect(withProgress(p, progressOf(p), NOW).goals[0]?.stages).toEqual(stages);
+  });
+
   it("records a stage reached on the goal in progress", () => {
     const p = portfolio([goal()]);
     const grown: PlantProgress = {
@@ -109,7 +115,7 @@ describe("withProgress", () => {
       plantKind: "tree",
       wish: "여행",
       wishHistory: [{ wish: "여행", at: NOW }],
-      stageGoals: [10, 20, 30, 40, 50],
+      stageGoals: [10, 20, 30, 40],
       goalAmount: 10,
       stageBase: 5,
     };
@@ -117,7 +123,7 @@ describe("withProgress", () => {
     expect(g).toEqual({
       id: goalIdOf(P, 1),
       seq: 1,
-      stages: [10, 20, 30, 40, 50].map((amount) => ({ amount, reachedAt: null })),
+      stages: [10, 20, 30, 40].map((amount) => ({ amount, reachedAt: null })),
       startValue: 5,
       startedAt: NOW,
       endedAt: null,

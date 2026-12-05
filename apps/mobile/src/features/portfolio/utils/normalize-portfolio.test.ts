@@ -26,7 +26,6 @@ const item: PortfolioItem = {
         { amount: 3_100_000, reachedAt: "2026-10-15T06:30:00.000Z" },
         { amount: 3_250_000, reachedAt: null },
         { amount: 3_450_000, reachedAt: null },
-        { amount: 3_700_000, reachedAt: null },
         { amount: 4_000_000, reachedAt: null },
       ],
       startValue: 3_000_000,

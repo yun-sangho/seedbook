@@ -134,8 +134,8 @@ describe("evaluatePlant", () => {
     expect(evaluatePlant(p, evaluation(9999), NOW)).toBe(p);
   });
 
-  it("bears fruit when the fruit goal is reached at flowers", () => {
-    const p = progress({ growthStage: 4, goalHistory: [1, 2, 3, 4].map(reached), goalAmount: 500 });
+  it("reaches the goal by growing into flowers when the last goal is reached", () => {
+    const p = progress({ growthStage: 3, goalHistory: [1, 2, 3].map(reached), goalAmount: 500 });
 
     const evaluated = evaluatePlant(p, evaluation(600), NOW);
 
@@ -239,21 +239,11 @@ describe("computePlantStatus", () => {
     expect(status.wilt).toBe(0);
   });
 
-  it("asks for the fruit goal at flowers", () => {
-    const p = progress({ growthStage: 4, goalHistory: [1, 2, 3, 4].map(reached) });
-
-    expect(computePlantStatus(p, evaluation(100), NOW)).toMatchObject({
-      stage: 4,
-      goalState: "needs-fruit-goal",
-      ripe: false,
-    });
-  });
-
-  it("is ripe once the fruit goal is reached, whatever the weather", () => {
+  it("is ripe once the last goal is reached (flowers), whatever the weather", () => {
     const p = progress({
       growthStage: 4,
       goalHistory: [1, 2, 3, 4].map(reached),
-      fruitGoal: reached(50000),
+      fruitGoal: reached(4),
       driftSince: "2026-10-01T15:00:00.000Z",
     });
 
@@ -269,19 +259,6 @@ describe("computePlantStatus", () => {
  * 계절 규칙 전환 (#118 → 화면 연결): 배포 전에 저장된 식물은 그대로 읽히고, 새 규칙은 다음 평가부터 적용된다.
  */
 describe("plants saved under the old rules", () => {
-  it("keeps a fully grown plant at flowers and lets it set a fruit goal", () => {
-    const old = progress({
-      goalAmount: null,
-      growthStage: 4,
-      goalHistory: [1, 2, 3, 4].map(reached),
-    });
-
-    expect(computePlantStatus(old, evaluation(100), NOW)).toMatchObject({
-      stage: 4,
-      goalState: "needs-fruit-goal",
-    });
-  });
-
   it("keeps a goal set before the 10% floor and grows on it", () => {
     const old = progress({
       goalAmount: 10001,

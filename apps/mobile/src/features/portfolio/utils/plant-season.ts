@@ -8,10 +8,10 @@ import { lastReachedGoal, type PortfolioValuation } from "./portfolio-plant";
  * 포트폴리오 식물의 성장·수확 규칙 (명세 `docs/plant-growth.md` §3·§4·§5).
  *
  * - 씨앗을 심을 때 **최종 목표 하나**를 정한다 (지금 평가금액보다 큰 금액 — 목표 금액 프리셋은 `goal-presets.ts`).
- *   최종 목표까지를 다섯 걸음(새싹·묘목·나무·꽃·열매)으로 나눈 단계 목표
+ *   최종 목표까지를 네 걸음(새싹·묘목·나무·꽃)으로 나눈 단계 목표
  *   (`stageGoals`, `planStageGoals`)는 처음엔 좁고 갈수록 넓다 — 처음엔 빨리 자라고 목표에 가까울수록 오래 걸린다.
  * - 금액이 다음 단계 목표에 닿고 **포트폴리오가 기준 안** 이어야 자란다. 한 평가에 지난 단계를 모두 지나간다.
- *   최종 목표를 이루면 열매가 열리고 바로 수확할 수 있다 (익어 가는 단계는 없다). 수확하면 그 목표가 끝나고(기록으로 남는다)
+ *   최종 목표를 이루면 꽃 단계가 되며 금꽃이 피고 바로 수확할 수 있다 (익어 가는 단계는 없다). 수확하면 그 목표가 끝나고(기록으로 남는다)
  *   빈 화분으로 돌아간다.
  * - 단계 목표가 없는 식물(이 규칙 전에 심은 식물)은 예전처럼 단계마다 목표를 정한다 — 목표를 정하면 그때부터
  *   남은 단계를 나눈다.
@@ -22,7 +22,8 @@ import { lastReachedGoal, type PortfolioValuation } from "./portfolio-plant";
  *   `accountLossRain`). 회복하면 그친다.
  *
  * 배포 전에 저장된 식물(이전 규칙)은 그대로 읽힌다: 단계·목표·이력은 그대로, 이미 정해 둔 목표는 그대로
- * 유효, 다 자란(4단계) 식물은 열매 목표를 정할 수 있게 되고, 이탈 기간은 배포 뒤 첫 평가부터 센다.
+ * 유효, 이탈 기간은 배포 뒤 첫 평가부터 센다. 예전 다섯 단계(꽃·열매) 목표는 읽을 때 네 단계로 맞춘다
+ * (`read-goals.ts` `toGoalSteps`).
  */
 
 /** 단계 목표를 올려 맞추는 단위 (원). */
@@ -56,7 +57,7 @@ export function nextGoalErrorMessage(error: NextGoalError): string {
 }
 
 /**
- * 새 목표 (4단계면 열매 목표) 검사 — 1원 이상, 열매가 열리기 전, 시세가 다 온 뒤 (단계 목표를 지금 평가금액부터
+ * 새 목표 검사 — 1원 이상, 목표를 이루기(금꽃) 전, 시세가 다 온 뒤 (단계 목표를 지금 평가금액부터
  * 나누므로), 지금 평가금액보다 클 것 (같으면 바로 도달이라 막는다). 레코드 정의의 검증(`min: 1`)은 바꾸지 않는다.
  */
 export function nextGoalError(
@@ -76,10 +77,10 @@ export function nextGoalError(
 // ─── 단계 목표 ──────────────────────────────────────────────────────────────
 
 /**
- * 최종 목표까지 다섯 걸음(새싹·묘목·나무·꽃·열매)의 비중 — 처음엔 빨리 자라고 갈수록 오래 걸린다
- * (누적 10·25·45·70·100%).
+ * 최종 목표까지 네 걸음(새싹·묘목·나무·꽃)의 비중 — 처음엔 빨리 자라고 갈수록 오래 걸린다
+ * (누적 15·35·65·100%).
  */
-export const STAGE_STEP_WEIGHTS: readonly number[] = [10, 15, 20, 25, 30];
+export const STAGE_STEP_WEIGHTS: readonly number[] = [15, 20, 30, 35];
 
 /**
  * 식물 종류별 걸음 비중. 지금은 모두 같고, 종류마다 다르게 자라게 하려면 여기에 더한다. 단계 목표는 심을 때
@@ -93,7 +94,7 @@ export function stageStepWeights(kind: PlantKind | null): readonly number[] {
 }
 
 /**
- * 최종 목표까지의 단계 목표 다섯 개 (식물 종류의 걸음 비중, `stageStepWeights`). 이미 이룬 단계는 이룬 금액 그대로, 남은 걸음은 지금(평가금액과 마지막
+ * 최종 목표까지의 단계 목표 네 개 (식물 종류의 걸음 비중, `stageStepWeights`). 이미 이룬 단계는 이룬 금액 그대로, 남은 걸음은 지금(평가금액과 마지막
  * 달성 목표 중 큰 값)부터 최종 목표까지를 남은 비중대로 나눠 만원 단위로 올린다. 마지막은 최종 목표.
  */
 export function planStageGoals(
@@ -146,7 +147,7 @@ export function seasonGoalPercent(
 
 /**
  * 최종 목표를 정한다 (null 이면 지운다 — 씨앗이면 빈 화분으로). 단계 목표를 다시 나누고 다음 단계 목표를
- * 향한다. 열매가 열린 식물은 부르지 않는다 (`nextGoalError`).
+ * 향한다. 목표를 이룬(금꽃) 식물은 부르지 않는다 (`nextGoalError`).
  */
 export function setSeasonGoal<T extends PlantProgress>(
   progress: T,
@@ -188,24 +189,26 @@ function reachesGoal(progress: PlantProgress, evaluation: PlantEvaluation): bool
   );
 }
 
-/** 목표를 이뤘으니 한 단계 자란다 (4단계면 열매). 단계 목표가 있으면 다음 단계 목표를 향한다. */
+/**
+ * 목표를 이뤘으니 한 단계 자란다. 꽃(마지막 단계)까지 자라면 목표 달성 (`fruitGoal`, 금꽃). 아니면 단계 목표가
+ * 있을 때 다음 단계 목표를 향한다.
+ */
 function growOneStage<T extends PlantProgress>(progress: T, now: string): T {
   const goal = { amount: progress.goalAmount as number, reachedAt: now };
-  if (progress.growthStage >= MAX_PLANT_STAGE) {
-    return { ...progress, goalAmount: null, fruitGoal: goal };
-  }
-  return withNextStageGoal({
+  const grown = {
     ...progress,
     goalAmount: null,
-    growthStage: (progress.growthStage + 1) as PlantStage,
+    growthStage: Math.min(progress.growthStage + 1, MAX_PLANT_STAGE) as PlantStage,
     goalHistory: [...progress.goalHistory, goal],
-  });
+  };
+  if (grown.growthStage >= MAX_PLANT_STAGE) return { ...grown, fruitGoal: goal };
+  return withNextStageGoal(grown);
 }
 
 /**
  * 목표를 이뤘으면 자란 진행 (이룬 목표는 이력에 남는다). 단계 목표가 있으면 금액이 지난 단계를 한 번에
- * 지나가고, 없으면(예전 식물) 한 단계만 자라고 다음 목표를 비운다. 4단계(꽃)에서 마지막 목표를 이루면 열매가
- * 열린다 (`fruitGoal`, 단계는 그대로). 그대로면 같은 참조를 돌려준다.
+ * 지나가고, 없으면(예전 식물) 한 단계만 자라고 다음 목표를 비운다. 꽃(4단계)까지 자라면 목표 달성 — 금꽃이
+ * 핀다 (`fruitGoal`). 그대로면 같은 참조를 돌려준다.
  */
 export function advancePlant<T extends PlantProgress>(
   progress: T,
@@ -224,15 +227,9 @@ export function advancePlant<T extends PlantProgress>(
  * - `needs-goal`: 목표를 정해야 한다 (씨앗이거나 방금 한 단계 자랐다)
  * - `set`: 목표를 향해 자라는 중
  * - `blocked-by-drift`: 금액은 목표에 닿았는데 포트폴리오가 기준을 벗어남 — 비중을 맞추면 자란다
- * - `needs-fruit-goal`: 꽃까지 자랐다 — 열매 목표를 정한다
- * - `ripe`: 열매가 열렸다 — 바로 수확할 수 있다 (시듦·비와 상관없이)
+ * - `ripe`: 목표를 이뤘다 (꽃 단계, 금꽃) — 바로 수확할 수 있다 (시듦·비와 상관없이)
  */
-export type SeasonGoalState =
-  | "needs-goal"
-  | "set"
-  | "blocked-by-drift"
-  | "needs-fruit-goal"
-  | "ripe";
+export type SeasonGoalState = "needs-goal" | "set" | "blocked-by-drift" | "ripe";
 
 /** 저장된 진행의 목표 상태. 이번 평가로 자랄 수 있으면 `advancePlant` 를 먼저 저장한다. */
 export function seasonGoalState(
@@ -240,9 +237,7 @@ export function seasonGoalState(
   evaluation: PlantEvaluation
 ): SeasonGoalState {
   if (progress.fruitGoal !== null) return "ripe";
-  if (progress.goalAmount === null) {
-    return progress.growthStage >= MAX_PLANT_STAGE ? "needs-fruit-goal" : "needs-goal";
-  }
+  if (progress.goalAmount === null) return "needs-goal";
   const reachedAmount = evaluation.pricesComplete && evaluation.value >= progress.goalAmount;
   return reachedAmount && evaluation.drifting ? "blocked-by-drift" : "set";
 }
@@ -369,7 +364,7 @@ export interface PlantStatus {
   wilt: number;
   /** 비 (0~1) — 시장 하락. */
   rain: number;
-  /** 열매가 열렸다 (바로 수확할 수 있다). */
+  /** 목표를 이뤘다 — 금꽃이 피었다 (바로 수확할 수 있다). */
   ripe: boolean;
   /** 이번 평가로 저장할 진행이 바뀌었다 — 호출측이 `evaluatePlant` 결과를 저장해야 한다. */
   changed: boolean;

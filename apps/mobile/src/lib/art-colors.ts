@@ -22,11 +22,11 @@ export const PLANT_ART = {
   rain: "#6F9FCC", // seed-ignore: 식물 그림 색 (비)
 } as const;
 
-/** 꽃·열매 (`blossom-art.tsx`, 3D `plant-3d/blossom.ts` 와 같은 색). */
+/** 금꽃·반짝이 (`blossom-art.tsx`, 3D `plant-3d/blossom.ts` 와 같은 색). */
 export const BLOSSOM_ART = {
-  petal: "#F8B3CB", // seed-ignore: 식물 그림 색
-  petalCenter: "#FFD66B", // seed-ignore: 식물 그림 색
-  fruit: "#E8664F", // seed-ignore: 식물 그림 색
+  petal: "#FFD84A", // seed-ignore: 식물 그림 색
+  petalCenter: "#F0A81E", // seed-ignore: 식물 그림 색
+  sparkle: "#FFF3B0", // seed-ignore: 식물 그림 색
 } as const;
 
 /** 보스턴고사리 (`fern-art.tsx`). */

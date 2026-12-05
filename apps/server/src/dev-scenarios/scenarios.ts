@@ -113,7 +113,7 @@ function grownPlant(
 ): PlantProgress {
   const planted = { ...INITIAL_PLANT_PROGRESS, plantKind: plant.kind };
   const stageGoals = planStageGoals(planted, plant.finalGoal, plant.base);
-  // 열매(마지막) 목표 전까지, 지금 금액이 넘은 단계만큼 자랐다.
+  // 마지막(꽃, 목표 달성) 목표 전까지, 지금 금액이 넘은 단계만큼 자랐다.
   const reached = stageGoals.slice(0, -1).filter((goal) => goal <= value);
   const growthStage = reached.length as PlantProgress["growthStage"];
   return {
@@ -134,7 +134,7 @@ function grownPlant(
 }
 
 /**
- * 단계 2 까지 자랐고 다음 단계 목표의 `ratio` 만큼 온 식물. 단계 목표 누적 비중(10·25·45%)으로 다음 목표가
+ * 단계 2 까지 자랐고 다음 단계 목표의 `ratio` 만큼 온 식물. 단계 목표 누적 비중(15·35·65%)으로 다음 목표가
  * `value / ratio` 가 되는 최종 목표를 고른다 (만원 올림이라 조금 다를 수 있다).
  */
 function nearGoalPlant(
@@ -144,7 +144,7 @@ function nearGoalPlant(
 ): PlantProgress {
   const base = Math.round(value * 0.8);
   const nextGoal = value / plant.ratio;
-  const finalGoal = ceilWon(base + (nextGoal - base) / 0.45);
+  const finalGoal = ceilWon(base + (nextGoal - base) / 0.65);
   return grownPlant(ctx, value, { ...plant, base, finalGoal });
 }
 

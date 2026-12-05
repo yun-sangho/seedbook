@@ -6,7 +6,7 @@ import {
   POT_COLORS,
   type PotColor,
 } from "../plant-3d/plant-options";
-import { Flower, Fruit } from "./blossom-art";
+import { GoldFlower, Sparkle } from "./blossom-art";
 import { FernArt } from "./fern-art";
 
 /**
@@ -146,18 +146,18 @@ function StageArt({ stage, ripe }: { stage: PlantStage; ripe: boolean }) {
           <ToonBlob cx={41} cy={25} r={7} color={LEAF_DARK} />
           <ToonBlob cx={32} cy={22} r={10.5} color={LEAF} />
           <ToonBlob cx={33.5} cy={13.5} r={6} color={LEAF_LIGHT} />
-          {stage === "bloom" && (
+          {/* 꽃 단계는 더 무성하다 (3D 처럼 가지·잎 뭉치 하나 더). */}
+          {stage === "bloom" && <ToonBlob cx={21} cy={18} r={5} color={LEAF} />}
+          {stage === "bloom" && ripe && (
             <>
-              <Flower x={27} y={18} />
-              <Flower x={37} y={15} />
-              <Flower x={20} y={26} />
-              <Flower x={43} y={23} />
-              {ripe && (
-                <>
-                  <Fruit x={25} y={33.5} />
-                  <Fruit x={40} y={31.5} />
-                </>
-              )}
+              <GoldFlower x={27} y={17} />
+              <GoldFlower x={38} y={14} />
+              <GoldFlower x={19} y={25} />
+              <GoldFlower x={43} y={23} />
+              <GoldFlower x={32} y={27} />
+              <Sparkle x={45} y={12} size={2.4} />
+              <Sparkle x={15} y={17} size={1.8} />
+              <Sparkle x={34} y={6} size={1.6} />
             </>
           )}
         </>
@@ -207,7 +207,7 @@ export function PlantAvatar({
   size: number;
   /** 식물 종류 (`plantKindOf`). 없으면 나무. */
   kind?: PlantKind;
-  /** 열매가 열림 — 꽃·열매 단계에서 열매를 단다 (없으면 꽃만). */
+  /** 목표 달성 — 꽃 단계에서 금꽃이 핀다. */
   ripe?: boolean;
   /** 빈 화분 — 씨앗 단계에서 씨앗을 그리지 않는다. */
   empty?: boolean;

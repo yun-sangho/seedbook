@@ -20,13 +20,17 @@ describe("PlantAvatar", () => {
     expect(shapes("tree")).toBeGreaterThan(shapes("seed"));
   });
 
-  it.each(["tree", "fern"] as const)("bears fruit at flowers only when ripe (%s)", (kind) => {
-    const shapes = (ripe: boolean) =>
-      render(
-        <PlantAvatar stage="bloom" size={48} kind={kind} ripe={ripe} />
-      ).container.querySelectorAll("path, circle, ellipse, line").length;
-    expect(shapes(true)).toBeGreaterThan(shapes(false));
-  });
+  it.each(["tree", "fern"] as const)(
+    "blooms with gold flowers only once the goal is reached (%s)",
+    (kind) => {
+      const flowers = (ripe: boolean) =>
+        render(
+          <PlantAvatar stage="bloom" size={48} kind={kind} ripe={ripe} />
+        ).container.querySelectorAll('[data-testid="gold-flower"]').length;
+      expect(flowers(false)).toBe(0);
+      expect(flowers(true)).toBeGreaterThan(0);
+    }
+  );
 
   it.each(["tree", "fern"] as const)("draws an empty pot without the seed (%s)", (kind) => {
     const shapes = (empty: boolean) =>

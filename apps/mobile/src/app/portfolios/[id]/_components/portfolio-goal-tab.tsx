@@ -40,8 +40,6 @@ function plantButton(plant: PortfolioPlantView): { label: string; action: PlantR
         label: m.portfolios_detail_plant_action_set_goal(),
         action: plant.stage === 0 ? "season" : "goal",
       };
-    case "needs-fruit-goal":
-      return { label: m.portfolios_detail_plant_action_set_fruit_goal(), action: "goal" };
     case "ripe":
       return { label: m.portfolios_detail_plant_action_harvest(), action: "harvest" };
     case "set":

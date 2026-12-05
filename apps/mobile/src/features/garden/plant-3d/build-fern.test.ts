@@ -42,12 +42,14 @@ function body(root: THREE.Group): THREE.Object3D {
   return group;
 }
 
-/** 반지름이 `radius` 인 구 (꽃잎 0.075, 열매 0.085). */
-function spheres(root: THREE.Object3D, radius: number): THREE.Mesh[] {
-  return meshes(root).filter(
-    (mesh) =>
-      mesh.geometry instanceof THREE.SphereGeometry && mesh.geometry.parameters.radius === radius
-  );
+/** 금꽃 (목표를 이루면 핀다). */
+function goldFlowers(root: THREE.Object3D): THREE.Object3D[] {
+  const found: THREE.Object3D[] = [];
+  root.updateMatrixWorld(true);
+  root.traverse((node) => {
+    if (node.name === "gold-flower") found.push(node);
+  });
+  return found;
 }
 
 function hiddenCount(root: THREE.Object3D): number {
@@ -118,30 +120,51 @@ describe("buildPlant (fern)", () => {
   });
 
   it("draws each frond in one draw call instead of one per leaflet", () => {
-    const tree = meshes(buildPlant({ ...DEFAULT_PLANT_OPTIONS, stage: "bloom" }).root).length;
-    expect(meshes(fern({ stage: "bloom" }).root).length).toBeLessThan(tree);
+    // 꽃 단계 고사리는 잎줄기 17개에 작은 잎이 잎줄기마다 40개 넘게 붙는다.
+    expect(meshes(fern({ stage: "bloom" }).root).length).toBeLessThan(40);
   });
 
-  it("blooms with the tree's flowers at the full stage", () => {
-    const flowers = (stage: PlantStage) => spheres(fern({ stage }).root, 0.075).length;
-    expect(flowers("tree")).toBe(0);
-    expect(flowers("bloom")).toBeGreaterThan(0);
+  it("has no flowers before the goal is reached (ferns do not flower)", () => {
+    const flowers = (stage: PlantStage, ripe: boolean) =>
+      goldFlowers(fern({ stage, ripe }).root).length;
+    expect(flowers("tree", false)).toBe(0);
+    expect(flowers("bloom", false)).toBe(0);
+    expect(flowers("tree", true)).toBe(0);
   });
 
-  it("bears fruit only when the fruit goal is reached", () => {
-    expect(spheres(fern({ stage: "bloom", ripe: false }).root, 0.085)).toHaveLength(0);
-    expect(spheres(fern({ stage: "bloom", ripe: true }).root, 0.085).length).toBeGreaterThan(0);
-    expect(spheres(fern({ stage: "tree", ripe: true }).root, 0.085)).toHaveLength(0);
+  it("blooms with eight to ten small gold flowers once the goal is reached", () => {
+    for (const seed of [1, 7, 42]) {
+      const count = goldFlowers(fern({ stage: "bloom", ripe: true, seed }).root).length;
+      expect(count, `seed ${seed}`).toBeGreaterThanOrEqual(8);
+      expect(count, `seed ${seed}`).toBeLessThanOrEqual(10);
+    }
   });
 
-  it("keeps fruit within the reach of its fronds", () => {
+  it("spreads the gold flowers from the start of the fronds to their ends", () => {
     const built = fern({ stage: "bloom", ripe: true });
     const box = bounds(built.root);
-    for (const fruit of spheres(built.root, 0.085)) {
-      const at = fruit.getWorldPosition(new THREE.Vector3());
+    const reach = goldFlowers(built.root).map((flower) => {
+      const at = flower.getWorldPosition(new THREE.Vector3());
       expect(box.containsPoint(at)).toBe(true);
-      expect(at.y).toBeGreaterThan(0);
-    }
+      return Math.hypot(at.x, at.z);
+    });
+    // 가운데 가까이(잎줄기 시작)부터 화분 테두리(0.58) 훨씬 밖(늘어진 끝)까지.
+    expect(Math.min(...reach)).toBeLessThan(0.45);
+    expect(Math.max(...reach)).toBeGreaterThan(0.9);
+  });
+
+  it("puts the gold flowers on different fronds", () => {
+    const built = fern({ stage: "bloom", ripe: true });
+    const fronds = new Set(goldFlowers(built.root).map((flower) => flower.parent));
+    expect(fronds.size).toBe(goldFlowers(built.root).length);
+  });
+
+  it("keeps the fern's shape when the gold flowers bloom", () => {
+    const fronds = (ripe: boolean) =>
+      meshes(fern({ stage: "bloom", ripe }).root)
+        .filter((mesh) => mesh.parent?.name !== "gold-flower" && mesh.name === "")
+        .map((mesh) => mesh.getWorldPosition(new THREE.Vector3()).toArray().join(","));
+    expect(fronds(true)).toEqual(fronds(false));
   });
 
   it("hangs its fronds lower as it wilts without shrinking the stage", () => {

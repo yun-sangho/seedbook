@@ -5,6 +5,7 @@ import type {
   WishItem,
 } from "@mobile/features/portfolio/types/types";
 import { GOAL_STAGE_COUNT, type GoalIncreaseUnit } from "@seedbook/domain";
+import { GOAL_STEP_COUNT } from "../types/constants";
 
 /**
  * 저장된 목표 목록을 레코드 정의가 받는 값으로 정리한다 (저장 전·읽을 때). 알 수 없는 줄·값은 버리거나 기본값으로.
@@ -32,14 +33,26 @@ function readWish(value: unknown): WishItem | null {
   };
 }
 
+/**
+ * 예전 다섯 단계 목표(새싹·묘목·나무·꽃·열매)를 지금 네 단계(새싹·묘목·나무·꽃=달성)로 맞춘다 — 네 번째(꽃)를
+ * 빼서 최종 목표 금액(마지막 단계)은 그대로 둔다. 꽃을 이뤘지만 열매는 아직이던 목표는 나무로 돌아가 최종
+ * 목표를 향하고, 열매까지 이룬 목표는 달성(금꽃)이다. 다음에 저장할 때 네 단계로 쓰인다.
+ */
+export function toGoalSteps(stages: GoalStage[]): GoalStage[] {
+  if (stages.length <= GOAL_STEP_COUNT) return stages;
+  return [...stages.slice(0, GOAL_STEP_COUNT - 1), stages[stages.length - 1] as GoalStage];
+}
+
 function readGoal(value: unknown): GoalItem | null {
   if (!isObject(value) || typeof value.id !== "string") return null;
   const seq = value.seq;
   if (typeof seq !== "number" || !Number.isSafeInteger(seq) || seq < 1) return null;
-  const stages = (Array.isArray(value.stages) ? value.stages : [])
-    .map(readStage)
-    .filter((s): s is GoalStage => s !== null)
-    .slice(0, GOAL_STAGE_COUNT);
+  const stages = toGoalSteps(
+    (Array.isArray(value.stages) ? value.stages : [])
+      .map(readStage)
+      .filter((s): s is GoalStage => s !== null)
+      .slice(0, GOAL_STAGE_COUNT)
+  );
   const startValue = value.startValue;
   return {
     id: value.id,

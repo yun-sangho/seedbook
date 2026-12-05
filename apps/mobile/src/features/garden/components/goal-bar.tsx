@@ -26,20 +26,18 @@ const TONE_CLASS: Record<GoalBarTone, string> = {
 /**
  * 목표 도달 막대: 채울 비율(%, 막대 없으면 null), 옆 문구, 색. 목표를 향해 자라는 중이면 막대만, 목표가
  * 없는 씨앗(빈 화분)은 아무것도 없다 (단계 자리가 "아직 설정된 목표가 없어요" 라고 한 줄로 말한다), 방금
- * 달성했거나 꽃이 피었거나 열매가 열렸으면 꽉 찬 막대 + 문구. (정원 목록과 같은 규칙)
+ * 달성했거나 목표를 이뤘으면(금꽃) 꽉 찬 막대 + 문구. (정원 목록과 같은 규칙)
  */
 export function goalBarState({ stage, goalState, goalPercent, wilt, rain }: GoalBarInput): {
   percent: number | null;
   label: string | null;
   tone: GoalBarTone;
 } {
-  // 이룬 열매는 시듦·비와 상관없이 그대로 보인다.
+  // 이룬 목표(금꽃)는 시듦·비와 상관없이 그대로 보인다.
   if (goalState === "ripe")
     return { percent: 100, label: m.portfolios_plant_bar_ripe(), tone: "brand" };
   const tone: GoalBarTone = wilt > 0 ? "warning" : rain > 0 ? "neutral" : "brand";
   switch (goalState) {
-    case "needs-fruit-goal":
-      return { percent: 100, label: m.portfolios_plant_bar_bloom(), tone };
     case "needs-goal":
       return stage === 0
         ? { percent: null, label: null, tone }
