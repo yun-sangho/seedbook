@@ -1,8 +1,8 @@
-import type { ValuedAccount } from "@mobile/features/investments/types/types";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
+import { goalIncreaseLabel, goalRemainingText } from "@mobile/features/portfolio/utils/goal-labels";
+import { storedGoalIncrease } from "@mobile/features/portfolio/utils/goal-presets";
 import { openGoalOf } from "@mobile/features/portfolio/utils/goal-progress";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
-import { calculateReturnRate } from "@mobile/utils/number-format";
 import { m } from "@seedbook/domain/copy";
 import {
   PLANT_KINDS,
@@ -121,15 +121,15 @@ export function plantConditionLabel(
   return wilt ?? rain;
 }
 
-/** 정원 목록(포커스 풀림)의 행 하나. */
-export interface GardenRow {
+/** 홈 목록의 진행 중 목표 한 줄 (포트폴리오마다 진행 중 목표는 하나다). */
+export interface HomeGoalRow {
   portfolioId: string;
+  /** 포트폴리오 이름 (없으면 "이름 없는 포트폴리오"). */
   name: string;
   stage: PortfolioPlantView["stage"];
   pot: PotColor;
   kind: PlantKind;
-  /** 평가 금액 (원). 연결 계좌가 없으면 null — "연결 계좌 없음" 으로 보인다. */
-  value: number | null;
+  /** 리밸런싱이 필요하다 — 식물 아이콘에 `!` 배지. */
   needsRebalance: boolean;
   /** 시듦 (비중 이탈 기간, `plantWilt`). */
   wilt: number;
@@ -137,62 +137,69 @@ export interface GardenRow {
   rain: number;
   /** 목표를 이뤘다 — 금꽃이 핀다 (수확할 수 있다). */
   ripe: boolean;
-  /** 빈 화분 (목표 없는 포트폴리오). */
-  empty: boolean;
   /** 목표 상태 (`seasonGoalState`). */
   goalState: PortfolioPlantView["goalState"];
-  /** 지금 목표 금액 (원). 목표가 없으면 null. */
-  goalAmount: number | null;
-  /** 심은 뒤 늘어난 금액이 최종 목표까지의 몇 % 인지 (`seasonGoalPercent`). 목표가 없으면 null. 목록의 도달 막대. */
+  /** 심은 뒤 늘어난 금액이 최종 목표까지의 몇 % 인지 (`seasonGoalPercent`). */
   goalPercent: number | null;
-  /** 연결 계좌들의 수익률 (%). 연결 계좌가 없거나 투자원금이 0 이면 null. */
-  returnRate: number | null;
+  /** 목표 이름 — 정한 방식("+10% 더 모으기"), 모르면 식물 단계 이름. */
+  title: string;
+  /** 다음 단계·목표까지 남은 금액 한 줄 (`goalRemainingText`). 없으면 null. */
+  remaining: string | null;
 }
 
-type RowAccount = Pick<ValuedAccount, "id" | "principal" | "value">;
-
-function linkedReturnRate(accounts: readonly RowAccount[]): number | null {
-  const initial = accounts.reduce((sum, inv) => sum + (inv.principal || 0), 0);
-  if (initial <= 0) return null;
-  const current = accounts.reduce((sum, inv) => sum + (inv.value || 0), 0);
-  return calculateReturnRate(current, initial);
+/** 진행 중 목표가 없는 포트폴리오 (홈에서 "목표 정하기" 로 권한다). */
+export interface HomeNoGoalRow {
+  portfolioId: string;
+  name: string;
+  pot: PotColor;
+  kind: PlantKind;
+  needsRebalance: boolean;
 }
 
-/** `accounts` = 그 포트폴리오에 연결된 계좌. 없으면 금액·수익률이 null. */
-function gardenRow(plant: PortfolioPlantView, accounts: readonly RowAccount[]): GardenRow {
-  return {
-    portfolioId: plant.portfolioId,
-    name: plant.name || m.home_garden_unnamed_portfolio(),
-    stage: plant.stage,
-    pot: potForPortfolio(plant.portfolioId),
-    kind: plant.kind,
-    value: accounts.length > 0 ? plant.value : null,
-    needsRebalance: plant.rebalancing === "needs-rebalancing",
-    wilt: plant.wilt,
-    rain: plant.rain,
-    ripe: plant.ripe,
-    empty: plant.empty,
-    goalState: plant.goalState,
-    goalAmount: plant.goalAmount,
-    goalPercent: plant.goalPercent,
-    returnRate: linkedReturnRate(accounts),
-  };
+/** 이룬 목표(수확 대기) 먼저, 그다음 진행률 높은 순 (같으면 포트폴리오 순서). */
+function goalOrder(a: HomeGoalRow, b: HomeGoalRow): number {
+  if (a.ripe !== b.ripe) return a.ripe ? -1 : 1;
+  return (b.goalPercent ?? -1) - (a.goalPercent ?? -1);
 }
 
 /**
- * 정원 목록 행. 수익률은 넘겨받은 계좌 값(`principal`·`value`)으로 계산하므로
- * 지금 시세로 다시 계산한 계좌(`useLiveAccounts`)를 넘긴다.
+ * 홈 목록: 진행 중 목표(`goals`, 정렬은 `goalOrder`)와 진행 중 목표가 없는 포트폴리오(`withoutGoal`, 포트폴리오 순서).
+ * 목표 이름은 정한 방식(`storedGoalIncrease`)으로 부르므로 포트폴리오의 진행 중 목표를 본다.
  */
-export function gardenRows(
+export function homeGoalRows(
   plants: readonly PortfolioPlantView[],
-  portfolios: readonly Pick<PortfolioItem, "id" | "accountIds">[],
-  investments: readonly RowAccount[]
-): GardenRow[] {
-  return plants.map((plant) => {
+  portfolios: readonly Pick<PortfolioItem, "id" | "goals">[]
+): { goals: HomeGoalRow[]; withoutGoal: HomeNoGoalRow[] } {
+  const goals: HomeGoalRow[] = [];
+  const withoutGoal: HomeNoGoalRow[] = [];
+  for (const plant of plants) {
+    const base = {
+      portfolioId: plant.portfolioId,
+      name: plant.name || m.home_garden_unnamed_portfolio(),
+      pot: potForPortfolio(plant.portfolioId),
+      kind: plant.kind,
+      needsRebalance: plant.rebalancing === "needs-rebalancing",
+    };
+    if (plant.empty) {
+      withoutGoal.push(base);
+      continue;
+    }
     const portfolio = portfolios.find((p) => p.id === plant.portfolioId);
-    const linked = investments.filter((inv) => portfolio?.accountIds.includes(inv.id));
-    return gardenRow(plant, linked);
-  });
+    const open = portfolio ? openGoalOf(portfolio) : null;
+    const increase = open ? storedGoalIncrease(open) : null;
+    goals.push({
+      ...base,
+      stage: plant.stage,
+      wilt: plant.wilt,
+      rain: plant.rain,
+      ripe: plant.ripe,
+      goalState: plant.goalState,
+      goalPercent: plant.goalPercent,
+      title: increase ? goalIncreaseLabel(increase) : plantStageLabel(plant.kind, plant.stage),
+      remaining: goalRemainingText(plant),
+    });
+  }
+  return { goals: goals.sort(goalOrder), withoutGoal };
 }
 
 // ── 포커스 상태 ────────────────────────────────────────────────────────────

@@ -1,5 +1,4 @@
 import type { InvestmentItem, StockHolding } from "@mobile/features/investments/types/types";
-import { withLiveValues } from "@mobile/features/investments/utils/live-account-value";
 import {
   type StockPricePoint,
   stockPriceKey,
@@ -10,8 +9,11 @@ import type {
   PortfolioAllocation,
   PortfolioItem,
 } from "@mobile/features/portfolio/types/types";
-import { withProgress } from "@mobile/features/portfolio/utils/goal-progress";
-import { portfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
+import { withOpenGoalIncrease, withProgress } from "@mobile/features/portfolio/utils/goal-progress";
+import {
+  type PortfolioPlantView,
+  portfolioPlantView,
+} from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import type { RebalancingSession } from "@mobile/features/rebalancing/types/types";
 import { describe, expect, it } from "vitest";
 import { PLANT_KINDS, POT_COLOR_IDS } from "../plant-3d/plant-options";
@@ -20,8 +22,8 @@ import {
   gardenFocusReducer,
   gardenHandlesBack,
   gardenPlantOptions,
-  gardenRows,
   grownSince,
+  homeGoalRows,
   kindForPortfolio,
   plantConditionLabel,
   plantKindOf,
@@ -276,88 +278,102 @@ describe("plantConditionLabel", () => {
   });
 });
 
-describe("gardenRows", () => {
+describe("homeGoalRows", () => {
   it("is empty without portfolios", () => {
-    expect(gardenRows([], [], [])).toEqual([]);
+    expect(homeGoalRows([], [])).toEqual({ goals: [], withoutGoal: [] });
   });
 
-  it("maps each plant to a list row", () => {
+  it("maps a plant with a goal in progress to a goal row", () => {
     const p = portfolio({ accountIds: ["skewed"] }, { goalAmount: 500_000 });
     const plant = portfolioPlantView(p, [skewed], prices, NOW);
 
-    expect(gardenRows([plant], [p], withLiveValues([skewed], prices))).toEqual([
+    expect(homeGoalRows([plant], [p]).goals).toEqual([
       {
         portfolioId: P,
         name: "안정형",
         stage: 0,
         pot: potForPortfolio(P),
         kind: kindForPortfolio(P),
-        value: 100_000,
         needsRebalance: true,
         wilt: 0,
         rain: 0,
         ripe: false,
-        empty: false,
         goalState: "set",
-        goalAmount: 500_000,
         goalPercent: 20,
-        returnRate: null,
+        title: plantStageLabel(kindForPortfolio(P), 0),
+        remaining: "목표까지 40만원 남았어요",
       },
     ]);
   });
 
-  it("has no goal progress while the plant waits for a goal", () => {
-    const p = portfolio({ accountIds: ["balanced"] });
+  it("names the goal by how it was set", () => {
+    const p = withOpenGoalIncrease(
+      portfolio(
+        { accountIds: ["balanced"] },
+        { stageGoals: [110_000], goalAmount: 110_000, stageBase: 100_000 }
+      ),
+      { mode: "percent", value: 10 }
+    );
     const plant = portfolioPlantView(p, [balanced], prices, NOW);
 
-    const [row] = gardenRows([plant], [p], withLiveValues([balanced], prices));
-
-    expect(row?.goalState).toBe("needs-goal");
-    expect(row?.goalPercent).toBeNull();
+    expect(homeGoalRows([plant], [p]).goals[0]?.title).toBe("+10% 더 모으기");
   });
 
-  it("floors the goal progress", () => {
-    const p = portfolio({ accountIds: ["balanced"] }, { goalAmount: 300_000 });
+  it("puts a portfolio without a goal in progress apart, to set one", () => {
+    const p = portfolio({ accountIds: ["skewed"] });
+    const plant = portfolioPlantView(p, [skewed], prices, NOW);
+
+    expect(homeGoalRows([plant], [p])).toEqual({
+      goals: [],
+      withoutGoal: [
+        {
+          portfolioId: P,
+          name: "안정형",
+          pot: potForPortfolio(P),
+          kind: kindForPortfolio(P),
+          needsRebalance: true,
+        },
+      ],
+    });
+  });
+
+  it("lists reached goals first, then the closest to the goal", () => {
+    const base = portfolioPlantView(portfolio({}, { goalAmount: 1_000_000 }), [], prices, NOW);
+    const row = (
+      portfolioId: string,
+      partial: Partial<PortfolioPlantView>
+    ): PortfolioPlantView => ({
+      ...base,
+      portfolioId,
+      ...partial,
+    });
+    const plants = [
+      row("far", { goalPercent: 10 }),
+      row("near", { goalPercent: 90 }),
+      row("reached", { ripe: true, goalPercent: null, goalState: "ripe" }),
+      row("middle", { goalPercent: 50 }),
+    ];
+
+    expect(homeGoalRows(plants, []).goals.map((g) => g.portfolioId)).toEqual([
+      "reached",
+      "near",
+      "middle",
+      "far",
+    ]);
+  });
+
+  it("says nothing is left once the next step is reached", () => {
+    const p = portfolio({ accountIds: ["balanced"] }, { goalAmount: 100_000 });
     const plant = portfolioPlantView(p, [balanced], prices, NOW);
 
-    expect(gardenRows([plant], [p], withLiveValues([balanced], prices))[0]?.goalPercent).toBe(33);
-  });
-
-  it("shows the return rate of the linked accounts", () => {
-    const a = { ...account("a", [], 1_100_000), principal: 1_000_000 };
-    const b = { ...account("b", [], 1_000_000), principal: 1_000_000 };
-    const other = { ...account("other", []), principal: 1_000_000 };
-    const p = portfolio({ accountIds: ["a", "b"] });
-    const plant = portfolioPlantView(p, [a, b, other], prices, NOW);
-
-    expect(
-      gardenRows([plant], [p], withLiveValues([a, b, other], prices))[0]?.returnRate
-    ).toBeCloseTo(5);
-  });
-
-  it("has no return rate when the linked accounts have no principal", () => {
-    const p = portfolio({ accountIds: ["balanced"] });
-    const plant = portfolioPlantView(p, [balanced], prices, NOW);
-
-    expect(gardenRows([plant], [p], withLiveValues([balanced], prices))[0]?.returnRate).toBeNull();
-  });
-
-  it("has no value for a portfolio without linked accounts", () => {
-    const p = portfolio({ accountIds: ["gone"] });
-    const plant = portfolioPlantView(p, [balanced], prices, NOW);
-
-    const [row] = gardenRows([plant], [p], withLiveValues([balanced], prices));
-
-    expect(row?.value).toBeNull();
-    expect(row?.returnRate).toBeNull();
-    expect(row?.needsRebalance).toBe(false);
+    expect(homeGoalRows([plant], [p]).goals[0]?.remaining).toBeNull();
   });
 
   it("names a portfolio without a name", () => {
     const p = portfolio({ name: "" });
     const plant = portfolioPlantView(p, [], prices, NOW);
 
-    expect(gardenRows([plant], [p], [])[0]?.name).toBe("이름 없는 포트폴리오");
+    expect(homeGoalRows([plant], [p]).withoutGoal[0]?.name).toBe("이름 없는 포트폴리오");
   });
 });
 

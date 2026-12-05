@@ -62,7 +62,7 @@ function celebrationText(plant: GrownPlant): string {
  * 바텀시트 (`GardenSheet`, 머리 = 총 평가금액). 정원은 받침 앞쪽 끝이 영역 세로 가운데에 오게 고정
  * (위쪽 절반에 식물), 시트는 처음에 그 아래까지 올라오고, 끌면 정원은 그대로 둔 채 시트가 덮는다.
  *
- * - 정원 전체: 목록은 전체 포트폴리오 (식물을 누르거나 행을 누르면 그 식물로 다가간다)
+ * - 정원 전체: 목록은 진행 중 목표와 목표를 정하지 않은 포트폴리오 (식물을 누르면 그 식물로 다가간다)
  * - 포커스: 카메라가 그 식물로 다가가고, 목록은 그 포트폴리오 요약 + 종목
  * - 되돌리기: 정원 빈 곳 탭, 목록의 "정원 전체", 뒤로가기 (스택의 루트 뒤로가기 — Android 시스템
  *   뒤로가기 포함, `stack-control.ts` 의 `setRootBack`). 포커스는 정원 창 카메라와 이어진 화면 안
@@ -232,6 +232,7 @@ export function HomeMobile() {
             portfolios={portfolios}
             investments={investments}
             onOpenPortfolio={(id) => push("PortfolioDetail", { id })}
+            onSetGoal={(id) => push("PortfolioGoalNew", { id })}
             onPlantFirstSeed={plantFirstSeed}
           />
         </GardenSheet>

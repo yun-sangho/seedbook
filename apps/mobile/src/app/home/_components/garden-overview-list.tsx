@@ -3,7 +3,6 @@ import {
   IconArrowClockwiseCircularFill,
   IconCheckmarkCircleFill,
   IconChevronRightLine,
-  IconPlusLine,
 } from "@karrotmarket/react-monochrome-icon";
 import { switchTab } from "@mobile/app/_stack/stack-control";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
@@ -12,10 +11,10 @@ import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
 import { RebalanceMark } from "@mobile/features/garden/components/rebalance-mark";
 import { PLANT_STAGES } from "@mobile/features/garden/plant-3d/plant-options";
 import {
-  type GardenRow,
-  gardenRows,
+  type HomeGoalRow,
+  type HomeNoGoalRow,
+  homeGoalRows,
   plantConditionLabel,
-  plantStageLabel,
 } from "@mobile/features/garden/utils/garden-home";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import { summarizeAccounts } from "@mobile/features/investments/utils/summarize-accounts";
@@ -26,7 +25,6 @@ import { useRebalancingHomeTab } from "@mobile/features/rebalancing/stores/rebal
 import { useRebalancingStore } from "@mobile/features/rebalancing/stores/rebalancing-store";
 import { inProgressBanner } from "@mobile/features/rebalancing/utils/in-progress-banner";
 import { useCopyVersion } from "@mobile/lib/live-copy";
-import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { ActionableCallout } from "@mobile/seed-design/ui/callout";
 import { List, ListButtonItem, ListDivider } from "@mobile/seed-design/ui/list";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
@@ -36,11 +34,38 @@ import { Divider, Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
-/** 이름 아래 단계 + 상태 (시듦·비). 막대는 같은 상태를 다시 말하지 않는다. */
-function stageLabel(row: GardenRow): string {
-  const stage = plantStageLabel(row.kind, row.stage, row.empty);
+/** 이름 아래 목표 이름 + 상태 (시듦·비). 막대는 같은 상태를 다시 말하지 않는다. */
+function goalLabel(row: HomeGoalRow): string {
   const condition = plantConditionLabel(row);
-  return condition ? `${stage} · ${condition}` : stage;
+  return condition ? `${row.title} · ${condition}` : row.title;
+}
+
+/** 식물 아이콘 + 리밸런싱이 필요하면 `!` 배지. */
+function PlantPrefix({
+  row,
+  stage,
+}: {
+  row: HomeNoGoalRow & Partial<Pick<HomeGoalRow, "ripe" | "rain">>;
+  stage: HomeGoalRow["stage"] | null;
+}) {
+  return (
+    <span className="relative">
+      <PlantAvatar
+        stage={PLANT_STAGES[stage ?? 0]}
+        pot={row.pot}
+        kind={row.kind}
+        ripe={row.ripe ?? false}
+        empty={stage === null}
+        rain={row.rain ?? 0}
+        size={44}
+      />
+      {row.needsRebalance && (
+        <span className="absolute -top-[var(--seed-dimension-x0_5)] -right-[var(--seed-dimension-x0_5)]">
+          <RebalanceMark size={16} />
+        </span>
+      )}
+    </span>
+  );
 }
 
 /**
@@ -90,31 +115,32 @@ export function GardenTotalHeader({
 }
 
 /**
- * 정원 전체일 때의 목록: 총 평가금액·리밸런싱 이어하기, 그리고 포트폴리오 식물마다 한 행.
- * 행을 누르면 포트폴리오 상세로 간다. 포트폴리오가 없으면 포트폴리오 만들기.
+ * 정원 전체일 때의 목록: 리밸런싱 이어하기, 진행 중 목표 (포트폴리오마다 하나 — 이룬 목표 먼저, 진행률 높은 순, 누르면
+ * 포트폴리오 상세의 목표 탭), 그 아래 목표를 정하지 않은 포트폴리오 (누르면 목표 정하기). 포트폴리오 목록은 포트폴리오 탭에
+ * 있다. 포트폴리오가 없으면 포트폴리오 만들기.
  */
 export function GardenOverviewList({
   plants,
   portfolios,
   investments,
   onOpenPortfolio,
+  onSetGoal,
   onPlantFirstSeed,
 }: {
   plants: PortfolioPlantView[];
   portfolios: PortfolioItem[];
   investments: InvestmentItem[];
   onOpenPortfolio: (portfolioId: string) => void;
+  onSetGoal: (portfolioId: string) => void;
   onPlantFirstSeed: () => void;
 }) {
   const copyVersion = useCopyVersion();
   const { push } = useFlow();
-  // 저장된 평가금액이 아니라 지금 시세로 다시 계산한 금액 (계좌 상세와 같은 값).
-  const liveInvestments = useLiveAccounts(investments);
-  // 행·배너에 카탈로그 문구(이름 없는 포트폴리오·계좌, 진행 문구)가 들어가 문구가 바뀌면 다시 만든다.
+  // 행에 카탈로그 문구(이름 없는 포트폴리오, 목표 이름·남은 금액)가 들어가 문구가 바뀌면 다시 만든다.
   // biome-ignore lint/correctness/useExhaustiveDependencies: copyVersion 은 받은 문구로 다시 만들기 위한 의존성
-  const rows = useMemo(
-    () => gardenRows(plants, portfolios, liveInvestments),
-    [copyVersion, plants, portfolios, liveInvestments]
+  const { goals, withoutGoal } = useMemo(
+    () => homeGoalRows(plants, portfolios),
+    [copyVersion, plants, portfolios]
   );
 
   const sessions = useRebalancingStore((s) => s.sessions);
@@ -153,100 +179,102 @@ export function GardenOverviewList({
         </div>
       )}
 
-      {rows.length === 0 ? (
+      {plants.length === 0 ? (
         <ResultSection
           title={m.home_garden_first_title()}
           primaryActionProps={{ children: m.home_garden_first_action(), onClick: onPlantFirstSeed }}
         />
       ) : (
         <>
-          <p className="t3-regular text-fg-neutral-subtle flex h-x10 items-center px-x4">
-            {m.home_garden_portfolio_count({ count: rows.length })}
-          </p>
-          <List>
-            {rows.map((row) => (
-              <Fragment key={row.portfolioId}>
-                <ListDivider inset />
-                <ListButtonItem
-                  onClick={() => onOpenPortfolio(row.portfolioId)}
-                  aria-label={m.home_garden_row_label({ name: row.name })}
-                  className="min-w-0"
-                  // 제목·단계·막대가 행 너비를 다 쓰게 (SEED 레시피는 왼쪽 정렬로 글자 너비만큼). 레시피 CSS 가
-                  // Tailwind 유틸리티보다 앞서 inline style 로 둔다.
-                  style={{ alignItems: "stretch" }}
-                  prefix={
-                    <span className="relative">
-                      <PlantAvatar
-                        stage={PLANT_STAGES[row.stage]}
-                        pot={row.pot}
-                        kind={row.kind}
-                        ripe={row.ripe}
-                        empty={row.empty}
-                        rain={row.rain}
-                        size={44}
-                      />
-                      {row.needsRebalance && (
-                        <span className="absolute -top-[var(--seed-dimension-x0_5)] -right-[var(--seed-dimension-x0_5)]">
-                          <RebalanceMark size={16} />
+          {goals.length > 0 && (
+            <>
+              <p className="t3-regular text-fg-neutral-subtle flex h-x10 items-center px-x4">
+                {m.home_garden_goal_count({ count: goals.length })}
+              </p>
+              <List>
+                {goals.map((row) => (
+                  <Fragment key={row.portfolioId}>
+                    <ListDivider inset />
+                    <GoalRow row={row} onOpen={() => onOpenPortfolio(row.portfolioId)} />
+                  </Fragment>
+                ))}
+              </List>
+            </>
+          )}
+          {withoutGoal.length > 0 && (
+            <>
+              {goals.length > 0 && <Divider />}
+              <p className="t3-regular text-fg-neutral-subtle flex h-x10 items-center px-x4">
+                {m.home_garden_no_goal_title()}
+              </p>
+              <List>
+                {withoutGoal.map((row) => (
+                  <Fragment key={row.portfolioId}>
+                    <ListDivider inset />
+                    <ListButtonItem
+                      onClick={() => onSetGoal(row.portfolioId)}
+                      aria-label={m.home_garden_set_goal_label({ name: row.name })}
+                      prefix={<PlantPrefix row={row} stage={null} />}
+                      title={<span className="t5-bold block min-w-0 truncate">{row.name}</span>}
+                      suffix={
+                        <span className="flex items-center gap-x1">
+                          <span className="t4-bold text-fg-brand">{m.home_garden_set_goal()}</span>
+                          <Icon svg={<IconChevronRightLine />} size="x4" color="fg.neutralSubtle" />
                         </span>
-                      )}
-                    </span>
-                  }
-                  // 식물 이름이 붙으면 길어져 제목은 한 줄을 다 쓰고, 단계·상태는 그 아래 줄에.
-                  title={<span className="t5-bold block min-w-0 truncate">{row.name}</span>}
-                  detail={
-                    <span className="block w-full min-w-0">
-                      <span
-                        className={`t3-regular block truncate ${row.wilt > 0 && !row.ripe ? "text-fg-warning" : "text-fg-neutral-subtle"}`}
-                      >
-                        {stageLabel(row)}
-                      </span>
-                      <GoalBar
-                        className="mt-x1_5"
-                        stage={row.stage}
-                        goalState={row.goalState}
-                        goalPercent={row.goalPercent}
-                        wilt={row.wilt}
-                        rain={row.rain}
-                        ariaLabel={m.home_garden_row_goal_label({ name: row.name })}
-                      />
-                    </span>
-                  }
-                  suffix={
-                    <span className="pl-x2 text-right">
-                      {row.value === null ? (
-                        <span className="t3-regular text-fg-neutral-subtle">
-                          {m.home_garden_row_no_account()}
-                        </span>
-                      ) : (
-                        <>
-                          <span className="t5-bold text-fg-neutral block tabular-nums">
-                            {numberToKorean(row.value) || m.home_garden_zero_won()}
-                          </span>
-                          {row.returnRate !== null && (
-                            <span
-                              className={`t3-medium mt-x0_5 block tabular-nums ${profitToneClass(row.returnRate)}`}
-                            >
-                              {formatReturnRate(row.returnRate)}
-                            </span>
-                          )}
-                        </>
-                      )}
-                    </span>
-                  }
-                />
-              </Fragment>
-            ))}
-          </List>
-          <Divider />
-          <div className="flex flex-wrap justify-center gap-x2 pt-x4">
-            <ActionButton variant="ghost" size="medium" onClick={onPlantFirstSeed}>
-              <Icon svg={<IconPlusLine />} />
-              {m.home_garden_add_portfolio()}
-            </ActionButton>
-          </div>
+                      }
+                    />
+                  </Fragment>
+                ))}
+              </List>
+            </>
+          )}
         </>
       )}
     </div>
+  );
+}
+
+/** 진행 중 목표 한 줄: 포트폴리오 이름, 목표 이름·상태, 목표 도달 막대와 남은 금액, 오른쪽에 진행률. */
+function GoalRow({ row, onOpen }: { row: HomeGoalRow; onOpen: () => void }) {
+  const showPercent = row.goalState === "set" && row.goalPercent !== null;
+  return (
+    <ListButtonItem
+      onClick={onOpen}
+      aria-label={m.home_garden_row_label({ name: row.name })}
+      className="min-w-0"
+      // 제목·목표·막대가 행 너비를 다 쓰게 (SEED 레시피는 왼쪽 정렬로 글자 너비만큼). 레시피 CSS 가
+      // Tailwind 유틸리티보다 앞서 inline style 로 둔다.
+      style={{ alignItems: "stretch" }}
+      prefix={<PlantPrefix row={row} stage={row.stage} />}
+      title={<span className="t5-bold block min-w-0 truncate">{row.name}</span>}
+      detail={
+        <span className="block w-full min-w-0">
+          <span
+            className={`t3-regular block truncate ${row.wilt > 0 && !row.ripe ? "text-fg-warning" : "text-fg-neutral-subtle"}`}
+          >
+            {goalLabel(row)}
+          </span>
+          <GoalBar
+            className="mt-x1_5"
+            stage={row.stage}
+            goalState={row.goalState}
+            goalPercent={row.goalPercent}
+            wilt={row.wilt}
+            rain={row.rain}
+            ariaLabel={m.home_garden_row_goal_label({ name: row.name })}
+          />
+          {row.remaining && (
+            <span className="t3-regular text-fg-neutral-muted mt-x1_5 block truncate tabular-nums">
+              {row.remaining}
+            </span>
+          )}
+        </span>
+      }
+      suffix={
+        showPercent && (
+          <span className="t5-bold text-fg-neutral pl-x2 tabular-nums">{row.goalPercent}%</span>
+        )
+      }
+    />
   );
 }

@@ -2,10 +2,8 @@ import { useState } from "react";
 import { IconChevronRightLine } from "@karrotmarket/react-monochrome-icon";
 import { GoalBar } from "@mobile/features/garden/components/goal-bar";
 import { plantConditionLabel, plantStageLabel } from "@mobile/features/garden/utils/garden-home";
-import {
-  GOAL_INCREASE_UNIT,
-  type GoalIncreaseValue,
-} from "@mobile/features/portfolio/utils/goal-presets";
+import { goalIncreaseLabel, goalRemainingText } from "@mobile/features/portfolio/utils/goal-labels";
+import type { GoalIncreaseValue } from "@mobile/features/portfolio/utils/goal-presets";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { cn } from "@mobile/lib/utils";
@@ -108,10 +106,10 @@ function PlantSummary({
   const title = plant.ripe
     ? m.portfolios_detail_plant_ripe()
     : increase && !plant.empty
-      ? increaseLabel(increase)
+      ? goalIncreaseLabel(increase)
       : plantStageLabel(plant.kind, plant.stage, plant.empty);
   const showPercent = plant.goalState === "set" && plant.goalPercent !== null;
-  const remaining = remainingText(plant);
+  const remaining = goalRemainingText(plant);
   return (
     <div className="px-x4 pt-x1 pb-x3">
       <div className="flex items-baseline justify-between gap-x2">
@@ -166,36 +164,6 @@ function PlantSummary({
       )}
     </div>
   );
-}
-
-/** 목표를 정한 방식대로 — "+10% 더 모으기"·"+100만원 더 모으기". */
-function increaseLabel(increase: GoalIncreaseValue): string {
-  return increase.mode === "percent"
-    ? m.portfolios_detail_plant_increase_percent({
-        percent: increase.value.toLocaleString("ko-KR", { maximumFractionDigits: 2 }),
-      })
-    : m.portfolios_detail_plant_increase_amount({
-        amount: numberToKorean(increase.value * GOAL_INCREASE_UNIT),
-      });
-}
-
-/**
- * 막대 아래 남은 금액 — "다음 단계 1,050만원까지 84만원 남았어요" (다음 단계가 마지막이면 "목표까지"). 목표가 없거나
- * 금액은 닿았는데 기준을 벗어나 자라지 못하면 없다 (막대가 "비중을 맞추면 자라요" 라고 말한다).
- */
-function remainingText(plant: PortfolioPlantView): string | null {
-  const { goalAmount, finalGoalAmount, remainingToNextStage } = plant;
-  if (goalAmount === null || finalGoalAmount === null || remainingToNextStage === null) return null;
-  if (remainingToNextStage <= 0) return null;
-  const to =
-    goalAmount < finalGoalAmount
-      ? m.portfolios_detail_plant_to_next_stage({ amount: numberToKorean(goalAmount) })
-      : m.portfolios_detail_plant_to_goal();
-  return m.portfolios_detail_plant_remaining({
-    target: to,
-    amount:
-      numberToKorean(remainingToNextStage) || m.portfolios_detail_plant_remaining_under_unit(),
-  });
 }
 
 /**

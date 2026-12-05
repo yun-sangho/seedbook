@@ -78,6 +78,22 @@ function harvestedPortfolio(): PortfolioItem {
 }
 
 describe("GardenOverviewList", () => {
+  function renderList(
+    plants: PortfolioPlantView[],
+    handlers: { onOpenPortfolio?: (id: string) => void; onSetGoal?: (id: string) => void } = {}
+  ) {
+    render(
+      <GardenOverviewList
+        plants={plants}
+        portfolios={[]}
+        investments={[]}
+        onOpenPortfolio={handlers.onOpenPortfolio ?? noop}
+        onSetGoal={handlers.onSetGoal ?? noop}
+        onPlantFirstSeed={noop}
+      />
+    );
+  }
+
   it("offers to plant the first seed when there are no portfolios", () => {
     const onPlantFirstSeed = vi.fn();
     render(
@@ -86,6 +102,7 @@ describe("GardenOverviewList", () => {
         portfolios={[]}
         investments={[]}
         onOpenPortfolio={noop}
+        onSetGoal={noop}
         onPlantFirstSeed={onPlantFirstSeed}
       />
     );
@@ -95,135 +112,110 @@ describe("GardenOverviewList", () => {
     expect(onPlantFirstSeed).toHaveBeenCalled();
   });
 
-  it("opens the portfolio of a tapped row", () => {
-    const onOpenPortfolio = vi.fn();
-    render(
-      <GardenOverviewList
-        plants={[plant({ rebalancing: "needs-rebalancing" })]}
-        portfolios={[]}
-        investments={[]}
-        onOpenPortfolio={onOpenPortfolio}
-        onPlantFirstSeed={noop}
-      />
-    );
+  it("counts the goals in progress", () => {
+    renderList([plant({ portfolioId: "p1" }), plant({ portfolioId: "p2", name: "성장형" })]);
 
-    fireEvent.click(screen.getByRole("button", { name: "안정형 포트폴리오 보기" }));
+    expect(screen.getByText("진행 중인 목표 2개")).toBeTruthy();
+  });
+
+  it("opens the portfolio of a tapped goal", () => {
+    const onOpenPortfolio = vi.fn();
+    renderList([plant({ rebalancing: "needs-rebalancing" })], { onOpenPortfolio });
+
+    fireEvent.click(screen.getByRole("button", { name: "안정형 목표 보기" }));
 
     expect(onOpenPortfolio).toHaveBeenCalledWith("p1");
     expect(screen.getByRole("img", { name: "기준 벗어남" })).toBeTruthy();
-    expect(screen.getByText("연결 계좌 없음")).toBeTruthy();
   });
 
-  function renderRow(partial: Partial<PortfolioPlantView>) {
-    render(
-      <GardenOverviewList
-        plants={[plant(partial)]}
-        portfolios={[]}
-        investments={[]}
-        onOpenPortfolio={noop}
-        onPlantFirstSeed={noop}
-      />
-    );
-  }
+  it("shows the progress and what is left, not the value", () => {
+    renderList([
+      plant({
+        value: 750_000,
+        goalAmount: 1_000_000,
+        finalGoalAmount: 1_000_000,
+        goalPercent: 75,
+        remainingToNextStage: 250_000,
+      }),
+    ]);
 
-  it("shows the growth stage next to the name", () => {
-    renderRow({ stage: 0, goalAmount: 1_000_000 });
+    const row = screen.getByRole("button", { name: "안정형 목표 보기" }).closest("li");
+    expect(row?.textContent).toContain("75%");
+    expect(row?.textContent).toContain("목표까지 25만원 남았어요");
+    expect(row?.textContent).not.toContain("75만원");
+    expect(
+      screen.getByRole("progressbar", { name: "안정형 목표 도달" }).getAttribute("aria-valuenow")
+    ).toBe("75");
+  });
 
-    const row = screen.getByRole("button", { name: "안정형 포트폴리오 보기" });
+  it("names the growth stage of a goal set without a known way", () => {
+    renderList([plant({ stage: 0 })]);
+
+    const row = screen.getByRole("button", { name: "안정형 목표 보기" });
     expect(row.textContent).toContain("안정형씨앗");
   });
 
-  it("says in one line that a portfolio without a goal has no goal yet", () => {
-    renderRow({ stage: 0, goalState: "needs-goal", goalAmount: null, empty: true });
+  it("says a reached goal is reached, without a percent", () => {
+    renderList([plant({ ripe: true, goalState: "ripe", goalPercent: null, stage: 4 })]);
 
-    const row = screen.getByRole("button", { name: "안정형 포트폴리오 보기" });
-    expect(row.textContent).toContain("안정형아직 설정된 목표가 없어요");
-    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByText("목표를 달성했어요")).toBeTruthy();
+    expect(screen.queryByText(/\d+%$/)).toBeNull();
   });
 
-  it("fills the goal bar with the progress toward the goal", () => {
-    renderRow({ value: 750_000, goalAmount: 900_000, finalGoalAmount: 1_000_000, goalPercent: 75 });
+  it("names a wilting plant and the rain next to the goal", () => {
+    renderList([plant({ wilt: 0.7, rain: 0.2 })]);
 
-    const bar = screen.getByRole("progressbar", { name: "안정형 목표 도달" });
-    expect(bar.getAttribute("aria-valuenow")).toBe("75");
-    expect(screen.queryByText("75%")).toBeNull();
-  });
-
-  it("shows no bar and no second line under a seed without a goal", () => {
-    renderRow({ stage: 0, goalState: "needs-goal", goalAmount: null, empty: true });
-
-    expect(screen.queryByRole("progressbar")).toBeNull();
-    expect(screen.queryByText("목표를 더하면 씨앗을 심어요")).toBeNull();
-  });
-
-  it("fills the bar when the goal was just reached", () => {
-    renderRow({ stage: 1, goalState: "needs-goal", goalAmount: null });
-
-    expect(
-      screen.getByRole("progressbar", { name: "안정형 목표 도달" }).getAttribute("aria-valuenow")
-    ).toBe("100");
-    expect(screen.getByText("목표 달성!")).toBeTruthy();
-  });
-
-  it("names a wilting plant and the rain next to the stage", () => {
-    renderRow({ wilt: 0.7, rain: 0.2 });
-
-    const row = screen.getByRole("button", { name: "안정형 포트폴리오 보기" });
+    const row = screen.getByRole("button", { name: "안정형 목표 보기" });
     expect(row.textContent).toContain("새싹 · 시들해요 · 비가 와요");
-  });
-
-  it("names the rain once, not again beside the bar", () => {
-    renderRow({ rain: 0.2 });
-
-    const row = screen.getByRole("button", { name: "안정형 포트폴리오 보기" });
     expect(row.textContent?.match(/비가 와요/g)).toHaveLength(1);
   });
 
-  it("gives the portfolio name its own line, apart from the stage", () => {
-    renderRow({ rain: 1, wilt: 1 });
+  it("offers to set a goal for a portfolio without one", () => {
+    const onSetGoal = vi.fn();
+    renderList(
+      [
+        plant({ portfolioId: "p1" }),
+        plant({
+          portfolioId: "p2",
+          name: "성장형",
+          stage: 0,
+          goalState: "needs-goal",
+          goalAmount: null,
+          goalPercent: null,
+          empty: true,
+        }),
+      ],
+      { onSetGoal }
+    );
 
-    const title = screen.getByText("안정형");
-    expect(title.parentElement?.textContent).toBe("안정형");
+    expect(screen.getByText("목표를 정하지 않은 포트폴리오")).toBeTruthy();
+    expect(screen.getByText("진행 중인 목표 1개")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "성장형 목표 정하기" }));
+
+    expect(onSetGoal).toHaveBeenCalledWith("p2");
   });
 
-  it("names a ferns' stages", () => {
-    renderRow({ kind: "fern", stage: 3 });
+  it("shows only the portfolios to set goals for when no goal is in progress", () => {
+    renderList([
+      plant({ goalState: "needs-goal", goalAmount: null, goalPercent: null, empty: true }),
+    ]);
 
-    expect(screen.getByRole("button", { name: "안정형 포트폴리오 보기" }).textContent).toContain(
-      "고사리"
-    );
+    expect(screen.queryByText(/진행 중인 목표/)).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByRole("button", { name: "안정형 목표 정하기" })).toBeTruthy();
+  });
+
+  it("does not list portfolios by value or offer to add one", () => {
+    renderList([plant({ value: 11_000_000 })]);
+
+    expect(screen.queryByText("1,100만원")).toBeNull();
+    expect(screen.queryByRole("button", { name: "포트폴리오 추가" })).toBeNull();
   });
 
   it("has no basket even after a harvest", () => {
     usePortfolioStore.setState({ portfolios: [harvestedPortfolio()] });
-    renderRow({});
+    renderList([plant({})]);
 
     expect(screen.queryByRole("button", { name: /바구니/ })).toBeNull();
-  });
-
-  it("shows the value and return rate of a linked portfolio", () => {
-    const account = {
-      id: "a1",
-      accountName: "ISA",
-      accountKind: "isa",
-      principal: 10_000_000,
-      holdings: [],
-      cashItems: [{ id: "c1", label: "예수금", amount: 11_000_000 }],
-      color: "#000",
-    } as const;
-    render(
-      <GardenOverviewList
-        plants={[plant({ value: 11_000_000 })]}
-        portfolios={[{ id: "p1", accountIds: ["a1"] } as never]}
-        investments={[account as never]}
-        onOpenPortfolio={noop}
-        onPlantFirstSeed={noop}
-      />
-    );
-
-    // 금액은 SEED 리스트 행의 오른쪽 칸(suffix)이라 누르는 버튼 밖, 같은 행(li) 안에 있다.
-    const row = screen.getByRole("button", { name: "안정형 포트폴리오 보기" }).closest("li");
-    expect(row?.textContent).toContain("1,100만원");
-    expect(row?.textContent).toContain("+10.00%");
   });
 });
