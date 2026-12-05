@@ -459,7 +459,6 @@ export function GoalNewForm({
               }}
               errorMessage={goalError}
               base={base}
-              autoFocus
             />
           </>
         )}
@@ -479,7 +478,6 @@ export function GoalNewForm({
                 aria-label={m.portfolios_goal_wish()}
                 placeholder={m.portfolios_goal_new_wish_placeholder()}
                 maxLength={WISH_MAX_LENGTH}
-                autoFocus
               />
             </TextField>
           </>

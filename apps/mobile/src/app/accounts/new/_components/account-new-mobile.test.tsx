@@ -76,6 +76,16 @@ beforeEach(() => {
 });
 
 describe("AccountNewForm", () => {
+  it("does not focus the name field when the name step opens, so the keyboard stays down", () => {
+    render(<Form start="name" initial={{ ...initialAccountDraft(null), kind: "isa" }} />);
+    expect(document.activeElement).not.toBe(screen.getByRole("textbox", { name: "계좌 이름" }));
+  });
+
+  it("does not focus the cash field when the cash step opens", () => {
+    render(<Form start="cash" initial={{ ...initialAccountDraft(null), kind: "isa" }} />);
+    expect(document.activeElement).not.toBe(screen.getByRole("textbox"));
+  });
+
   it("asks the kind first and does not go on until one is picked", () => {
     render(<Form />);
     expect(screen.getByText("어떤 계좌인가요?")).toBeTruthy();

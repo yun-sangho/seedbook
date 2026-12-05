@@ -71,6 +71,15 @@ beforeEach(() => {
 });
 
 describe("PortfolioNewForm", () => {
+  it("does not focus the name field when the name step opens, so the keyboard stays down", async () => {
+    render(<Form />);
+    // 예전에는 다음 프레임에 이름 칸에 포커스를 줬다 — 프레임이 지난 뒤에도 포커스가 없어야 한다.
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(document.activeElement).not.toBe(
+      screen.getByRole("textbox", { name: "포트폴리오 이름" })
+    );
+  });
+
   it("asks the name first and does not go on until a name is written", () => {
     render(<Form />);
     expect(screen.getByText("포트폴리오 이름을 지어 주세요")).toBeTruthy();
