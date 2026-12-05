@@ -37,8 +37,13 @@ const APP_PAGE_PATTERNS = [
   /^\/home\/notifications\/delete$/,
   /^\/accounts$/,
   /^\/accounts\/[^/]+$/,
+  // 그달 총액 (총 평가금액의 달) · 계좌의 그달 기록 (계좌 "기록" 탭의 달).
+  /^\/accounts\/total\/[^/]+$/,
+  /^\/accounts\/[^/]+\/records\/[^/]+$/,
   /^\/portfolios$/,
   /^\/portfolios\/[^/]+$/,
+  // 포트폴리오의 그달 기록 (포트폴리오 "기록" 탭의 달).
+  /^\/portfolios\/[^/]+\/records\/[^/]+$/,
   // 포트폴리오의 지난 목표 목록 (목표 탭의 "지난 목표 보기").
   /^\/portfolios\/[^/]+\/goals$/,
   // 포트폴리오의 목표 하나 (지난 목표 목록에서 누르면) · 목표 만들기(`/goals/new`).

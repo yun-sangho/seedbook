@@ -6,7 +6,7 @@ const stock = { market: "KOSPI", ticker: "005930", name: "삼성전자" };
 
 describe("accountRecordTitle", () => {
   it.each([
-    [{ kind: "auto", ...names } as const, "자동 반영"],
+    [{ kind: "auto", ...names } as const, "일별 기록"],
     [
       { kind: "quantity_changed", ...stock, before: 3, after: 5, ...names } as const,
       "삼성전자 3주 → 5주",

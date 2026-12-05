@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { __resetAccountForTests, activateAccount } from "@mobile/lib/account-storage";
-import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { latestFirst, readValueRecordSlice, usePagedValueRecords } from "./account-value-records";
+import {
+  latestFirst,
+  monthWithPrevious,
+  readTotalValueRecords,
+  readValueRecordSlice,
+} from "./account-value-records";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "33333333-3333-4333-8333-333333333333";
@@ -62,9 +66,9 @@ describe("readValueRecordSlice — local", () => {
   });
 
   it("reads the asked account's device lines for the monthly view without the server", async () => {
-    const { records } = await readValueRecordSlice(
+    const records = await readValueRecordSlice(
       { only: "accounts", id: A },
-      { subjectId: A, view: "monthly" },
+      { view: "monthly" },
       "local"
     );
 
@@ -72,24 +76,25 @@ describe("readValueRecordSlice — local", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("pages the device lines latest first after the cursor", async () => {
-    const subject = { only: "accounts", id: A } as const;
-    const first = await readValueRecordSlice(
-      subject,
-      { subjectId: A, view: "page", before: null, limit: 2 },
-      "local"
-    );
-    const last = first.records.at(-1)!;
-    const second = await readValueRecordSlice(
-      subject,
-      { subjectId: A, view: "page", before: last, limit: 2 },
+  it("reads the asked account's month and its last line before it from the device", async () => {
+    storeLocal([
+      line(id(1), "2026-10-20T00:00:00.000Z"),
+      line(id(2), "2026-10-31T14:00:00.000Z"),
+      // 11/1 00:30 KST — 11월.
+      line(id(3), "2026-10-31T15:30:00.000Z"),
+      line(id(4), "2026-11-10T00:00:00.000Z", B),
+      // 12/1 00:30 KST — 12월.
+      line(id(5), "2026-11-30T15:30:00.000Z"),
+    ]);
+
+    const records = await readValueRecordSlice(
+      { only: "accounts", id: A },
+      { view: "month", month: "2026-11" },
       "local"
     );
 
-    expect(first.records.map((r) => r.id)).toEqual([id(3), id(2)]);
-    expect(first.hasMore).toBe(true);
-    expect(second.records.map((r) => r.id)).toEqual([id(1)]);
-    expect(second.hasMore).toBe(false);
+    expect(records.map((r) => r.id)).toEqual([id(2), id(3)]);
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 
@@ -100,9 +105,9 @@ describe("readValueRecordSlice — cloud", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const { records } = await readValueRecordSlice(
+    const records = await readValueRecordSlice(
       { only: "accounts", id: A },
-      { subjectId: A, view: "monthly" },
+      { view: "monthly" },
       "cloud"
     );
 
@@ -116,28 +121,22 @@ describe("readValueRecordSlice — cloud", () => {
     });
   });
 
-  it("asks for a portfolio's page after the cursor and reads whether more follow", async () => {
-    const fetchMock = vi.fn(async (_url: string) => json({ portfolios: [], hasMore: true }));
+  it("asks for a portfolio's month", async () => {
+    const fetchMock = vi.fn(async (_url: string) => json({ portfolios: [] }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const page = await readValueRecordSlice(
+    await readValueRecordSlice(
       { only: "portfolios", id: P },
-      {
-        subjectId: P,
-        view: "page",
-        before: { occurredAt: "2026-11-24T00:00:00.000Z", id: id(1) },
-        limit: 30,
-      },
+      { view: "month", month: "2026-11" },
       "cloud"
     );
 
-    expect(page.hasMore).toBe(true);
     const url = new URL(fetchMock.mock.calls[0]![0], "http://x");
     expect(Object.fromEntries(url.searchParams)).toEqual({
       only: "portfolios",
       portfolioId: P,
-      limit: "30",
-      before: `2026-11-24T00:00:00.000Z_${id(1)}`,
+      view: "month",
+      month: "2026-11",
     });
   });
 
@@ -148,52 +147,71 @@ describe("readValueRecordSlice — cloud", () => {
     );
 
     await expect(
-      readValueRecordSlice(
-        { only: "accounts", id: null },
-        { subjectId: null, view: "monthly" },
-        "cloud"
-      )
+      readValueRecordSlice({ only: "accounts", id: null }, { view: "monthly" }, "cloud")
     ).rejects.toThrow("500");
   });
 });
 
-describe("usePagedValueRecords", () => {
-  // local 모드 (기본) — 기기 기록 35줄을 30줄씩.
-  beforeEach(() => {
+describe("monthWithPrevious", () => {
+  const monthOf = (r: { at: string }) => r.at.slice(0, 7);
+  const subjectOf = (r: { s: string }) => r.s;
+
+  it("keeps the month's lines and each subject's last line before it", () => {
+    const lines = [
+      { s: "a", at: "2026-09-30" },
+      { s: "a", at: "2026-10-31" },
+      { s: "b", at: "2026-10-01" },
+      { s: "a", at: "2026-11-02" },
+      { s: "a", at: "2026-12-01" },
+    ];
+
+    expect(monthWithPrevious(lines, "2026-11", monthOf, subjectOf)).toEqual([
+      { s: "a", at: "2026-10-31" },
+      { s: "b", at: "2026-10-01" },
+      { s: "a", at: "2026-11-02" },
+    ]);
+  });
+
+  it("is empty when nothing is in or before the month", () => {
+    expect(
+      monthWithPrevious([{ s: "a", at: "2026-12-01" }], "2026-11", monthOf, subjectOf)
+    ).toEqual([]);
+  });
+});
+
+describe("readTotalValueRecords", () => {
+  const total = (date: string) => ({
+    date,
+    occurredAt: `${date}T05:00:00.000Z`,
+    totalValue: 1,
+    principal: 0,
+    detail: { parts: { investments: { value: 1, principal: 0 } } },
+  });
+
+  it("reads the device month and the day before it in local mode", async () => {
     vi.stubGlobal("fetch", vi.fn());
-    storeLocal(
-      Array.from({ length: 35 }, (_, i) =>
-        line(id(i), new Date(Date.UTC(2026, 10, 1, i)).toISOString())
-      )
+    localStorage.setItem(
+      "total-value-records-storage",
+      JSON.stringify({
+        state: { records: ["2026-10-30", "2026-10-31", "2026-11-01", "2026-12-01"].map(total) },
+        version: 1,
+      })
     );
+
+    const records = await readTotalValueRecords({ view: "month", month: "2026-11" }, "local");
+
+    expect(records.map((r) => r.date)).toEqual(["2026-10-31", "2026-11-01"]);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
-  const subject = { only: "accounts", id: A } as const;
+  it("asks the server for the monthly totals in cloud mode", async () => {
+    const fetchMock = vi.fn(async (_url: string) => json({ totals: [total("2026-11-30")] }));
+    vi.stubGlobal("fetch", fetchMock);
 
-  it("reads nothing until the all view is shown", async () => {
-    const { result } = renderHook(() => usePagedValueRecords(subject, false));
+    const records = await readTotalValueRecords({ view: "monthly" }, "cloud");
 
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(result.current.status).toBe("loading");
-  });
-
-  it("reads the latest page first and adds the next page on loadMore", async () => {
-    const { result } = renderHook(() => usePagedValueRecords(subject, true));
-
-    await waitFor(() => expect(result.current.status).toBe("ready"));
-    const first = result.current;
-    if (first.status !== "ready") throw new Error("not ready");
-    expect(first.records).toHaveLength(30);
-    expect(first.records[0]!.id).toBe(id(34));
-    expect(first.hasMore).toBe(true);
-
-    act(() => result.current.loadMore());
-    await waitFor(() => {
-      const s = result.current;
-      expect(s.status === "ready" && s.records.length).toBe(35);
-    });
-    const second = result.current;
-    expect(second.status === "ready" && second.hasMore).toBe(false);
-    expect(second.status === "ready" && second.records.at(-1)!.id).toBe(id(0));
+    expect(records).toHaveLength(1);
+    const url = new URL(fetchMock.mock.calls[0]![0], "http://x");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ only: "totals", view: "monthly" });
   });
 });

@@ -1,24 +1,19 @@
-import type {
-  PageState,
-  ValueRecordsState,
-} from "@mobile/features/investments/utils/account-value-records";
+import type { ValueRecordsState } from "@mobile/features/investments/utils/account-value-records";
 import type { AccountRecordDetail, AccountValueRecord } from "@seedbook/domain/v1/value-record";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountValueRecords } from "./account-value-records";
 
 let recordsState: ValueRecordsState<AccountValueRecord> = { status: "loading" };
-let pageState: PageState<AccountValueRecord> = { status: "loading" };
-const loadMore = vi.fn();
-/** "전체" 쪽 받기가 켜졌는지 (렌더마다). */
-const pagedEnabled: boolean[] = [];
+const push = vi.fn();
 
 vi.mock("@mobile/features/investments/utils/account-value-records", () => ({
   useMonthlyValueRecords: () => recordsState,
-  usePagedValueRecords: (_subject: unknown, enabled: boolean) => {
-    pagedEnabled.push(enabled);
-    return { ...pageState, loadMore };
-  },
+}));
+
+vi.mock("@stackflow/react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@stackflow/react")>()),
+  useFlow: () => ({ push }),
 }));
 
 const names = { accountName: "ISA", portfolioName: null };
@@ -36,8 +31,7 @@ const line = (
 });
 
 beforeEach(() => {
-  pagedEnabled.length = 0;
-  loadMore.mockReset();
+  push.mockReset();
   // 최근부터 (훅이 정렬해 준다).
   recordsState = {
     status: "ready",
@@ -53,16 +47,15 @@ beforeEach(() => {
       line("2026-10-31T14:59:00.000Z", 1_000_000),
     ],
   };
-  pageState = { status: "ready", records: recordsState.records, hasMore: false, more: "idle" };
 });
 
 describe("AccountValueRecords", () => {
-  it("opens on the monthly view, newest month first", () => {
+  it("lists months, newest first", () => {
     render(<AccountValueRecords accountId="a1" />);
 
-    expect(screen.getByRole("button", { name: "월별" })).toBeTruthy();
     const months = screen.getAllByText(/2026년 1\d월/).map((el) => el.textContent);
     expect(months).toEqual(["2026년 11월", "2026년 10월"]);
+    expect(screen.queryByRole("button", { name: "월별" })).toBeNull();
   });
 
   it("says which day a month's value is from when it is before the month's end", () => {
@@ -78,59 +71,17 @@ describe("AccountValueRecords", () => {
     expect(screen.getByText(/\+20만원/)).toBeTruthy();
   });
 
-  it("lists every line with what changed and the total after it", () => {
+  it("opens the month's records when a month is tapped", () => {
     render(<AccountValueRecords accountId="a1" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "월별" }));
-    fireEvent.click(screen.getByRole("button", { name: "전체" }));
-    expect(screen.queryByText("2026년 11월")).toBeNull();
-    expect(screen.getByText("예수금 10만원 → 30만원")).toBeTruthy();
-    expect(screen.getAllByText("자동 반영")).toHaveLength(2);
-    expect(screen.getByText("120만원")).toBeTruthy();
+    fireEvent.click(screen.getByText("2026년 10월"));
+    expect(push).toHaveBeenCalledWith("AccountRecordsMonth", { id: "a1", month: "2026-10" });
   });
 
-  it("reads the all view's pages only once it is shown", () => {
-    render(<AccountValueRecords accountId="a1" />);
-    expect(pagedEnabled.every((enabled) => !enabled)).toBe(true);
-
-    fireEvent.click(screen.getByRole("button", { name: "월별" }));
-    fireEvent.click(screen.getByRole("button", { name: "전체" }));
-    expect(pagedEnabled.at(-1)).toBe(true);
-  });
-
-  it("shows a loading end while more lines follow", () => {
-    if (pageState.status === "ready") pageState = { ...pageState, hasMore: true };
-    render(<AccountValueRecords accountId="a1" />);
-
-    fireEvent.click(screen.getByRole("button", { name: "월별" }));
-    fireEvent.click(screen.getByRole("button", { name: "전체" }));
-    expect(screen.getByLabelText("데이터를 불러오는 중...")).toBeTruthy();
-  });
-
-  it("offers a retry when the next page fails", () => {
-    if (pageState.status === "ready") pageState = { ...pageState, hasMore: true, more: "error" };
-    render(<AccountValueRecords accountId="a1" />);
-
-    fireEvent.click(screen.getByRole("button", { name: "월별" }));
-    fireEvent.click(screen.getByRole("button", { name: "전체" }));
-    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
-    expect(loadMore).toHaveBeenCalled();
-  });
-
-  it("says the monthly view shows each month's last record", () => {
+  it("says the list shows each month's last record", () => {
     render(<AccountValueRecords accountId="a1" />);
 
     expect(screen.getByText("달마다 가장 마지막 기록을 보여 줘요.")).toBeTruthy();
-    expect(screen.queryByText("모든 기록을 보여 줘요.")).toBeNull();
-  });
-
-  it("says the all view shows every record once switched", () => {
-    render(<AccountValueRecords accountId="a1" />);
-
-    fireEvent.click(screen.getByRole("button", { name: "월별" }));
-    fireEvent.click(screen.getByRole("button", { name: "전체" }));
-    expect(screen.getByText("모든 기록을 보여 줘요.")).toBeTruthy();
-    expect(screen.queryByText("달마다 가장 마지막 기록을 보여 줘요.")).toBeNull();
   });
 
   it("says there are no records yet", () => {

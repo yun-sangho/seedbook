@@ -35,6 +35,9 @@ describe("/api/value-records", () => {
     "only=accounts&accountId=abc",
     "only=accounts&limit=1000",
     "only=portfolios&before=yesterday",
+    "only=accounts&view=month&month=2026-13",
+    "only=totals&view=month",
+    "only=totals&view=daily",
   ])("answers 400 to the query %s", async (query) => {
     auth.userId = "user-1";
     expect((await GET(new Request(`${URL}?${query}`))).status).toBe(400);

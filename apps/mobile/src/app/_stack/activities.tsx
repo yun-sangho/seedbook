@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback } from "react";
 import { LegalDocumentView } from "@mobile/components/legal-document-view";
 import { BiometricLoginOffer } from "@mobile/components/mobile/biometric-login";
+import { EmptyLine } from "@mobile/components/mobile/detail-layout";
 import { LegalNoticeBanner } from "@mobile/components/mobile/legal-notice-banner";
 import { ProfileEditor } from "@mobile/components/mobile/profile-menu";
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
@@ -14,6 +15,7 @@ import { sessionAccount } from "@mobile/features/rebalancing/utils/rebalancing-s
 import { type LegalDocumentId, legalDocumentTitle } from "@mobile/lib/legal-documents";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { m } from "@seedbook/domain/copy";
+import { isYearMonth } from "@seedbook/domain/v1/value-record";
 import {
   type StaticActivityComponentType,
   useActivity,
@@ -22,7 +24,9 @@ import {
 } from "@stackflow/react";
 import { InvestmentMobile } from "../accounts/_components/investment-mobile";
 import { AccountDetailMobile } from "../accounts/[id]/_components/account-detail-mobile";
-import { TotalValueMobile } from "../accounts/total/_components/total-value-mobile";
+import { AccountRecordsMonthMobile } from "../accounts/[id]/records/[month]/_components/value-records-month";
+import { monthLabel, TotalValueMobile } from "../accounts/total/_components/total-value-mobile";
+import { TotalValueMonthMobile } from "../accounts/total/[month]/_components/total-value-month-mobile";
 import { HomeMobile } from "../home/_components/home-mobile";
 import { PortfolioListMobile } from "../portfolios/_components/portfolio-list-mobile";
 import { PortfolioDetailMobile } from "../portfolios/[id]/_components/portfolio-detail-mobile";
@@ -34,6 +38,7 @@ import {
 } from "../portfolios/[id]/goals/_components/goal-form-mobile";
 import { PastGoalsMobile } from "../portfolios/[id]/goals/_components/past-goals-mobile";
 import { PortfolioGoalMobile } from "../portfolios/[id]/goals/_components/portfolio-goal-mobile";
+import { PortfolioRecordsMonthMobile } from "../portfolios/[id]/records/[month]/_components/portfolio-records-month-mobile";
 import { RebalancingHomeMobile } from "../rebalancing/_components/rebalancing-home-mobile";
 import { RebalancingListMobile } from "../rebalancing/_components/rebalancing-list-mobile";
 import { RebalancingDetailMobile } from "../rebalancing/[id]/_components/rebalancing-detail-mobile";
@@ -122,7 +127,7 @@ export function AccountDetailActivity({ params }: DetailActivityProps) {
   );
 }
 
-/** 모든 계좌를 합친 총 평가금액과 월별 내역. */
+/** 모든 계좌를 합친 총 평가금액과 월별 총액. */
 export const TotalValueActivity: StaticActivityComponentType<"TotalValue"> = () => {
   useCopyVersion();
   return (
@@ -131,6 +136,70 @@ export const TotalValueActivity: StaticActivityComponentType<"TotalValue"> = () 
     </DetailScreen>
   );
 };
+
+/**
+ * 그달 기록 화면 (총액·계좌·포트폴리오 공통): 제목은 그달, 부제는 무엇의 기록인지. 주소의 달이 `YYYY-MM` 이 아니면
+ * 기록이 없다는 한 줄만.
+ */
+function MonthScreen({
+  month,
+  subtitle,
+  children,
+}: {
+  month: string;
+  subtitle: string;
+  children: ReactNode;
+}) {
+  useCopyVersion();
+  const valid = isYearMonth(month);
+  return (
+    <DetailScreen
+      title={valid ? monthLabel(month) : subtitle}
+      subtitle={valid ? subtitle : undefined}
+    >
+      {valid ? children : <EmptyLine>{m.accounts_records_empty()}</EmptyLine>}
+    </DetailScreen>
+  );
+}
+
+/** 총 평가금액 → 그달 날짜별 총액. */
+export function TotalValueMonthActivity({ params }: { params: { month: string } }) {
+  useCopyVersion();
+  return (
+    <MonthScreen month={params.month} subtitle={m.accounts_total_title()}>
+      <TotalValueMonthMobile month={params.month} />
+    </MonthScreen>
+  );
+}
+
+/** 계좌 "기록" 탭 → 그달 기록. */
+export function AccountRecordsMonthActivity({ params }: { params: { id: string; month: string } }) {
+  useCopyVersion();
+  const account = useInvestmentStore((s) => s.investments.find((inv) => inv.id === params.id));
+  return (
+    <MonthScreen
+      month={params.month}
+      subtitle={account?.accountName || m.accounts_detail_title_fallback()}
+    >
+      <AccountRecordsMonthMobile id={params.id} month={params.month} />
+    </MonthScreen>
+  );
+}
+
+/** 포트폴리오 "기록" 탭 → 그달 기록. */
+export function PortfolioRecordsMonthActivity({
+  params,
+}: {
+  params: { id: string; month: string };
+}) {
+  useCopyVersion();
+  const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === params.id));
+  return (
+    <MonthScreen month={params.month} subtitle={portfolio?.name ?? ""}>
+      <PortfolioRecordsMonthMobile id={params.id} month={params.month} />
+    </MonthScreen>
+  );
+}
 
 export function RebalancingDetailActivity({ params }: DetailActivityProps) {
   return (
