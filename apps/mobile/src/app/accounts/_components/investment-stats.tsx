@@ -3,7 +3,7 @@ import { IconChevronDownSmallLine } from "@karrotmarket/react-monochrome-icon";
 import { TabToolbar } from "@mobile/components/mobile/detail-layout";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
-import { useAccountValueRecords } from "@mobile/features/investments/utils/account-value-records";
+import { useMonthlyValueRecords } from "@mobile/features/investments/utils/account-value-records";
 import { aggregateHoldings } from "@mobile/features/investments/utils/aggregate-holdings";
 import { sortByHoldingsOption } from "@mobile/features/investments/utils/sort-holdings";
 import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
@@ -20,13 +20,15 @@ import { m } from "@seedbook/domain/copy";
 import type { HoldingsSortOption } from "@seedbook/domain/holdings-sort";
 import { holdingsSortOptions, SortSheet, sortOptionLabel } from "./investment-sheets";
 
+const ALL_ACCOUNTS = { only: "accounts", id: null } as const;
+
 /**
- * 홈 "월별 내역" 탭: 계좌 기록(`useAccountValueRecords`)으로 각 달 마지막 값의 합과 직전 달 대비 변화 (최신순).
+ * 홈 "월별 내역" 탭: 계좌 기록(`useMonthlyValueRecords` — 모든 계좌, 계좌·달마다 마지막 줄)으로 각 달 마지막 값의 합과 직전 달 대비 변화 (최신순).
  * 지운 계좌의 기록은 뺀다. 그달에 있던 계좌 중 하나라도 기록이 없는 달은 보이지 않는다.
  */
 export function MonthlySummaryList({ investments }: { investments: InvestmentItem[] }) {
   useCopyVersion();
-  const state = useAccountValueRecords();
+  const state = useMonthlyValueRecords(ALL_ACCOUNTS);
   const accountIds = useMemo(() => new Set(investments.map((inv) => inv.id)), [investments]);
   const monthly = useMemo(
     () =>

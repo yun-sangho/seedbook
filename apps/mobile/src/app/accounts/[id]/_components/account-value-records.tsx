@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { IconChevronDownSmallLine } from "@karrotmarket/react-monochrome-icon";
 import {
   type SortOptionList,
@@ -8,21 +8,26 @@ import {
 import { EmptyLine, TabToolbar } from "@mobile/components/mobile/detail-layout";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
 import {
-  useAccountValueRecords,
+  type PagedValueRecordsState,
+  useMonthlyValueRecords,
+  usePagedValueRecords,
+  type ValueRecordOf,
+  type ValueRecordSubject,
   type ValueRecordsState,
 } from "@mobile/features/investments/utils/account-value-records";
 import { accountRecordTitle } from "@mobile/features/investments/utils/value-record-text";
 import { useCopyVersion } from "@mobile/lib/live-copy";
+import { useWhenVisible } from "@mobile/lib/use-when-visible";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { List, ListItem } from "@mobile/seed-design/ui/list";
+import { ProgressCircle } from "@mobile/seed-design/ui/progress-circle";
 import { prepareMonthlyInvestmentSummary } from "@mobile/utils/monthly-summary-utils";
 import { formatReturnRate, numberToKorean } from "@mobile/utils/number-format";
 import { formatProfitKorean } from "@mobile/utils/profit-color";
 import { Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 import { kstDateString } from "@seedbook/domain/kst";
-
-const RECORDS_PREVIEW = 10;
+import type { AccountValueRecord } from "@seedbook/domain/v1/value-record";
 
 type RecordsView = "monthly" | "all";
 
@@ -62,41 +67,41 @@ function shortDay(date: string): string {
  */
 export function AccountValueRecords({ accountId }: { accountId: string }) {
   const copyVersion = useCopyVersion();
-  const state = useAccountValueRecords(accountId);
   // biome-ignore lint/correctness/useExhaustiveDependencies: copyVersion — 문구가 바뀌면 줄 제목을 다시 만든다.
-  const rows = useMemo(
-    () =>
-      state.status === "ready"
-        ? state.records.map((r) => ({
-            id: r.id,
-            subjectId: r.accountId,
-            occurredAt: r.occurredAt,
-            totalValue: r.totalValue,
-            title: accountRecordTitle(r.detail),
-          }))
-        : [],
-    [state, copyVersion]
+  const toRow = useCallback(
+    (r: AccountValueRecord): ValueRecordRow => ({
+      id: r.id,
+      subjectId: r.accountId,
+      occurredAt: r.occurredAt,
+      totalValue: r.totalValue,
+      title: accountRecordTitle(r.detail),
+    }),
+    [copyVersion]
   );
-  return <ValueRecordsList state={withRows(state, rows)} />;
+  return <ValueRecordsList subject={{ only: "accounts", id: accountId }} toRow={toRow} />;
 }
 
-/** 읽기 상태에 목록 줄을 붙인다. */
-export function withRows<T>(
-  state: ValueRecordsState<T>,
-  rows: ValueRecordRow[]
-): ValueRecordsState<ValueRecordRow> {
-  return state.status === "ready" ? { status: "ready", records: rows } : state;
+/** 읽은 기록을 목록 줄로. */
+function useRows<T>(
+  records: readonly T[] | null,
+  toRow: (record: T) => ValueRecordRow
+): ValueRecordRow[] {
+  return useMemo(() => (records ? records.map(toRow) : []), [records, toRow]);
 }
 
 /**
- * 기록 목록 — 월별(기본)·전체 전환. 계좌 상세와 포트폴리오 상세 "기록" 탭이 같이 쓴다. 줄은 최근부터.
+ * 기록 목록 — 월별(기본)·전체 전환. 계좌 상세와 포트폴리오 상세 "기록" 탭이 같이 쓴다. 줄은 최근부터. 월별은 열 때 그
+ * 계산에 필요한 줄만, 전체는 처음 볼 때 최근 한 쪽을 받고 끝까지 내리면 다음 쪽을 더 받는다.
  * 보기 전환 왼쪽 한 줄은 지금 보기가 어떤 기록을 보여 주는지, `empty` 는 기록이 없을 때의 한 줄 (기본 "아직 기록이 없어요.").
  */
-export function ValueRecordsList({
-  state,
+export function ValueRecordsList<S extends ValueRecordSubject>({
+  subject,
+  toRow,
   empty,
 }: {
-  state: ValueRecordsState<ValueRecordRow>;
+  subject: S;
+  /** 줄 하나를 목록 줄로 — 같은 함수를 넘긴다 (`useCallback`). */
+  toRow: (record: ValueRecordOf<S>) => ValueRecordRow;
   empty?: string;
 }) {
   useCopyVersion();
@@ -106,7 +111,12 @@ export function ValueRecordsList({
     { value: "monthly", label: m.accounts_records_view_monthly() },
     { value: "all", label: m.accounts_records_view_all() },
   ];
-  const records = state.status === "ready" ? state.records : [];
+  const monthly = useMonthlyValueRecords(subject);
+  const paged = usePagedValueRecords(subject, view === "all");
+  const state: ValueRecordsState<unknown> | PagedValueRecordsState<unknown> =
+    view === "monthly" ? monthly : paged;
+  const monthlyRows = useRows(monthly.status === "ready" ? monthly.records : null, toRow);
+  const pagedRows = useRows(paged.status === "ready" ? paged.records : null, toRow);
 
   return (
     <>
@@ -128,12 +138,13 @@ export function ValueRecordsList({
       </TabToolbar>
       {state.status === "error" ? (
         <EmptyLine>{m.accounts_records_load_failed()}</EmptyLine>
-      ) : state.status === "ready" && records.length === 0 ? (
+      ) : state.status === "loading" ? null : (view === "monthly" ? monthlyRows : pagedRows)
+          .length === 0 ? (
         <EmptyLine>{empty ?? m.accounts_records_empty()}</EmptyLine>
       ) : view === "monthly" ? (
-        <MonthlyRecords records={records} />
+        <MonthlyRecords records={monthlyRows} />
       ) : (
-        <AllRecords records={records} />
+        <AllRecords records={pagedRows} paged={paged} />
       )}
       <SortSheet
         open={viewSheetOpen}
@@ -146,7 +157,6 @@ export function ValueRecordsList({
     </>
   );
 }
-
 /** 월별 — 그달 마지막 줄의 값과 직전 달 대비. 달 말 전 줄이면 그 날짜를 붙인다. */
 function MonthlyRecords({ records }: { records: ValueRecordRow[] }) {
   const months = useMemo(() => prepareMonthlyInvestmentSummary(records), [records]);
@@ -179,14 +189,18 @@ function MonthlyRecords({ records }: { records: ValueRecordRow[] }) {
   );
 }
 
-/** 전체 — 모든 줄 (최근부터, 10개 + 더 보기): 무엇이 바뀌었는지·언제·그 뒤 총액. */
-function AllRecords({ records }: { records: ValueRecordRow[] }) {
-  const [showAll, setShowAll] = useState(false);
-  const visible = showAll ? records : records.slice(0, RECORDS_PREVIEW);
+/** 전체 — 받은 줄 (최근부터): 무엇이 바뀌었는지·언제·그 뒤 총액. 끝이 보이면 다음 쪽을 받는다. */
+function AllRecords({
+  records,
+  paged,
+}: {
+  records: ValueRecordRow[];
+  paged: PagedValueRecordsState<unknown>;
+}) {
   return (
     <>
       <List>
-        {visible.map((r) => (
+        {records.map((r) => (
           <ListItem
             key={r.id}
             title={r.title}
@@ -199,20 +213,34 @@ function AllRecords({ records }: { records: ValueRecordRow[] }) {
           />
         ))}
       </List>
-      {records.length > RECORDS_PREVIEW && (
-        <div className="px-x4 pt-x1">
-          <ActionButton
-            variant="neutralWeak"
-            size="small"
-            className="w-full"
-            onClick={() => setShowAll((v) => !v)}
-          >
-            {showAll
-              ? m.accounts_records_fold()
-              : m.accounts_records_more({ count: records.length - RECORDS_PREVIEW })}
-          </ActionButton>
-        </div>
+      {paged.status === "ready" && paged.hasMore && (
+        <LoadMore more={paged.more} loadMore={paged.loadMore} />
       )}
     </>
+  );
+}
+
+/** 목록 끝 — 화면에 들어오면 이전 기록을 더 받는다. 받지 못하면 "다시 시도" (알림함 끝과 같은 모양). */
+function LoadMore({
+  more,
+  loadMore,
+}: {
+  more: "idle" | "loading" | "error";
+  loadMore: () => void;
+}) {
+  const ref = useWhenVisible(loadMore, more === "idle");
+  return (
+    <div ref={ref} className="flex flex-col items-center gap-x3 px-x4 py-x6">
+      {more === "error" ? (
+        <>
+          <p className="t4-regular text-fg-neutral-muted">{m.accounts_records_load_failed()}</p>
+          <ActionButton variant="neutralWeak" size="small" onClick={loadMore}>
+            {m.common_retry()}
+          </ActionButton>
+        </>
+      ) : (
+        <ProgressCircle size="24" tone="neutral" aria-label={m.common_data_loading()} />
+      )}
+    </div>
   );
 }

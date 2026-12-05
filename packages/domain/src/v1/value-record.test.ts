@@ -9,8 +9,11 @@ import {
   parseAccountValueRecords,
   parsePortfolioValueRecords,
   parseTotalValueRecords,
+  parseValueRecordsRequest,
   recordDate,
   totalValueRecord,
+  VALUE_RECORDS_PAGE_SIZE,
+  valueRecordsQuery,
 } from "./value-record";
 
 const ACCOUNT = "11111111-1111-4111-8111-111111111111";
@@ -218,5 +221,52 @@ describe("parseTotalValueRecords", () => {
 
   it("returns null when the value is not a list", () => {
     expect(parseTotalValueRecords({})).toBeNull();
+  });
+});
+
+describe("value records request", () => {
+  const parse = (query: string) => parseValueRecordsRequest(new URLSearchParams(query));
+  const CURSOR = { occurredAt: "2026-11-28T01:00:00.000Z", id: ACCOUNT };
+
+  it("reads no `only` as everything and `only=totals` as totals (what the app sent before)", () => {
+    expect(parse("")).toBe("all");
+    expect(parse("only=totals")).toBe("totals");
+  });
+
+  it.each([
+    { only: "accounts", subjectId: ACCOUNT, view: "monthly" },
+    { only: "portfolios", subjectId: null, view: "monthly" },
+    { only: "accounts", subjectId: null, view: "page", before: null, limit: 20 },
+    { only: "portfolios", subjectId: PORTFOLIO, view: "page", before: CURSOR, limit: 30 },
+  ] as const)("reads back the query it writes ($only, $view)", (request) => {
+    expect(parse(valueRecordsQuery(request))).toEqual(request);
+  });
+
+  it("takes the default page size without `limit`", () => {
+    expect(parse("only=accounts")).toEqual({
+      only: "accounts",
+      subjectId: null,
+      view: "page",
+      before: null,
+      limit: VALUE_RECORDS_PAGE_SIZE,
+    });
+  });
+
+  it.each([
+    ["an unknown only", "only=stocks"],
+    ["the other subject's id", `only=accounts&portfolioId=${PORTFOLIO}`],
+    ["an id that is not a uuid", "only=accounts&accountId=abc"],
+    ["an unknown view", "only=accounts&view=daily"],
+    [
+      "a cursor on the monthly view",
+      `only=accounts&view=monthly&before=${CURSOR.occurredAt}_${ACCOUNT}`,
+    ],
+    ["a broken cursor", "only=accounts&before=yesterday_x"],
+    ["a cursor time that is not ISO", `only=accounts&before=2026-11-28_${ACCOUNT}`],
+    ["a limit of 0", "only=accounts&limit=0"],
+    ["a limit over the cap", "only=accounts&limit=101"],
+    ["a limit that is not a number", "only=accounts&limit=ten"],
+  ])("answers null to %s", (_, query) => {
+    expect(parse(query)).toBeNull();
   });
 });

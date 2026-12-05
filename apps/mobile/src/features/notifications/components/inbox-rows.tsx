@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 import {
   IconArrowUpArrowDownLine,
   IconFlagLine,
@@ -6,6 +6,7 @@ import {
   IconNeedleScaleLine,
 } from "@karrotmarket/react-monochrome-icon";
 import { useCopyVersion } from "@mobile/lib/live-copy";
+import { useWhenVisible } from "@mobile/lib/use-when-visible";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
 import { ProgressCircle } from "@mobile/seed-design/ui/progress-circle";
 import { NotificationBadge } from "@seed-design/react";
@@ -98,23 +99,6 @@ export function inboxRowSuffix(item: InboxNotification, now: Date) {
       {!item.read && <NotificationBadge size="small" aria-label={m.home_notifications_unread()} />}
     </>
   );
-}
-
-/** 이 요소가 화면에 들어오면 부른다. IntersectionObserver 가 없으면 아무것도 하지 않는다. */
-function useWhenVisible(onVisible: () => void, enabled: boolean) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const latest = useRef(onVisible);
-  latest.current = onVisible;
-  useEffect(() => {
-    const node = ref.current;
-    if (!enabled || !node || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) latest.current();
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [enabled]);
-  return ref;
 }
 
 /** 목록 끝 — 화면에 들어오면 이전 알림을 더 받는다. 받지 못하면 "다시 시도". 더 없으면 그리지 않는다. */

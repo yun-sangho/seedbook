@@ -262,6 +262,108 @@ export function compareRecords(
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+/** 최근부터 (같은 시각이면 id 가 큰 줄 — 나중에 만든 줄이 앞). `compareRecords` 의 반대. */
+export function compareRecordsLatestFirst(
+  a: { occurredAt: string; id: string },
+  b: { occurredAt: string; id: string }
+): number {
+  return compareRecords(b, a);
+}
+
+// ─── 나눠 받기 (`GET /api/value-records` 쿼리) ──────────────────────────────
+
+/**
+ * 기록 화면이 필요한 만큼만 받는 쿼리 — 나중에 더한 것이다. 쿼리 없이 부르면(옛 앱·모드 전환) 지금처럼 전부를 받는다.
+ *
+ *   - `only=accounts` (`accountId` 를 주면 그 계좌만) / `only=portfolios` (`portfolioId` 를 주면 그 포트폴리오만)
+ *   - `view=monthly` — 대상·달(KST)마다 그달 마지막 줄만, 시간 순 (월별 묶음·월별 내역 — 그 계산은 그달 마지막 줄만 쓴다).
+ *     응답 `{ accounts }` 또는 `{ portfolios }`.
+ *   - 그 밖(쪽) — 최근부터 `limit` 줄 (`VALUE_RECORDS_PAGE_SIZE`, `MAX_VALUE_RECORDS_PAGE_SIZE` 까지), `before`(앞 쪽 마지막
+ *     줄의 `valueRecordCursor`) 뒤부터. 응답 `{ accounts | portfolios, hasMore }`.
+ */
+export type ValueRecordsRequest = { only: "accounts" | "portfolios" } & ValueRecordsRange;
+
+/** 받을 범위 — 대상 하나(또는 모두)의 월별 또는 한 쪽. */
+export type ValueRecordsRange = {
+  /** 이 계좌(`only=accounts`)·포트폴리오(`only=portfolios`)만. null 이면 모두. */
+  subjectId: string | null;
+} & ({ view: "monthly" } | { view: "page"; before: ValueRecordCursor | null; limit: number });
+
+/** 쪽 기준 — 이 줄보다 뒤(더 오래된) 줄부터. */
+export interface ValueRecordCursor {
+  occurredAt: string;
+  id: string;
+}
+
+/** 한 쪽의 기본 줄 수. */
+export const VALUE_RECORDS_PAGE_SIZE = 30;
+/** 한 쪽의 줄 수 상한. */
+export const MAX_VALUE_RECORDS_PAGE_SIZE = 100;
+
+const SUBJECT_PARAM = { accounts: "accountId", portfolios: "portfolioId" } as const;
+const CURSOR_SEPARATOR = "_";
+
+/** 이 줄 다음(더 오래된 줄)부터 받는 커서 — `<ISO 시각>_<id>` (ISO 시각에는 `_` 가 없다). */
+export function valueRecordCursor(record: { occurredAt: string; id: string }): string {
+  return `${record.occurredAt}${CURSOR_SEPARATOR}${record.id}`;
+}
+
+/** 커서를 읽는다. 시각이 ISO(밀리초)가 아니거나 id 가 uuid 가 아니면 null. */
+export function parseValueRecordCursor(value: string): ValueRecordCursor | null {
+  const at = value.indexOf(CURSOR_SEPARATOR);
+  if (at < 0) return null;
+  const occurredAt = value.slice(0, at);
+  const id = value.slice(at + 1);
+  if (!UUID_RE.test(id)) return null;
+  const time = Date.parse(occurredAt);
+  if (Number.isNaN(time) || new Date(time).toISOString() !== occurredAt) return null;
+  return { occurredAt, id: id.toLowerCase() };
+}
+
+/** 요청의 쿼리 문자열 (`?` 없이). */
+export function valueRecordsQuery(request: ValueRecordsRequest): string {
+  const params = new URLSearchParams({ only: request.only });
+  if (request.subjectId !== null) params.set(SUBJECT_PARAM[request.only], request.subjectId);
+  if (request.view === "monthly") {
+    params.set("view", "monthly");
+  } else {
+    params.set("limit", String(request.limit));
+    if (request.before) params.set("before", valueRecordCursor(request.before));
+  }
+  return params.toString();
+}
+
+/**
+ * 서버가 쿼리를 읽는다. `only` 가 없으면 `"all"` (전부 — 옛 앱·모드 전환), `only=totals` 면 `"totals"`, 틀린 쿼리면 null
+ * (모르는 `only`·다른 대상의 id·uuid 가 아닌 id·틀린 커서·범위 밖 `limit`).
+ */
+export function parseValueRecordsRequest(
+  params: URLSearchParams
+): ValueRecordsRequest | "all" | "totals" | null {
+  const only = params.get("only");
+  if (only === null) return "all";
+  if (only === "totals") return "totals";
+  if (only !== "accounts" && only !== "portfolios") return null;
+  const other = only === "accounts" ? SUBJECT_PARAM.portfolios : SUBJECT_PARAM.accounts;
+  if (params.has(other)) return null;
+  const subjectId = params.get(SUBJECT_PARAM[only]);
+  if (subjectId !== null && !UUID_RE.test(subjectId)) return null;
+  const base = { only, subjectId: subjectId?.toLowerCase() ?? null } as const;
+
+  const view = params.get("view");
+  if (view === "monthly") {
+    return params.has("before") || params.has("limit") ? null : { ...base, view };
+  }
+  if (view !== null) return null;
+  const rawLimit = params.get("limit");
+  const limit = rawLimit === null ? VALUE_RECORDS_PAGE_SIZE : Number(rawLimit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_VALUE_RECORDS_PAGE_SIZE) return null;
+  const rawBefore = params.get("before");
+  const before = rawBefore === null ? null : parseValueRecordCursor(rawBefore);
+  if (rawBefore !== null && before === null) return null;
+  return { ...base, view: "page", before, limit };
+}
+
 // ─── 총액 기록 ──────────────────────────────────────────────────────────────
 
 /**

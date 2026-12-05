@@ -30,6 +30,16 @@ describe("/api/value-records", () => {
     expect((await post(JSON.stringify({ totals: many }))).status).toBe(400);
   });
 
+  it.each([
+    "only=stocks",
+    "only=accounts&accountId=abc",
+    "only=accounts&limit=1000",
+    "only=portfolios&before=yesterday",
+  ])("answers 400 to the query %s", async (query) => {
+    auth.userId = "user-1";
+    expect((await GET(new Request(`${URL}?${query}`))).status).toBe(400);
+  });
+
   it("answers 401 without a signed-in user", async () => {
     auth.userId = null;
     expect((await GET(new Request(URL))).status).toBe(401);
