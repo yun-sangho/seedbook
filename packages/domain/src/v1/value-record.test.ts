@@ -8,6 +8,7 @@ import {
   type PortfolioRecordDetail,
   type PortfolioValueRecord,
   parseAccountValueRecords,
+  parseDriftSince,
   parsePortfolioValueRecords,
   parseTotalValueRecords,
   parseValueRecordsRequest,
@@ -119,6 +120,8 @@ describe("parsePortfolioValueRecords", () => {
     { kind: "account_unlinked", accountName: "ISA 계좌", portfolioName: "노후" },
     { kind: "rebalancing_completed", portfolioName: "노후" },
     { kind: "criteria_changed", portfolioName: "노후" },
+    { kind: "drift_started", portfolioName: "노후" },
+    { kind: "drift_ended", portfolioName: "노후" },
   ];
 
   it.each(every.map((detail) => [detail.kind, detail]))(
@@ -235,6 +238,11 @@ describe("value records request", () => {
     expect(parse("only=totals")).toEqual({ only: "totals", view: "all" });
   });
 
+  it("reads `only=drift` alone as the drift request", () => {
+    expect(parse("only=drift")).toEqual({ only: "drift" });
+    expect(parse("only=drift&view=monthly")).toBeNull();
+  });
+
   it.each([
     { only: "totals", view: "monthly" },
     { only: "totals", view: "month", month: "2026-11" },
@@ -298,5 +306,22 @@ describe("kstMonthRange", () => {
 
   it("rolls December into January", () => {
     expect(kstMonthRange("2026-12").end).toBe("2026-12-31T15:00:00.000Z");
+  });
+});
+
+describe("parseDriftSince", () => {
+  it("keeps well-formed rows and drops the rest", () => {
+    expect(
+      parseDriftSince([
+        { portfolioId: PORTFOLIO.toUpperCase(), driftSince: "2026-11-10" },
+        { portfolioId: "not-a-uuid", driftSince: "2026-11-10" },
+        { portfolioId: PORTFOLIO, driftSince: "2026-11-10T00:00:00Z" },
+        null,
+      ])
+    ).toEqual([{ portfolioId: PORTFOLIO, driftSince: "2026-11-10" }]);
+  });
+
+  it("is null for a non-array", () => {
+    expect(parseDriftSince({})).toBeNull();
   });
 });

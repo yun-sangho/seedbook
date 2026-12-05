@@ -1,7 +1,6 @@
 import { type SnapshotPrice, snapshotPriceKey } from "@seedbook/domain/account-snapshot-values";
 import { kstDateString } from "@seedbook/domain/kst";
 import {
-  type DriftTrackState,
   driftNotificationKey,
   driftNotificationsOn,
   dueDriftDays,
@@ -16,7 +15,6 @@ import {
   readNotificationSettings,
   rebalancingNotificationKey,
   type ServerNotificationKind,
-  trackDrift,
 } from "@seedbook/domain/notifications";
 import {
   checkPlantGoal,
@@ -24,6 +22,15 @@ import {
   portfolioDrift,
   reachedStageCount,
 } from "@seedbook/domain/plant-goal-check";
+import {
+  DRIFT_RECORD_KINDS,
+  type DriftLineKind,
+  driftLineId,
+  driftSinceFromRecords,
+  marketCloseTime,
+  nextDriftLine,
+} from "@seedbook/domain/v1/drift-since";
+import type { PortfolioRecordDetail } from "@seedbook/domain/v1/value-record";
 import { and, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import type { Database } from "../client";
 import * as schema from "../schema";
@@ -38,8 +45,10 @@ import type { PushSender } from "./apns";
  *   받을 수 있는 기기가 있으면 푸시로도 보낸다. 알림 권한을 거절했거나 Android 라 기기가 없어도 알림함에는 있다.
  *   기기마다 등록한 종류만 보낸다 — 기기 로컬 예약을 하던 옛 앱은 `goal` 만 등록해 비중·리밸런싱은 푸시로 받지
  *   않는다 (알림함에는 있다). 종류별 켜기(`notification_setting`)는 알림함·푸시 모두에 적용한다.
- * - 판단은 앱과 같은 규칙이다 (`@seedbook/domain/plant-goal-check`). 식물·자산 필드는 읽기만 한다. 비중 이탈
- *   시작일은 서버가 따로 기록한다 (`drift_notification_state`, 오늘 알림을 받은 사용자도 매일 갱신한다).
+ * - 판단은 앱과 같은 규칙이다 (`@seedbook/domain/plant-goal-check`). 식물·자산 필드는 읽기만 한다. 비중 이탈은
+ *   포트폴리오 기록의 이탈 줄로 남긴다 (`@seedbook/domain/v1/drift-since` — 상태가 바뀔 때만 “기준 벗어남”·“기준
+ *   안으로” 한 줄). 오늘 알림을 받은 사용자도, 조용한 시간에도 매일 남긴다. 알림의 “며칠째” 는 그 기록의 이탈일로
+ *   세고, `drift_notification_state` 에는 이번 이탈에서 몇째 날에 알렸는지만 둔다.
  * - 같은 알림은 한 번 (`push_notification_log.key`), 사용자당 하루 1건 (여러 개면 푸시를 묶는다, 알림함에는
  *   하나씩), 조용한 시간(21~08시 KST)에는 판단하지 않는다 (다음 판단 날 남긴다). 기록을 먼저 남기고 보낸다 —
  *   실패해도 다시 보내지 않는다 (많이 보내는 것보다 낫다).
@@ -72,7 +81,7 @@ interface Pending {
   item: NotificationItem;
   key: string;
   kind: ServerNotificationKind;
-  driftUpdate?: { portfolioId: string; notifiedDays: number };
+  driftUpdate?: { portfolioId: string; driftSince: string; notifiedDays: number };
 }
 
 export async function sendDailyNotifications(
@@ -89,11 +98,13 @@ export async function sendDailyNotifications(
     sent: 0,
     removedDevices: 0,
   };
+  const userIds = await selectCloudUsers(db);
+  // 이탈 줄은 알림과 상관없이 남긴다 (조용한 시간에 다시 돌아도).
+  const judgements = await judgePortfolios(db, userIds, date, now);
   if (isQuietHour(now)) return { ...result, quiet: true };
-
-  const [userIds, devices] = await Promise.all([selectCloudUsers(db), selectDevices(db)]);
   result.users = userIds.length;
   if (userIds.length === 0) return result;
+  const devices = await selectDevices(db);
 
   const log = schema.pushNotificationLog;
   const [settingsByUser, notifiedToday, sentKeys] = await Promise.all([
@@ -117,7 +128,7 @@ export async function sendDailyNotifications(
     pending.set(userId, [...(pending.get(userId) ?? []), entry]);
   };
 
-  for (const entry of await judgePortfolios(db, userIds, date)) {
+  for (const entry of judgements) {
     const { userId, portfolio } = entry;
     if (notifiedToday.has(userId)) continue;
     const settings = settingsOf(userId);
@@ -141,13 +152,12 @@ export async function sendDailyNotifications(
 
     const drift = entry.drift;
     if (drift === null || !driftNotificationsOn(settings, portfolio.id)) continue;
-    const { state, worst } = drift;
-    if (state.driftSince === null) continue;
-    const elapsed = kstDaysBetween(state.driftSince, date);
-    const due = dueDriftDays(settings, elapsed, state.notifiedDays);
+    const { since, notifiedDays, worst } = drift;
+    const elapsed = kstDaysBetween(since, date);
+    const due = dueDriftDays(settings, elapsed, notifiedDays);
     if (due === null) continue;
     add(userId, {
-      key: driftNotificationKey(portfolio.id, state.driftSince, due),
+      key: driftNotificationKey(portfolio.id, since, due),
       kind: "drift",
       item: {
         kind: "drift",
@@ -162,7 +172,7 @@ export async function sendDailyNotifications(
           thresholdPercent: portfolio.driftThresholdPercent,
         },
       },
-      driftUpdate: { portfolioId: portfolio.id, notifiedDays: due },
+      driftUpdate: { portfolioId: portfolio.id, driftSince: since, notifiedDays: due },
     });
   }
 
@@ -211,13 +221,15 @@ export async function sendDailyNotifications(
     for (const { driftUpdate } of sending) {
       if (!driftUpdate) continue;
       const s = schema.driftNotificationState;
+      const values = {
+        driftSince: driftUpdate.driftSince,
+        notifiedDays: driftUpdate.notifiedDays,
+        updatedAt: now,
+      };
       await db
-        .update(s)
-        .set({
-          notifiedDays: driftUpdate.notifiedDays,
-          updatedAt: now,
-        })
-        .where(and(eq(s.userId, userId), eq(s.portfolioId, driftUpdate.portfolioId)));
+        .insert(s)
+        .values({ userId, portfolioId: driftUpdate.portfolioId, ...values })
+        .onConflictDoUpdate({ target: [s.userId, s.portfolioId], set: values });
     }
 
     result.notifiedUsers += 1;
@@ -302,22 +314,28 @@ interface PortfolioJudgement {
    * null.
    */
   goal: { goalId: string; stage: number; amount: number } | null;
-  /** 기준을 벗어나 있으면 서버 이탈 상태와 가장 많이 벗어난 행. 아니거나 판단할 수 없으면 null. */
+  /**
+   * 기준을 벗어나 있으면 이탈일(기록), 이번 이탈에서 마지막으로 알린 차례, 가장 많이 벗어난 행. 아니거나 판단할 수
+   * 없으면 null.
+   */
   drift: {
-    state: DriftTrackState;
+    since: string;
+    notifiedDays: number | null;
     worst: { name: string | null; driftPercent: number; actualPercent: number };
   } | null;
 }
 
 /**
- * 사용자들의 포트폴리오를 그날 종가로 판단한다 — 목표 도달과 비중 이탈. 이탈 시작일(`drift_notification_state`)은
- * 시세가 다 온 평가에서만 바꾼다 (앱 `trackDriftSince` 와 같음).
+ * 사용자들의 포트폴리오를 그날 종가로 판단한다 — 목표 도달과 비중 이탈. 이탈 상태가 바뀌면 포트폴리오 기록에 이탈 줄을
+ * 남긴다 (`nextDriftLine`, 시세가 다 온 판정에서만 — 종가라 회복도 바로 인정한다).
  */
 async function judgePortfolios(
   db: Database,
   userIds: string[],
-  date: string
+  date: string,
+  now: Date
 ): Promise<PortfolioJudgement[]> {
+  if (userIds.length === 0) return [];
   const p = schema.portfolio;
   const portfolios = await db
     .select({
@@ -348,7 +366,8 @@ async function judgePortfolios(
   const al = schema.portfolioAllocation;
   const s = schema.driftNotificationState;
   const g = schema.portfolioGoal;
-  const [holdings, cashItems, allocations, states, openGoals] = await Promise.all([
+  const r = schema.portfolioValueRecord;
+  const [holdings, cashItems, allocations, states, openGoals, driftLines] = await Promise.all([
     accountIds.length === 0
       ? []
       : db
@@ -380,7 +399,6 @@ async function judgePortfolios(
       .select({
         portfolioId: s.portfolioId,
         driftSince: s.driftSince,
-        lastOkOn: s.lastOkOn,
         notifiedDays: s.notifiedDays,
       })
       .from(s)
@@ -390,7 +408,28 @@ async function judgePortfolios(
       .select({ id: g.id, portfolioId: g.portfolioId, stages: g.stages })
       .from(g)
       .where(and(inArray(g.portfolioId, portfolioIds), isNull(g.endedAt), isNull(g.deletedAt))),
+    // 이탈을 계산하는 줄 (이탈 줄·기준 변경).
+    db
+      .select({ id: r.id, portfolioId: r.portfolioId, occurredAt: r.occurredAt, detail: r.detail })
+      .from(r)
+      .where(
+        and(
+          inArray(r.userId, userIds),
+          inArray(r.portfolioId, portfolioIds),
+          inArray(sql<string>`${r.detail}->>'kind'`, [...DRIFT_RECORD_KINDS])
+        )
+      ),
   ]);
+  const driftLinesOf = new Map<
+    string,
+    { id: string; occurredAt: string; detail: PortfolioRecordDetail }[]
+  >();
+  for (const line of driftLines) {
+    const entry = { id: line.id, occurredAt: line.occurredAt.toISOString(), detail: line.detail };
+    driftLinesOf.set(line.portfolioId, [...(driftLinesOf.get(line.portfolioId) ?? []), entry]);
+  }
+  // 오늘 판정이면 지금 시각, 지난 날을 다시 돌리면 그날 장 마감 시각 (줄의 날짜가 그날이 되게).
+  const lineTime = kstDateString(now) === date ? now : new Date(marketCloseTime(date));
   const openGoalOf = new Map(openGoals.map((row) => [row.portfolioId, row]));
 
   const priceCache = new Map<string, SnapshotPrice | null>();
@@ -418,12 +457,17 @@ async function judgePortfolios(
     );
     const drift = portfolioDrift(linked, targets, portfolio, priceOf);
 
-    const previous = stateOf.get(portfolio.id) ?? null;
-    let state = previous;
-    if (check.pricesComplete) {
-      state = trackDrift(previous, drift.state === "needs-rebalancing", date);
-      if (state !== previous) await saveDriftState(db, portfolio.userId, portfolio.id, state);
+    let since = driftSinceFromRecords(driftLinesOf.get(portfolio.id) ?? []);
+    const kind = nextDriftLine(since, {
+      state: drift.state,
+      pricesComplete: check.pricesComplete,
+      closing: true,
+    });
+    if (kind !== null) {
+      await writeDriftLine(db, portfolio, kind, { date, at: lineTime, totalValue: check.value });
+      since = kind === "drift_started" ? date : null;
     }
+    const notified = stateOf.get(portfolio.id);
 
     const worst = drift.worst;
     judgements.push({
@@ -438,9 +482,11 @@ async function judgePortfolios(
             }
           : null,
       drift:
-        check.pricesComplete && drift.state === "needs-rebalancing" && worst && state
+        check.pricesComplete && drift.state === "needs-rebalancing" && worst && since !== null
           ? {
-              state,
+              since,
+              // 지난 이탈의 차례는 이번 이탈과 상관없다.
+              notifiedDays: notified?.driftSince === since ? notified.notifiedDays : null,
               worst: {
                 name:
                   worst.ticker === null
@@ -457,18 +503,24 @@ async function judgePortfolios(
   return judgements;
 }
 
-async function saveDriftState(
+/** 이탈 줄 하나 — id 가 (포트폴리오, 날짜, 종류)로 정해져 같은 날 다시 돌아도 한 줄이다. */
+async function writeDriftLine(
   db: Database,
-  userId: string,
-  portfolioId: string,
-  state: DriftTrackState
+  portfolio: { id: string; userId: string; name: string },
+  kind: DriftLineKind,
+  at: { date: string; at: Date; totalValue: number }
 ): Promise<void> {
-  const s = schema.driftNotificationState;
-  const values = { ...state, updatedAt: new Date() };
   await db
-    .insert(s)
-    .values({ userId, portfolioId, ...values })
-    .onConflictDoUpdate({ target: [s.userId, s.portfolioId], set: values });
+    .insert(schema.portfolioValueRecord)
+    .values({
+      id: driftLineId(portfolio.id, at.date, kind),
+      userId: portfolio.userId,
+      portfolioId: portfolio.id,
+      occurredAt: at.at,
+      totalValue: at.totalValue,
+      detail: { kind, portfolioName: portfolio.name },
+    })
+    .onConflictDoNothing();
 }
 
 /**

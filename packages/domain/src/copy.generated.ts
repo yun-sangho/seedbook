@@ -597,6 +597,8 @@ registerBundledCopy("ko", {
   portfolios_records_account_linked: "{account} 연결",
   portfolios_records_account_unlinked: "{account} 연결 해제",
   portfolios_records_criteria_changed: "기준 변경",
+  portfolios_records_drift_ended: "기준 안으로",
+  portfolios_records_drift_started: "기준 벗어남",
   portfolios_records_empty: "연결한 계좌가 있으면 기록이 쌓여요.",
   portfolios_records_rebalancing_completed: "리밸런싱 완료",
   portfolios_settings_delete: "삭제",
@@ -2888,6 +2890,12 @@ export const m = {
   /** 기준 변경 */
   portfolios_records_criteria_changed: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_records_criteria_changed", inputs, options),
+  /** 기준 안으로 */
+  portfolios_records_drift_ended: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_records_drift_ended", inputs, options),
+  /** 기준 벗어남 */
+  portfolios_records_drift_started: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_records_drift_started", inputs, options),
   /** 연결한 계좌가 있으면 기록이 쌓여요. */
   portfolios_records_empty: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_records_empty", inputs, options),

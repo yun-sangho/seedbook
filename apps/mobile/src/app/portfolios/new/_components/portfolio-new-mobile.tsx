@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { setLeaveGuard } from "@mobile/app/_stack/stack-control";
 import {
   AllocationPickStep,
@@ -103,7 +103,7 @@ export function PortfolioNewMobile({ accountId }: { accountId: string | null }) 
   const addPortfolio = usePortfolioStore((s) => s.addPortfolio);
   const { pop, replace } = useFlow();
   // 단계는 화면 안의 step 이다 — 앱 바·시스템 뒤로가기가 이전 단계로 가고, 적은 값은 그대로 남는다.
-  const { steps, isActive, transitionState } = useActivity();
+  const { steps, isActive } = useActivity();
   const snackbar = useSnackbarAdapter();
   const { pushStep, popStep } = useStepFlow("PortfolioNew");
   const [initial] = useState(() => initialPortfolioDraft(accountId));
@@ -139,8 +139,6 @@ export function PortfolioNewMobile({ accountId }: { accountId: string | null }) 
         draft={draft}
         onDraftChange={setDraft}
         entryAccountId={accountId}
-        // 화면이 다 들어온 뒤에 이름 칸에 커서를 둔다 (들어오는 중에는 포커스가 잡히지 않는다).
-        focusName={transitionState === "enter-done"}
         onCreate={() => {
           const id = addPortfolio(draft.name, {
             allocations: draft.allocations,
@@ -180,7 +178,6 @@ export function PortfolioNewForm({
   onDraftChange,
   onCreate,
   entryAccountId = null,
-  focusName = true,
 }: {
   step: PortfolioNewStep;
   onStepChange: (step: PortfolioNewStep) => void;
@@ -189,8 +186,6 @@ export function PortfolioNewForm({
   onCreate: () => void;
   /** 계좌 상세에서 들어왔으면 그 계좌 — 종목 단계에서 그 계좌 종목으로 채울 수 있다. */
   entryAccountId?: string | null;
-  /** 이름 칸에 커서를 둘 때가 됐는지 (화면이 다 들어왔는지). */
-  focusName?: boolean;
 }) {
   useCopyVersion();
   const [confirmingUnder, setConfirmingUnder] = useState(false);
@@ -260,11 +255,7 @@ export function PortfolioNewForm({
         </span>
       </div>
       {step === "name" && (
-        <NameStep
-          name={draft.name}
-          onNameChange={(name) => onDraftChange({ ...draft, name })}
-          focus={focusName}
-        />
+        <NameStep name={draft.name} onNameChange={(name) => onDraftChange({ ...draft, name })} />
       )}
       {step === "stocks" && (
         <AllocationPickStep
@@ -329,23 +320,8 @@ export function PortfolioNewForm({
   );
 }
 
-function NameStep({
-  name,
-  onNameChange,
-  focus,
-}: {
-  name: string;
-  onNameChange: (name: string) => void;
-  focus: boolean;
-}) {
+function NameStep({ name, onNameChange }: { name: string; onNameChange: (name: string) => void }) {
   useCopyVersion();
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (!focus) return;
-    // 화면(SEED AppScreen)이 들어오기를 마치면 자기 층에 포커스를 준다 — 부모 효과라 이 효과 뒤에 돈다. 다음 프레임에 가져온다.
-    const frame = requestAnimationFrame(() => inputRef.current?.focus());
-    return () => cancelAnimationFrame(frame);
-  }, [focus]);
   return (
     <>
       <StepHeading
@@ -357,7 +333,6 @@ function NameStep({
           <TextFieldInput
             aria-label={m.portfolios_new_name_label()}
             placeholder={m.portfolios_new_name_placeholder()}
-            ref={inputRef}
           />
         </TextField>
       </div>

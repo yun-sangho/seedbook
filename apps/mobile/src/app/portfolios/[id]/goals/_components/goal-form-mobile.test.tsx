@@ -132,6 +132,20 @@ describe("GoalNewForm", () => {
     expect(screen.getByText("3/3")).toBeTruthy();
   });
 
+  it("does not focus the amount field when the amount step opens, so the keyboard stays down", () => {
+    render(<NewForm onPlant={vi.fn()} />);
+    next();
+    expect(document.activeElement).not.toBe(percentBox());
+  });
+
+  it("does not focus the wish field when the wish step opens", () => {
+    render(<NewForm onPlant={vi.fn()} />);
+    next();
+    fireEvent.change(percentBox(), { target: { value: "20" } });
+    next();
+    expect(document.activeElement).not.toBe(screen.getByRole("textbox"));
+  });
+
   it("sets a goal of the chosen kind with a percent goal and a wish", () => {
     const onPlant = vi.fn();
     render(<NewForm onPlant={onPlant} />);

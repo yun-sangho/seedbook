@@ -1,7 +1,9 @@
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { useStockPriceStore } from "@mobile/features/investments/stores/stock-price-store";
 import { readLocalValueRecords } from "@mobile/features/investments/utils/value-records-storage";
+import { useDriftSinceStore } from "@mobile/features/portfolio/stores/drift-since-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
+import type { PortfolioAllocation } from "@mobile/features/portfolio/types/types";
 import {
   __resetAccountForTests,
   accountStorage,
@@ -31,14 +33,14 @@ function setHoldings(quantity: number) {
   });
 }
 
-function linkPortfolio() {
+function linkPortfolio(allocations: PortfolioAllocation[] = []) {
   usePortfolioStore.setState({
     portfolios: [
       {
         id: PORTFOLIO,
         name: "노후",
         color: "#000000",
-        allocations: [],
+        allocations,
         accountIds: [ACCOUNT],
         driftMode: "relative",
         driftThresholdPercent: 5,
@@ -74,6 +76,7 @@ beforeEach(async () => {
   __resetAccountForTests();
   await activateAccount("user-1");
   usePortfolioStore.setState({ portfolios: [] });
+  useDriftSinceStore.setState({ since: {} });
   cachePrice();
   vi.stubGlobal("fetch", vi.fn());
 });
@@ -128,14 +131,36 @@ describe("ValueRecordsRunner", () => {
     expect(await kinds()).toEqual([["auto", 1_600]]);
   });
 
-  it("records nothing in cloud mode", async () => {
+  it("records nothing in cloud mode and reads the drift days from the server", async () => {
     setHoldings(3);
     accountStorage.setItem("seedbook.storageMode", "cloud");
+    vi.mocked(fetch).mockResolvedValue(
+      Response.json({ drift: [{ portfolioId: PORTFOLIO, driftSince: "2026-11-20" }] })
+    );
 
     render(<ValueRecordsRunner />);
     await settle();
+    await settle();
 
     expect(await kinds()).toEqual([]);
-    expect(fetch).not.toHaveBeenCalled();
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toEqual([
+      expect.stringContaining("/api/value-records?only=drift"),
+    ]);
+    expect(useDriftSinceStore.getState().since).toEqual({ [PORTFOLIO]: "2026-11-20" });
+  });
+
+  it("writes a drift start line when a linked account drifts in local mode", async () => {
+    setHoldings(3);
+    linkPortfolio([
+      { id: "a", market: "KOSPI", ticker: "005930", name: "삼성전자", targetPercent: 100 },
+    ]);
+
+    render(<ValueRecordsRunner />);
+    await settle();
+    await settle();
+
+    const { portfolios } = await readLocalValueRecords();
+    expect(portfolios.map((r) => r.detail.kind)).toEqual(["auto", "drift_started"]);
+    expect(Object.keys(useDriftSinceStore.getState().since)).toEqual([PORTFOLIO]);
   });
 });

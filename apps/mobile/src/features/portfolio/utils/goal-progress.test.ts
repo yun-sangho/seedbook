@@ -157,10 +157,10 @@ describe("withProgress", () => {
     expect(withProgress(p, { ...INITIAL_PLANT_PROGRESS, season: 1 }, NOW).goals).toEqual([]);
   });
 
-  it("keeps the drift start on the portfolio", () => {
+  it("does not write the drift day — the drift lines in the records decide it", () => {
     const p = portfolio([goal()]);
     expect(withProgress(p, { ...progressOf(p), driftSince: at("11-01") }, NOW).driftSince).toBe(
-      at("11-01")
+      p.driftSince
     );
   });
 });

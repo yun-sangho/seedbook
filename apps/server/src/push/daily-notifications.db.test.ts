@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { schema, sendDailyNotifications } from "@seedbook/database";
+import { queryDriftSince, schema, sendDailyNotifications } from "@seedbook/database";
+import { kstDateString } from "@seedbook/domain/kst";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
   type NotificationSettings,
@@ -278,6 +279,19 @@ async function driftState(userId: string, portfolioId: string) {
   return row ?? null;
 }
 
+/** 이 포트폴리오의 이탈 줄 — [종류, KST 날짜]. */
+async function driftLines(userId: string, portfolioId: string) {
+  const r = schema.portfolioValueRecord;
+  const rows = await db
+    .select({ occurredAt: r.occurredAt, detail: r.detail })
+    .from(r)
+    .where(and(eq(r.userId, userId), eq(r.portfolioId, portfolioId)))
+    .orderBy(r.occurredAt);
+  return rows
+    .filter((row) => row.detail.kind === "drift_started" || row.detail.kind === "drift_ended")
+    .map((row) => [row.detail.kind, kstDateString(row.occurredAt)]);
+}
+
 const sentTo = (sent: ReturnType<typeof fakeSender>["sent"], token: string) =>
   sent.filter((s) => s.target.token === token).map((s) => s.message);
 
@@ -294,10 +308,37 @@ describe("sendDailyNotifications: allocation drift", () => {
         data: { kind: "drift", portfolioId },
       },
     ]);
+    expect(await driftLines(userId, portfolioId)).toEqual([["drift_started", DAY]]);
     expect(await driftState(userId, portfolioId)).toMatchObject({
       driftSince: DAY,
       notifiedDays: 0,
     });
+  });
+
+  it("writes one start line for a drift, however many days or runs it lasts", async () => {
+    const { userId, portfolioId } = await setup(DRIFTING);
+    await sendDailyNotifications(db, DAY, fakeSender().sender, AFTER_CLOSE);
+    await sendDailyNotifications(db, DAY, fakeSender().sender, AFTER_CLOSE);
+    await sendDailyNotifications(db, "2026-11-30", fakeSender().sender, AFTER_CLOSE);
+
+    expect(await driftLines(userId, portfolioId)).toEqual([["drift_started", DAY]]);
+    expect(await queryDriftSince(db, userId)).toEqual([{ portfolioId, driftSince: DAY }]);
+  });
+
+  it("records the drift in quiet hours too, without sending", async () => {
+    const { userId, token, portfolioId } = await setup(DRIFTING);
+    const { sender, sent } = fakeSender();
+    await sendDailyNotifications(db, DAY, sender, new Date("2026-11-27T13:00:00Z"));
+
+    expect(sentTo(sent, token)).toEqual([]);
+    expect(await driftLines(userId, portfolioId)).toEqual([["drift_started", DAY]]);
+  });
+
+  it("does not record drift for local users", async () => {
+    const { userId, portfolioId } = await setup({ ...DRIFTING, storageMode: "local" });
+    await sendDailyNotifications(db, DAY, fakeSender().sender, AFTER_CLOSE);
+
+    expect(await driftLines(userId, portfolioId)).toEqual([]);
   });
 
   it("ignores the old 'n-th day' and 'big drift' choices: one alert on the first day", async () => {
@@ -335,15 +376,26 @@ describe("sendDailyNotifications: allocation drift", () => {
     ]);
   });
 
-  it("starts over after the allocation is back in range", async () => {
+  it("ends the drift on the close once back in range, and starts over", async () => {
     const { userId, portfolioId, cashId } = await setup(DRIFTING);
     await sendDailyNotifications(db, DAY, fakeSender().sender, AFTER_CLOSE);
     await db.update(schema.cashItem).set({ amount: 0 }).where(eq(schema.cashItem.id, cashId));
     await sendDailyNotifications(db, "2026-11-30", fakeSender().sender, AFTER_CLOSE);
 
+    expect(await driftLines(userId, portfolioId)).toEqual([
+      ["drift_started", DAY],
+      ["drift_ended", "2026-11-30"],
+    ]);
+    expect(await queryDriftSince(db, userId)).toEqual([]);
+
+    // 다시 벗어나면 새 이탈 — 알림 차례도 처음부터.
+    await db.update(schema.cashItem).set({ amount: 200_000 }).where(eq(schema.cashItem.id, cashId));
+    const again = fakeSender();
+    await sendDailyNotifications(db, "2026-12-01", again.sender, AFTER_CLOSE);
+    expect(await queryDriftSince(db, userId)).toEqual([{ portfolioId, driftSince: "2026-12-01" }]);
     expect(await driftState(userId, portfolioId)).toMatchObject({
-      driftSince: null,
-      lastOkOn: "2026-11-30",
+      driftSince: "2026-12-01",
+      notifiedDays: 0,
     });
   });
 

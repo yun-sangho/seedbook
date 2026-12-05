@@ -74,26 +74,6 @@ export interface ScenarioUser {
   name: string;
   userId: string;
   sessionToken: string;
-  /** 기기에만 두는 상태 — 빠른 로그인이 앱에 넘겨 그 기기에 쓴다 (`deviceStateOf`). 이미 있던 사용자면 비어 있다. */
-  device: ScenarioDeviceState;
-}
-
-/** 동기화하지 않는 기기 상태. `driftSince` = 포트폴리오 id → 비중 이탈을 처음 본 시각 (식물 시듦, ISO). */
-export interface ScenarioDeviceState {
-  driftSince: Record<string, string>;
-}
-
-/**
- * 서버 이탈 상태(KST 날짜)를 기기의 이탈 시작 시각(그날 KST 0시)으로 — 앱이 이탈을 처음 볼 때 적는 값
- * (`kstStartOfDay`)과 같은 모양이라, 기기에 쓰면 그날부터 이탈한 것처럼 시든다.
- */
-export function deviceStateOf(server: ScenarioServerState): ScenarioDeviceState {
-  const driftSince: Record<string, string> = {};
-  for (const state of server.driftStates ?? []) {
-    if (state.driftSince === null) continue;
-    driftSince[state.portfolioId] = new Date(`${state.driftSince}T00:00:00+09:00`).toISOString();
-  }
-  return { driftSince };
 }
 
 function requireScenario(name: string): DevScenario {
@@ -315,7 +295,6 @@ async function createScenarioUser(
     });
   if (!created) return null;
 
-  let device: ScenarioDeviceState = { driftSince: {} };
   try {
     await ensureSession(db, userId, identity, now);
     if (scenario.consented) await agreeToCurrentTerms(db, userId, now);
@@ -323,18 +302,12 @@ async function createScenarioUser(
     const built = await buildScenario(db, scenario, userId, now);
     if (scenario.storage !== "local") await writeRecords(db, userId, built.records);
     await writeServerState(db, userId, built.server, now);
-    device = deviceStateOf(built.server);
   } catch (error) {
     // 반쯤 만든 사용자를 남기지 않는다 — 다음 ensure 가 처음부터 다시 만든다.
     await db.delete(schema.user).where(eq(schema.user.id, userId));
     throw error;
   }
-  return {
-    name: scenario.name,
-    userId,
-    sessionToken: identity.sessionToken,
-    device,
-  };
+  return { name: scenario.name, userId, sessionToken: identity.sessionToken };
 }
 
 /** 시나리오 사용자의 id (없으면 null). */
@@ -361,12 +334,7 @@ export async function ensureScenario(
     const existing = await findScenarioUserId(db, name);
     if (existing) {
       await ensureSession(db, existing, identity, now);
-      return {
-        name,
-        userId: existing,
-        sessionToken: identity.sessionToken,
-        device: { driftSince: {} },
-      };
+      return { name, userId: existing, sessionToken: identity.sessionToken };
     }
     const created = await createScenarioUser(db, scenario, now);
     if (created) return created;
