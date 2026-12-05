@@ -1,5 +1,4 @@
 import { PLANT_STAGES, type PlantStage } from "@mobile/features/garden/plant-3d/plant-options";
-import { kstDay } from "@mobile/features/garden/utils/basket";
 import { plantStageLabel, shownPlantKind } from "@mobile/features/garden/utils/garden-home";
 import type {
   GoalItem,
@@ -10,6 +9,12 @@ import type {
 import { currentWishOf } from "@mobile/features/portfolio/utils/goal-progress";
 import { GOAL_STAGE_COUNT, MAX_PLANT_STAGE } from "@seedbook/domain";
 import { m } from "@seedbook/domain/copy";
+import { kstDateString } from "@seedbook/domain/kst";
+
+/** KST 날짜 "YYYY.MM.DD". */
+export function kstDay(iso: string): string {
+  return kstDateString(new Date(iso)).replace(/-/g, ".");
+}
 
 /** 목표 하나의 달성 기록 한 줄 — 이룬 단계(새싹·묘목·나무·꽃)나 열매. */
 export interface GoalStep {

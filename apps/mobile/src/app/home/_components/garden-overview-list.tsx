@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo } from "react";
 import {
   IconArrowClockwiseCircularFill,
   IconCheckmarkCircleFill,
@@ -7,7 +7,6 @@ import {
 } from "@karrotmarket/react-monochrome-icon";
 import { switchTab } from "@mobile/app/_stack/stack-control";
 import { profitToneClass } from "@mobile/components/mobile/profit-tone";
-import { BasketSheet } from "@mobile/features/garden/components/basket-sheet";
 import { GoalBar } from "@mobile/features/garden/components/goal-bar";
 import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
 import { RebalanceMark } from "@mobile/features/garden/components/rebalance-mark";
@@ -21,7 +20,6 @@ import {
 import type { InvestmentItem } from "@mobile/features/investments/types/types";
 import { summarizeAccounts } from "@mobile/features/investments/utils/summarize-accounts";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
-import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
 import { useRebalancingHomeTab } from "@mobile/features/rebalancing/stores/rebalancing-home-tab-store";
@@ -110,11 +108,6 @@ export function GardenOverviewList({
 }) {
   const copyVersion = useCopyVersion();
   const { push } = useFlow();
-  // 바구니 = 끝난(수확한) 목표.
-  const harvestCount = usePortfolioStore((s) =>
-    s.portfolios.reduce((n, p) => n + p.goals.filter((g) => g.endedAt !== null).length, 0)
-  );
-  const [basketOpen, setBasketOpen] = useState(false);
   // 저장된 평가금액이 아니라 지금 시세로 다시 계산한 금액 (계좌 상세와 같은 값).
   const liveInvestments = useLiveAccounts(investments);
   // 행·배너에 카탈로그 문구(이름 없는 포트폴리오·계좌, 진행 문구)가 들어가 문구가 바뀌면 다시 만든다.
@@ -251,13 +244,7 @@ export function GardenOverviewList({
               <Icon svg={<IconPlusLine />} />
               {m.home_garden_add_portfolio()}
             </ActionButton>
-            {harvestCount > 0 && (
-              <ActionButton variant="ghost" size="medium" onClick={() => setBasketOpen(true)}>
-                {m.home_garden_basket_button({ count: harvestCount })}
-              </ActionButton>
-            )}
           </div>
-          <BasketSheet open={basketOpen} onOpenChange={setBasketOpen} />
         </>
       )}
     </div>

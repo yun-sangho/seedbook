@@ -40,7 +40,7 @@ function plant(partial: Partial<PortfolioPlantView>): PortfolioPlantView {
 
 const noop = () => {};
 
-/** 열매를 수확한 목표 하나가 있는 포트폴리오 (바구니에 담긴다). */
+/** 열매를 수확한 목표 하나가 있는 포트폴리오. */
 function harvestedPortfolio(): PortfolioItem {
   return {
     id: "p1",
@@ -192,23 +192,11 @@ describe("GardenOverviewList", () => {
     );
   });
 
-  it("hides the basket until something is harvested", () => {
-    usePortfolioStore.setState({ portfolios: [{ ...harvestedPortfolio(), goals: [] }] });
-    renderRow({});
-
-    expect(screen.queryByRole("button", { name: /바구니/ })).toBeNull();
-  });
-
-  it("opens the basket and marks a wish as done", () => {
+  it("has no basket even after a harvest", () => {
     usePortfolioStore.setState({ portfolios: [harvestedPortfolio()] });
     renderRow({});
 
-    fireEvent.click(screen.getByRole("button", { name: /바구니 1/ }));
-    expect(screen.getByText("부모님과 제주 여행")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "부모님과 제주 여행 했어요" }));
-
-    const [goal] = usePortfolioStore.getState().portfolios[0]?.goals ?? [];
-    expect(goal?.wishes[0]?.doneAt).not.toBeNull();
+    expect(screen.queryByRole("button", { name: /바구니/ })).toBeNull();
   });
 
   it("shows the value and return rate of a linked portfolio", () => {
