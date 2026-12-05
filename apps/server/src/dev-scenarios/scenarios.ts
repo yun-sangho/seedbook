@@ -1,6 +1,10 @@
 import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
 import type { PlantKind, PlantProgress } from "@mobile/features/portfolio/types/types";
-import { planStageGoals, setSeasonGoal } from "@mobile/features/portfolio/utils/plant-season";
+import {
+  planStageGoals,
+  setSeasonGoal,
+  stageStepWeights,
+} from "@mobile/features/portfolio/utils/plant-season";
 import { settings } from "@seedbook/domain";
 import { kstDateString } from "@seedbook/domain/kst";
 import {
@@ -146,6 +150,43 @@ function nearGoalPlant(
   const nextGoal = value / plant.ratio;
   const finalGoal = ceilWon(base + (nextGoal - base) / 0.65);
   return grownPlant(ctx, value, { ...plant, base, finalGoal });
+}
+
+/**
+ * 단계 2 까지 이룬 뒤 시세가 내려 지금 `value` 원이 마지막으로 이룬 단계 금액보다 `drop` 만큼(비율) 아래인 식물 —
+ * 마지막으로 이룬 단계보다 내려가 비가 온다 (`plantRain`). 이룬 단계 금액은 만원 올림이라 `drop` 보다 조금 더 내려가 있다.
+ */
+function fallenPlant(
+  ctx: ScenarioContext,
+  value: number,
+  plant: PlantInput & { drop: number }
+): PlantProgress {
+  const reachedAmount = value / (1 - plant.drop);
+  const base = Math.round(reachedAmount * 0.7);
+  const weights = stageStepWeights(plant.kind);
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  const twoSteps = ((weights[0] ?? 0) + (weights[1] ?? 0)) / total;
+  const finalGoal = ceilWon(base + (reachedAmount - base) / twoSteps);
+  const stageGoals = planStageGoals(
+    { ...INITIAL_PLANT_PROGRESS, plantKind: plant.kind },
+    finalGoal,
+    base
+  );
+  const reached = stageGoals.slice(0, 2);
+  return {
+    ...INITIAL_PLANT_PROGRESS,
+    plantKind: plant.kind,
+    wish: plant.wish,
+    wishHistory: plant.wish ? [{ wish: plant.wish, at: iso(daysAgo(ctx.now, 30)) }] : [],
+    stageGoals,
+    stageBase: base,
+    growthStage: 2,
+    goalHistory: reached.map((amount, i) => ({
+      amount,
+      reachedAt: iso(daysAgo(ctx.now, 20 - 10 * i)),
+    })),
+    goalAmount: stageGoals[2] ?? null,
+  };
 }
 
 /** 단계 2 쯤 자란 식물 (지금 금액이 출발의 1.6배, 최종 목표는 2.5배). */
@@ -482,15 +523,21 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
         season: 2,
       }));
       const harvestedAt = daysAgo(b.ctx.now, 40);
-      const goals = [3_000_000, 4_000_000, 5_000_000, 6_500_000, 8_000_000].map((amount, i) => ({
+      // 지난 목표 하나 (첫 번째 목표, 200만원에서 +300% 로 정해 네 단계를 다 이뤄 수확함).
+      const pastStart = 2_000_000;
+      const goals = planStageGoals(
+        { ...INITIAL_PLANT_PROGRESS, plantKind: "tree" },
+        8_000_000,
+        pastStart
+      ).map((amount, i, all) => ({
         amount,
-        reachedAt: iso(daysAgo(harvestedAt, 10 * (4 - i))),
+        reachedAt: iso(daysAgo(harvestedAt, 10 * (all.length - 1 - i))),
       }));
-      // 지난 목표 하나 (첫 번째 수확 주기, 열매까지 이뤄 수확함).
       b.pastGoal(portfolioId, {
         seq: 1,
         plantKind: "tree",
         stages: goals,
+        startValue: pastStart,
         startedAt: iso(daysAgo(harvestedAt, 60)),
         endedAt: iso(harvestedAt),
         wishes: [
@@ -638,6 +685,71 @@ export const DEV_SCENARIOS: readonly DevScenario[] = [
         allocations: BALANCED,
       });
       return undefined;
+    },
+  },
+  {
+    name: "plant-conditions",
+    label: "식물 상태 모두 (시듦·비)",
+    description:
+      "시듦과 비의 모든 경우를 화분 하나씩: 맑음 · 이탈 7·14·28일(시들기 시작·시들해요·많이 시듦) · 이룬 단계보다 -10%·-30%(비·많은 비) · 계좌 손실 -8%·-30%(비·많은 비) · 이탈 14일 + 계좌 손실(둘 다). 이탈 시작일은 기기 상태라 빠른 로그인이 이 기기에 쓴다.",
+    consented: true,
+    profile: { nickname: "날씨", avatar: avatar("sprout", 2, "sky") },
+    storage: "cloud",
+    build(b) {
+      const now = b.ctx.now;
+      const driftStates: ScenarioDriftState[] = [];
+      const pots: Array<{
+        key: string;
+        name: string;
+        /** 이탈한 지 며칠 (기준을 벗어난 비중으로 산다). */
+        driftDays?: number;
+        /** 계좌 수익률 (음수면 원금 아래 — 비). */
+        returnRate?: number;
+        /** 마지막으로 이룬 단계보다 내려간 비율 (비). */
+        drop?: number;
+      }> = [
+        { key: "clear", name: "맑음" },
+        { key: "wilt-7", name: "시들기 시작 (이탈 7일)", driftDays: 7 },
+        { key: "wilt-14", name: "시들해요 (이탈 14일)", driftDays: 14 },
+        { key: "wilt-28", name: "많이 시듦 (이탈 28일)", driftDays: 28 },
+        { key: "rain-step", name: "비 (단계보다 -10%)", drop: 0.1 },
+        { key: "rain-step-heavy", name: "많은 비 (단계보다 -30%)", drop: 0.3 },
+        { key: "rain-loss", name: "비 (계좌 -8%)", returnRate: -0.08 },
+        { key: "rain-loss-heavy", name: "많은 비 (계좌 -30%)", returnRate: -0.3 },
+        { key: "both", name: "시듦 + 비 (이탈 14일·계좌 -30%)", driftDays: 14, returnRate: -0.3 },
+      ];
+      for (const [i, pot] of pots.entries()) {
+        const portfolioId = b.portfolioId(pot.key);
+        const drifting = pot.driftDays !== undefined;
+        const { value } = b.account(pot.key, {
+          name: `${pot.name} 계좌`,
+          color: "#60a5fa",
+          portfolioId,
+          cash: 50_000,
+          ...(pot.returnRate !== undefined && { returnRate: pot.returnRate }),
+          holdings: holdingsAt(5_000_000 + 1_000_000 * i, drifting ? BALANCED_DRIFTED : BALANCED),
+        });
+        const kind: PlantKind = i % 2 === 0 ? "tree" : "fern";
+        b.portfolio(pot.key, {
+          name: pot.name,
+          color: "#0ea5e9",
+          driftMode: "absolute",
+          driftThresholdPercent: 5,
+          ...(pot.drop !== undefined
+            ? fallenPlant(b.ctx, value, { kind, wish: "", drop: pot.drop })
+            : midPlant(b.ctx, value, { kind, wish: "" })),
+          allocations: BALANCED,
+        });
+        if (pot.driftDays !== undefined) {
+          driftStates.push({
+            portfolioId,
+            driftSince: kstDateString(daysAgo(now, pot.driftDays)),
+            lastOkOn: kstDateString(daysAgo(now, pot.driftDays + 1)),
+            notifiedDays: pot.driftDays,
+          });
+        }
+      }
+      return { driftStates };
     },
   },
   {

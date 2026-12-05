@@ -6,7 +6,17 @@ import type {
   PlantProgress,
   PortfolioItem,
 } from "@mobile/features/portfolio/types/types";
-import { goalIdOf, withProgress } from "@mobile/features/portfolio/utils/goal-progress";
+import {
+  GOAL_INCREASE_UNIT,
+  type GoalIncreaseValue,
+  goalFromIncrease,
+  goalIncreaseFields,
+} from "@mobile/features/portfolio/utils/goal-presets";
+import {
+  goalIdOf,
+  withOpenGoalIncrease,
+  withProgress,
+} from "@mobile/features/portfolio/utils/goal-progress";
 import {
   type AccountCountry,
   type AccountKind,
@@ -109,6 +119,22 @@ export interface AllocationInput {
  * 시나리오 한 개의 레코드 목록을 만든다. 하위 레코드는 부모 다음에 넣는다. 계좌는 연결할 포트폴리오보다 먼저
  * 넣어도 된다 (금액을 알아야 식물 목표를 정한다) — 쓰는 쪽이 포트폴리오를 먼저 쓴다.
  */
+/**
+ * 출발 금액 `base` 에서 최종 목표 `finalGoal` 을 만드는 정한 방식 — 앱의 `goalFromIncrease` 로 그 목표가 그대로
+ * 나오는 값. 정수 % 로 나오면 퍼센트, 아니면 만원 단위 금액 (`goalFromIncrease` 가 만원 올림이라 내림한 만원 수면 같다).
+ */
+export function goalIncreaseFor(base: number, finalGoal: number): GoalIncreaseValue | null {
+  if (base <= 0 || finalGoal <= base) return null;
+  const percent = Math.round((finalGoal / base - 1) * 100);
+  if (goalFromIncrease(base, "percent", percent) === finalGoal) {
+    return { mode: "percent", value: percent };
+  }
+  const amount = Math.floor((finalGoal - base) / GOAL_INCREASE_UNIT);
+  return goalFromIncrease(base, "amount", amount) === finalGoal
+    ? { mode: "amount", value: amount }
+    : null;
+}
+
 export class ScenarioRecords {
   readonly records: ScenarioRecord[] = [];
 
@@ -190,9 +216,16 @@ export class ScenarioRecords {
       new Date(this.ctx.now.getTime() - (plant.growthStage + 1) * 10 * 86_400_000).toISOString();
     let wishCount = 0;
     const empty = { id, goals: [], driftSince: null } as unknown as PortfolioItem;
-    for (const g of withProgress(empty, plant, startedAt, () =>
+    const withGoal = withProgress(empty, plant, startedAt, () =>
       this.id(`wish:${key}:${wishCount++}`)
-    ).goals) {
+    );
+    // 앱이 목표를 정할 때처럼 정한 방식도 적는다 (출발 금액 → 최종 목표).
+    const finalGoal = plant.stageGoals.at(-1);
+    const increase =
+      plant.stageBase !== null && finalGoal !== undefined
+        ? goalIncreaseFor(plant.stageBase, finalGoal)
+        : null;
+    for (const g of withOpenGoalIncrease(withGoal, increase).goals) {
       this.addGoal(id, g);
     }
     const allocationIds: Record<string, string> = {};
@@ -219,6 +252,8 @@ export class ScenarioRecords {
       seq: number;
       plantKind: PlantKind;
       stages: GoalStage[];
+      /** 심을 때의 평가금액 (원) — 정한 방식(`goalIncreaseFor`)도 이것으로 적는다. */
+      startValue: number;
       startedAt: string;
       endedAt: string;
       wishes: Array<{ text: string; writtenAt: string; doneAt: string | null }>;
@@ -229,12 +264,13 @@ export class ScenarioRecords {
       id: goalId,
       seq: input.seq,
       stages: input.stages,
-      startValue: null,
+      startValue: input.startValue,
       startedAt: input.startedAt,
       endedAt: input.endedAt,
       plantKind: input.plantKind,
-      increaseUnit: null,
-      increaseValue: null,
+      ...goalIncreaseFields(
+        goalIncreaseFor(input.startValue, input.stages.at(-1)?.amount ?? input.startValue)
+      ),
       wishes: input.wishes.map((w, i) => ({ id: this.id(`wish:${goalId}:${i}`), ...w })),
     });
     return goalId;

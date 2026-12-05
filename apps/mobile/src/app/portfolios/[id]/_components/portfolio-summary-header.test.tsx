@@ -28,6 +28,7 @@ const plant = {
   finalGoalAmount: 10_000_000,
   goalPercent: 80,
   remainingToNextStage: 2_000_000,
+  stageMarks: [],
   drifting: false,
   driftDays: 0,
   wilt: 0,

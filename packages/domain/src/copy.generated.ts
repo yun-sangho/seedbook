@@ -299,19 +299,21 @@ registerBundledCopy("ko", {
   error_update_required_title: "앱을 업데이트해야 계속 쓸 수 있어요",
   error_value_records_download_failed: "계좌·포트폴리오 기록 다운로드 실패: {status}",
   error_value_records_upload_failed: "계좌·포트폴리오 기록 업로드 실패: {status}",
-  home_garden_add_portfolio: "포트폴리오 추가",
   home_garden_detail: "자세히 보기",
   home_garden_detail_label: "{name} 자세히 보기",
   home_garden_detail_label_unnamed: "포트폴리오 자세히 보기",
   home_garden_empty: "아직 화분이 없어요",
   home_garden_first_action: "포트폴리오 만들기",
   home_garden_first_title: "첫 포트폴리오를 만들어 보세요",
+  home_garden_goal_count: "진행 중인 목표 {count}개",
+  home_garden_goal_title_amount: "{amount} 모으기",
   home_garden_grown: "🎉 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요",
   home_garden_grown_named: "🎉 {name} 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요",
-  home_garden_portfolio_count: "{count}개 포트폴리오",
+  home_garden_no_goal_title: "목표를 정하지 않은 포트폴리오",
   home_garden_row_goal_label: "{name} 목표 도달",
-  home_garden_row_label: "{name} 포트폴리오 보기",
-  home_garden_row_no_account: "연결 계좌 없음",
+  home_garden_row_label: "{name} 목표 보기",
+  home_garden_set_goal: "목표 정하기",
+  home_garden_set_goal_label: "{name} 목표 정하기",
   home_garden_sheet_collapse: "목록 줄이기",
   home_garden_sheet_expand: "목록 펼치기",
   home_garden_sheet_label: "정원 목록",
@@ -418,6 +420,7 @@ registerBundledCopy("ko", {
   portfolios_detail_plant_ripe_wish: "이제 \"{wish}\" 해 보세요",
   portfolios_detail_plant_to_goal: "목표까지",
   portfolios_detail_plant_to_next_stage: "다음 단계 {amount}까지",
+  portfolios_detail_plant_to_next_stage_short: "다음 단계까지",
   portfolios_detail_principal_line: "투자원금 {amount}원 · 계좌 {count}개",
   portfolios_detail_rule_absolute_short: "비중 ±{threshold}%p",
   portfolios_detail_rule_all_within: "모든 계좌가 기준에 맞아요.",
@@ -1991,9 +1994,6 @@ export const m = {
   /** 계좌·포트폴리오 기록 업로드 실패: {status} */
   error_value_records_upload_failed: (inputs: { status: CopyValue }, options?: CopyOptions): string =>
     copyText("error_value_records_upload_failed", inputs, options),
-  /** 포트폴리오 추가 */
-  home_garden_add_portfolio: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("home_garden_add_portfolio", inputs, options),
   /** 자세히 보기 */
   home_garden_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_garden_detail", inputs, options),
@@ -2012,24 +2012,33 @@ export const m = {
   /** 첫 포트폴리오를 만들어 보세요 */
   home_garden_first_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_garden_first_title", inputs, options),
+  /** 진행 중인 목표 {count}개 */
+  home_garden_goal_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_garden_goal_count", inputs, options),
+  /** {amount} 모으기 */
+  home_garden_goal_title_amount: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_garden_goal_title_amount", inputs, options),
   /** 🎉 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요 */
   home_garden_grown: (inputs: { stage: CopyValue; particle: string }, options?: CopyOptions): string =>
     copyText("home_garden_grown", inputs, options),
   /** 🎉 {name} 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요 */
   home_garden_grown_named: (inputs: { name: CopyValue; stage: CopyValue; particle: string }, options?: CopyOptions): string =>
     copyText("home_garden_grown_named", inputs, options),
-  /** {count}개 포트폴리오 */
-  home_garden_portfolio_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
-    copyText("home_garden_portfolio_count", inputs, options),
+  /** 목표를 정하지 않은 포트폴리오 */
+  home_garden_no_goal_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_no_goal_title", inputs, options),
   /** {name} 목표 도달 */
   home_garden_row_goal_label: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
     copyText("home_garden_row_goal_label", inputs, options),
-  /** {name} 포트폴리오 보기 */
+  /** {name} 목표 보기 */
   home_garden_row_label: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
     copyText("home_garden_row_label", inputs, options),
-  /** 연결 계좌 없음 */
-  home_garden_row_no_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("home_garden_row_no_account", inputs, options),
+  /** 목표 정하기 */
+  home_garden_set_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("home_garden_set_goal", inputs, options),
+  /** {name} 목표 정하기 */
+  home_garden_set_goal_label: (inputs: { name: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_garden_set_goal_label", inputs, options),
   /** 목록 줄이기 */
   home_garden_sheet_collapse: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("home_garden_sheet_collapse", inputs, options),
@@ -2348,6 +2357,9 @@ export const m = {
   /** 다음 단계 {amount}까지 */
   portfolios_detail_plant_to_next_stage: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_detail_plant_to_next_stage", inputs, options),
+  /** 다음 단계까지 */
+  portfolios_detail_plant_to_next_stage_short: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_plant_to_next_stage_short", inputs, options),
   /** 투자원금 {amount}원 · 계좌 {count}개 */
   portfolios_detail_principal_line: (inputs: { amount: CopyValue; count: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_detail_principal_line", inputs, options),
