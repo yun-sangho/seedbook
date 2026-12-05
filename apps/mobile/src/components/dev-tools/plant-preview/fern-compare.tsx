@@ -12,6 +12,7 @@ import {
 } from "@mobile/features/garden/plant-3d/plant-options";
 import type { PlantSlot } from "@mobile/features/garden/plant-3d/plant-renderer";
 import {
+  AVATAR_ROWS,
   CALM_CONDITION,
   ConditionControls,
   conditionOptions,
@@ -78,7 +79,8 @@ function StageCompare() {
     <section className="flex flex-col gap-3">
       <h2 className="text-base font-bold">단계별 비교</h2>
       <p className="text-[12px] text-neutral-500">
-        고사리: 씨앗(연두) → 새순 → 어린 잎 → 고사리 → 꽃·열매 (나무와 같은 꽃, 열매가 열리면 수확)
+        고사리: 씨앗(연두) → 새순 → 어린 잎 → 고사리 → 꽃 (꽃은 피지 않고, 목표를 이루면 나무와 같은
+        금꽃이 핀다)
       </p>
       <StageRow kind="tree" condition={condition} rebalance={rebalance} />
       <StageRow kind="fern" condition={condition} rebalance={rebalance} />
@@ -244,6 +246,7 @@ function MixedGarden() {
               stage={plant.options.stage}
               pot={plant.options.pot}
               kind={plant.options.kind}
+              ripe={plant.options.ripe}
               size={22}
             />
             {plant.name}
@@ -270,23 +273,39 @@ function AvatarCompare() {
   return (
     <section className="flex flex-col gap-2">
       <h2 className="text-base font-bold">2D 아바타 (72·48·32px)</h2>
-      {PLANT_STAGES.map((stage) => (
-        <div key={stage} className="flex items-end gap-2 rounded-2xl bg-black/[0.03] p-2">
+      {AVATAR_ROWS.map(({ stage, ripe }) => (
+        <div
+          key={`${stage}:${ripe}`}
+          className="flex items-end gap-2 rounded-2xl bg-black/[0.03] p-2"
+        >
           <div className="flex items-end gap-1.5">
             {AVATAR_SIZES.map((size) => (
-              <PlantAvatar key={size} stage={stage} size={size} />
+              <PlantAvatar key={size} stage={stage} ripe={ripe} size={size} />
             ))}
           </div>
           <div className="mx-1 h-16 w-px self-center bg-black/10" />
           <div className="flex items-end gap-1.5">
             {AVATAR_SIZES.map((size) => (
-              <PlantAvatar key={size} stage={stage} size={size} kind="fern" pot="cream" />
+              <PlantAvatar
+                key={size}
+                stage={stage}
+                ripe={ripe}
+                size={size}
+                kind="fern"
+                pot="cream"
+              />
             ))}
           </div>
           <span className="ml-auto w-12 text-right text-[11px] leading-4 font-semibold text-neutral-500">
-            {plantStageName("tree", stage)}
-            <br />
-            {plantStageName("fern", stage)}
+            {ripe ? (
+              "목표 달성"
+            ) : (
+              <>
+                {plantStageName("tree", stage)}
+                <br />
+                {plantStageName("fern", stage)}
+              </>
+            )}
           </span>
         </div>
       ))}

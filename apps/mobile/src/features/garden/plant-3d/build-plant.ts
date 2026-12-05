@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { createBlossoms, FRUIT_RADIUS } from "./blossom";
+import { type BlossomMaterial, createGoldFlowers } from "./blossom";
 import { buildFernBody } from "./build-fern";
 import { leafGeometry, veinGeometry } from "./leaf-geometry";
 import {
@@ -99,13 +99,18 @@ function getToonGradient(): THREE.DataTexture {
 class MaterialKit {
   private cache = new Map<string, THREE.Material>();
 
-  get(color: THREE.ColorRepresentation, options: { doubleSide?: boolean } = {}): THREE.Material {
+  get(
+    color: THREE.ColorRepresentation,
+    options: { doubleSide?: boolean; emissive?: THREE.ColorRepresentation } = {}
+  ): THREE.Material {
     const c = new THREE.Color(color);
-    const key = `${c.getHexString()}:${options.doubleSide ? 2 : 1}`;
+    const glow = new THREE.Color(options.emissive ?? 0x000000);
+    const key = `${c.getHexString()}:${options.doubleSide ? 2 : 1}:${glow.getHexString()}`;
     const hit = this.cache.get(key);
     if (hit) return hit;
     const material = new THREE.MeshToonMaterial({
       color: c,
+      emissive: glow,
       gradientMap: getToonGradient(),
       side: options.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
     });
@@ -119,7 +124,7 @@ class MaterialKit {
   }
 }
 
-/** 둥근 덩어리 (잎 뭉치·열매). */
+/** 둥근 덩어리 (잎 뭉치·씨앗). */
 function blobGeometry(radius: number): THREE.BufferGeometry {
   return new THREE.SphereGeometry(radius, 20, 14);
 }
@@ -138,8 +143,12 @@ interface BuildContext {
   options: PlantOptions;
   rand: () => number;
   kit: MaterialKit;
-  material(color: THREE.Color): THREE.Material;
+  material: BlossomMaterial;
   geometries: THREE.BufferGeometry[];
+  /** 매 프레임 부를 것 (초 단위 시간) — 금꽃 빛·반짝임. */
+  animations: ((time: number) => void)[];
+  /** 다 쓰면 부를 정리 (지오메트리·캐시 재질 밖의 것). */
+  disposers: (() => void)[];
   leaves: LeafRecord[];
   leafGeo: THREE.BufferGeometry;
   veinGeo: THREE.BufferGeometry;
@@ -237,11 +246,14 @@ function buildSapling(ctx: BuildContext, body: THREE.Group) {
   addLeaf(ctx, body, top, 0.4 + Math.PI, 0.45, 0.28, leafColor(ctx, COLORS.leaf));
 }
 
-/** 꽃·열매를 붙일 잎 뭉치 자리 (중심, 반지름). */
-/** `branch`: 가지 끝 뭉치 (열매가 매달리는 곳). */
-type CanopySpot = { center: THREE.Vector3; radius: number; branch: boolean };
+/** 금꽃을 붙일 잎 뭉치 자리 (중심, 반지름). */
+type CanopySpot = { center: THREE.Vector3; radius: number };
 
-function buildTree(ctx: BuildContext, body: THREE.Group): CanopySpot[] {
+/**
+ * 나무. `lush` 면 꽃 단계(4단계)의 더 무성한 나무 — 가지 하나와 잎 뭉치 하나가 더 있고 가운데 뭉치가 크다.
+ * 목표를 이루면 그 위에 금꽃이 핀다 (`buildBloom`).
+ */
+function buildTree(ctx: BuildContext, body: THREE.Group, lush = false): CanopySpot[] {
   const sag = wiltSag(ctx.options.wilt);
   const trunkHeight = 1.15;
   const trunk = new THREE.Mesh(
@@ -252,13 +264,14 @@ function buildTree(ctx: BuildContext, body: THREE.Group): CanopySpot[] {
   body.add(trunk);
 
   const canopyCenter = new THREE.Vector3(0, trunkHeight + 0.28, 0);
-  const blobSpecs: { center: THREE.Vector3; radius: number; color: string; branch: boolean }[] = [
-    { center: canopyCenter, radius: 0.55, color: COLORS.leaf, branch: false },
+  const blobSpecs: { center: THREE.Vector3; radius: number; color: string }[] = [
+    { center: canopyCenter, radius: lush ? 0.6 : 0.55, color: COLORS.leaf },
   ];
   const branchSpecs = [
     { y: 0.62, azimuth: 0.3, length: 0.5 },
     { y: 0.78, azimuth: 2.4, length: 0.45 },
     { y: 0.92, azimuth: 4.3, length: 0.4 },
+    ...(lush ? [{ y: 0.7, azimuth: 1.35, length: 0.5 }] : []),
   ];
   const tilt = 0.85;
   branchSpecs.forEach((spec, i) => {
@@ -279,15 +292,13 @@ function buildTree(ctx: BuildContext, body: THREE.Group): CanopySpot[] {
       center: end.add(new THREE.Vector3(0, 0.12, 0)),
       radius: 0.32 + ctx.rand() * 0.08,
       color: i % 2 === 0 ? COLORS.leafLight : COLORS.leafDark,
-      branch: true,
     });
   });
   // 꼭대기 작은 뭉치
   blobSpecs.push({
     center: canopyCenter.clone().add(new THREE.Vector3(0.08, 0.42, -0.05)),
-    radius: 0.3,
+    radius: lush ? 0.34 : 0.3,
     color: COLORS.leafLight,
-    branch: false,
   });
 
   const spots: CanopySpot[] = [];
@@ -302,7 +313,7 @@ function buildTree(ctx: BuildContext, body: THREE.Group): CanopySpot[] {
     blob.scale.set(1 + sag * 0.06, 1 - sag * 0.2, 1 + sag * 0.06);
     blob.rotation.set(ctx.rand() * 3, ctx.rand() * 3, ctx.rand() * 3);
     body.add(blob);
-    spots.push({ center: blob.position.clone(), radius: spec.radius, branch: spec.branch });
+    spots.push({ center: blob.position.clone(), radius: spec.radius });
   }
   // 많이 늘어지면 아래로 처진 잎 몇 장
   if (sag > 0.25) {
@@ -314,82 +325,40 @@ function buildTree(ctx: BuildContext, body: THREE.Group): CanopySpot[] {
   return spots;
 }
 
-/** 뭉치 하나에 다는 최대 열매 수·매달리는 각도(수평에서 아래로, 라디안). */
-const MAX_FRUITS_PER_CLUMP = 2;
-/** 나무 한 그루의 열매 수 범위 — 가지 끝 뭉치에 무작위로 나눠 단다. */
-const FRUIT_TOTAL_MIN = 2;
-const FRUIT_TOTAL_MAX = 3;
-const FRUIT_HANG = 0.6;
-/** 줄기 반대쪽에서 시작해 좌우로 넓혀 가며, 다른 뭉치에 묻히지 않는 자리를 고른다. */
-const FRUIT_AZIMUTH_OFFSETS = [0.45, -0.45, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6];
+/** 금꽃 자리를 다시 고르는 횟수 (다른 잎 뭉치에 묻히지 않는 자리). */
+const FLOWER_ATTEMPTS = 6;
 
-/** 뭉치마다 달 열매 수 (가지 끝 뭉치에만 무작위로 나눈다). 합은 FRUIT_TOTAL_MIN~MAX. */
-function fruitsPerSpot(ctx: BuildContext, spots: CanopySpot[]): number[] {
-  const counts = spots.map(() => 0);
-  const total = FRUIT_TOTAL_MIN + Math.floor(ctx.rand() * (FRUIT_TOTAL_MAX - FRUIT_TOTAL_MIN + 1));
-  for (let n = 0; n < total; n++) {
-    const open = counts
-      .map((count, i) => ({ count, i }))
-      .filter(({ count, i }) => spots[i]?.branch && count < MAX_FRUITS_PER_CLUMP);
-    const pick = open[Math.floor(ctx.rand() * open.length)];
-    if (!pick) break;
-    counts[pick.i] = pick.count + 1;
-  }
-  return counts;
-}
-
+/**
+ * 꽃 단계 (4단계): 더 무성한 나무. 목표를 이루면(`ripe`) 잎 뭉치마다 금꽃이 핀다 (가운데 뭉치 셋, 나머지 둘씩 —
+ * 위쪽 반구의 무작위 방향). 몸통을 다 만든 뒤에 난수를 써서 금꽃이 피어도 나무 모양은 그대로다.
+ */
 function buildBloom(ctx: BuildContext, body: THREE.Group) {
-  const spots = buildTree(ctx, body);
-  const blossoms = createBlossoms(
-    ctx.options.wilt,
-    (color) => ctx.kit.get(color),
-    (geometry) => track(ctx, geometry)
+  const spots = buildTree(ctx, body, true);
+  if (!ctx.options.ripe) return;
+  const flowers = createGoldFlowers(ctx.options.wilt, ctx.material, (geometry) =>
+    track(ctx, geometry)
   );
-  // 열매 자리는 열매가 없을 때도 정한다 — 난수를 같은 순서로 써서 열매가 열려도 꽃이 그 자리에 있게.
-  const fruitCounts = fruitsPerSpot(ctx, spots);
+  ctx.animations.push(flowers.update);
+  ctx.disposers.push(flowers.dispose);
   spots.forEach((spot, i) => {
-    const flowers = i === 0 ? 3 : 2;
-    for (let f = 0; f < flowers; f++) {
-      // 잎 뭉치 위쪽 반구의 무작위 방향
-      const theta = ctx.rand() * Math.PI * 2;
-      const phi = 0.3 + ctx.rand() * 0.9;
-      const normal = new THREE.Vector3(
-        Math.sin(phi) * Math.cos(theta),
-        Math.cos(phi),
-        Math.sin(phi) * Math.sin(theta)
-      );
-      blossoms.addFlower(
-        body,
-        spot.center.clone().addScaledVector(normal, spot.radius * 0.97),
-        normal
-      );
-    }
-    const fruitCount = ctx.options.ripe ? (fruitCounts[i] ?? 0) : 0;
-    if (fruitCount > 0) {
-      // 열매는 가지 끝 뭉치의 바깥 아래쪽 표면에 매달린다 (뭉치 안에 묻히지 않게, 줄기 반대쪽).
-      const outward = Math.atan2(spot.center.z, spot.center.x);
-      const placed: THREE.Vector3[] = [];
-      for (const offset of FRUIT_AZIMUTH_OFFSETS) {
-        if (placed.length === fruitCount) break;
-        const azimuth = outward + offset;
-        const at = spot.center
-          .clone()
-          .addScaledVector(
-            new THREE.Vector3(
-              Math.cos(azimuth) * Math.cos(FRUIT_HANG),
-              -Math.sin(FRUIT_HANG),
-              Math.sin(azimuth) * Math.cos(FRUIT_HANG)
-            ),
-            spot.radius + FRUIT_RADIUS * 0.35
-          );
-        const buried = spots.some(
-          (other) =>
-            other !== spot && at.distanceTo(other.center) < other.radius + FRUIT_RADIUS * 0.35
+    const count = i === 0 ? 3 : 2;
+    for (let f = 0; f < count; f++) {
+      // 다른 뭉치 속에 묻히는 자리는 건너뛰고 몇 번 다시 고른다 (다 묻히면 그 꽃은 없다).
+      for (let attempt = 0; attempt < FLOWER_ATTEMPTS; attempt++) {
+        const theta = ctx.rand() * Math.PI * 2;
+        const phi = 0.3 + ctx.rand() * 0.9;
+        const normal = new THREE.Vector3(
+          Math.sin(phi) * Math.cos(theta),
+          Math.cos(phi),
+          Math.sin(phi) * Math.sin(theta)
         );
-        const crowded = placed.some((p) => p.distanceTo(at) < FRUIT_RADIUS * 2.2);
-        if (buried || crowded) continue;
-        placed.push(at);
-        blossoms.addFruit(body, at);
+        const at = spot.center.clone().addScaledVector(normal, spot.radius * 0.97);
+        const buried = spots.some(
+          (other) => other !== spot && at.distanceTo(other.center) < other.radius * 0.97
+        );
+        if (buried) continue;
+        flowers.add(body, at, normal);
+        break;
       }
     }
   });
@@ -512,8 +481,10 @@ export function buildPlant(options: PlantOptions): BuiltPlant {
     options,
     rand: mulberry32(options.seed),
     kit,
-    material: (color) => kit.get(color),
+    material: (color, options) => kit.get(color, { emissive: options?.emissive }),
     geometries: [],
+    animations: [],
+    disposers: [],
     leaves: [],
     leafGeo: leafGeometry(),
     veinGeo: veinGeometry(),
@@ -578,12 +549,14 @@ export function buildPlant(options: PlantOptions): BuiltPlant {
           leaf.basePitch + Math.sin(time * flutterSpeed + leaf.phase) * flutterAmp;
       }
       fern?.update(time);
+      for (const animate of ctx.animations) animate(time);
       rain?.update(time);
       badge?.update(time, pxToScale);
     },
     dispose() {
       for (const geometry of ctx.geometries) geometry.dispose();
       for (const dispose of disposers) dispose();
+      for (const dispose of ctx.disposers) dispose();
       kit.dispose();
     },
   };

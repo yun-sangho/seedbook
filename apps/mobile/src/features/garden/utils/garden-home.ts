@@ -77,7 +77,7 @@ export function gardenPlantOptions(plant: PortfolioPlantView): PlantOptions {
 }
 
 /**
- * 단계 이름 — 나무는 씨앗·새싹·묘목·나무, 고사리는 씨앗·새순·어린 잎·고사리, 4단계는 둘 다 꽃·열매.
+ * 단계 이름 — 나무는 씨앗·새싹·묘목·나무, 고사리는 씨앗·새순·어린 잎·고사리, 4단계는 둘 다 꽃.
  * 목표가 없는 포트폴리오(`empty`)는 단계 대신 "아직 설정된 목표가 없어요" 한 줄.
  */
 export function plantStageLabel(
@@ -107,8 +107,8 @@ function rainLabel(rain: number): string | null {
 }
 
 /**
- * 식물 상태 문구 —시듦(비중 이탈 기간)과 비(시장 하락). 아무 일 없으면 null. 열매가 열렸으면 null —
- * 이룬 것은 시듦·비와 상관없이 그대로이고, 목표 막대가 "열매가 열렸어요" 라고 말한다. 화면마다 한 번만
+ * 식물 상태 문구 —시듦(비중 이탈 기간)과 비(시장 하락). 아무 일 없으면 null. 목표를 이뤘으면(금꽃) null —
+ * 이룬 것은 시듦·비와 상관없이 그대로이고, 목표 막대가 이룬 것을 말한다. 화면마다 한 번만
  * 보인다 (막대는 비를 색으로만 나타낸다).
  */
 export function plantConditionLabel(
@@ -135,7 +135,7 @@ export interface GardenRow {
   wilt: number;
   /** 비 (시장 하락, `plantRain`). */
   rain: number;
-  /** 열매가 열렸다 (수확할 수 있다). */
+  /** 목표를 이뤘다 — 금꽃이 핀다 (수확할 수 있다). */
   ripe: boolean;
   /** 빈 화분 (목표 없는 포트폴리오). */
   empty: boolean;

@@ -5,11 +5,11 @@ import type { PlantKind } from "@seedbook/domain/v1/portfolio-types";
  * 포트폴리오 식물의 그리기 옵션. three 를 가져오지 않는 순수 모듈이라 화면·컨트롤이 3D 번들 없이 쓴다.
  */
 
-/** 씨앗(0) → 새싹(1) → 묘목(2) → 나무(3) → 꽃·열매(4). 목표를 달성할 때마다 한 단계 자란다. */
+/** 씨앗(0) → 새싹(1) → 묘목(2) → 나무(3) → 꽃(4). 목표의 단계를 이룰 때마다 한 단계 자라고, 꽃까지 자라면 목표를 이룬 것이다 (금꽃이 핀다). */
 export const PLANT_STAGES = ["seed", "sprout", "sapling", "tree", "bloom"] as const;
 export type PlantStage = (typeof PLANT_STAGES)[number];
 
-/** 나무 단계 이름 (씨앗·새싹·묘목·나무·꽃·열매). 카탈로그 문구라 부를 때마다 지금 문구로 만든다. */
+/** 나무 단계 이름 (씨앗·새싹·묘목·나무·꽃). 카탈로그 문구라 부를 때마다 지금 문구로 만든다. */
 const TREE_STAGE_LABELS: Record<PlantStage, () => string> = {
   seed: () => m.portfolios_plant_stage_seed(),
   sprout: () => m.portfolios_plant_stage_sprout(),
@@ -18,7 +18,7 @@ const TREE_STAGE_LABELS: Record<PlantStage, () => string> = {
   bloom: () => m.portfolios_plant_stage_bloom(),
 };
 
-/** 식물 종류. `tree` 는 씨앗 → 나무 → 꽃·열매, `fern` 은 보스턴고사리. 포트폴리오마다 정해진다 (`kindForPortfolio`). 없으면 `tree`. */
+/** 식물 종류. `tree` 는 씨앗 → 나무 → 꽃, `fern` 은 보스턴고사리. 포트폴리오마다 정해진다 (`kindForPortfolio`). 없으면 `tree`. */
 export { PLANT_KINDS } from "@seedbook/domain";
 export type { PlantKind };
 
@@ -27,7 +27,7 @@ export function plantKindLabel(kind: PlantKind): string {
   return kind === "fern" ? m.portfolios_plant_kind_fern() : m.portfolios_plant_kind_tree();
 }
 
-/** 고사리 단계 이름. 4단계는 나무처럼 꽃이 피고, 열매 목표를 이루면 열매가 열린다. */
+/** 고사리 단계 이름. 4단계(목표 달성)에서 금꽃이 핀다. */
 const FERN_STAGE_LABELS: Record<PlantStage, () => string> = {
   seed: () => m.portfolios_plant_fern_stage_seed(),
   sprout: () => m.portfolios_plant_fern_stage_sprout(),
@@ -36,7 +36,7 @@ const FERN_STAGE_LABELS: Record<PlantStage, () => string> = {
   bloom: () => m.portfolios_plant_fern_stage_bloom(),
 };
 
-/** 종류별 단계 이름 — 나무는 씨앗·새싹·묘목·나무, 고사리는 씨앗·새순·어린 잎·고사리, 4단계는 둘 다 꽃·열매. */
+/** 종류별 단계 이름 — 나무는 씨앗·새싹·묘목·나무, 고사리는 씨앗·새순·어린 잎·고사리, 4단계는 둘 다 꽃. */
 export function plantStageName(kind: PlantKind, stage: PlantStage): string {
   return (kind === "fern" ? FERN_STAGE_LABELS : TREE_STAGE_LABELS)[stage]();
 }
@@ -82,8 +82,8 @@ export interface PlantOptions {
    */
   wilt: number;
   /**
-   * 열매가 열림 (= 수확할 수 있음). 꽃·열매 단계에서만 보인다 — 4단계는 꽃만 피고, 열매 목표를 이루면
-   * 열매가 열린다. 익어 가는 중간 모습은 없다.
+   * 목표를 이룸 (= 수확할 수 있음) — 금꽃이 반짝이며 핀다. 꽃 단계에서만 보인다 (나무는 무성해지기만, 고사리는
+   * 그대로, 목표를 이루면 금꽃).
    */
   ripe: boolean;
   /** 빈 화분 — 씨앗을 심지 않았다 (목표 없는 포트폴리오). 씨앗 단계에서 씨앗을 그리지 않는다. */

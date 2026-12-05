@@ -1,6 +1,6 @@
 import { FERN_ART } from "@mobile/lib/art-colors";
 import type { PlantStage } from "../plant-3d/plant-options";
-import { Flower, Fruit } from "./blossom-art";
+import { GoldFlower, Sparkle } from "./blossom-art";
 
 /**
  * 보스턴고사리 2D 그림 (시안). `PlantAvatar` 의 64×64 좌표에 그린다 — 화분 테두리 윗면이 y=46, 가운데 x=32.
@@ -218,7 +218,7 @@ export function FernArt({
 }: {
   stage: PlantStage;
   layer: "back" | "front";
-  /** 열매가 열림 (꽃·열매 단계). */
+  /** 목표 달성 — 금꽃이 핀다 (꽃 단계). */
   ripe?: boolean;
 }) {
   if (stage === "seed") {
@@ -248,18 +248,19 @@ export function FernArt({
         <Frond key={shape.rachis} shape={shape} color={colors[i % 2] ?? FROND} />
       ))}
       {layer === "back" && stage === "sapling" && <Fiddlehead x={31} top={33} coil={3.2} />}
-      {layer === "front" && stage === "bloom" && (
+      {layer === "front" && stage === "bloom" && ripe && (
         <>
-          {/* 나무 아바타와 같은 꽃·열매: 꽃은 아치 위에, 열매는 늘어진 잎줄기 아래에. */}
-          <Flower x={21} y={22} />
-          <Flower x={43} y={21} />
-          <Flower x={32} y={14} />
-          {ripe && (
-            <>
-              <Fruit x={15} y={39} />
-              <Fruit x={49} y={39} />
-            </>
-          )}
+          {/* 목표를 이루면 잎줄기 시작부터 끝까지 작은 금꽃이 핀다 (고사리는 그 전에는 꽃이 없다). */}
+          <GoldFlower x={24} y={24} scale={0.75} />
+          <GoldFlower x={40} y={20} scale={0.75} />
+          <GoldFlower x={31} y={15} scale={0.75} />
+          <GoldFlower x={13} y={33} scale={0.75} />
+          <GoldFlower x={50} y={30} scale={0.75} />
+          <GoldFlower x={17} y={44} scale={0.75} />
+          <GoldFlower x={47} y={42} scale={0.75} />
+          <Sparkle x={44} y={13} size={2.2} />
+          <Sparkle x={11} y={24} size={1.7} />
+          <Sparkle x={54} y={37} size={1.5} />
         </>
       )}
     </>

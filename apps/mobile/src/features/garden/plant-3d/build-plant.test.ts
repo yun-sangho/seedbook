@@ -89,18 +89,22 @@ function meshes(root: THREE.Object3D): THREE.Mesh[] {
   return found;
 }
 
-/** 열매 (반지름 0.085 구). */
-function fruits(root: THREE.Object3D): THREE.Mesh[] {
-  const found: THREE.Mesh[] = [];
+/** 금꽃 (목표를 이루면 핀다). */
+function goldFlowers(root: THREE.Object3D): THREE.Object3D[] {
+  const found: THREE.Object3D[] = [];
+  root.updateMatrixWorld(true);
   root.traverse((node) => {
-    if (
-      node instanceof THREE.Mesh &&
-      node.geometry instanceof THREE.SphereGeometry &&
-      node.geometry.parameters.radius === 0.085
-    )
-      found.push(node);
+    if (node.name === "gold-flower") found.push(node);
   });
   return found;
+}
+
+/** 잎 뭉치 (반지름 0.25 이상인 구). */
+function clumps(root: THREE.Object3D): THREE.Mesh[] {
+  return meshes(root).filter(
+    (mesh) =>
+      mesh.geometry instanceof THREE.SphereGeometry && mesh.geometry.parameters.radius >= 0.25
+  );
 }
 
 /** 4초 동안 몸통 좌우 기울기 (rotation.z) 의 폭·평균·평균을 가로지른 횟수. */
@@ -144,7 +148,7 @@ describe("buildPlant", () => {
     expect(empty).toBeLessThan(seed);
   });
 
-  it("adds flowers and fruit on top of the tree at the bloom stage", () => {
+  it("grows a lusher tree at the flower stage than at the tree stage", () => {
     expect(countMeshes(plant({ stage: "bloom" }).root)).toBeGreaterThan(
       countMeshes(plant({ stage: "tree" }).root)
     );
@@ -229,21 +233,17 @@ describe("buildPlant", () => {
     }
   });
 
-  it("blooms without fruit until the fruit goal is reached", () => {
-    expect(fruits(plant({ stage: "bloom", ripe: false }).root)).toHaveLength(0);
-    expect(fruits(plant({ stage: "bloom", ripe: true }).root).length).toBeGreaterThan(0);
+  it("blooms with gold flowers only once the goal is reached", () => {
+    expect(goldFlowers(plant({ stage: "bloom", ripe: false }).root)).toHaveLength(0);
+    expect(goldFlowers(plant({ stage: "bloom", ripe: true }).root).length).toBeGreaterThan(0);
   });
 
-  it("keeps the flowers in place when the fruit appears", () => {
-    const flowers = (ripe: boolean) =>
-      meshes(plant({ stage: "bloom", ripe }).root)
-        .filter(
-          (mesh) =>
-            mesh.geometry instanceof THREE.SphereGeometry &&
-            mesh.geometry.parameters.radius === 0.075
-        )
-        .map((mesh) => mesh.getWorldPosition(new THREE.Vector3()).toArray().join(","));
-    expect(flowers(true)).toEqual(flowers(false));
+  it("keeps the tree's shape when the gold flowers bloom", () => {
+    const shape = (ripe: boolean) =>
+      clumps(plant({ stage: "bloom", ripe }).root).map((mesh) =>
+        mesh.getWorldPosition(new THREE.Vector3()).toArray().join(",")
+      );
+    expect(shape(true)).toEqual(shape(false));
   });
 
   it("ignores ripeness before the bloom stage", () => {
@@ -352,65 +352,51 @@ describe("stem tip", () => {
   });
 });
 
-describe("bloom fruit", () => {
+describe("gold flowers", () => {
   it.each([
     { seed: 7, wilt: 0 },
     { seed: 1, wilt: 0 },
     { seed: 42, wilt: 0.7 },
-  ])(
-    "hangs outside the leaf clumps so it can be seen (seed $seed, wilt $wilt)",
-    ({ seed, wilt }) => {
-      const all = meshes(
-        plant({ stage: "bloom", seed, wilt, ripe: true, needsRebalance: false }).root
+  ])("sit on the surface of the leaf clumps (seed $seed, wilt $wilt)", ({ seed, wilt }) => {
+    const root = plant({ stage: "bloom", seed, wilt, ripe: true, needsRebalance: false }).root;
+    const leafClumps = clumps(root);
+    for (const flower of goldFlowers(root)) {
+      const at = flower.getWorldPosition(new THREE.Vector3());
+      const gaps = leafClumps.map(
+        (clump) =>
+          at.distanceTo(clump.getWorldPosition(new THREE.Vector3())) -
+          (clump.geometry as THREE.SphereGeometry).parameters.radius
       );
-      const radiusOf = (mesh: THREE.Mesh) =>
-        mesh.geometry instanceof THREE.SphereGeometry ? mesh.geometry.parameters.radius : 0;
-      // 꽃잎(0.075)·꽃 가운데(0.05)보다 크고 잎 뭉치(0.3 이상)보다 작은 구가 열매다.
-      const fruits = all.filter((mesh) => radiusOf(mesh) > 0.08 && radiusOf(mesh) < 0.25);
-      const clumps = all.filter((mesh) => radiusOf(mesh) >= 0.25);
-      expect(fruits.length).toBeGreaterThanOrEqual(1);
-      for (const fruit of fruits) {
-        const center = fruit.getWorldPosition(new THREE.Vector3());
-        for (const clump of clumps) {
-          const distance = center.distanceTo(clump.getWorldPosition(new THREE.Vector3()));
-          const radius = (clump.geometry as THREE.SphereGeometry).parameters.radius;
-          expect(distance).toBeGreaterThan(radius);
-        }
-      }
-    }
-  );
-
-  /** 열매가 매달린 가지 끝 뭉치별 개수 (가장 가까운 뭉치 기준). */
-  function fruitsPerClump(seed: number): number[] {
-    const all = meshes(plant({ stage: "bloom", seed, ripe: true, needsRebalance: false }).root);
-    const radiusOf = (mesh: THREE.Mesh) =>
-      mesh.geometry instanceof THREE.SphereGeometry ? mesh.geometry.parameters.radius : 0;
-    const fruits = all.filter((mesh) => radiusOf(mesh) > 0.08 && radiusOf(mesh) < 0.25);
-    const clumps = all.filter((mesh) => radiusOf(mesh) >= 0.25);
-    const counts = clumps.map(() => 0);
-    const gap = (at: THREE.Vector3, clump: THREE.Mesh) =>
-      at.distanceTo(clump.getWorldPosition(new THREE.Vector3())) - radiusOf(clump);
-    for (const fruit of fruits) {
-      const at = fruit.getWorldPosition(new THREE.Vector3());
-      const gaps = clumps.map((clump) => gap(at, clump));
-      const nearest = gaps.indexOf(Math.min(...gaps));
-      counts[nearest] = (counts[nearest] ?? 0) + 1;
-    }
-    return counts;
-  }
-
-  it("keeps only a few fruits on the whole tree", () => {
-    for (const seed of [1, 2, 3, 7, 42, 100]) {
-      const total = fruitsPerClump(seed).reduce((sum, n) => sum + n, 0);
-      expect(total, `seed ${seed}`).toBeGreaterThanOrEqual(2);
-      expect(total, `seed ${seed}`).toBeLessThanOrEqual(3);
+      // 어느 뭉치 속에도 묻히지 않고(다른 뭉치에 가려 안 보이지 않게), 제 뭉치 겉면에 붙어 있다.
+      expect(Math.min(...gaps)).toBeGreaterThan(-0.05);
+      expect(Math.min(...gaps)).toBeLessThan(0.05);
     }
   });
 
-  it("spreads a different number of fruits over the clumps per tree", () => {
-    const patterns = new Set(
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((seed) => fruitsPerClump(seed).join(","))
-    );
-    expect(patterns.size).toBeGreaterThan(2);
+  it("blooms at most three on the middle clump and two on each of the others", () => {
+    for (const seed of [1, 7, 42]) {
+      const root = plant({ stage: "bloom", ripe: true, seed }).root;
+      const count = goldFlowers(root).length;
+      expect(count, `seed ${seed}`).toBeLessThanOrEqual(3 + 2 * (clumps(root).length - 1));
+      expect(count, `seed ${seed}`).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it("draws each gold flower in three draw calls (petals, center, sparkles)", () => {
+    const flowers = goldFlowers(plant({ stage: "bloom", ripe: true }).root).length;
+    const extra =
+      countMeshes(plant({ stage: "bloom", ripe: true }).root) -
+      countMeshes(plant({ stage: "bloom", ripe: false }).root);
+    expect(extra).toBe(flowers * 3);
+  });
+
+  it("glows a little brighter and darker over time", () => {
+    const built = plant({ stage: "bloom", ripe: true });
+    const petals = goldFlowers(built.root)[0]?.children[0] as THREE.Mesh;
+    const material = petals.material as THREE.MeshToonMaterial;
+    built.update(0, PX);
+    const first = material.emissiveIntensity;
+    built.update(0.5, PX);
+    expect(material.emissiveIntensity).not.toBe(first);
   });
 });
