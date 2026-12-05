@@ -451,12 +451,14 @@ registerBundledCopy("ko", {
   portfolios_goal_increase_percent: "% 더 모으기",
   portfolios_goal_increase_percent_label: "더 모을 비율",
   portfolios_goal_increase_result: "현재 {current} → 목표 {goal}",
-  portfolios_goal_new_description_harvested: "목표를 달성했어요. 이제 하고 싶었던 일을 해 보세요. 다음 목표도 정할 수 있어요.",
-  portfolios_goal_new_description_harvested_wish: "목표를 달성했어요. 이제 \"{wish}\" 해 보세요. 다음 목표도 정할 수 있어요.",
   portfolios_goal_new_kind_label: "식물 종류",
-  portfolios_goal_new_submit: "심기",
-  portfolios_goal_new_title: "씨앗 심기",
-  portfolios_goal_new_title_again: "다시 씨앗 심기",
+  portfolios_goal_new_question_amount: "얼마나 더 모을까요?",
+  portfolios_goal_new_question_kind: "어떤 식물을 심을까요?",
+  portfolios_goal_new_question_wish: "목표를 이루면 무엇을 하고 싶나요?",
+  portfolios_goal_new_step_label: "{index}번째 단계 {name}",
+  portfolios_goal_new_steps_label: "목표 정하기 단계",
+  portfolios_goal_new_submit: "목표 정하기",
+  portfolios_goal_new_title: "목표 정하기",
   portfolios_goal_new_wish_description: "비워 둬도 돼요. 나중에 고칠 수 있어요",
   portfolios_goal_new_wish_placeholder: "목표를 달성하면 하고 싶은 일을 적어 보세요",
   portfolios_goal_not_found_title: "목표를 찾을 수 없어요",
@@ -2371,24 +2373,30 @@ export const m = {
   /** 현재 {current} → 목표 {goal} */
   portfolios_goal_increase_result: (inputs: { current: CopyValue; goal: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_goal_increase_result", inputs, options),
-  /** 목표를 달성했어요. 이제 하고 싶었던 일을 해 보세요. 다음 목표도 정할 수 있어요. */
-  portfolios_goal_new_description_harvested: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_goal_new_description_harvested", inputs, options),
-  /** 목표를 달성했어요. 이제 "{wish}" 해 보세요. 다음 목표도 정할 수 있어요. */
-  portfolios_goal_new_description_harvested_wish: (inputs: { wish: CopyValue }, options?: CopyOptions): string =>
-    copyText("portfolios_goal_new_description_harvested_wish", inputs, options),
   /** 식물 종류 */
   portfolios_goal_new_kind_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_new_kind_label", inputs, options),
-  /** 심기 */
+  /** 얼마나 더 모을까요? */
+  portfolios_goal_new_question_amount: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_new_question_amount", inputs, options),
+  /** 어떤 식물을 심을까요? */
+  portfolios_goal_new_question_kind: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_new_question_kind", inputs, options),
+  /** 목표를 이루면 무엇을 하고 싶나요? */
+  portfolios_goal_new_question_wish: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_new_question_wish", inputs, options),
+  /** {index}번째 단계 {name} */
+  portfolios_goal_new_step_label: (inputs: { index: CopyValue; name: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_goal_new_step_label", inputs, options),
+  /** 목표 정하기 단계 */
+  portfolios_goal_new_steps_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_new_steps_label", inputs, options),
+  /** 목표 정하기 */
   portfolios_goal_new_submit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_new_submit", inputs, options),
-  /** 씨앗 심기 */
+  /** 목표 정하기 */
   portfolios_goal_new_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_new_title", inputs, options),
-  /** 다시 씨앗 심기 */
-  portfolios_goal_new_title_again: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_goal_new_title_again", inputs, options),
   /** 비워 둬도 돼요. 나중에 고칠 수 있어요 */
   portfolios_goal_new_wish_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_new_wish_description", inputs, options),

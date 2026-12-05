@@ -20,7 +20,7 @@ import { VStack } from "@seed-design/react";
 import { AppBar as SeedAppBar } from "@seed-design/stackflow";
 import { m } from "@seedbook/domain/copy";
 import { useActivity, useFlow } from "@stackflow/react";
-import { switchTab } from "./stack-control";
+import { stepBack, switchTab } from "./stack-control";
 import { TAB_KEYS, type TabKey } from "./tabs";
 
 type Tab = TabBarItem & { key: TabKey };
@@ -162,7 +162,12 @@ export function DetailScreen({
     <AppScreen>
       <AppBar>
         <AppBarLeft>
-          <AppBarBackButton />
+          {/* 단계가 있는 화면(목표 정하기)은 화면을 닫기 전에 이전 단계로. */}
+          <AppBarBackButton
+            onClick={(e) => {
+              if (stepBack()) e.preventDefault();
+            }}
+          />
         </AppBarLeft>
         <SeedAppBar.Main layout={subtitle ? "withSubtitle" : "titleOnly"}>
           <VStack overflowX="auto">

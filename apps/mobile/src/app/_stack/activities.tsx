@@ -31,8 +31,6 @@ import { HomeMobile } from "../home/_components/home-mobile";
 import { PortfolioListMobile } from "../portfolios/_components/portfolio-list-mobile";
 import { PortfolioDetailMobile } from "../portfolios/[id]/_components/portfolio-detail-mobile";
 import {
-  goalNewText,
-  lastHarvestedWish,
   PortfolioGoalEditMobile,
   PortfolioGoalNewMobile,
 } from "../portfolios/[id]/goals/_components/goal-form-mobile";
@@ -294,20 +292,13 @@ export function PortfolioGoalActivity({ params }: { params: { id: string; goal: 
   );
 }
 
-/** 포트폴리오 목표 탭 → 목표 만들기 (씨앗 심기, 수확 뒤 다시 심기). 심으면 닫는다. */
-export function PortfolioGoalNewActivity({
-  params,
-}: {
-  params: { id: string; harvested?: string };
-}) {
+/** 포트폴리오 목표 탭 → 목표 정하기 (처음이든 목표를 이룬 뒤든 같다). 정하면 닫는다. */
+export function PortfolioGoalNewActivity({ params }: { params: { id: string } }) {
   useCopyVersion();
   const portfolio = usePortfolioStore((s) => s.portfolios.find((p) => p.id === params.id));
-  const harvested = params.harvested !== undefined;
-  // 화면 설명과 같은 기준 — 수확한 목표가 없으면 처음 심기.
-  const { title } = goalNewText(harvested && portfolio ? lastHarvestedWish(portfolio) : undefined);
   return (
-    <DetailScreen title={title} subtitle={portfolio?.name || undefined}>
-      <PortfolioGoalNewMobile id={params.id} harvested={harvested} />
+    <DetailScreen title={m.portfolios_goal_new_title()} subtitle={portfolio?.name || undefined}>
+      <PortfolioGoalNewMobile id={params.id} />
     </DetailScreen>
   );
 }

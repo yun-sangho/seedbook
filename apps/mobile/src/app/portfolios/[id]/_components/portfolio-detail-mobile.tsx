@@ -181,7 +181,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
         return;
       case "harvest":
         if (harvestPlant(portfolio.id)) {
-          push("PortfolioGoalNew", { id: portfolio.id, harvested: "1" });
+          push("PortfolioGoalNew", { id: portfolio.id });
         }
         return;
     }

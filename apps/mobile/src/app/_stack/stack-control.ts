@@ -148,8 +148,24 @@ export function setRootBack(handler: () => boolean): () => void {
   };
 }
 
-/** 한 화면 뒤로. 루트면 루트 화면이 되돌릴 것을 되돌리고, 그것도 없으면 false. */
+/**
+ * 맨 위 화면에 쌓인 단계(step, 예: 목표 정하기의 식물 → 목표 금액 → 하고 싶은 일)가 있으면 하나 되돌린다.
+ * 되돌렸으면 true. 앱 바 뒤로가기와 시스템 뒤로가기가 같이 쓴다 — 화면을 닫기 전에 이전 단계로.
+ */
+export function stepBack(): boolean {
+  if (!actions) return false;
+  const top = actions
+    .getStack()
+    .activities.filter((activity) => !activity.exitedBy)
+    .at(-1);
+  if (!top || top.steps.length <= 1) return false;
+  actions.stepPop({});
+  return true;
+}
+
+/** 한 화면(단계가 있으면 한 단계) 뒤로. 루트면 루트 화면이 되돌릴 것을 되돌리고, 그것도 없으면 false. */
 export function goBack(): boolean {
+  if (stepBack()) return true;
   if (actions && depthAboveRoot(actions) > 0) {
     actions.pop();
     return true;

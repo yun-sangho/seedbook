@@ -9,7 +9,7 @@ import {
   GoalEditForm,
   type GoalIncrease,
   GoalNewForm,
-  goalNewText,
+  type GoalNewStep,
 } from "./goal-form-mobile";
 
 /** 화면 셸처럼 하단 고정 버튼 자리를 준다. */
@@ -22,28 +22,6 @@ function WithBottomSlot({ children }: { children: ReactNode }) {
     </BottomActionSlotContext.Provider>
   );
 }
-
-describe("goalNewText", () => {
-  it("plants the first seed without a note on top", () => {
-    expect(goalNewText(undefined)).toEqual({
-      title: "씨앗 심기",
-      description: null,
-    });
-  });
-
-  it("plants again right after a harvest, naming the harvested wish", () => {
-    expect(goalNewText("제주 여행")).toEqual({
-      title: "다시 씨앗 심기",
-      description: '목표를 달성했어요. 이제 "제주 여행" 해 보세요. 다음 목표도 정할 수 있어요.',
-    });
-  });
-
-  it("plants again after harvesting a goal without a wish", () => {
-    expect(goalNewText("").description).toBe(
-      "목표를 달성했어요. 이제 하고 싶었던 일을 해 보세요. 다음 목표도 정할 수 있어요."
-    );
-  });
-});
 
 /** 목표 금액 칸을 화면처럼 상태와 함께 그린다. */
 function Field({ base }: { base: number | null }) {
@@ -97,27 +75,52 @@ describe("GoalAmountField", () => {
   });
 });
 
-describe("GoalNewForm", () => {
-  const props = {
-    description: null,
-    initialKind: "tree" as const,
-    progress: INITIAL_PLANT_PROGRESS,
-    valuation: { value: 1_000_000, pricesComplete: true },
-  };
+/** 목표 정하기 폼을 화면처럼 — 단계를 상태로 쥔다. */
+function NewForm({ onPlant }: { onPlant: (input: unknown) => void }) {
+  const [step, setStep] = useState<GoalNewStep>("kind");
+  return (
+    <WithBottomSlot>
+      <GoalNewForm
+        step={step}
+        onStepChange={setStep}
+        initialKind="tree"
+        progress={INITIAL_PLANT_PROGRESS}
+        valuation={{ value: 1_000_000, pricesComplete: true }}
+        onPlant={onPlant}
+      />
+    </WithBottomSlot>
+  );
+}
 
-  it("plants a seed of the chosen kind with a percent goal and a wish", () => {
-    const onPlant = vi.fn();
-    render(
-      <WithBottomSlot>
-        <GoalNewForm {...props} onPlant={onPlant} />
-      </WithBottomSlot>
-    );
-    fireEvent.click(screen.getByRole("radio", { name: "고사리" }));
+const next = () => fireEvent.click(screen.getByRole("button", { name: "다음" }));
+const setGoal = () => fireEvent.click(screen.getByRole("button", { name: "목표 정하기" }));
+
+describe("GoalNewForm", () => {
+  it("asks one thing per step: plant, then how much more, then the wish", () => {
+    render(<NewForm onPlant={vi.fn()} />);
+    expect(screen.getByText("어떤 식물을 심을까요?")).toBeTruthy();
+    expect(screen.getByText("1/3")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    next();
+    expect(screen.getByText("얼마나 더 모을까요?")).toBeTruthy();
+    expect(screen.getByText("2/3")).toBeTruthy();
     fireEvent.change(percentBox(), { target: { value: "20" } });
+    next();
+    expect(screen.getByText("목표를 이루면 무엇을 하고 싶나요?")).toBeTruthy();
+    expect(screen.getByText("3/3")).toBeTruthy();
+  });
+
+  it("sets a goal of the chosen kind with a percent goal and a wish", () => {
+    const onPlant = vi.fn();
+    render(<NewForm onPlant={onPlant} />);
+    fireEvent.click(screen.getByRole("radio", { name: "고사리" }));
+    next();
+    fireEvent.change(percentBox(), { target: { value: "20" } });
+    next();
     fireEvent.change(screen.getByLabelText("이루면 하고 싶은 일"), {
       target: { value: "부모님과 제주 여행" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "심기" }));
+    setGoal();
     expect(onPlant).toHaveBeenCalledWith({
       plantKind: "fern",
       wish: "부모님과 제주 여행",
@@ -125,29 +128,37 @@ describe("GoalNewForm", () => {
     });
   });
 
-  it("plants the current value plus an amount typed in 만원", () => {
+  it("sets the current value plus an amount typed in 만원, without a wish", () => {
     const onPlant = vi.fn();
-    render(
-      <WithBottomSlot>
-        <GoalNewForm {...props} onPlant={onPlant} />
-      </WithBottomSlot>
-    );
+    render(<NewForm onPlant={onPlant} />);
+    next();
     chooseAmount();
     fireEvent.change(amountBox(), { target: { value: "150" } });
-    fireEvent.click(screen.getByRole("button", { name: "심기" }));
+    next();
+    setGoal();
     expect(onPlant).toHaveBeenCalledWith({ plantKind: "tree", wish: "", goalAmount: 2_500_000 });
   });
 
-  it("needs something to add", () => {
-    const onPlant = vi.fn();
-    render(
-      <WithBottomSlot>
-        <GoalNewForm {...props} onPlant={onPlant} />
-      </WithBottomSlot>
-    );
-    fireEvent.click(screen.getByRole("button", { name: "심기" }));
+  it("stays on the amount step until something to add is typed", () => {
+    render(<NewForm onPlant={vi.fn()} />);
+    next();
+    next();
     expect(screen.getByText("얼마나 더 모을지 적어 주세요")).toBeTruthy();
-    expect(onPlant).not.toHaveBeenCalled();
+    expect(screen.getByText("얼마나 더 모을까요?")).toBeTruthy();
+  });
+
+  it("goes back to an earlier step from the progress and keeps what was typed", () => {
+    render(<NewForm onPlant={vi.fn()} />);
+    next();
+    fireEvent.change(percentBox(), { target: { value: "20" } });
+    next();
+    // 아직 가지 않은 단계는 누를 수 없다 — 지금은 마지막 단계라 앞 두 칸만.
+    fireEvent.click(screen.getByRole("button", { name: "2번째 단계 목표 금액" }));
+    expect(percentBox().value).toBe("20");
+    expect(
+      (screen.getByRole("button", { name: "3번째 단계 이루면 하고 싶은 일" }) as HTMLButtonElement)
+        .disabled
+    ).toBe(true);
   });
 });
 

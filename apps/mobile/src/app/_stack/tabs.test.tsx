@@ -479,6 +479,27 @@ describe("stack control", () => {
     expect(control.goBack()).toBe(false);
   });
 
+  it("goes back one step of a screen with steps before closing the screen", async () => {
+    const { actions, control } = await open("/home");
+    act(() => actions.push("AccountDetail", { id: "a1" }));
+    await settle();
+    const { stepActions } = await import("./stackflow");
+    act(() => stepActions.pushStep({ id: "a1" }));
+    await settle();
+
+    act(() => {
+      control.goBack();
+    });
+    await settle();
+
+    expect(control.topScreenName()).toBe("AccountDetail");
+    act(() => {
+      control.goBack();
+    });
+    await settle();
+    expect(control.topScreenName()).toBe("Tabs");
+  });
+
   it("lets the root screen undo its own state on back before reporting the root", async () => {
     const { control } = await open("/home");
     let focused = true;

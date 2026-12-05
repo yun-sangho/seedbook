@@ -72,8 +72,7 @@ declare module "@stackflow/config" {
     PortfolioDetail: { id: string };
     PortfolioGoals: { id: string };
     PortfolioGoal: { id: string; goal: string };
-    /** `harvested` 가 있으면 방금 수확한 뒤 다시 심기 (`?harvested=1`). */
-    PortfolioGoalNew: { id: string; harvested?: string };
+    PortfolioGoalNew: { id: string };
     PortfolioGoalEdit: { id: string; goal: string };
     /** 포트폴리오의 그달(`YYYY-MM`) 기록 (포트폴리오 "기록" 탭의 달을 누르면). */
     PortfolioRecordsMonth: { id: string; month: string };
@@ -188,7 +187,7 @@ const config = defineConfig({
       },
     },
     {
-      // 목표 만들기 (씨앗 심기). 정적 경로(`new`)가 `:goal` 보다 먼저 매칭된다 (history-sync 정렬).
+      // 목표 정하기 (식물 → 목표 금액 → 하고 싶은 일, 화면 안의 step). 정적 경로(`new`)가 `:goal` 보다 먼저 매칭된다 (history-sync 정렬).
       name: "PortfolioGoalNew",
       route: { path: "/portfolios/:id/goals/new", defaultHistory: underPortfolio },
     },
@@ -300,7 +299,7 @@ const config = defineConfig({
 // 화면 밖(딥링크)에서 앱 경로로 화면을 열 수 있게 (`openAppPath`).
 registerAppRoutes(config.activities);
 
-export const { Stack, actions } = stackflow({
+export const { Stack, actions, stepActions } = stackflow({
   config,
   components: {
     Tabs: TabsActivity,
