@@ -14,6 +14,7 @@ import {
   seasonGoalPercent,
   seasonGoalState,
   setSeasonGoal,
+  stageMarkPercents,
   startPlantSeason,
   trackDriftSince,
   WISH_MAX_LENGTH,
@@ -265,6 +266,35 @@ describe("seasonGoalPercent", () => {
 
   it("is null without a goal", () => {
     expect(seasonGoalPercent(progress(), 750_000)).toBeNull();
+  });
+});
+
+describe("stageMarkPercents", () => {
+  it("places each step before the last on the bar from the start to the final goal", () => {
+    const planted = progress({
+      stageBase: 1_000_000,
+      stageGoals: [1_150_000, 1_350_000, 1_650_000, 2_000_000],
+    });
+
+    expect(stageMarkPercents(planted)).toEqual([15, 35, 65]);
+  });
+
+  it("measures from zero for a plant set before stages existed", () => {
+    expect(stageMarkPercents(progress({ stageGoals: [500_000, 1_000_000] }))).toEqual([50]);
+  });
+
+  it("has no marks for a single goal or no goal", () => {
+    expect(stageMarkPercents(progress({ goalAmount: 1_000_000 }))).toEqual([]);
+    expect(stageMarkPercents(progress())).toEqual([]);
+  });
+
+  it("drops steps at the start or the final goal", () => {
+    const planted = progress({
+      stageBase: 1_000_000,
+      stageGoals: [1_000_000, 2_000_000, 2_000_000],
+    });
+
+    expect(stageMarkPercents(planted)).toEqual([]);
   });
 });
 

@@ -34,10 +34,10 @@ import { Divider, Icon } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
-/** 이름 아래 목표 이름 + 상태 (시듦·비). 막대는 같은 상태를 다시 말하지 않는다. */
-function goalLabel(row: HomeGoalRow): string {
+/** 목표 이름 아래 포트폴리오 이름 + 상태 (시듦·비). */
+function portfolioLabel(row: HomeGoalRow): string {
   const condition = plantConditionLabel(row);
-  return condition ? `${row.title} · ${condition}` : row.title;
+  return condition ? `${row.name} · ${condition}` : row.name;
 }
 
 /** 식물 아이콘 + 리밸런싱이 필요하면 `!` 배지. */
@@ -234,25 +234,27 @@ export function GardenOverviewList({
   );
 }
 
-/** 진행 중 목표 한 줄: 포트폴리오 이름, 목표 이름·상태, 목표 도달 막대와 남은 금액, 오른쪽에 진행률. */
+/**
+ * 진행 중 목표 한 줄: 목표 이름, 그 아래 포트폴리오 이름·상태(시듦·비), 목표 도달 막대(단계 눈금)와 남은 금액.
+ * 이룬 목표·비중을 벗어나 자라지 못하는 목표는 막대가 그 상태를 말한다 (`GoalBar`).
+ */
 function GoalRow({ row, onOpen }: { row: HomeGoalRow; onOpen: () => void }) {
-  const showPercent = row.goalState === "set" && row.goalPercent !== null;
   return (
     <ListButtonItem
       onClick={onOpen}
       aria-label={m.home_garden_row_label({ name: row.name })}
       className="min-w-0"
-      // 제목·목표·막대가 행 너비를 다 쓰게 (SEED 레시피는 왼쪽 정렬로 글자 너비만큼). 레시피 CSS 가
+      // 제목·막대가 행 너비를 다 쓰게 (SEED 레시피는 왼쪽 정렬로 글자 너비만큼). 레시피 CSS 가
       // Tailwind 유틸리티보다 앞서 inline style 로 둔다.
       style={{ alignItems: "stretch" }}
       prefix={<PlantPrefix row={row} stage={row.stage} />}
-      title={<span className="t5-bold block min-w-0 truncate">{row.name}</span>}
+      title={<span className="t5-bold block min-w-0 truncate">{row.title}</span>}
       detail={
         <span className="block w-full min-w-0">
           <span
             className={`t3-regular block truncate ${row.wilt > 0 && !row.ripe ? "text-fg-warning" : "text-fg-neutral-subtle"}`}
           >
-            {goalLabel(row)}
+            {portfolioLabel(row)}
           </span>
           <GoalBar
             className="mt-x1_5"
@@ -260,7 +262,7 @@ function GoalRow({ row, onOpen }: { row: HomeGoalRow; onOpen: () => void }) {
             goalState={row.goalState}
             goalPercent={row.goalPercent}
             wilt={row.wilt}
-            rain={row.rain}
+            marks={row.stageMarks}
             ariaLabel={m.home_garden_row_goal_label({ name: row.name })}
           />
           {row.remaining && (
@@ -270,11 +272,7 @@ function GoalRow({ row, onOpen }: { row: HomeGoalRow; onOpen: () => void }) {
           )}
         </span>
       }
-      suffix={
-        showPercent && (
-          <span className="t5-bold text-fg-neutral pl-x2 tabular-nums">{row.goalPercent}%</span>
-        )
-      }
+      suffix={<Icon svg={<IconChevronRightLine />} size="x5" color="fg.neutralSubtle" />}
     />
   );
 }

@@ -1,8 +1,12 @@
 import type { PortfolioItem } from "@mobile/features/portfolio/types/types";
 import { goalIncreaseLabel, goalRemainingText } from "@mobile/features/portfolio/utils/goal-labels";
-import { storedGoalIncrease } from "@mobile/features/portfolio/utils/goal-presets";
+import {
+  type GoalIncreaseValue,
+  storedGoalIncrease,
+} from "@mobile/features/portfolio/utils/goal-presets";
 import { openGoalOf } from "@mobile/features/portfolio/utils/goal-progress";
 import type { PortfolioPlantView } from "@mobile/features/portfolio/utils/portfolio-plant-view";
+import { numberToKorean } from "@mobile/utils/number-format";
 import { m } from "@seedbook/domain/copy";
 import {
   PLANT_KINDS,
@@ -141,7 +145,9 @@ export interface HomeGoalRow {
   goalState: PortfolioPlantView["goalState"];
   /** 심은 뒤 늘어난 금액이 최종 목표까지의 몇 % 인지 (`seasonGoalPercent`). */
   goalPercent: number | null;
-  /** 목표 이름 — 정한 방식("+10% 더 모으기"), 모르면 식물 단계 이름. */
+  /** 막대 위 단계 눈금 (%, `stageMarkPercents`). */
+  stageMarks: number[];
+  /** 목표 이름 (`goalTitle`). */
   title: string;
   /** 다음 단계·목표까지 남은 금액 한 줄 (`goalRemainingText`). 없으면 null. */
   remaining: string | null;
@@ -154,6 +160,18 @@ export interface HomeNoGoalRow {
   pot: PotColor;
   kind: PlantKind;
   needsRebalance: boolean;
+}
+
+/**
+ * 목표 이름 — 정한 방식("+10% 더 모으기"). 모르면(정한 방식을 적기 전의 목표) 최종 목표 금액("3,700만원 모으기"),
+ * 그것도 없으면(이룬 목표) 식물 단계 이름.
+ */
+function goalTitle(plant: PortfolioPlantView, increase: GoalIncreaseValue | null): string {
+  if (increase) return goalIncreaseLabel(increase);
+  if (plant.finalGoalAmount !== null) {
+    return m.home_garden_goal_title_amount({ amount: numberToKorean(plant.finalGoalAmount) });
+  }
+  return plantStageLabel(plant.kind, plant.stage);
 }
 
 /** 이룬 목표(수확 대기) 먼저, 그다음 진행률 높은 순 (같으면 포트폴리오 순서). */
@@ -195,8 +213,9 @@ export function homeGoalRows(
       ripe: plant.ripe,
       goalState: plant.goalState,
       goalPercent: plant.goalPercent,
-      title: increase ? goalIncreaseLabel(increase) : plantStageLabel(plant.kind, plant.stage),
-      remaining: goalRemainingText(plant),
+      stageMarks: plant.stageMarks,
+      title: goalTitle(plant, increase),
+      remaining: goalRemainingText(plant, { short: true }),
     });
   }
   return { goals: goals.sort(goalOrder), withoutGoal };

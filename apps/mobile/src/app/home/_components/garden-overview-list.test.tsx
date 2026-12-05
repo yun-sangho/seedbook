@@ -27,6 +27,7 @@ function plant(partial: Partial<PortfolioPlantView>): PortfolioPlantView {
     finalGoalAmount: 1_000_000,
     goalPercent: 0,
     remainingToNextStage: 1_000_000,
+    stageMarks: [],
     drifting: false,
     driftDays: 0,
     wilt: 0,
@@ -128,7 +129,7 @@ describe("GardenOverviewList", () => {
     expect(screen.getByRole("img", { name: "기준 벗어남" })).toBeTruthy();
   });
 
-  it("shows the progress and what is left, not the value", () => {
+  it("shows the bar and what is left, not the value or a percent", () => {
     renderList([
       plant({
         value: 750_000,
@@ -140,7 +141,7 @@ describe("GardenOverviewList", () => {
     ]);
 
     const row = screen.getByRole("button", { name: "안정형 목표 보기" }).closest("li");
-    expect(row?.textContent).toContain("75%");
+    expect(row?.textContent).not.toContain("75%");
     expect(row?.textContent).toContain("목표까지 25만원 남았어요");
     expect(row?.textContent).not.toContain("75만원");
     expect(
@@ -148,11 +149,19 @@ describe("GardenOverviewList", () => {
     ).toBe("75");
   });
 
-  it("names the growth stage of a goal set without a known way", () => {
-    renderList([plant({ stage: 0 })]);
+  it("names a goal set without a known way by its final amount, above the portfolio", () => {
+    renderList([plant({ stage: 0, finalGoalAmount: 37_070_000 })]);
 
     const row = screen.getByRole("button", { name: "안정형 목표 보기" });
-    expect(row.textContent).toContain("안정형씨앗");
+    expect(row.textContent).toContain("3,707만원 모으기안정형");
+  });
+
+  it("says only how much is left to the next step", () => {
+    renderList([
+      plant({ goalAmount: 1_000_000, finalGoalAmount: 2_000_000, remainingToNextStage: 250_000 }),
+    ]);
+
+    expect(screen.getByText("다음 단계까지 25만원 남았어요")).toBeTruthy();
   });
 
   it("says a reached goal is reached, without a percent", () => {
@@ -162,11 +171,11 @@ describe("GardenOverviewList", () => {
     expect(screen.queryByText(/\d+%$/)).toBeNull();
   });
 
-  it("names a wilting plant and the rain next to the goal", () => {
+  it("names a wilting plant and the rain next to the portfolio", () => {
     renderList([plant({ wilt: 0.7, rain: 0.2 })]);
 
     const row = screen.getByRole("button", { name: "안정형 목표 보기" });
-    expect(row.textContent).toContain("새싹 · 시들해요 · 비가 와요");
+    expect(row.textContent).toContain("안정형 · 시들해요 · 비가 와요");
     expect(row.textContent?.match(/비가 와요/g)).toHaveLength(1);
   });
 

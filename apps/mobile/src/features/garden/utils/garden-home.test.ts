@@ -300,7 +300,8 @@ describe("homeGoalRows", () => {
         ripe: false,
         goalState: "set",
         goalPercent: 20,
-        title: plantStageLabel(kindForPortfolio(P), 0),
+        stageMarks: [],
+        title: "50만원 모으기",
         remaining: "목표까지 40만원 남았어요",
       },
     ]);

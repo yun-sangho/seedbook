@@ -138,6 +138,7 @@ describe("portfolioPlantView", () => {
       finalGoalAmount: 150_000,
       goalPercent: 66,
       remainingToNextStage: 50_000,
+      stageMarks: [],
       drifting: false,
       driftDays: 0,
       wilt: 0,

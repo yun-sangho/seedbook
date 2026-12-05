@@ -157,6 +157,7 @@ describe("computePlantStatus", () => {
       finalGoalAmount: null,
       goalPercent: null,
       remainingToNextStage: null,
+      stageMarks: [],
       drifting: false,
       driftDays: 0,
       wilt: 0,

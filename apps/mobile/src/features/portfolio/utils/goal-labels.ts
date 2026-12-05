@@ -15,18 +15,22 @@ export function goalIncreaseLabel(increase: GoalIncreaseValue): string {
 }
 
 /**
- * 막대 아래 남은 금액 — "다음 단계 1,050만원까지 84만원 남았어요" (다음 단계가 마지막이면 "목표까지"). 목표가 없거나
- * 금액은 닿았는데 기준을 벗어나 자라지 못하면 없다 (막대가 "비중을 맞추면 자라요" 라고 말한다).
+ * 막대 아래 남은 금액 — "다음 단계 1,050만원까지 84만원 남았어요" (다음 단계가 마지막이면 "목표까지"). `short` 면 다음
+ * 단계 금액을 빼고 "다음 단계까지 84만원 남았어요". 목표가 없거나 금액은 닿았는데 기준을 벗어나 자라지 못하면 없다
+ * (막대가 "비중을 맞추면 자라요" 라고 말한다).
  */
 export function goalRemainingText(
-  plant: Pick<PortfolioPlantView, "goalAmount" | "finalGoalAmount" | "remainingToNextStage">
+  plant: Pick<PortfolioPlantView, "goalAmount" | "finalGoalAmount" | "remainingToNextStage">,
+  { short = false }: { short?: boolean } = {}
 ): string | null {
   const { goalAmount, finalGoalAmount, remainingToNextStage } = plant;
   if (goalAmount === null || finalGoalAmount === null || remainingToNextStage === null) return null;
   if (remainingToNextStage <= 0) return null;
   const to =
     goalAmount < finalGoalAmount
-      ? m.portfolios_detail_plant_to_next_stage({ amount: numberToKorean(goalAmount) })
+      ? short
+        ? m.portfolios_detail_plant_to_next_stage_short()
+        : m.portfolios_detail_plant_to_next_stage({ amount: numberToKorean(goalAmount) })
       : m.portfolios_detail_plant_to_goal();
   return m.portfolios_detail_plant_remaining({
     target: to,

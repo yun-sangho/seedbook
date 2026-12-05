@@ -301,6 +301,7 @@ registerBundledCopy("ko", {
   home_garden_first_action: "포트폴리오 만들기",
   home_garden_first_title: "첫 포트폴리오를 만들어 보세요",
   home_garden_goal_count: "진행 중인 목표 {count}개",
+  home_garden_goal_title_amount: "{amount} 모으기",
   home_garden_grown: "🎉 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요",
   home_garden_grown_named: "🎉 {name} 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요",
   home_garden_no_goal_title: "목표를 정하지 않은 포트폴리오",
@@ -417,6 +418,7 @@ registerBundledCopy("ko", {
   portfolios_detail_plant_ripe_wish: "이제 \"{wish}\" 해 보세요",
   portfolios_detail_plant_to_goal: "목표까지",
   portfolios_detail_plant_to_next_stage: "다음 단계 {amount}까지",
+  portfolios_detail_plant_to_next_stage_short: "다음 단계까지",
   portfolios_detail_principal_line: "투자원금 {amount}원 · 계좌 {count}개",
   portfolios_detail_rule_absolute_short: "비중 ±{threshold}%p",
   portfolios_detail_rule_all_within: "모든 계좌가 기준에 맞아요.",
@@ -1982,6 +1984,9 @@ export const m = {
   /** 진행 중인 목표 {count}개 */
   home_garden_goal_count: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("home_garden_goal_count", inputs, options),
+  /** {amount} 모으기 */
+  home_garden_goal_title_amount: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
+    copyText("home_garden_goal_title_amount", inputs, options),
   /** 🎉 식물이 {stage}{particle, select, ro {로} euro {으로} other {(으)로}} 자랐어요 */
   home_garden_grown: (inputs: { stage: CopyValue; particle: string }, options?: CopyOptions): string =>
     copyText("home_garden_grown", inputs, options),
@@ -2330,6 +2335,9 @@ export const m = {
   /** 다음 단계 {amount}까지 */
   portfolios_detail_plant_to_next_stage: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_detail_plant_to_next_stage", inputs, options),
+  /** 다음 단계까지 */
+  portfolios_detail_plant_to_next_stage_short: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_plant_to_next_stage_short", inputs, options),
   /** 투자원금 {amount}원 · 계좌 {count}개 */
   portfolios_detail_principal_line: (inputs: { amount: CopyValue; count: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_detail_principal_line", inputs, options),

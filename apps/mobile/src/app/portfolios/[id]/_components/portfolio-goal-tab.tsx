@@ -140,7 +140,7 @@ function PlantSummary({
             goalState={plant.goalState}
             goalPercent={plant.goalPercent}
             wilt={plant.wilt}
-            rain={plant.rain}
+            marks={plant.stageMarks}
             ariaLabel={m.portfolios_detail_plant_goal_bar_label()}
           />
           {remaining && (

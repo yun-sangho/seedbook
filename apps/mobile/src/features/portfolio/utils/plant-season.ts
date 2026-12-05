@@ -146,6 +146,22 @@ export function seasonGoalPercent(
 }
 
 /**
+ * 막대 위 단계 눈금 — 마지막(최종 목표) 앞의 단계 목표마다 막대의 몇 % 자리인지 (`seasonGoalPercent` 와 같은 자,
+ * 출발 금액 0% ~ 최종 목표 100%). 막대 끝과 겹치는 단계는 뺀다. 단계 목표가 없으면 빈 배열.
+ */
+export function stageMarkPercents(
+  progress: Pick<PlantProgress, "stageGoals" | "stageBase" | "goalAmount">
+): number[] {
+  const final = finalGoalOf(progress);
+  if (final === null || final <= 0) return [];
+  const base = progress.stageBase !== null && progress.stageBase < final ? progress.stageBase : 0;
+  return progress.stageGoals
+    .slice(0, -1)
+    .map((goal) => ((goal - base) / (final - base)) * 100)
+    .filter((percent) => percent > 0 && percent < 100);
+}
+
+/**
  * 최종 목표를 정한다 (null 이면 지운다 — 씨앗이면 빈 화분으로). 단계 목표를 다시 나누고 다음 단계 목표를
  * 향한다. 목표를 이룬(금꽃) 식물은 부르지 않는다 (`nextGoalError`).
  */
@@ -356,6 +372,8 @@ export interface PlantStatus {
   goalPercent: number | null;
   /** 목표까지 남은 금액 (원). 목표가 없으면 null. */
   remainingToNextStage: number | null;
+  /** 막대 위 단계 눈금 (%, `stageMarkPercents`). 목표가 없으면 빈 배열. */
+  stageMarks: number[];
   /** 포트폴리오가 기준을 벗어났다 (연결 계좌·목표 비중이 없으면 false). */
   drifting: boolean;
   /** 이탈한 지 며칠 (이탈이 아니면 0). */
@@ -389,6 +407,7 @@ export function computePlantStatus(
     finalGoalAmount: goalAmount === null ? null : finalGoalOf(next),
     goalPercent: goalAmount === null ? null : seasonGoalPercent(next, evaluation.value),
     remainingToNextStage: goalAmount === null ? null : Math.max(0, goalAmount - evaluation.value),
+    stageMarks: goalAmount === null ? [] : stageMarkPercents(next),
     drifting: evaluation.drifting,
     driftDays: days,
     wilt: plantWilt(days),
