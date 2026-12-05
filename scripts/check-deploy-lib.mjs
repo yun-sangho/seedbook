@@ -209,22 +209,66 @@ export function versionIncludes(sha, version, compareStatus) {
   return compareStatus === "ahead" || compareStatus === "identical";
 }
 
+/** 서버를 배포하는 워크플로 — 서버 먼저 확인이 그 paths 로 "그 사이 서버가 바뀌었는지" 본다. */
+const SERVER_WORKFLOW = "deploy-server.yml";
+
+/**
+ * 바뀐 파일 중 서버 배포 워크플로(`deploy-server.yml`)의 push paths 에 걸리는 것 — GitHub 와 같은 규칙
+ * (`pathsInclude`: 마지막에 맞은 패턴이 이기고 `!` 는 뺀다).
+ * @param {string[]} changedFiles
+ */
+export function serverDeployFiles(changedFiles) {
+  const server = DEPLOY_WORKFLOWS.find(({ file }) => file === SERVER_WORKFLOW);
+  if (!server) throw new Error(`${SERVER_WORKFLOW} missing from DEPLOY_WORKFLOWS`);
+  return changedFiles.filter((file) => pathsInclude(file, server.paths));
+}
+
+/**
+ * 운영이 릴리스 커밋보다 뒤(compare `behind`)여도, 그 사이 바뀐 파일이 서버 배포 paths 에 하나도 걸리지 않으면
+ * 운영 서버 코드는 릴리스 커밋과 같다 (앱만 바꾼 PR 은 deploy-server.yml 이 돌지 않아 운영이 main 보다 뒤에 남는다).
+ * @param {{ files: string[], truncated: boolean } | null | undefined} changedFiles 운영 커밋..릴리스 커밋 사이 바뀐 파일
+ * @returns {{ same: true, count: number } | { same: false, reason: string }}
+ */
+function serverUnchangedSince(changedFiles) {
+  if (!changedFiles) return { same: false, reason: "could not list the files changed in between" };
+  if (changedFiles.truncated) {
+    return { same: false, reason: "the list of files changed in between was truncated" };
+  }
+  const serverFiles = serverDeployFiles(changedFiles.files);
+  if (serverFiles.length === 0) return { same: true, count: changedFiles.files.length };
+  const shown = serverFiles.slice(0, 5).join(", ");
+  const more = serverFiles.length > 5 ? ` and ${serverFiles.length - 5} more` : "";
+  return { same: false, reason: `server files changed in between: ${shown}${more}` };
+}
+
 /**
  * 앱 릴리스(OTA 번들 publish·스토어 릴리스) 앞 "서버 먼저" 확인 — 운영 서버(`/api/health` 의 version)가 릴리스할
  * 커밋을 이미 담고 있는지 (scripts/check-server-first.mjs). 담고 있지 않으면 그 번들이 부르는 API 가 운영에 없을
- * 수 있다. `skip` 이면 막지 않고 경고만 남긴다 (급할 때 워크플로 입력 skip_server_check).
+ * 수 있다. 운영이 뒤(`behind`)라도 그 사이 바뀐 파일이 서버 배포 paths 에 걸리지 않으면 통과 — 앱만 바뀐 커밋은
+ * 서버를 배포하지 않으니 운영 서버 코드가 같다. 갈라졌거나(`diverged`) 바뀐 파일 목록이 잘렸으면 실패.
+ * `skip` 이면 막지 않고 경고만 남긴다 (급할 때 워크플로 입력 skip_server_check).
  * @param {{ sha: string, version: string | null | undefined, compareStatus: string | null | undefined,
- *   error?: string | null, skip: boolean }} input `error`: health 를 못 받았을 때 그 이유
+ *   changedFiles?: { files: string[], truncated: boolean } | null,
+ *   error?: string | null, skip: boolean }} input `error`: health 를 못 받았을 때 그 이유.
+ *   `changedFiles`: compareStatus 가 behind 일 때 운영 커밋..릴리스 커밋 사이 바뀐 파일
  * @returns {{ level: "ok" | "warning" | "error", message: string }}
  */
-export function serverFirstVerdict({ sha, version, compareStatus, error, skip }) {
+export function serverFirstVerdict({ sha, version, compareStatus, changedFiles, error, skip }) {
   if (versionIncludes(sha, version, compareStatus)) {
     return { level: "ok", message: `production serves ${version}, which includes ${sha}` };
+  }
+  const unchanged =
+    version && compareStatus === "behind" ? serverUnchangedSince(changedFiles) : null;
+  if (unchanged?.same) {
+    return {
+      level: "ok",
+      message: `production serves ${version}, behind ${sha}, but none of the ${unchanged.count} files changed in between match ${SERVER_WORKFLOW} paths — the server code is the same`,
+    };
   }
   const reason =
     error ??
     (version
-      ? `production serves ${version}, which does not include ${sha} (compare: ${compareStatus ?? "unknown"})`
+      ? `production serves ${version}, which does not include ${sha} (compare: ${compareStatus ?? "unknown"}${unchanged ? `; ${unchanged.reason}` : ""})`
       : "production /api/health has no version");
   if (skip) return { level: "warning", message: `${reason} — skipped by skip_server_check` };
   return {

@@ -348,6 +348,60 @@ describe("serverFirstVerdict", () => {
     });
   });
 
+  describe("when production is behind the release commit", () => {
+    const behind = { ...base, version: "earlier", compareStatus: "behind" };
+    const changed = (files: string[], truncated = false) => ({ files, truncated });
+
+    it("passes when only app files changed in between (deploy-server.yml would not run)", () => {
+      const verdict = serverFirstVerdict({
+        ...behind,
+        changedFiles: changed(["apps/mobile/src/app/home.tsx", "apps/mobile/package.json"]),
+      });
+      expect(verdict.level).toBe("ok");
+      expect(verdict.message).toContain("deploy-server.yml");
+    });
+
+    it("passes when only docs changed in between, even under server paths", () => {
+      const verdict = serverFirstVerdict({
+        ...behind,
+        changedFiles: changed(["apps/server/AGENTS.md", "packages/domain/src/README.md"]),
+      });
+      expect(verdict.level).toBe("ok");
+    });
+
+    it("fails when any changed file in between is a server deploy path", () => {
+      const verdict = serverFirstVerdict({
+        ...behind,
+        changedFiles: changed(["apps/mobile/src/app/home.tsx", "packages/domain/src/kst.ts"]),
+      });
+      expect(verdict.level).toBe("error");
+      expect(verdict.message).toContain("packages/domain/src/kst.ts");
+    });
+
+    it("fails when the changed file list was truncated", () => {
+      const verdict = serverFirstVerdict({
+        ...behind,
+        changedFiles: changed(["apps/mobile/src/app/home.tsx"], true),
+      });
+      expect(verdict.level).toBe("error");
+      expect(verdict.message).toContain("truncated");
+    });
+
+    it("fails when the changed files could not be read", () => {
+      expect(serverFirstVerdict({ ...behind, changedFiles: null }).level).toBe("error");
+    });
+
+    it("fails on diverged history even when only app files differ", () => {
+      const verdict = serverFirstVerdict({
+        ...base,
+        version: "rollback",
+        compareStatus: "diverged",
+        changedFiles: changed(["apps/mobile/src/app/home.tsx"]),
+      });
+      expect(verdict.level).toBe("error");
+    });
+  });
+
   it("only warns when skip is set", () => {
     const verdict = serverFirstVerdict({
       ...base,

@@ -269,7 +269,7 @@ pnpm release:android-local           # Android: 업로드 키로 서명한 .aab 
 **빌드 전 확인** (스크립트, 빌드 전에): 커밋 안 한 변경 없음(번들의 `SEEDBOOK_APP_BUILD` = HEAD sha), HEAD 가 `origin/main` 에
 들어 있음(머지돼 CI 를 통과한 커밋 — `git checkout --detach origin/main` 에서 낸다), 운영 서버가 이 커밋을 담고 있음
 (`scripts/check-server-first.mjs` — 서버 먼저). iOS 를 올릴 때는 하나라도 틀리면 멈추고, 올리지 않을 때(`--no-upload`·Android)는
-경고만 남긴다. 급할 때(서버가 안 바뀐 커밋인데 운영이 다른 이유로 뒤처짐 등) `--skip-server-check` 로 서버 먼저만 경고로 넘긴다.
+경고만 남긴다. (운영이 뒤처져도 그 사이 서버 배포 paths 에 걸리는 파일이 없으면 통과한다.) 급할 때 `--skip-server-check` 로 서버 먼저만 경고로 넘긴다.
 
 **번들 빌드 값**: lane(`ios beta_local`·`android release_local`)이 `SEEDBOOK_APP_BUILD` = HEAD sha, `SEEDBOOK_API_BASE_URL`·
 `KAKAO_NATIVE_APP_KEY`·`SEEDBOOK_OTA_PUBLIC_KEY`(·iOS `APPLE_TEAM_ID`) 를 GitHub Variables(`BETTER_AUTH_URL`·
@@ -380,7 +380,7 @@ pnpm --filter @seedbook/mobile bundle:local halt <id> --reason "…"
 - **publish 전 확인 (빌드 전에, 하나라도 틀리면 멈춘다)**: 커밋 안 한 변경 없음(번들 안 커밋 sha = HEAD), HEAD 가
   `origin/main` 에 들어 있음(그래서 `git checkout --detach origin/main` 처럼 main 커밋에서 낸다), `package.json` `version`·
   `--min-native` 가 `major.minor.patch` 이고 `minNative ≤ version`, 운영 서버가 이 커밋을 담고 있음(`scripts/check-server-first.mjs`
-  — 서버 먼저, 넘길 수 없다). `--dry-run` 은 같은 확인을 하되 실패를 경고로만 남기고 계속한다.
+  — 서버 먼저, 운영이 뒤라도 그 사이 서버 배포 paths 에 걸리는 파일이 없으면 통과, 넘길 수 없다). `--dry-run` 은 같은 확인을 하되 실패를 경고로만 남기고 계속한다.
 - 번들 빌드 값은 출시 빌드와 같다: `SEEDBOOK_APP_BUILD` = HEAD sha, API 주소는 GitHub Variable `BETTER_AUTH_URL`(`gh variable get`,
   env `SEEDBOOK_API_BASE_URL` 이 있으면 그 값), 앱 공개 키는 Variable `APP_BUNDLE_PUBLIC_KEY` — `gh auth status` 가 필요하다.
   번들 id 는 커밋 앞 12자 + 올린 시각(초).
