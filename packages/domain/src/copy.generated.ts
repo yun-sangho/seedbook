@@ -435,15 +435,22 @@ registerBundledCopy("ko", {
   portfolios_drift_sheet_title: "기준 정하기",
   portfolios_gap_cash_row: "주문가능금액",
   portfolios_goal_amount: "목표 금액",
-  portfolios_goal_amount_placeholder: "현재 {amount}",
   portfolios_goal_edit_delete: "목표 지우기",
   portfolios_goal_edit_description: "목표에 가까워질수록 자라요. 처음엔 빨리, 목표에 가까울수록 천천히 자라고, 포트폴리오가 기준 안이어야 자라요.",
   portfolios_goal_edit_save: "저장",
   portfolios_goal_error_invalid: "목표 금액을 1만원 이상으로 입력해 주세요",
+  portfolios_goal_error_no_increase: "얼마나 더 모을지 적어 주세요",
   portfolios_goal_error_not_above_value: "지금 평가금액보다 큰 금액을 적어 주세요",
   portfolios_goal_error_prices_loading: "시세를 불러오는 중이에요",
   portfolios_goal_error_ripe: "목표를 달성했어요 — 다음 목표를 정해요",
   portfolios_goal_growth_hint: "목표에 가까워질수록 자라요. 처음엔 빨리, 목표에 가까울수록 천천히 자라고, 포트폴리오가 기준 안이어야 자라요.",
+  portfolios_goal_increase_amount: "금액 더 모으기",
+  portfolios_goal_increase_amount_label: "더 모을 금액",
+  portfolios_goal_increase_current: "현재 {current}",
+  portfolios_goal_increase_mode_label: "목표를 정하는 방법",
+  portfolios_goal_increase_percent: "% 더 모으기",
+  portfolios_goal_increase_percent_label: "더 모을 비율",
+  portfolios_goal_increase_result: "현재 {current} → 목표 {goal}",
   portfolios_goal_new_description_harvested: "목표를 달성했어요. 이제 하고 싶었던 일을 해 보세요. 다음 목표도 정할 수 있어요.",
   portfolios_goal_new_description_harvested_wish: "목표를 달성했어요. 이제 \"{wish}\" 해 보세요. 다음 목표도 정할 수 있어요.",
   portfolios_goal_new_kind_label: "식물 종류",
@@ -456,7 +463,6 @@ registerBundledCopy("ko", {
   portfolios_goal_period_in_progress: "진행 중",
   portfolios_goal_period_ripe: "목표를 달성했어요",
   portfolios_goal_preset_amount: "+{amount}",
-  portfolios_goal_preset_base: "{amount} 기준",
   portfolios_goal_preset_label: "목표 금액 빠르게 넣기",
   portfolios_goal_preset_percent: "+{percent}%",
   portfolios_goal_records: "달성 기록",
@@ -2320,9 +2326,6 @@ export const m = {
   /** 목표 금액 */
   portfolios_goal_amount: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_amount", inputs, options),
-  /** 현재 {amount} */
-  portfolios_goal_amount_placeholder: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
-    copyText("portfolios_goal_amount_placeholder", inputs, options),
   /** 목표 지우기 */
   portfolios_goal_edit_delete: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_edit_delete", inputs, options),
@@ -2335,6 +2338,9 @@ export const m = {
   /** 목표 금액을 1만원 이상으로 입력해 주세요 */
   portfolios_goal_error_invalid: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_error_invalid", inputs, options),
+  /** 얼마나 더 모을지 적어 주세요 */
+  portfolios_goal_error_no_increase: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_error_no_increase", inputs, options),
   /** 지금 평가금액보다 큰 금액을 적어 주세요 */
   portfolios_goal_error_not_above_value: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_error_not_above_value", inputs, options),
@@ -2347,6 +2353,27 @@ export const m = {
   /** 목표에 가까워질수록 자라요. 처음엔 빨리, 목표에 가까울수록 천천히 자라고, 포트폴리오가 기준 안이어야 자라요. */
   portfolios_goal_growth_hint: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_growth_hint", inputs, options),
+  /** 금액 더 모으기 */
+  portfolios_goal_increase_amount: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_increase_amount", inputs, options),
+  /** 더 모을 금액 */
+  portfolios_goal_increase_amount_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_increase_amount_label", inputs, options),
+  /** 현재 {current} */
+  portfolios_goal_increase_current: (inputs: { current: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_goal_increase_current", inputs, options),
+  /** 목표를 정하는 방법 */
+  portfolios_goal_increase_mode_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_increase_mode_label", inputs, options),
+  /** % 더 모으기 */
+  portfolios_goal_increase_percent: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_increase_percent", inputs, options),
+  /** 더 모을 비율 */
+  portfolios_goal_increase_percent_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_increase_percent_label", inputs, options),
+  /** 현재 {current} → 목표 {goal} */
+  portfolios_goal_increase_result: (inputs: { current: CopyValue; goal: CopyValue }, options?: CopyOptions): string =>
+    copyText("portfolios_goal_increase_result", inputs, options),
   /** 목표를 달성했어요. 이제 하고 싶었던 일을 해 보세요. 다음 목표도 정할 수 있어요. */
   portfolios_goal_new_description_harvested: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_new_description_harvested", inputs, options),
@@ -2383,9 +2410,6 @@ export const m = {
   /** +{amount} */
   portfolios_goal_preset_amount: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_goal_preset_amount", inputs, options),
-  /** {amount} 기준 */
-  portfolios_goal_preset_base: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
-    copyText("portfolios_goal_preset_base", inputs, options),
   /** 목표 금액 빠르게 넣기 */
   portfolios_goal_preset_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_preset_label", inputs, options),

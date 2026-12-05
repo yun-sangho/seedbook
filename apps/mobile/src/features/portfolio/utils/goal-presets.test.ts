@@ -1,6 +1,11 @@
 import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
 import { describe, expect, it } from "vitest";
-import { amountPresetSteps, goalPresetBase, goalPresets } from "./goal-presets";
+import {
+  amountPresetSteps,
+  GOAL_PERCENT_PRESETS,
+  goalFromIncrease,
+  goalPresetBase,
+} from "./goal-presets";
 import { nextGoalError } from "./plant-season";
 
 describe("goalPresetBase", () => {
@@ -43,42 +48,40 @@ describe("amountPresetSteps", () => {
   });
 });
 
-describe("goalPresets", () => {
-  it("lists +5% · +10% · +20% · +50% and three amounts, rounded up to 만원", () => {
-    expect(goalPresets(12_345_678).map((p) => [p.key, p.amount])).toEqual([
-      ["percent-5", 12_970_000],
-      ["percent-10", 13_590_000],
-      ["percent-20", 14_820_000],
-      ["percent-50", 18_520_000],
-      ["amount-1000000", 13_350_000],
-      ["amount-5000000", 17_350_000],
-      ["amount-10000000", 22_350_000],
-    ]);
+describe("goalFromIncrease", () => {
+  it("adds a percent to the current value, rounded up to 만원", () => {
+    expect(goalFromIncrease(12_345_678, "percent", 10)).toBe(13_590_000);
+    expect(goalFromIncrease(12_345_678, "percent", 2.5)).toBe(12_660_000);
   });
 
   it("does not round an exact 만원 amount up (no float error)", () => {
-    expect(goalPresets(1_000_000).find((p) => p.key === "percent-10")?.amount).toBe(1_100_000);
+    expect(goalFromIncrease(1_000_000, "percent", 10)).toBe(1_100_000);
   });
 
-  it("leaves out percent presets when there is no value", () => {
-    expect(goalPresets(0).map((p) => p.key)).toEqual([
-      "amount-1000000",
-      "amount-5000000",
-      "amount-10000000",
-    ]);
+  it("adds an amount in 만원 to the current value, rounded up to 만원", () => {
+    expect(goalFromIncrease(12_345_678, "amount", 100)).toBe(13_350_000);
+    expect(goalFromIncrease(0, "amount", 50)).toBe(500_000);
+  });
+
+  it("has no goal without something to add", () => {
+    expect(goalFromIncrease(1_000_000, "amount", 0)).toBeNull();
+    expect(goalFromIncrease(1_000_000, "percent", Number.NaN)).toBeNull();
   });
 });
 
-describe("goal presets and the goal rule", () => {
+describe("goal increases and the goal rule", () => {
   it.each([
     0, 1, 9_999, 10_000, 999_999, 1_000_000, 1_234_567.6, 9_740_000, 12_345_678, 99_999_999,
     100_000_000, 123_456_789_012,
-  ])("every preset for a value of %s is above it", (value) => {
+  ])("every preset increase for a value of %s is above it", (value) => {
     const valuation = { value, pricesComplete: true };
-    const base = goalPresetBase(valuation);
-    expect(base).not.toBeNull();
-    for (const preset of goalPresets(base ?? 0)) {
-      expect(nextGoalError(INITIAL_PLANT_PROGRESS, preset.amount, valuation)).toBeNull();
+    const base = goalPresetBase(valuation) ?? 0;
+    const goals = [
+      ...(base > 0 ? GOAL_PERCENT_PRESETS.map((p) => goalFromIncrease(base, "percent", p)) : []),
+      ...amountPresetSteps(base).map((step) => goalFromIncrease(base, "amount", step / 10_000)),
+    ];
+    for (const goal of goals) {
+      expect(nextGoalError(INITIAL_PLANT_PROGRESS, goal ?? 0, valuation)).toBeNull();
     }
   });
 });

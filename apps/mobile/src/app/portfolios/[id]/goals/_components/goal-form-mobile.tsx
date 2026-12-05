@@ -1,6 +1,10 @@
 import { useMemo, useState } from "react";
 import { BottomAction } from "@mobile/components/mobile/bottom-action";
-import { formatMoneyDraft, WON_PER_MANWON } from "@mobile/components/mobile/input-format";
+import {
+  formatMoneyDraft,
+  sanitizePercentDraft,
+  WON_PER_MANWON,
+} from "@mobile/components/mobile/input-format";
 import { MoneyField } from "@mobile/components/mobile/money-field";
 import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
 import { PLANT_KINDS, plantKindLabel } from "@mobile/features/garden/plant-3d/plant-options";
@@ -14,9 +18,11 @@ import type {
   PortfolioItem,
 } from "@mobile/features/portfolio/types/types";
 import {
-  type GoalPreset,
+  amountPresetSteps,
+  GOAL_PERCENT_PRESETS,
+  type GoalIncreaseMode,
+  goalFromIncrease,
   goalPresetBase,
-  goalPresets,
 } from "@mobile/features/portfolio/utils/goal-presets";
 import {
   currentWishOf,
@@ -40,7 +46,7 @@ import { Chip } from "@mobile/seed-design/ui/chip";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { SegmentedControl, SegmentedControlItem } from "@mobile/seed-design/ui/segmented-control";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
-import { formatWithCommas, numberToKorean, parseNumericString } from "@mobile/utils/number-format";
+import { numberToKorean, parseNumericString } from "@mobile/utils/number-format";
 import { m } from "@seedbook/domain/copy";
 import { useFlow } from "@stackflow/react";
 
@@ -110,23 +116,39 @@ export function goalNewText(harvestedWish: string | undefined): {
   };
 }
 
-/**
- * 목표 금액 칸과 그 아래 프리셋 칩 (+5% · +10% · +20% · +50%, 기준 금액 자릿수에 맞춘 금액 셋). 칩을 누르면
- * 기준 금액 + 그 값을 칸에 바꿔 넣는다. 칸의 값이 어느 칩의 값과 같으면 그 칩이 골라진 것으로 보인다.
- * 시세가 다 오기 전(기준 금액을 모를 때)에는 칩을 두지 않는다.
- */
-/** 원 → 목표 칸에 적는 만원 수 ("13,590,000" 원 → "1,359"). 만원 미만은 올린다 (목표가 지금보다 작아지지 않게). */
-export function goalDraftOf(won: number): string {
-  return formatMoneyDraft(String(Math.ceil(won / WON_PER_MANWON)));
+/** 목표 칸의 값 — 무엇으로 더할지와 적은 값 (퍼센트 숫자 또는 만원 수, 쉼표 포함). */
+export interface GoalIncrease {
+  mode: GoalIncreaseMode;
+  draft: string;
 }
 
-/** 목표 칸의 만원 수 → 원. 비었으면 0. */
-export function goalAmountOf(draft: string): number {
-  return draft.trim() === "" ? 0 : parseNumericString(draft) * WON_PER_MANWON;
+/** 빈 목표 칸 (퍼센트로 시작). */
+export const EMPTY_GOAL_INCREASE: GoalIncrease = { mode: "percent", draft: "" };
+
+/** 적은 값으로 정한 목표 (원). 기준 금액을 모르거나(시세 대기) 더할 값이 없으면 null. */
+export function goalAmountOf(base: number | null, increase: GoalIncrease): number | null {
+  if (base === null || increase.draft.trim() === "") return null;
+  return goalFromIncrease(base, increase.mode, parseNumericString(increase.draft));
+}
+
+/** 지금 목표를 칸에 — 기준 금액보다 큰 만큼을 만원으로 (아니면 빈 칸). */
+export function goalIncreaseOf(goal: number | null, base: number | null): GoalIncrease {
+  if (goal === null || base === null || goal <= base) return { mode: "amount", draft: "" };
+  return {
+    mode: "amount",
+    draft: formatMoneyDraft(String(Math.ceil((goal - base) / WON_PER_MANWON))),
+  };
+}
+
+/** 칩이 칸에 넣는 값 — 퍼센트 숫자 또는 만원 수. */
+function chipDraft(mode: GoalIncreaseMode, value: number): string {
+  return mode === "percent" ? String(value) : formatMoneyDraft(String(value / WON_PER_MANWON));
 }
 
 /**
- * 목표 금액 칸 — 만원 단위로 적는다 (천원·원 단위 목표는 받지 않는다). 빈 칸에는 지금 평가금액을 만원으로 흐리게 보여준다.
+ * 목표 금액 칸 — 지금 금액(`base`)에 얼마를 더할지 퍼센트나 금액(만원)으로 고르고 적는다. 칩(+5% … / +100만원 …)이 더할
+ * 값을 바꿔 넣고, 칸의 값이 어느 칩과 같으면 그 칩이 골라진 것으로 보인다. 아래에 "현재 → 목표" 를 보여준다. 시세가 다
+ * 오기 전(기준 금액을 모를 때)에는 칩과 목표를 두지 않는다.
  */
 export function GoalAmountField({
   value,
@@ -136,82 +158,107 @@ export function GoalAmountField({
   label,
   autoFocus,
 }: {
-  value: string;
-  onValueChange: (value: string) => void;
+  value: GoalIncrease;
+  onValueChange: (value: GoalIncrease) => void;
   errorMessage?: string;
-  /** 프리셋 기준 금액 (`goalPresetBase`). null 이면 시세를 기다리는 중. */
+  /** 기준 금액 (`goalPresetBase`). null 이면 시세를 기다리는 중. */
   base: number | null;
   /** 화면에 보이는 라벨. 없으면 "목표 금액" 은 스크린리더 이름으로만. */
   label?: string;
   autoFocus?: boolean;
 }) {
   useCopyVersion();
-  const presets = useMemo(() => (base === null ? [] : goalPresets(base)), [base]);
-  const selected = presets.find((p) => goalDraftOf(p.amount) === value)?.key ?? "";
+  const { mode, draft } = value;
+  const chips = useMemo(() => {
+    if (base === null) return [];
+    if (mode === "amount") return amountPresetSteps(base);
+    // 지금 금액이 0 이면 퍼센트를 더해도 0 이라 칩을 두지 않는다.
+    return base > 0 ? [...GOAL_PERCENT_PRESETS] : [];
+  }, [base, mode]);
+  const selected = chips.find((chip) => chipDraft(mode, chip) === draft);
+  const goal = goalAmountOf(base, value);
   return (
     <div className="flex flex-col gap-x3">
-      <MoneyField
-        label={label}
-        ariaLabel={m.portfolios_goal_amount()}
-        value={value}
-        onValueChange={onValueChange}
-        errorMessage={errorMessage}
-        autoFocus={autoFocus}
-        unit="manwon"
-        placeholder={
-          base === null
-            ? undefined
-            : m.portfolios_goal_amount_placeholder({
-                amount: formatWithCommas(Math.floor(base / WON_PER_MANWON)),
-              })
-        }
-      />
+      {label && <p className="t5-bold">{label}</p>}
+      <SegmentedControl
+        aria-label={m.portfolios_goal_increase_mode_label()}
+        value={mode}
+        onValueChange={(next) => onValueChange({ mode: next as GoalIncreaseMode, draft: "" })}
+        className="w-full"
+      >
+        <SegmentedControlItem value="percent">
+          {m.portfolios_goal_increase_percent()}
+        </SegmentedControlItem>
+        <SegmentedControlItem value="amount">
+          {m.portfolios_goal_increase_amount()}
+        </SegmentedControlItem>
+      </SegmentedControl>
+      {mode === "amount" ? (
+        <MoneyField
+          ariaLabel={m.portfolios_goal_increase_amount_label()}
+          value={draft}
+          onValueChange={(next) => onValueChange({ mode, draft: next })}
+          errorMessage={errorMessage}
+          autoFocus={autoFocus}
+          unit="manwon"
+        />
+      ) : (
+        <TextField
+          value={draft}
+          onValueChange={({ value: next }) =>
+            onValueChange({ mode, draft: sanitizePercentDraft(next) })
+          }
+          suffix="%"
+          invalid={!!errorMessage}
+          errorMessage={errorMessage}
+        >
+          <TextFieldInput
+            inputMode="decimal"
+            placeholder="0"
+            autoFocus={autoFocus}
+            aria-label={m.portfolios_goal_increase_percent_label()}
+          />
+        </TextField>
+      )}
+      {chips.length > 0 && (
+        <Chip.RadioRoot
+          aria-label={m.portfolios_goal_preset_label()}
+          value={selected === undefined ? "" : String(selected)}
+          onValueChange={(key) => onValueChange({ mode, draft: chipDraft(mode, Number(key)) })}
+          className="flex flex-wrap gap-x2"
+        >
+          {chips.map((chip) => (
+            <Chip.RadioItem key={chip} value={String(chip)} size="small" variant="outlineStrong">
+              <Chip.Label>
+                {mode === "percent"
+                  ? m.portfolios_goal_preset_percent({ percent: chip })
+                  : m.portfolios_goal_preset_amount({ amount: numberToKorean(chip) })}
+              </Chip.Label>
+            </Chip.RadioItem>
+          ))}
+        </Chip.RadioRoot>
+      )}
       {base !== null && (
-        <div className="flex flex-col gap-x2">
-          <Chip.RadioRoot
-            aria-label={m.portfolios_goal_preset_label()}
-            value={selected}
-            onValueChange={(key) => {
-              const preset = presets.find((p) => p.key === key);
-              if (preset) onValueChange(goalDraftOf(preset.amount));
-            }}
-            className="flex flex-col gap-x2"
-          >
-            {/* 퍼센트 줄과 금액 줄을 나눈다 — 한 줄에 이어 두면 좁은 화면에서 중간에 끊긴다. */}
-            {(["percent", "amount"] as const)
-              .filter((kind) => presets.some((preset) => preset.kind === kind))
-              .map((kind) => (
-                <div key={kind} className="flex flex-wrap gap-x2">
-                  {presets
-                    .filter((preset) => preset.kind === kind)
-                    .map((preset) => (
-                      <Chip.RadioItem
-                        key={preset.key}
-                        value={preset.key}
-                        size="small"
-                        variant="outlineStrong"
-                      >
-                        <Chip.Label>{presetLabel(preset)}</Chip.Label>
-                      </Chip.RadioItem>
-                    ))}
-                </div>
-              ))}
-          </Chip.RadioRoot>
-          {base > 0 && (
-            <p className="t3-regular text-fg-neutral-subtle tabular-nums">
-              {m.portfolios_goal_preset_base({ amount: numberToKorean(base) })}
-            </p>
-          )}
-        </div>
+        <p className="t4-regular text-fg-neutral-muted tabular-nums">
+          {goal === null
+            ? m.portfolios_goal_increase_current({
+                current: numberToKorean(base) || m.common_zero_won(),
+              })
+            : m.portfolios_goal_increase_result({
+                current: numberToKorean(base) || m.common_zero_won(),
+                goal: numberToKorean(goal),
+              })}
+        </p>
       )}
     </div>
   );
 }
 
-function presetLabel(preset: GoalPreset): string {
-  return preset.kind === "percent"
-    ? m.portfolios_goal_preset_percent({ percent: preset.percent })
-    : m.portfolios_goal_preset_amount({ amount: numberToKorean(preset.step) });
+/** 목표를 정하지 못했을 때 — 시세를 기다리는 중이거나, 더할 값을 적지 않았다. */
+function goalMissingMessage(base: number | null): string {
+  return base === null
+    ? m.portfolios_goal_error_prices_loading()
+    : m.portfolios_goal_error_no_increase();
 }
 
 // ─── 목표 만들기 (씨앗 심기) ─────────────────────────────────────────────────
@@ -280,13 +327,17 @@ export function GoalNewForm({
   useCopyVersion();
   const [kind, setKind] = useState<PlantKind>(initialKind);
   const [wish, setWish] = useState("");
-  const [goalDraft, setGoalDraft] = useState("");
+  const [increase, setIncrease] = useState<GoalIncrease>(EMPTY_GOAL_INCREASE);
   const [goalError, setGoalError] = useState<string | undefined>();
   const invalidWish = wishError(wish) !== null;
   const base = goalPresetBase(valuation);
 
   const plant = () => {
-    const goalAmount = goalAmountOf(goalDraft);
+    const goalAmount = goalAmountOf(base, increase);
+    if (goalAmount === null) {
+      setGoalError(goalMissingMessage(base));
+      return;
+    }
     const error = nextGoalError(progress, goalAmount, valuation);
     if (error) {
       setGoalError(nextGoalErrorMessage(error));
@@ -316,9 +367,9 @@ export function GoalNewForm({
       <div className="pb-x4">
         <GoalAmountField
           label={m.portfolios_goal_amount()}
-          value={goalDraft}
+          value={increase}
           onValueChange={(next) => {
-            setGoalDraft(next);
+            setIncrease(next);
             setGoalError(undefined);
           }}
           errorMessage={goalError}
@@ -404,12 +455,16 @@ export function GoalEditForm({
 }) {
   useCopyVersion();
   const finalGoal = finalGoalOf(progress);
-  const [draft, setDraft] = useState(finalGoal === null ? "" : goalDraftOf(finalGoal));
-  const [error, setError] = useState<string | undefined>();
   const base = goalPresetBase(valuation);
+  const [increase, setIncrease] = useState<GoalIncrease>(() => goalIncreaseOf(finalGoal, base));
+  const [error, setError] = useState<string | undefined>();
 
   const save = () => {
-    const amount = goalAmountOf(draft);
+    const amount = goalAmountOf(base, increase);
+    if (amount === null) {
+      setError(goalMissingMessage(base));
+      return;
+    }
     const invalid = nextGoalError(progress, amount, valuation);
     if (invalid) {
       setError(nextGoalErrorMessage(invalid));
@@ -426,9 +481,9 @@ export function GoalEditForm({
           : m.portfolios_goal_edit_description()}
       </p>
       <GoalAmountField
-        value={draft}
+        value={increase}
         onValueChange={(next) => {
-          setDraft(next);
+          setIncrease(next);
           setError(undefined);
         }}
         errorMessage={error}
