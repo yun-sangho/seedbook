@@ -89,6 +89,32 @@ describe("Portfolio Store", () => {
       expect(usePortfolioStore.getState().portfolios[0]!.name).toBe("포트폴리오 1");
     });
 
+    it("creates the portfolio with the stocks and accounts picked in the create flow", () => {
+      const id = usePortfolioStore.getState().addPortfolio("노후 준비", {
+        allocations: [
+          { market: "KOSPI", ticker: "069500", name: "KODEX 200", targetPercent: 60 },
+          { market: "KOSPI", ticker: "360750", name: "TIGER 미국S&P500", targetPercent: 40 },
+        ],
+        accountIds: ["acc-1", "acc-2", "acc-1"],
+      });
+      const created = portfolioById(id);
+      expect(created.name).toBe("노후 준비");
+      expect(created.allocations.map((a) => [a.ticker, a.targetPercent])).toEqual([
+        ["069500", 60],
+        ["360750", 40],
+      ]);
+      expect(new Set(created.allocations.map((a) => a.id)).size).toBe(2);
+      expect(created.accountIds).toEqual(["acc-1", "acc-2"]);
+    });
+
+    it("moves accounts picked in the create flow out of the portfolio they were linked to", () => {
+      const other = usePortfolioStore.getState().addPortfolio("안정형");
+      usePortfolioStore.getState().setPortfolioAccountIds(other, ["acc-1", "acc-3"]);
+      const id = usePortfolioStore.getState().addPortfolio("성장형", { accountIds: ["acc-1"] });
+      expect(portfolioById(id).accountIds).toEqual(["acc-1"]);
+      expect(portfolioById(other).accountIds).toEqual(["acc-3"]);
+    });
+
     it("reuses the smallest number freed by a deleted portfolio", () => {
       usePortfolioStore.getState().addPortfolio();
       const second = usePortfolioStore.getState().addPortfolio();
@@ -829,6 +855,21 @@ describe("Portfolio Store", () => {
       expect(asks).toEqual(["drift"]);
       usePortfolioStore.getState().updateAllocation(id, aId, "targetPercent", 30);
       expect(asks).toEqual(["drift", "drift"]);
+    });
+
+    it("asks about drift once after creating a portfolio with weights, not an empty one", () => {
+      usePortfolioStore.getState().addPortfolio();
+      usePortfolioStore.getState().addPortfolio("빈 비중", {
+        allocations: [{ market: "KOSPI", ticker: "005930", name: "삼성전자", targetPercent: 0 }],
+      });
+      expect(asks).toEqual([]);
+      usePortfolioStore.getState().addPortfolio("비중 있음", {
+        allocations: [
+          { market: "KOSPI", ticker: "005930", name: "삼성전자", targetPercent: 50 },
+          { market: "KOSPI", ticker: "000660", name: "SK하이닉스", targetPercent: 50 },
+        ],
+      });
+      expect(asks).toEqual(["drift"]);
     });
 
     it("does not ask when portfolios are loaded with goals and weights (sync, new device)", () => {

@@ -189,14 +189,14 @@ describe("AccountPortfolioTab", () => {
     expect(usePortfolioStore.getState().portfolios[0]?.accountIds).toEqual(["acc-1"]);
   });
 
-  it("makes a portfolio linked to this account when there is none", () => {
+  it("opens portfolio create with this account picked when there is no portfolio", () => {
     render(<AccountPortfolioTab account={account} prices={prices} />);
 
     expect(screen.queryByRole("button", { name: "포트폴리오 연결하기" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "포트폴리오 만들기" }));
-    const [created] = usePortfolioStore.getState().portfolios;
-    expect(created?.accountIds).toEqual(["acc-1"]);
-    expect(push).toHaveBeenCalledWith("PortfolioDetail", { id: created?.id });
+    // 만들기 단계에서 끝까지 가야 만든다 — 누르기만 해서는 빈 포트폴리오가 생기지 않는다.
+    expect(usePortfolioStore.getState().portfolios).toEqual([]);
+    expect(push).toHaveBeenCalledWith("PortfolioNew", { account: "acc-1" });
   });
 
   it("shows a sort control instead of the rule line", () => {

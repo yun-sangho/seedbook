@@ -23,7 +23,6 @@ import { useFlow } from "@stackflow/react";
 export function PortfolioListMobile() {
   useCopyVersion();
   const portfolios = usePortfolioStore((s) => s.portfolios);
-  const addPortfolio = usePortfolioStore((s) => s.addPortfolio);
   const storedInvestments = useInvestmentStore((s) => s.investments);
   // 저장된 평가금액이 아니라 지금 시세로 다시 계산한 금액을 보여준다 (계좌 상세와 같은 값).
   const investments = useLiveAccounts(storedInvestments);
@@ -37,10 +36,7 @@ export function PortfolioListMobile() {
     return investments.filter((inv) => linkedIds.has(inv.id));
   }, [portfolios, investments]);
 
-  const handleAdd = () => {
-    const id = addPortfolio();
-    push("PortfolioDetail", { id });
-  };
+  const handleAdd = () => push("PortfolioNew", {});
 
   if (portfolios.length === 0) {
     return (

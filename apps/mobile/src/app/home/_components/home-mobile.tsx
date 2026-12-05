@@ -72,7 +72,6 @@ export function HomeMobile() {
   useCopyVersion();
   const plants = usePortfolioPlants();
   const portfolios = usePortfolioStore((s) => s.portfolios);
-  const addPortfolio = usePortfolioStore((s) => s.addPortfolio);
   const investments = useInvestmentStore((s) => s.investments);
   const allHoldings = useMemo(
     () => investments.flatMap((inv) => inv.holdings ?? []),
@@ -159,10 +158,7 @@ export function HomeMobile() {
     [plants]
   );
 
-  const plantFirstSeed = () => {
-    const id = addPortfolio();
-    push("PortfolioDetail", { id });
-  };
+  const plantFirstSeed = () => push("PortfolioNew", {});
 
   const focusedPortfolio = portfolios.find((p) => p.id === focus) ?? null;
   const focusedId = focusedPortfolio?.id ?? null;

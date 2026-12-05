@@ -56,7 +56,8 @@ export function ImportAllocationsSheet({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  targetPortfolioId: string;
+  /** 종목을 넣을 포트폴리오 (출처 목록에서 뺀다). 아직 만들지 않은 포트폴리오(포트폴리오 만들기)면 null. */
+  targetPortfolioId: string | null;
   existingKeys: Set<string>;
   onImport: (items: ImportedAllocation[]) => void;
 }) {
