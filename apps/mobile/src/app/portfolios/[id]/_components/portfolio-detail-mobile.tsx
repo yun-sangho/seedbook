@@ -105,6 +105,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
   const setDriftThreshold = usePortfolioStore((s) => s.setDriftThreshold);
   const setDriftMode = usePortfolioStore((s) => s.setDriftMode);
   const harvestPlant = usePortfolioStore((s) => s.harvestPlant);
+  const stopGoal = usePortfolioStore((s) => s.stopGoal);
   const setPlantWish = usePortfolioStore((s) => s.setPlantWish);
 
   const investments = useInvestmentStore((s) => s.investments);
@@ -158,7 +159,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
     () => portfolioPlantView(portfolio, linkedAccounts, prices, now),
     [portfolio, linkedAccounts, prices, now]
   );
-  // 목표 탭의 "지난 목표 보기" 는 수확한 목표가 있을 때만.
+  // 목표 탭의 "지난 목표 보기" 는 끝낸(수확·중지) 목표가 있을 때만.
   const seasons = useGoalSeasons(portfolio);
   const hasPastGoals = useMemo(() => pastGoals(seasons).length > 0, [seasons]);
   const { push } = useFlow();
@@ -246,6 +247,7 @@ function PortfolioDetailBody({ portfolio }: { portfolio: PortfolioItem }) {
             onPlantAction={onPlantAction}
             hasPastGoals={hasPastGoals}
             onOpenPastGoals={() => push("PortfolioGoals", { id: portfolio.id })}
+            onStopGoal={() => stopGoal(portfolio.id)}
           />
         </ChipTabsContent>
 

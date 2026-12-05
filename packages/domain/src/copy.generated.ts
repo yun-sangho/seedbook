@@ -420,6 +420,10 @@ registerBundledCopy("ko", {
   portfolios_detail_stocks_target: "비중 {percent}%",
   portfolios_detail_stocks_total: "비중 합계 {percent}%",
   portfolios_detail_stocks_unselected: "(종목 미선택)",
+  portfolios_detail_stop_goal: "목표 중지",
+  portfolios_detail_stop_goal_confirm: "중지하기",
+  portfolios_detail_stop_goal_confirm_description: "지금 목표는 지난 목표에 남고, 식물은 빈 화분으로 돌아가요. 새 목표를 다시 정할 수 있어요.",
+  portfolios_detail_stop_goal_confirm_title: "목표를 중지할까요?",
   portfolios_detail_tab_accounts: "계좌 {count}",
   portfolios_detail_tab_goal: "목표",
   portfolios_detail_tab_records: "기록",
@@ -473,6 +477,7 @@ registerBundledCopy("ko", {
   portfolios_goal_screen_title: "목표",
   portfolios_goal_step_flower: "꽃",
   portfolios_goal_step_fruit: "열매",
+  portfolios_goal_stopped: "중지함",
   portfolios_goal_wish: "이루면 하고 싶은 일",
   portfolios_goal_wish_empty: "아직 적지 않았어요",
   portfolios_goal_wish_none: "적지 않았어요",
@@ -2304,6 +2309,18 @@ export const m = {
   /** (종목 미선택) */
   portfolios_detail_stocks_unselected: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_detail_stocks_unselected", inputs, options),
+  /** 목표 중지 */
+  portfolios_detail_stop_goal: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_stop_goal", inputs, options),
+  /** 중지하기 */
+  portfolios_detail_stop_goal_confirm: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_stop_goal_confirm", inputs, options),
+  /** 지금 목표는 지난 목표에 남고, 식물은 빈 화분으로 돌아가요. 새 목표를 다시 정할 수 있어요. */
+  portfolios_detail_stop_goal_confirm_description: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_stop_goal_confirm_description", inputs, options),
+  /** 목표를 중지할까요? */
+  portfolios_detail_stop_goal_confirm_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_detail_stop_goal_confirm_title", inputs, options),
   /** 계좌 {count} */
   portfolios_detail_tab_accounts: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
     copyText("portfolios_detail_tab_accounts", inputs, options),
@@ -2463,6 +2480,9 @@ export const m = {
   /** 열매 */
   portfolios_goal_step_fruit: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_step_fruit", inputs, options),
+  /** 중지함 */
+  portfolios_goal_stopped: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("portfolios_goal_stopped", inputs, options),
   /** 이루면 하고 싶은 일 */
   portfolios_goal_wish: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_wish", inputs, options),
