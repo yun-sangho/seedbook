@@ -20,7 +20,7 @@ import { VStack } from "@seed-design/react";
 import { AppBar as SeedAppBar } from "@seed-design/stackflow";
 import { m } from "@seedbook/domain/copy";
 import { useActivity, useFlow } from "@stackflow/react";
-import { stepBack, switchTab } from "./stack-control";
+import { guardLeave, stepBack, switchTab } from "./stack-control";
 import { TAB_KEYS, type TabKey } from "./tabs";
 
 type Tab = TabBarItem & { key: TabKey };
@@ -141,6 +141,8 @@ interface DetailScreenProps {
   basement?: boolean;
   /** 있으면 당겨서 새로고침 (SEED Pull To Refresh) — 끝날 때까지 표시가 돈다. */
   onRefresh?: () => Promise<void>;
+  /** 뒤로 스와이프를 끈다 — 닫기 전에 묻는 화면(`setLeaveGuard`)은 스와이프가 묻지 않고 닫아 버리기 때문. */
+  preventSwipeBack?: boolean;
   children: ReactNode;
 }
 
@@ -153,19 +155,20 @@ export function DetailScreen({
   subtitle,
   basement = false,
   onRefresh,
+  preventSwipeBack,
   children,
 }: DetailScreenProps) {
   const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
   const [bottomSlot, setBottomSlot] = useState<HTMLElement | null>(null);
 
   return (
-    <AppScreen>
+    <AppScreen preventSwipeBack={preventSwipeBack}>
       <AppBar>
         <AppBarLeft>
-          {/* 단계가 있는 화면(목표 정하기)은 화면을 닫기 전에 이전 단계로. */}
+          {/* 단계가 있는 화면(목표 정하기)은 화면을 닫기 전에 이전 단계로, 닫기 전에 물을 것이 있으면 묻는다. */}
           <AppBarBackButton
             onClick={(e) => {
-              if (stepBack()) e.preventDefault();
+              if (stepBack() || guardLeave()) e.preventDefault();
             }}
           />
         </AppBarLeft>

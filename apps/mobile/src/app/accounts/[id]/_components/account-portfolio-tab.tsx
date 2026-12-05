@@ -202,14 +202,9 @@ function NotLinked({
 }) {
   const [picking, setPicking] = useState(false);
   const toggleAccountLink = usePortfolioStore((s) => s.toggleAccountLink);
-  const addPortfolio = usePortfolioStore((s) => s.addPortfolio);
   const { push } = useFlow();
-  // 포트폴리오가 하나도 없으면 고를 것이 없다 — 새로 만들어 이 계좌를 연결하고 그 포트폴리오로 간다.
-  const createLinked = () => {
-    const id = addPortfolio();
-    toggleAccountLink(id, account.id);
-    push("PortfolioDetail", { id });
-  };
+  // 포트폴리오가 하나도 없으면 고를 것이 없다 — 이 계좌를 골라 둔 채 포트폴리오 만들기로 간다.
+  const createLinked = () => push("PortfolioNew", { account: account.id });
   return (
     <>
       <EmptyLine>{m.rebalancing_detail_no_portfolio_title()}</EmptyLine>

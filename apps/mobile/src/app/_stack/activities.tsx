@@ -37,6 +37,7 @@ import {
 import { PastGoalsMobile } from "../portfolios/[id]/goals/_components/past-goals-mobile";
 import { PortfolioGoalMobile } from "../portfolios/[id]/goals/_components/portfolio-goal-mobile";
 import { PortfolioRecordsMonthMobile } from "../portfolios/[id]/records/[month]/_components/portfolio-records-month-mobile";
+import { PortfolioNewMobile } from "../portfolios/new/_components/portfolio-new-mobile";
 import { RebalancingHomeMobile } from "../rebalancing/_components/rebalancing-home-mobile";
 import { RebalancingListMobile } from "../rebalancing/_components/rebalancing-list-mobile";
 import { RebalancingDetailMobile } from "../rebalancing/[id]/_components/rebalancing-detail-mobile";
@@ -266,6 +267,17 @@ export function PortfolioDetailActivity({ params }: DetailActivityProps) {
   return (
     <DetailScreen title={portfolio?.name || m.portfolios_detail_title_fallback()}>
       <PortfolioDetailMobile id={params.id} />
+    </DetailScreen>
+  );
+}
+
+/** 포트폴리오 만들기 (홈·포트폴리오 목록·계좌 상세). 만들면 포트폴리오 상세로 바뀐다. */
+export function PortfolioNewActivity({ params }: { params: { account?: string } }) {
+  useCopyVersion();
+  // 첫 단계에서 나갈 때 "그만둘까요?" 를 묻는다 — 스와이프는 묻지 않고 닫아 버리니 끈다.
+  return (
+    <DetailScreen title={m.portfolios_new_title()} preventSwipeBack>
+      <PortfolioNewMobile accountId={params.account ?? null} />
     </DetailScreen>
   );
 }

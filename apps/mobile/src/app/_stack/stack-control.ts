@@ -163,9 +163,30 @@ export function stepBack(): boolean {
   return true;
 }
 
+// 맨 위 화면이 닫히기 전에 물어볼 것 (포트폴리오 만들기의 "그만둘까요?"). 물었으면 true — 화면을 닫지 않는다.
+let leaveGuard: (() => boolean) | null = null;
+
+/**
+ * 맨 위 화면을 닫기 전에 부를 함수를 건다 — 단계(step)를 다 되돌린 뒤, 화면을 닫으려 할 때만 불린다 (앱 바·시스템
+ * 뒤로가기). 함수가 true 를 돌려주면 닫지 않는다. 돌려준 함수를 부르면 뗀다. 뒤로 스와이프는 거치지 않으니 건 화면은
+ * 스와이프를 끈다 (`DetailScreen` 의 `preventSwipeBack`).
+ */
+export function setLeaveGuard(handler: () => boolean): () => void {
+  leaveGuard = handler;
+  return () => {
+    if (leaveGuard === handler) leaveGuard = null;
+  };
+}
+
+/** 화면을 닫기 전에 물어볼 것이 있으면 묻는다. 물었으면 true. */
+export function guardLeave(): boolean {
+  return leaveGuard?.() ?? false;
+}
+
 /** 한 화면(단계가 있으면 한 단계) 뒤로. 루트면 루트 화면이 되돌릴 것을 되돌리고, 그것도 없으면 false. */
 export function goBack(): boolean {
   if (stepBack()) return true;
+  if (guardLeave()) return true;
   if (actions && depthAboveRoot(actions) > 0) {
     actions.pop();
     return true;
