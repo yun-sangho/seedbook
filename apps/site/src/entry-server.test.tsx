@@ -21,6 +21,15 @@ describe("renderPage", () => {
     expect(html).toContain('<meta property="og:type" content="website" />');
   });
 
+  it("renders the App Store badge link into the introduction (hero and closing)", () => {
+    const html = renderPage(TEMPLATE, { kind: "home" });
+
+    const links = html.match(/href="https:\/\/apps\.apple\.com\/kr\/app\/id6840283633"/g) ?? [];
+    expect(links).toHaveLength(2);
+    expect(html).toContain('src="/_site/app-store-badge-ko.svg"');
+    expect(html).toContain('alt="App Store에서 다운로드하기"');
+  });
+
   it("renders the same shell for every version of a document (the browser picks the version)", () => {
     expect(renderPage(TEMPLATE, { kind: "legal", document: "terms", version: "2026-11-25" })).toBe(
       renderPage(TEMPLATE, { kind: "legal", document: "terms" })

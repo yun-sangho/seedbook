@@ -1,10 +1,9 @@
 import { Fragment } from "react";
-import { IconMobileLine } from "@karrotmarket/react-monochrome-icon";
 import { PlantAvatar } from "@mobile/features/garden/components/plant-avatar";
-import { Callout } from "@mobile/seed-design/ui/callout";
 import { Divider, HStack, Text } from "@seed-design/react";
 import { m } from "@seedbook/domain/copy";
 import { COMPANY } from "./company";
+import { AppStoreBadge } from "./components/app-store-badge";
 import { FooterLink } from "./components/footer-link";
 import { LandingGarden } from "./components/landing-garden";
 import { SiteBrand } from "./components/site-brand";
@@ -139,17 +138,16 @@ function companyInfo() {
 }
 
 /**
- * 시작 안내. 씨드북은 iPhone 앱으로만 쓴다 (2026-12 모바일 웹 종료) — 브라우저로 앱 주소를 열어도 이 페이지로
- * 온다 (`apps/server/src/web.ts`). 로그인 버튼은 두지 않는다 (웹에는 로그인한 뒤 열 화면이 없다).
+ * 시작 안내 — App Store 배지와 한 줄 안내. 씨드북은 iPhone 앱으로만 쓴다 (2026-12 모바일 웹 종료) — 브라우저로 앱
+ * 주소를 열어도 이 페이지로 온다 (`apps/server/src/web.ts`). 로그인 버튼은 두지 않는다 (웹에는 로그인한 뒤 열
+ * 화면이 없다). 배지와 안내 사이는 배지 여백(배지 높이의 1/4, 12px)만큼 띄운다.
  */
 function GetTheApp() {
   return (
-    <Callout
-      tone="neutral"
-      prefixIcon={<IconMobileLine />}
-      title={m.site_home_get_app_title()}
-      description={m.site_home_get_app_description()}
-    />
+    <div>
+      <AppStoreBadge />
+      <p className="t4-regular text-fg-neutral-muted mt-x3">{m.site_home_get_app_note()}</p>
+    </div>
   );
 }
 
