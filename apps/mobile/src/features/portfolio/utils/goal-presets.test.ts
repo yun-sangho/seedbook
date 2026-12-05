@@ -1,11 +1,6 @@
 import { INITIAL_PLANT_PROGRESS } from "@mobile/features/portfolio/types/constants";
 import { describe, expect, it } from "vitest";
-import {
-  amountPresetSteps,
-  GOAL_PERCENT_PRESETS,
-  goalFromIncrease,
-  goalPresetBase,
-} from "./goal-presets";
+import { goalFromIncrease, goalPresetBase } from "./goal-presets";
 import { nextGoalError } from "./plant-season";
 
 describe("goalPresetBase", () => {
@@ -19,32 +14,6 @@ describe("goalPresetBase", () => {
 
   it("is 0 without linked accounts", () => {
     expect(goalPresetBase({ value: 0, pricesComplete: true })).toBe(0);
-  });
-});
-
-describe("amountPresetSteps", () => {
-  it("is +100만 · +500만 · +1,000만 for a value in the 천만 range", () => {
-    expect(amountPresetSteps(34_000_000)).toEqual([1_000_000, 5_000_000, 10_000_000]);
-  });
-
-  it("scales up for a value in the 억 range", () => {
-    expect(amountPresetSteps(120_000_000)).toEqual([10_000_000, 50_000_000, 100_000_000]);
-  });
-
-  it("scales down for a value in the 백만 range", () => {
-    expect(amountPresetSteps(3_200_000)).toEqual([100_000, 500_000, 1_000_000]);
-  });
-
-  it("is exact at a power of ten", () => {
-    expect(amountPresetSteps(10_000_000)).toEqual([1_000_000, 5_000_000, 10_000_000]);
-  });
-
-  it("never goes below 1만 steps", () => {
-    expect(amountPresetSteps(50_000)).toEqual([10_000, 50_000, 100_000]);
-  });
-
-  it("uses the 천만 range steps when there is no value", () => {
-    expect(amountPresetSteps(0)).toEqual([1_000_000, 5_000_000, 10_000_000]);
   });
 });
 
@@ -71,14 +40,16 @@ describe("goalFromIncrease", () => {
 
 describe("goal increases and the goal rule", () => {
   it.each([
-    0, 1, 9_999, 10_000, 999_999, 1_000_000, 1_234_567.6, 9_740_000, 12_345_678, 99_999_999,
+    1, 9_999, 10_000, 999_999, 1_000_000, 1_234_567.6, 9_740_000, 12_345_678, 99_999_999,
     100_000_000, 123_456_789_012,
-  ])("every preset increase for a value of %s is above it", (value) => {
+  ])("a goal from any increase on a value of %s is above it", (value) => {
     const valuation = { value, pricesComplete: true };
     const base = goalPresetBase(valuation) ?? 0;
     const goals = [
-      ...(base > 0 ? GOAL_PERCENT_PRESETS.map((p) => goalFromIncrease(base, "percent", p)) : []),
-      ...amountPresetSteps(base).map((step) => goalFromIncrease(base, "amount", step / 10_000)),
+      goalFromIncrease(base, "percent", 0.1),
+      goalFromIncrease(base, "percent", 10),
+      goalFromIncrease(base, "amount", 1),
+      goalFromIncrease(base, "amount", 1_000),
     ];
     for (const goal of goals) {
       expect(nextGoalError(INITIAL_PLANT_PROGRESS, goal ?? 0, valuation)).toBeNull();

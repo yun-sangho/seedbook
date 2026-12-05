@@ -18,8 +18,6 @@ import type {
   PortfolioItem,
 } from "@mobile/features/portfolio/types/types";
 import {
-  amountPresetSteps,
-  GOAL_PERCENT_PRESETS,
   type GoalIncreaseMode,
   goalFromIncrease,
   goalPresetBase,
@@ -42,7 +40,6 @@ import { resolvePortfolioAccounts } from "@mobile/features/portfolio/utils/resol
 import { useHourlyNow } from "@mobile/features/portfolio/utils/use-portfolio-plants";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { ActionButton } from "@mobile/seed-design/ui/action-button";
-import { Chip } from "@mobile/seed-design/ui/chip";
 import { ResultSection } from "@mobile/seed-design/ui/result-section";
 import { SegmentedControl, SegmentedControlItem } from "@mobile/seed-design/ui/segmented-control";
 import { TextField, TextFieldInput } from "@mobile/seed-design/ui/text-field";
@@ -140,15 +137,9 @@ export function goalIncreaseOf(goal: number | null, base: number | null): GoalIn
   };
 }
 
-/** 칩이 칸에 넣는 값 — 퍼센트 숫자 또는 만원 수. */
-function chipDraft(mode: GoalIncreaseMode, value: number): string {
-  return mode === "percent" ? String(value) : formatMoneyDraft(String(value / WON_PER_MANWON));
-}
-
 /**
- * 목표 금액 칸 — 지금 금액(`base`)에 얼마를 더할지 퍼센트나 금액(만원)으로 고르고 적는다. 칩(+5% … / +100만원 …)이 더할
- * 값을 바꿔 넣고, 칸의 값이 어느 칩과 같으면 그 칩이 골라진 것으로 보인다. 아래에 "현재 → 목표" 를 보여준다. 시세가 다
- * 오기 전(기준 금액을 모를 때)에는 칩과 목표를 두지 않는다.
+ * 목표 금액 칸 — 지금 금액(`base`)에 얼마를 더할지 퍼센트나 금액(만원)으로 고르고 적는다. 아래에 "현재 → 목표" 를
+ * 보여준다. 시세가 다 오기 전(기준 금액을 모를 때)에는 목표를 두지 않는다.
  */
 export function GoalAmountField({
   value,
@@ -169,13 +160,6 @@ export function GoalAmountField({
 }) {
   useCopyVersion();
   const { mode, draft } = value;
-  const chips = useMemo(() => {
-    if (base === null) return [];
-    if (mode === "amount") return amountPresetSteps(base);
-    // 지금 금액이 0 이면 퍼센트를 더해도 0 이라 칩을 두지 않는다.
-    return base > 0 ? [...GOAL_PERCENT_PRESETS] : [];
-  }, [base, mode]);
-  const selected = chips.find((chip) => chipDraft(mode, chip) === draft);
   const goal = goalAmountOf(base, value);
   return (
     <div className="flex flex-col gap-x3">
@@ -219,24 +203,6 @@ export function GoalAmountField({
             aria-label={m.portfolios_goal_increase_percent_label()}
           />
         </TextField>
-      )}
-      {chips.length > 0 && (
-        <Chip.RadioRoot
-          aria-label={m.portfolios_goal_preset_label()}
-          value={selected === undefined ? "" : String(selected)}
-          onValueChange={(key) => onValueChange({ mode, draft: chipDraft(mode, Number(key)) })}
-          className="flex flex-wrap gap-x2"
-        >
-          {chips.map((chip) => (
-            <Chip.RadioItem key={chip} value={String(chip)} size="small" variant="outlineStrong">
-              <Chip.Label>
-                {mode === "percent"
-                  ? m.portfolios_goal_preset_percent({ percent: chip })
-                  : m.portfolios_goal_preset_amount({ amount: numberToKorean(chip) })}
-              </Chip.Label>
-            </Chip.RadioItem>
-          ))}
-        </Chip.RadioRoot>
       )}
       {base !== null && (
         <p className="t4-regular text-fg-neutral-muted tabular-nums">

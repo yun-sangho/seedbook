@@ -62,10 +62,9 @@ describe("GoalAmountField", () => {
     expect(screen.getByText("현재 1,234만원")).toBeTruthy();
   });
 
-  it("puts a percent chip into the field and shows the goal, rounded up to 만원", () => {
+  it("shows the goal from a percent, rounded up to 만원", () => {
     render(<Field base={12_345_678} />);
-    fireEvent.click(screen.getByRole("radio", { name: "+10%" }));
-    expect(percentBox().value).toBe("10");
+    fireEvent.change(percentBox(), { target: { value: "10" } });
     expect(screen.getByText("현재 1,234만원 → 목표 1,359만원")).toBeTruthy();
   });
 
@@ -85,33 +84,15 @@ describe("GoalAmountField", () => {
     expect(screen.getByText("현재 1,000만원 → 목표 1,250만원")).toBeTruthy();
   });
 
-  it("scales the amount chips to the base and replaces the field", () => {
-    render(<Field base={150_000_000} />);
-    chooseAmount();
-    expect(screen.getByRole("radio", { name: "+1억원" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "+5,000만원" }));
-    fireEvent.click(screen.getByRole("radio", { name: "+1,000만원" }));
-    expect(amountBox().value).toBe("1,000");
-  });
-
-  it("unselects the chip once the value is typed by hand", () => {
+  it("has no chips", () => {
     render(<Field base={10_000_000} />);
-    fireEvent.click(screen.getByRole("radio", { name: "+5%" }));
-    fireEvent.change(percentBox(), { target: { value: "6" } });
-    expect((screen.getByRole("radio", { name: "+5%" }) as HTMLInputElement).checked).toBe(false);
-  });
-
-  it("has no percent chips without a value", () => {
-    render(<Field base={0} />);
     expect(screen.queryByRole("radio", { name: "+5%" })).toBeNull();
     chooseAmount();
-    fireEvent.click(screen.getByRole("radio", { name: "+100만원" }));
-    expect(amountBox().value).toBe("100");
+    expect(screen.queryByRole("radio", { name: "+100만원" })).toBeNull();
   });
 
-  it("has no chips or goal while prices are loading", () => {
+  it("shows no goal while prices are loading", () => {
     render(<Field base={null} />);
-    expect(screen.queryByRole("radio", { name: "+5%" })).toBeNull();
     expect(screen.queryByText(/현재/)).toBeNull();
   });
 });
@@ -124,7 +105,7 @@ describe("GoalNewForm", () => {
     valuation: { value: 1_000_000, pricesComplete: true },
   };
 
-  it("plants a seed of the chosen kind with a preset goal and a wish", () => {
+  it("plants a seed of the chosen kind with a percent goal and a wish", () => {
     const onPlant = vi.fn();
     render(
       <WithBottomSlot>
@@ -132,7 +113,7 @@ describe("GoalNewForm", () => {
       </WithBottomSlot>
     );
     fireEvent.click(screen.getByRole("radio", { name: "고사리" }));
-    fireEvent.click(screen.getByRole("radio", { name: "+20%" }));
+    fireEvent.change(percentBox(), { target: { value: "20" } });
     fireEvent.change(screen.getByLabelText("이루면 하고 싶은 일"), {
       target: { value: "부모님과 제주 여행" },
     });
@@ -191,7 +172,7 @@ describe("GoalEditForm", () => {
     );
     expect(amountBox().value).toBe("100");
     fireEvent.click(screen.getByRole("radio", { name: "% 더 모으기" }));
-    fireEvent.click(screen.getByRole("radio", { name: "+50%" }));
+    fireEvent.change(percentBox(), { target: { value: "50" } });
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
     expect(onSave).toHaveBeenCalledWith(1_500_000);
   });

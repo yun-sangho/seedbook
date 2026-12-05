@@ -462,9 +462,6 @@ registerBundledCopy("ko", {
   portfolios_goal_not_found_title: "목표를 찾을 수 없어요",
   portfolios_goal_period_in_progress: "진행 중",
   portfolios_goal_period_ripe: "목표를 달성했어요",
-  portfolios_goal_preset_amount: "+{amount}",
-  portfolios_goal_preset_label: "목표 금액 빠르게 넣기",
-  portfolios_goal_preset_percent: "+{percent}%",
   portfolios_goal_records: "달성 기록",
   portfolios_goal_records_empty: "아직 이룬 단계가 없어요",
   portfolios_goal_screen_title: "목표",
@@ -2407,15 +2404,6 @@ export const m = {
   /** 목표를 달성했어요 */
   portfolios_goal_period_ripe: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_period_ripe", inputs, options),
-  /** +{amount} */
-  portfolios_goal_preset_amount: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
-    copyText("portfolios_goal_preset_amount", inputs, options),
-  /** 목표 금액 빠르게 넣기 */
-  portfolios_goal_preset_label: (inputs?: Record<string, never>, options?: CopyOptions): string =>
-    copyText("portfolios_goal_preset_label", inputs, options),
-  /** +{percent}% */
-  portfolios_goal_preset_percent: (inputs: { percent: CopyValue }, options?: CopyOptions): string =>
-    copyText("portfolios_goal_preset_percent", inputs, options),
   /** 달성 기록 */
   portfolios_goal_records: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("portfolios_goal_records", inputs, options),
