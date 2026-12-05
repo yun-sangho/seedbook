@@ -101,7 +101,7 @@ function syncWishes(wishes: WishItem[], progress: PlantProgress, newId: () => st
 
 /**
  * 바뀐 진행을 목표에 쓴다. 진행 중 목표가 없으면 새 목표를 심고(시작일 `now`), 진행에 목표가 없으면(씨앗의 목표를
- * 지움) 진행 중 목표를 지운다. 이탈 시작일은 포트폴리오에 둔다.
+ * 지움) 진행 중 목표를 지운다. 진행의 이탈일은 쓰지 않는다 (포트폴리오 기록의 이탈 줄이 정한다).
  */
 export function withProgress(
   portfolio: PortfolioItem,
@@ -110,7 +110,7 @@ export function withProgress(
   newId: () => string = () => uuidv7()
 ): PortfolioItem {
   const open = openGoalOf(portfolio);
-  const base = { ...portfolio, driftSince: progress.driftSince };
+  const base = portfolio;
   if (!hasGoal(progress)) {
     return open ? { ...base, goals: portfolio.goals.filter((g) => g !== open) } : base;
   }

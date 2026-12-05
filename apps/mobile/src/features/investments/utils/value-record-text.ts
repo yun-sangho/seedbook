@@ -53,6 +53,10 @@ export function portfolioRecordTitle(detail: PortfolioRecordDetail): string {
       return m.portfolios_records_rebalancing_completed();
     case "criteria_changed":
       return m.portfolios_records_criteria_changed();
+    case "drift_started":
+      return m.portfolios_records_drift_started();
+    case "drift_ended":
+      return m.portfolios_records_drift_ended();
   }
 }
 

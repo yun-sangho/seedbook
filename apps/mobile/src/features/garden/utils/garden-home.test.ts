@@ -186,10 +186,10 @@ describe("gardenPlantOptions", () => {
           { amount: 50_000, reachedAt: "x" },
           { amount: 110_000, reachedAt: "y" },
         ],
-        driftSince: "2026-11-12T15:00:00.000Z", // 14일째
       }
     );
-    const plant = portfolioPlantView(p, [skewed], prices, NOW);
+    // 기록의 이탈일 14일째.
+    const plant = portfolioPlantView(p, [skewed], prices, NOW, "2026-11-12T15:00:00.000Z");
 
     expect(gardenPlantOptions(plant)).toEqual({
       stage: "sapling",
@@ -216,7 +216,7 @@ describe("gardenPlantOptions", () => {
       }
     );
 
-    expect(gardenPlantOptions(portfolioPlantView(p, [], prices, NOW))).toMatchObject({
+    expect(gardenPlantOptions(portfolioPlantView(p, [], prices, NOW, null))).toMatchObject({
       stage: "bloom",
       ripe: true,
       kind: "fern",
@@ -285,7 +285,7 @@ describe("homeGoalRows", () => {
 
   it("maps a plant with a goal in progress to a goal row", () => {
     const p = portfolio({ accountIds: ["skewed"] }, { goalAmount: 500_000 });
-    const plant = portfolioPlantView(p, [skewed], prices, NOW);
+    const plant = portfolioPlantView(p, [skewed], prices, NOW, null);
 
     expect(homeGoalRows([plant], [p]).goals).toEqual([
       {
@@ -315,14 +315,14 @@ describe("homeGoalRows", () => {
       ),
       { mode: "percent", value: 10 }
     );
-    const plant = portfolioPlantView(p, [balanced], prices, NOW);
+    const plant = portfolioPlantView(p, [balanced], prices, NOW, null);
 
     expect(homeGoalRows([plant], [p]).goals[0]?.title).toBe("+10% 더 모으기");
   });
 
   it("puts a portfolio without a goal in progress apart, to set one", () => {
     const p = portfolio({ accountIds: ["skewed"] });
-    const plant = portfolioPlantView(p, [skewed], prices, NOW);
+    const plant = portfolioPlantView(p, [skewed], prices, NOW, null);
 
     expect(homeGoalRows([plant], [p])).toEqual({
       goals: [],
@@ -339,7 +339,13 @@ describe("homeGoalRows", () => {
   });
 
   it("lists reached goals first, then the closest to the goal", () => {
-    const base = portfolioPlantView(portfolio({}, { goalAmount: 1_000_000 }), [], prices, NOW);
+    const base = portfolioPlantView(
+      portfolio({}, { goalAmount: 1_000_000 }),
+      [],
+      prices,
+      NOW,
+      null
+    );
     const row = (
       portfolioId: string,
       partial: Partial<PortfolioPlantView>
@@ -365,14 +371,14 @@ describe("homeGoalRows", () => {
 
   it("says nothing is left once the next step is reached", () => {
     const p = portfolio({ accountIds: ["balanced"] }, { goalAmount: 100_000 });
-    const plant = portfolioPlantView(p, [balanced], prices, NOW);
+    const plant = portfolioPlantView(p, [balanced], prices, NOW, null);
 
     expect(homeGoalRows([plant], [p]).goals[0]?.remaining).toBeNull();
   });
 
   it("names a portfolio without a name", () => {
     const p = portfolio({ name: "" });
-    const plant = portfolioPlantView(p, [], prices, NOW);
+    const plant = portfolioPlantView(p, [], prices, NOW, null);
 
     expect(homeGoalRows([plant], [p]).withoutGoal[0]?.name).toBe("이름 없는 포트폴리오");
   });

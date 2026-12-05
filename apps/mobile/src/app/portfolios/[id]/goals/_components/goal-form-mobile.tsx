@@ -17,6 +17,10 @@ import { hashString, potForPortfolio } from "@mobile/features/garden/utils/garde
 import { useInvestmentStore } from "@mobile/features/investments/stores/investment-store";
 import { useLiveAccounts } from "@mobile/features/investments/utils/use-live-accounts";
 import { useStockPrices } from "@mobile/features/investments/utils/use-stock-prices";
+import {
+  driftStartOf,
+  useDriftSinceStore,
+} from "@mobile/features/portfolio/stores/drift-since-store";
 import { usePortfolioStore } from "@mobile/features/portfolio/stores/portfolio-store";
 import type {
   PlantKind,
@@ -75,9 +79,10 @@ function usePlantState(portfolio: PortfolioItem): {
   );
   const { prices } = useStockPrices(holdings);
   const now = useHourlyNow();
+  const driftSince = useDriftSinceStore((s) => driftStartOf(s.since, portfolio.id));
   const plant = useMemo(
-    () => portfolioPlantView(portfolio, linkedAccounts, prices, now),
-    [portfolio, linkedAccounts, prices, now]
+    () => portfolioPlantView(portfolio, linkedAccounts, prices, now, driftSince),
+    [portfolio, linkedAccounts, prices, now, driftSince]
   );
   const progress = useMemo(() => progressOf(portfolio), [portfolio]);
   return { progress, valuation: plant, kind: plant.kind };

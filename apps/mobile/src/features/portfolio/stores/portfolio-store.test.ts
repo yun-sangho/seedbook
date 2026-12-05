@@ -315,7 +315,8 @@ describe("Portfolio Store", () => {
       expect(plantOf(reachedId).goalHistory).toEqual([{ amount: 150_000, reachedAt: NOW }]);
       expect(plantOf(shortId)).toMatchObject({ growthStage: 0, goalAmount: 150_000 });
       expect(plantOf(driftingId)).toMatchObject({ growthStage: 0, goalAmount: 150_000 });
-      expect(portfolioById(driftingId).driftSince).toBe("2026-11-26T15:00:00.000Z");
+      // 이탈일은 포트폴리오 기록의 이탈 줄이 정한다 — store 에 쓰지 않는다.
+      expect(portfolioById(driftingId).driftSince).toBeNull();
     });
 
     it("leaves the state untouched when nothing changes", () => {

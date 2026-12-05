@@ -93,8 +93,6 @@ describe("computePortfolioValuation", () => {
   });
 });
 
-const KST_TODAY = "2026-11-26T15:00:00.000Z"; // 2026-11-27 00:00 KST (NOW 의 KST 날짜)
-
 const evaluation = (value: number, drifting = false, pricesComplete = true) => ({
   value,
   drifting,
@@ -110,16 +108,10 @@ describe("evaluatePlant", () => {
     );
   });
 
-  it("does not grow while the weights drift, and starts counting the drift today", () => {
-    const evaluated = evaluatePlant(progress({ goalAmount: 10000 }), evaluation(12000, true), NOW);
+  it("does not grow while the weights drift", () => {
+    const p = progress({ goalAmount: 10000 });
 
-    expect(evaluated).toEqual(progress({ goalAmount: 10000, driftSince: KST_TODAY }));
-  });
-
-  it("forgets the drift once the weights are back on target", () => {
-    const p = progress({ goalAmount: 50000, driftSince: "2026-11-01T15:00:00.000Z" });
-
-    expect(evaluatePlant(p, evaluation(1000), NOW).driftSince).toBeNull();
+    expect(evaluatePlant(p, evaluation(12000, true), NOW)).toBe(p);
   });
 
   it("neither grows nor tracks drift before every price has arrived", () => {
@@ -205,7 +197,7 @@ describe("computePlantStatus", () => {
       goalAmount: 10000,
       remainingToNextStage: 0,
       drifting: true,
-      changed: true,
+      changed: false,
     });
   });
 
@@ -225,10 +217,14 @@ describe("computePlantStatus", () => {
     expect(status).toMatchObject({ drifting: true, driftDays: 0, wilt: 0 });
   });
 
-  it("recovers at once when the weights are back on target", () => {
+  it("keeps wilting by the recorded drift day until the records end it", () => {
     const p = progress({ driftSince: "2026-10-01T15:00:00.000Z" });
 
-    expect(computePlantStatus(p, evaluation(1000), NOW)).toMatchObject({ wilt: 0, changed: true });
+    expect(computePlantStatus(p, evaluation(1000), NOW)).toMatchObject({
+      drifting: false,
+      wilt: 1,
+      changed: false,
+    });
   });
 
   it("shows a market drop as rain, never as wilting", () => {

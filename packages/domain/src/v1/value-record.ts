@@ -39,6 +39,8 @@ export const PORTFOLIO_RECORD_KINDS = [
   "account_unlinked",
   "rebalancing_completed",
   "criteria_changed",
+  "drift_started",
+  "drift_ended",
 ] as const;
 
 export type AccountRecordKind = (typeof ACCOUNT_RECORD_KINDS)[number];
@@ -79,7 +81,11 @@ export type PortfolioRecordAction =
   | { kind: "account_unlinked"; accountName: string }
   | { kind: "rebalancing_completed" }
   /** 리밸런싱 기준(목표 비중·벗어남 기준)이 바뀜. 전→후는 남기지 않는다. */
-  | { kind: "criteria_changed" };
+  | { kind: "criteria_changed" }
+  /** 기준을 벗어남 — 이번 이탈의 시작 (`./drift-since`). */
+  | { kind: "drift_started" }
+  /** 기준 안으로 돌아옴 — 종가로 확인한 회복, 또는 판정할 계좌가 없어짐 (`./drift-since`). */
+  | { kind: "drift_ended" };
 
 export type PortfolioRecordDetail = PortfolioRecordAction & { portfolioName: string };
 
@@ -136,6 +142,8 @@ const PORTFOLIO_FIELDS: { [K in PortfolioRecordKind]: Record<string, FieldType> 
   account_unlinked: { accountName: "text" },
   rebalancing_completed: {},
   criteria_changed: {},
+  drift_started: {},
+  drift_ended: {},
 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -305,6 +313,33 @@ export type TotalValueRecordsRequest = { only: "totals" } & (
   | { view: "month"; month: string }
 );
 
+/**
+ * 이탈일 쿼리 (`only=drift`) — 나중에 더한 것이다. 이탈 중인 포트폴리오마다 이탈일(`./drift-since`), 응답
+ * `{ drift: DriftSince[] }`. cloud 앱이 식물 시듦에 쓴다.
+ */
+export type DriftSinceRequest = { only: "drift" };
+
+/** 포트폴리오 하나의 이탈일 (KST `YYYY-MM-DD`). */
+export interface DriftSince {
+  portfolioId: string;
+  driftSince: string;
+}
+
+/** `{ drift }` 응답을 읽는다. 배열이 아니면 null, 모양이 틀린 칸은 버린다. */
+export function parseDriftSince(value: unknown): DriftSince[] | null {
+  if (!Array.isArray(value)) return null;
+  return value.flatMap((item): DriftSince[] => {
+    if (typeof item !== "object" || item === null) return [];
+    const { portfolioId, driftSince } = item as Record<string, unknown>;
+    return typeof portfolioId === "string" &&
+      UUID_RE.test(portfolioId) &&
+      typeof driftSince === "string" &&
+      DATE_RE.test(driftSince)
+      ? [{ portfolioId: portfolioId.toLowerCase(), driftSince }]
+      : [];
+  });
+}
+
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** `YYYY-MM` 인지 (그달 기록 화면 주소·쿼리). */
@@ -391,15 +426,17 @@ function parseTotalValueRecordsRequest(params: URLSearchParams): TotalValueRecor
 }
 
 /**
- * 서버가 쿼리를 읽는다. `only` 가 없으면 `"all"` (전부 — 옛 앱·모드 전환), `only=totals` 면 총액 요청, 틀린 쿼리면 null
+ * 서버가 쿼리를 읽는다. `only` 가 없으면 `"all"` (전부 — 옛 앱·모드 전환), `only=totals` 면 총액 요청, `only=drift` 면 이탈일
+ * 요청 (다른 쿼리가 붙으면 틀린 쿼리), 틀린 쿼리면 null
  * (모르는 `only`·다른 대상의 id·uuid 가 아닌 id·틀린 커서·범위 밖 `limit`·틀린 달).
  */
 export function parseValueRecordsRequest(
   params: URLSearchParams
-): ValueRecordsRequest | TotalValueRecordsRequest | "all" | null {
+): ValueRecordsRequest | TotalValueRecordsRequest | DriftSinceRequest | "all" | null {
   const only = params.get("only");
   if (only === null) return "all";
   if (only === "totals") return parseTotalValueRecordsRequest(params);
+  if (only === "drift") return [...params.keys()].length === 1 ? { only } : null;
   if (only !== "accounts" && only !== "portfolios") return null;
   const other = only === "accounts" ? SUBJECT_PARAM.portfolios : SUBJECT_PARAM.accounts;
   if (params.has(other)) return null;

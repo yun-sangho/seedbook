@@ -8,8 +8,11 @@ import type { ValueBaseline } from "./value-record-baseline";
 import {
   downloadValueRecords,
   fetchServerTotalValueRecords,
+  type LocalDriftJudgement,
   type LocalValueState,
+  readLocalDriftSince,
   readLocalValueRecords,
+  recordLocalDrift,
   recordLocalValues,
   uploadValueRecords,
 } from "./value-records-storage";
@@ -253,5 +256,61 @@ describe("mode switch", () => {
     expect(fetchSpy.mock.calls[0]![0]).toBe(
       "/api/value-records?only=totals&view=month&month=2026-12"
     );
+  });
+});
+
+describe("recordLocalDrift", () => {
+  function judged(partial: Partial<LocalDriftJudgement> = {}): Map<string, LocalDriftJudgement> {
+    return new Map([
+      [
+        P,
+        {
+          state: "needs-rebalancing",
+          pricesComplete: true,
+          closing: false,
+          name: "노후",
+          totalValue: 1_000,
+          legacyDriftSince: null,
+          ...partial,
+        },
+      ],
+    ]);
+  }
+  const driftLines = async () =>
+    (await readLocalValueRecords()).portfolios.map((r) => [r.detail.kind, r.occurredAt]);
+  const at = (hour: number) => new Date(`2026-12-03T${String(hour).padStart(2, "0")}:00:00+09:00`);
+
+  it("writes one start line however many times the drift is judged", async () => {
+    await recordLocalDrift(judged(), { now: at(10) });
+    await recordLocalDrift(judged(), { now: at(11) });
+    await recordLocalDrift(judged({ closing: true }), { now: at(16) });
+
+    expect(await driftLines()).toEqual([["drift_started", at(10).toISOString()]]);
+    expect(await readLocalDriftSince()).toEqual(new Map([[P, "2026-12-03"]]));
+  });
+
+  it("does not end the drift on an intraday price, only on a closing one", async () => {
+    await recordLocalDrift(judged(), { now: at(10) });
+    await recordLocalDrift(judged({ state: "ok" }), { now: at(11) });
+    expect(await readLocalDriftSince()).toEqual(new Map([[P, "2026-12-03"]]));
+
+    await recordLocalDrift(judged({ state: "ok", closing: true }), { now: at(16) });
+    expect((await driftLines()).map(([kind]) => kind)).toEqual(["drift_started", "drift_ended"]);
+    expect(await readLocalDriftSince()).toEqual(new Map());
+  });
+
+  it("writes nothing until every price has come", async () => {
+    await recordLocalDrift(judged({ pricesComplete: false }), { now: at(10) });
+
+    expect(await driftLines()).toEqual([]);
+  });
+
+  it("carries the drift start the device kept before, once", async () => {
+    const legacy = "2026-11-20T15:00:00.000Z";
+    await recordLocalDrift(judged({ legacyDriftSince: legacy }), { now: at(10) });
+    await recordLocalDrift(judged({ legacyDriftSince: legacy }), { now: at(11) });
+
+    expect(await driftLines()).toEqual([["drift_started", legacy]]);
+    expect(await readLocalDriftSince()).toEqual(new Map([[P, "2026-11-21"]]));
   });
 });

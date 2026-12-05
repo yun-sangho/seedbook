@@ -8,7 +8,6 @@ import { PgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { ScenarioRecords } from "./builder";
 import { DEV_SCENARIOS } from "./scenarios";
-import { deviceStateOf } from "./seed";
 import { SEED_PLAN } from "./seed-plan";
 
 /** `schema.ts` 가 만드는 모든 표 이름. */
@@ -72,18 +71,5 @@ describe("dev scenarios", () => {
       expect(fields.startValue, goal.id).not.toBeNull();
       expect(storedGoalIncrease(fields), goal.id).not.toBeNull();
     }
-  });
-});
-
-describe("deviceStateOf", () => {
-  it("turns the server drift dates into the device drift start (KST midnight)", () => {
-    expect(
-      deviceStateOf({
-        driftStates: [
-          { portfolioId: "a", driftSince: "2026-11-28", lastOkOn: null, notifiedDays: 7 },
-          { portfolioId: "b", driftSince: null, lastOkOn: "2026-12-04", notifiedDays: null },
-        ],
-      })
-    ).toEqual({ driftSince: { a: "2026-11-27T15:00:00.000Z" } });
   });
 });

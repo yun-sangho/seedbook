@@ -51,7 +51,7 @@ export const SEED_PLAN: Record<string, SeedPlanEntry> = {
     by: "scenarios",
     note: "drifting: 3일째·매주·크게 벗어나면 바로·끈 화분",
   },
-  drift_notification_state: { by: "scenarios", note: "drifting: 7·14·28일째 이탈 상태" },
+  drift_notification_state: { by: "scenarios", note: "drifting: 7·14·28일째에 알린 차례" },
   user_consent: { by: "scenarios", note: "new-user 를 뺀 모두 — 지금 공개된 약관 버전에 동의" },
   legal_document: {
     by: "none",
@@ -66,7 +66,10 @@ export const SEED_PLAN: Record<string, SeedPlanEntry> = {
     note: "dev: 30일 매일 자동 반영 + 예수금 변경 한 줄",
   },
   portfolio: { by: "scenarios", note: "빈 화분·씨앗·자란 식물·이탈·비" },
-  portfolio_value_record: { by: "scenarios", note: "dev: 30일 매일 자동 반영 (연결된 계좌의 합)" },
+  portfolio_value_record: {
+    by: "scenarios",
+    note: "dev: 30일 매일 자동 반영 (연결된 계좌의 합) · drifting: 기준 벗어남 줄",
+  },
   total_value_record: {
     by: "scenarios",
     note: "dev: 30일 하루 한 줄 (모든 계좌 총액·투자원금의 합)",
