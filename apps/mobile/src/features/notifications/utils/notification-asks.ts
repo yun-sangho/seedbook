@@ -52,17 +52,18 @@ export function onNotificationAskRequest(listener: AskListener): () => void {
 /**
  * 때가 된 안내를 어떻게 할지.
  * - `wait`: 알림을 쓸 수 없는 곳(브라우저) — 묻지도 표시하지도 않는다.
- * - `skip`: 묻지 않고 물어본 것으로 남긴다 — 시스템 권한을 거절했거나(앱에서 다시 띄울 수 없다) 설정에서 이미
- *   그 알림을 껐다.
- * - `ask`: 묻는다. 권한을 아직 정하지 않았으면 "받기" 때 시스템 팝업, 이미 허용했으면 그 종류만 켠다.
+ * - `skip`: 묻지 않고 물어본 것으로 남긴다 — 시스템 권한을 거절했거나(앱에서 다시 띄울 수 없다), 설정에서 이미
+ *   그 알림을 껐거나, 이미 권한을 허용했다 (설정 기본값이 모두 켜짐이라 그 알림은 이미 받는다 — 한 종류에서 "알림
+ *   받기" 를 누른 뒤 다른 종류를 다시 묻지 않게).
+ * - `ask`: 묻는다 — 권한을 아직 정하지 않았을 때만. "받기" 때 시스템 팝업을 띄운다.
  */
 export function askDecision(
   permission: NotificationPermission,
   enabled: boolean
 ): "wait" | "skip" | "ask" {
   if (permission === "unavailable") return "wait";
-  if (permission === "denied" || !enabled) return "skip";
-  return "ask";
+  if (permission === "prompt" && enabled) return "ask";
+  return "skip";
 }
 
 /**

@@ -184,18 +184,33 @@ describe("NotificationPrompt", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
-  it("does not show the system popup again once allowed — only turns that kind on", async () => {
-    native.permission = "granted";
+  it("does not ask again about other kinds once alerts are allowed — they are already on", async () => {
     await renderPrompt();
-    await ask("rebalancing");
-    expect(screen.getByText("할 일이 남으면 알려 드릴까요?")).toBeTruthy();
-
+    await ask("goal");
     fireEvent.click(screen.getByRole("button", { name: "알림 받기" }));
     await settle();
+    expect(native.permission).toBe("granted");
 
-    expect(native.requested).toBe(0);
-    expect(useNotificationSettingsStore.getState().rebalancing).toBe(true);
+    await ask("drift");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    await ask("rebalancing");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+
+    const settings = useNotificationSettingsStore.getState();
+    expect(settings.drift).toBe(true);
+    expect(settings.rebalancing).toBe(true);
+    expect(accountStorage.getItem(notificationAskKey("drift"))).not.toBeNull();
     expect(accountStorage.getItem(notificationAskKey("rebalancing"))).not.toBeNull();
+  });
+
+  it("asks the other kinds after '나중에', while the system permission is still undecided", async () => {
+    await renderPrompt();
+    await ask("goal");
+    fireEvent.click(screen.getByRole("button", { name: "나중에" }));
+    await settle();
+
+    await ask("drift");
+    expect(screen.getByText("포트폴리오가 기준을 벗어나면 알려 드릴까요?")).toBeTruthy();
   });
 
   it("asks the next requested kind after the first one is answered", async () => {
