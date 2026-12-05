@@ -716,6 +716,15 @@ registerBundledCopy("ko", {
   rebalancing_list_status_within: "{name} · 기준 안",
   rebalancing_list_unlinked: "연결된 포트폴리오 없음",
   rebalancing_list_unnamed_account: "이름 없는 계좌",
+  rebalancing_live_channel_name: "리밸런싱 진행",
+  rebalancing_live_compact_done: "다 끝남",
+  rebalancing_live_compact_remaining: "남은 {count}건",
+  rebalancing_live_done_detail: "눌러서 리밸런싱을 마무리하세요",
+  rebalancing_live_position: "{current}/{count}",
+  rebalancing_live_price: "주당 {price}원",
+  rebalancing_live_quantity: "{quantity}주",
+  rebalancing_live_remaining: "남은 거래 {count}건",
+  rebalancing_live_title: "{account} 리밸런싱 중",
   rebalancing_new_screen_title: "새 리밸런싱",
   rebalancing_no_portfolio_description: "포트폴리오의 계좌 탭에서 이 계좌를 연결하면 목표 비중대로 리밸런싱할 수 있어요.",
   rebalancing_outside_holdings_blocking_description: "{list}. 포트폴리오에 종목을 추가하거나 계좌에서 정리한 뒤 시작해 주세요.",
@@ -781,15 +790,15 @@ registerBundledCopy("ko", {
   rebalancing_steps_shortfall: "쓸 수 있는 돈보다 {amount} 많아요",
   rebalancing_steps_show_all: "전체 {count}건 보기",
   rebalancing_steps_step_label: "{index}번째 거래 {name}",
-  rebalancing_steps_verb_bought: "샀어요",
-  rebalancing_steps_verb_buy: "사기",
-  rebalancing_steps_verb_buying: "사는 중",
-  rebalancing_steps_verb_sell: "팔기",
-  rebalancing_steps_verb_selling: "파는 중",
-  rebalancing_steps_verb_sold: "팔았어요",
+  rebalancing_steps_verb_bought: "매수했어요",
+  rebalancing_steps_verb_buy: "매수",
+  rebalancing_steps_verb_buying: "매수 중",
+  rebalancing_steps_verb_sell: "매도",
+  rebalancing_steps_verb_selling: "매도 중",
+  rebalancing_steps_verb_sold: "매도했어요",
   rebalancing_tab_label: "리밸런싱",
   rebalancing_task_amount: "{amount}원",
-  rebalancing_task_buy: "사기",
+  rebalancing_task_buy: "매수",
   rebalancing_task_ended_filled: "끝남",
   rebalancing_task_ended_ordered: "거래 안 됨",
   rebalancing_task_ended_pending: "안 함",
@@ -797,7 +806,7 @@ registerBundledCopy("ko", {
   rebalancing_task_planned_quantity: "계산 {quantity}주",
   rebalancing_task_price_per_share: "주당 {price}원",
   rebalancing_task_quantity: "{quantity}주",
-  rebalancing_task_sell: "팔기",
+  rebalancing_task_sell: "매도",
   rebalancing_task_status_filled: "끝남",
   rebalancing_task_status_ordered: "주문함",
   rebalancing_task_status_partial: "일부 거래됨",
@@ -844,7 +853,7 @@ registerBundledCopy("ko", {
   rebalancing_trade_save_amend: "고친 주문 저장",
   rebalancing_trade_shortfall: "쓸 수 있는 돈이 {amount}원 모자라요. 그대로 기록하면 리밸런싱을 마칠 때 계좌 현금이 −{amount}원으로 남아요.",
   rebalancing_trade_shortfall_confirm: "모자란 {amount}원은 현금 마이너스로 두고 기록할게요",
-  rebalancing_trade_status_label: "{action, select, sell {팔기} other {사기}}{status, select, ordered { 주문함} filled { 끝남} partial { 일부 거래됨} other {}}",
+  rebalancing_trade_status_label: "{action, select, sell {매도} other {매수}}{status, select, ordered { 주문함} filled { 끝남} partial { 일부 거래됨} other {}}",
   rebalancing_trade_step_down: "{step} 내리기",
   rebalancing_trade_step_share: "1주",
   rebalancing_trade_step_tick: "한 칸",
@@ -971,6 +980,12 @@ registerBundledCopy("ko", {
   settings_notifications_goal_detail: "평가금액이 다음 목표에 닿으면 알려요",
   settings_notifications_goal_section: "목표",
   settings_notifications_goal_title: "목표에 닿았을 때",
+  settings_notifications_live_blocked: "휴대폰 설정에서 씨드북의 잠금화면 표시가 꺼져 있어요.",
+  settings_notifications_live_detail: "리밸런싱 중에 잠금화면에서 남은 거래를 넘겨 볼 수 있어요. 이 기기에만 적용돼요.",
+  settings_notifications_live_hide_detail: "몇 건이 끝났는지만 보여요",
+  settings_notifications_live_hide_title: "종목·수량 숨기기",
+  settings_notifications_live_section: "잠금화면",
+  settings_notifications_live_title: "리밸런싱 진행 보이기",
   settings_notifications_local_assets_notice: "공지는 알림함에서 볼 수 있어요. 목표·포트폴리오·리밸런싱 알림은 클라우드에 저장할 때 받을 수 있어요.",
   settings_notifications_open_phone_settings: "휴대폰 설정 열기",
   settings_notifications_rebalancing_detail: "시작하고 {days}일이 지나도 남아 있으면 알려요",
@@ -3245,6 +3260,33 @@ export const m = {
   /** 이름 없는 계좌 */
   rebalancing_list_unnamed_account: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_list_unnamed_account", inputs, options),
+  /** 리밸런싱 진행 */
+  rebalancing_live_channel_name: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_live_channel_name", inputs, options),
+  /** 다 끝남 */
+  rebalancing_live_compact_done: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_live_compact_done", inputs, options),
+  /** 남은 {count}건 */
+  rebalancing_live_compact_remaining: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_live_compact_remaining", inputs, options),
+  /** 눌러서 리밸런싱을 마무리하세요 */
+  rebalancing_live_done_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("rebalancing_live_done_detail", inputs, options),
+  /** {current}/{count} */
+  rebalancing_live_position: (inputs: { current: CopyValue; count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_live_position", inputs, options),
+  /** 주당 {price}원 */
+  rebalancing_live_price: (inputs: { price: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_live_price", inputs, options),
+  /** {quantity}주 */
+  rebalancing_live_quantity: (inputs: { quantity: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_live_quantity", inputs, options),
+  /** 남은 거래 {count}건 */
+  rebalancing_live_remaining: (inputs: { count: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_live_remaining", inputs, options),
+  /** {account} 리밸런싱 중 */
+  rebalancing_live_title: (inputs: { account: CopyValue }, options?: CopyOptions): string =>
+    copyText("rebalancing_live_title", inputs, options),
   /** 새 리밸런싱 */
   rebalancing_new_screen_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_new_screen_title", inputs, options),
@@ -3440,22 +3482,22 @@ export const m = {
   /** {index}번째 거래 {name} */
   rebalancing_steps_step_label: (inputs: { index: CopyValue; name: CopyValue }, options?: CopyOptions): string =>
     copyText("rebalancing_steps_step_label", inputs, options),
-  /** 샀어요 */
+  /** 매수했어요 */
   rebalancing_steps_verb_bought: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_steps_verb_bought", inputs, options),
-  /** 사기 */
+  /** 매수 */
   rebalancing_steps_verb_buy: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_steps_verb_buy", inputs, options),
-  /** 사는 중 */
+  /** 매수 중 */
   rebalancing_steps_verb_buying: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_steps_verb_buying", inputs, options),
-  /** 팔기 */
+  /** 매도 */
   rebalancing_steps_verb_sell: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_steps_verb_sell", inputs, options),
-  /** 파는 중 */
+  /** 매도 중 */
   rebalancing_steps_verb_selling: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_steps_verb_selling", inputs, options),
-  /** 팔았어요 */
+  /** 매도했어요 */
   rebalancing_steps_verb_sold: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_steps_verb_sold", inputs, options),
   /** 리밸런싱 */
@@ -3464,7 +3506,7 @@ export const m = {
   /** {amount}원 */
   rebalancing_task_amount: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
     copyText("rebalancing_task_amount", inputs, options),
-  /** 사기 */
+  /** 매수 */
   rebalancing_task_buy: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_task_buy", inputs, options),
   /** 끝남 */
@@ -3488,7 +3530,7 @@ export const m = {
   /** {quantity}주 */
   rebalancing_task_quantity: (inputs: { quantity: CopyValue }, options?: CopyOptions): string =>
     copyText("rebalancing_task_quantity", inputs, options),
-  /** 팔기 */
+  /** 매도 */
   rebalancing_task_sell: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("rebalancing_task_sell", inputs, options),
   /** 끝남 */
@@ -3629,7 +3671,7 @@ export const m = {
   /** 모자란 {amount}원은 현금 마이너스로 두고 기록할게요 */
   rebalancing_trade_shortfall_confirm: (inputs: { amount: CopyValue }, options?: CopyOptions): string =>
     copyText("rebalancing_trade_shortfall_confirm", inputs, options),
-  /** {action, select, sell {팔기} other {사기}}{status, select, ordered { 주문함} filled { 끝남} partial { 일부 거래됨} other {}} */
+  /** {action, select, sell {매도} other {매수}}{status, select, ordered { 주문함} filled { 끝남} partial { 일부 거래됨} other {}} */
   rebalancing_trade_status_label: (inputs: { action: string; status: string }, options?: CopyOptions): string =>
     copyText("rebalancing_trade_status_label", inputs, options),
   /** {step} 내리기 */
@@ -4010,6 +4052,24 @@ export const m = {
   /** 목표에 닿았을 때 */
   settings_notifications_goal_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_notifications_goal_title", inputs, options),
+  /** 휴대폰 설정에서 씨드북의 잠금화면 표시가 꺼져 있어요. */
+  settings_notifications_live_blocked: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_live_blocked", inputs, options),
+  /** 리밸런싱 중에 잠금화면에서 남은 거래를 넘겨 볼 수 있어요. 이 기기에만 적용돼요. */
+  settings_notifications_live_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_live_detail", inputs, options),
+  /** 몇 건이 끝났는지만 보여요 */
+  settings_notifications_live_hide_detail: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_live_hide_detail", inputs, options),
+  /** 종목·수량 숨기기 */
+  settings_notifications_live_hide_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_live_hide_title", inputs, options),
+  /** 잠금화면 */
+  settings_notifications_live_section: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_live_section", inputs, options),
+  /** 리밸런싱 진행 보이기 */
+  settings_notifications_live_title: (inputs?: Record<string, never>, options?: CopyOptions): string =>
+    copyText("settings_notifications_live_title", inputs, options),
   /** 공지는 알림함에서 볼 수 있어요. 목표·포트폴리오·리밸런싱 알림은 클라우드에 저장할 때 받을 수 있어요. */
   settings_notifications_local_assets_notice: (inputs?: Record<string, never>, options?: CopyOptions): string =>
     copyText("settings_notifications_local_assets_notice", inputs, options),

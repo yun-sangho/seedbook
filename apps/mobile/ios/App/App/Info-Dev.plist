@@ -22,6 +22,10 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- 리밸런싱 진행 카드 (라이브 액티비티, iOS 16.2+): 위젯 익스텐션 SeedbookLiveActivity 가 그리고,
+	     SeedbookLiveActivityPlugin (packages/native-plugins) 이 띄운다. src/lib/native/live-activity.ts -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<!-- 백업 파일 .seedbook (src/lib/native/backup-file-io.ts, @seedbook/domain/backup-file). 파일 앱·메시지·메일에서 누르면
 	     앱이 열리고 가져오기를 시작한다. 제자리 열기를 켜야 파일 앱에서 누를 때 미리보기 대신 앱이 열린다 — 원본은
 	     SceneDelegate.swift BackupFileInbox 가 앱 Inbox 로 복사해 넘긴다. src/lib/native/backup-file-type.test.ts -->

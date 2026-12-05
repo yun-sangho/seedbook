@@ -20,21 +20,32 @@ const DEV_ONLY_PLIST_BLOCK = `	<!-- Seedbook Dev 전용: 같은 Wi-Fi 의 맥 de
 	<string>개발용 앱이 같은 Wi-Fi 의 개발 서버에 연결합니다.</string>
 `;
 
-/** pbxproj 의 App 타깃 빌드 구성들 (`PRODUCT_BUNDLE_IDENTIFIER` 가 있는 블록) 을 이름별로. */
-function appTargetConfigurations(pbxproj: string): Map<string, string> {
+const LIVE_ACTIVITY_PLIST = "INFOPLIST_FILE = SeedbookLiveActivity/Info.plist;";
+
+/**
+ * pbxproj 의 타깃 빌드 구성들 (`PRODUCT_BUNDLE_IDENTIFIER` 가 있는 블록) 을 이름별로 — App 타깃, 또는 위젯 익스텐션
+ * (리밸런싱 진행 카드, `SeedbookLiveActivity/Info.plist`).
+ */
+function targetConfigurations(
+  pbxproj: string,
+  target: "app" | "liveActivity"
+): Map<string, string> {
   const configs = new Map<string, string>();
   for (const match of pbxproj.matchAll(
     /buildSettings = \{([\s\S]*?)\n\t\t\t\};\n\t\t\tname = (\w+);/g
   )) {
     const [, settings, name] = match;
-    if (settings && name && settings.includes("PRODUCT_BUNDLE_IDENTIFIER"))
+    if (!settings || !name || !settings.includes("PRODUCT_BUNDLE_IDENTIFIER")) continue;
+    if (settings.includes(LIVE_ACTIVITY_PLIST) === (target === "liveActivity")) {
       configs.set(name, settings);
+    }
   }
   return configs;
 }
 
 describe("iOS Seedbook Dev", () => {
-  const configs = appTargetConfigurations(read("ios/App/App.xcodeproj/project.pbxproj"));
+  const pbxproj = read("ios/App/App.xcodeproj/project.pbxproj");
+  const configs = targetConfigurations(pbxproj, "app");
 
   it("has Debug, Release and Dev configurations for the app target", () => {
     expect([...configs.keys()].sort()).toEqual(["Debug", "Dev", "Release"]);
@@ -54,6 +65,19 @@ describe("iOS Seedbook Dev", () => {
       expect(settings).toContain("PRODUCT_BUNDLE_IDENTIFIER = ing.boogie.seedbook;");
       expect(settings).toContain("ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;");
       expect(settings).toContain("INFOPLIST_FILE = App/Info.plist;");
+    }
+  });
+
+  it("builds the live activity extension under each app's bundle id (Apple requires the prefix)", () => {
+    const extension = targetConfigurations(pbxproj, "liveActivity");
+    expect([...extension.keys()].sort()).toEqual(["Debug", "Dev", "Release"]);
+    expect(extension.get("Dev")).toContain(
+      "PRODUCT_BUNDLE_IDENTIFIER = ing.boogie.seedbook.dev.LiveActivity;"
+    );
+    for (const name of ["Debug", "Release"]) {
+      expect(extension.get(name)).toContain(
+        "PRODUCT_BUNDLE_IDENTIFIER = ing.boogie.seedbook.LiveActivity;"
+      );
     }
   });
 

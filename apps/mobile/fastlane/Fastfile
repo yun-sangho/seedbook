@@ -27,6 +27,9 @@ default_platform(:ios)
 APP_ID = "ing.boogie.seedbook"
 # 개발용 앱 Seedbook Dev (iOS Dev 빌드 구성 / Android dev 빌드 타입). 출시 앱과 나란히 설치된다.
 DEV_APP_ID = "ing.boogie.seedbook.dev"
+# 리밸런싱 진행 카드(라이브 액티비티) 위젯 익스텐션 — 앱 안에 들어가 같이 서명된다 (ios/App/SeedbookLiveActivity).
+# App Store Connect·개발자 사이트에 App ID 가 등록돼 있어야 프로필을 받는다.
+LIVE_ACTIVITY_APP_ID = "#{APP_ID}.LiveActivity"
 MOBILE_ROOT = File.expand_path("..", __dir__)
 OUTPUT_DIR = File.join(MOBILE_ROOT, "build")
 IOS_PROJECT = File.join(MOBILE_ROOT, "ios/App/App.xcodeproj")
@@ -279,23 +282,27 @@ platform :ios do
           keychain_path: keychain,
           keychain_password: "",
         )
-        get_provisioning_profile(api_key: api_key, app_identifier: APP_ID, team_id: team_id, output_path: OUTPUT_DIR)
-        profile_name = lane_context[SharedValues::SIGH_NAME]
-        # App 타깃만 바꾼다 (xcargs 로 넘기면 SPM 패키지 타깃까지 프로필을 요구한다). 프로젝트 파일은 ensure 에서 되돌린다.
-        update_code_signing_settings(
-          path: IOS_PROJECT,
-          use_automatic_signing: false,
-          team_id: team_id,
-          targets: ["App"],
-          build_configurations: ["Release"],
-          code_sign_identity: "Apple Distribution",
-          profile_name: profile_name,
-        )
+        # 앱과 위젯 익스텐션은 각자 프로필을 받는다. 그 타깃만 바꾼다 (xcargs 로 넘기면 SPM 패키지 타깃까지 프로필을
+        # 요구한다). 프로젝트 파일은 ensure 에서 되돌린다.
+        profiles = { APP_ID => "App", LIVE_ACTIVITY_APP_ID => "SeedbookLiveActivity" }.to_h do |app_identifier, target|
+          get_provisioning_profile(api_key: api_key, app_identifier: app_identifier, team_id: team_id, output_path: OUTPUT_DIR)
+          profile_name = lane_context[SharedValues::SIGH_NAME]
+          update_code_signing_settings(
+            path: IOS_PROJECT,
+            use_automatic_signing: false,
+            team_id: team_id,
+            targets: [target],
+            build_configurations: ["Release"],
+            code_sign_identity: "Apple Distribution",
+            profile_name: profile_name,
+          )
+          [app_identifier, profile_name]
+        end
         archive_signing = ["OTHER_CODE_SIGN_FLAGS=--keychain #{keychain}"]
         export_options.merge!(
           "signingStyle" => "manual",
           "signingCertificate" => "Apple Distribution",
-          "provisioningProfiles" => { APP_ID => profile_name },
+          "provisioningProfiles" => profiles,
         )
       else
         archive_signing = ["-allowProvisioningUpdates", "DEVELOPMENT_TEAM=#{team_id}", *apple_auth]

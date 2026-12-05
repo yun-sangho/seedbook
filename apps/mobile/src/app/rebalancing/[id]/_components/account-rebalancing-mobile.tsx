@@ -44,6 +44,7 @@ import {
   rebalancingStartBlock,
   type UnpricedStock,
 } from "@mobile/features/rebalancing/utils/start-block";
+import { TRADE_TEXT_CLASS } from "@mobile/features/rebalancing/utils/trade-tone";
 import { useCopyVersion } from "@mobile/lib/live-copy";
 import { usePreferencesStore } from "@mobile/lib/preferences-store";
 import { cn } from "@mobile/lib/utils";
@@ -535,14 +536,14 @@ function TradeSections({
       label: m.rebalancing_task_sell(),
       tasks: sells,
       total: values.totalSell,
-      tone: "text-fg-critical",
+      tone: TRADE_TEXT_CLASS.sell,
     },
     {
       key: "buy",
       label: m.rebalancing_task_buy(),
       tasks: buys,
       total: values.totalBuy,
-      tone: "text-fg-positive",
+      tone: TRADE_TEXT_CLASS.buy,
     },
   ].filter((section) => section.tasks.length > 0);
   return (
