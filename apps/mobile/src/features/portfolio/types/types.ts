@@ -46,7 +46,7 @@ export interface PlantWish {
  * 모양을 옮긴다). 저장하지 않는다 — 원본은 `PortfolioItem.goals` 다.
  */
 export interface PlantProgress {
-  /** 향하는 다음 단계 목표 (원). 목표가 없거나 열매가 열렸으면 null. */
+  /** 향하는 다음 단계 목표 (원). 목표가 없거나 목표를 이뤘으면 null. */
   goalAmount: number | null;
   growthStage: PlantStage;
   /** 이룬 단계 목표 (새싹~꽃, 최대 4). */
@@ -56,7 +56,10 @@ export interface PlantProgress {
   plantKind: PlantKind | null;
   wish: string;
   wishHistory: PlantWish[];
-  /** 이룬 열매 목표 (다섯 번째). 있으면 수확할 수 있다. */
+  /**
+   * 이룬 마지막 단계 목표 (네 번째, 꽃 — 금꽃이 핀다). 있으면 목표 달성이라 수확할 수 있다. `goalHistory` 의
+   * 마지막과 같다. (이름은 예전 "열매" 그대로.)
+   */
   fruitGoal: PlantGoal | null;
   stageGoals: number[];
   stageBase: number | null;

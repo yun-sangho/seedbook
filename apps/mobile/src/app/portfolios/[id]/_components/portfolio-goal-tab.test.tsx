@@ -147,16 +147,6 @@ describe("PortfolioGoalTab", () => {
     expect(onPlantAction).toHaveBeenCalledWith("goal");
   });
 
-  it("asks for the fruit goal once in flower", () => {
-    const onPlantAction = vi.fn();
-    renderTab({
-      plantView: plant({ stage: 4, goalState: "needs-fruit-goal", goalAmount: null }),
-      onPlantAction,
-    });
-    fireEvent.click(screen.getByRole("button", { name: "다음 목표 정하기" }));
-    expect(onPlantAction).toHaveBeenCalledWith("goal");
-  });
-
   it("shows only the ripe fruit and the harvest button once ripe", () => {
     const onPlantAction = vi.fn();
     renderTab({

@@ -207,13 +207,13 @@ describe("Portfolio Store", () => {
 
       expect(usePortfolioStore.getState().setPlantGoal(id, 1_000_000, complete(0))).toBe(true);
       expect(plantOf(id)).toMatchObject({
-        goalAmount: 100_000,
-        stageGoals: [100_000, 250_000, 450_000, 700_000, 1_000_000],
+        goalAmount: 150_000,
+        stageGoals: [150_000, 350_000, 650_000, 1_000_000],
       });
       expect(openGoalOf(portfolioById(id))).toMatchObject({
         id: goalIdOf(id, 1),
         seq: 1,
-        stages: [100_000, 250_000, 450_000, 700_000, 1_000_000].map((amount) => ({
+        stages: [150_000, 350_000, 650_000, 1_000_000].map((amount) => ({
           amount,
           reachedAt: null,
         })),
@@ -273,10 +273,10 @@ describe("Portfolio Store", () => {
         NOW
       );
 
-      expect(plantOf(reachedId)).toMatchObject({ growthStage: 1, goalAmount: 250_000 });
-      expect(plantOf(reachedId).goalHistory).toEqual([{ amount: 100_000, reachedAt: NOW }]);
-      expect(plantOf(shortId)).toMatchObject({ growthStage: 0, goalAmount: 100_000 });
-      expect(plantOf(driftingId)).toMatchObject({ growthStage: 0, goalAmount: 100_000 });
+      expect(plantOf(reachedId)).toMatchObject({ growthStage: 1, goalAmount: 350_000 });
+      expect(plantOf(reachedId).goalHistory).toEqual([{ amount: 150_000, reachedAt: NOW }]);
+      expect(plantOf(shortId)).toMatchObject({ growthStage: 0, goalAmount: 150_000 });
+      expect(plantOf(driftingId)).toMatchObject({ growthStage: 0, goalAmount: 150_000 });
       expect(portfolioById(driftingId).driftSince).toBe("2026-11-26T15:00:00.000Z");
     });
 
@@ -302,7 +302,7 @@ describe("Portfolio Store", () => {
             ? {
                 ...p,
                 goals: p.goals.map((g) =>
-                  g.endedAt === null ? { ...g, stages: [1, 2, 3, 4, 5].map(reached) } : g
+                  g.endedAt === null ? { ...g, stages: [1, 2, 3, 4].map(reached) } : g
                 ),
               }
             : p
@@ -383,7 +383,7 @@ describe("Portfolio Store", () => {
         wishes: [{ id: expect.any(String), text: "제주 여행", writtenAt: goal?.startedAt }],
       });
       expect(goal?.stages.map((stage) => stage.amount)).toEqual([
-        100_000, 250_000, 450_000, 700_000, 1_000_000,
+        150_000, 350_000, 650_000, 1_000_000,
       ]);
     });
 
@@ -453,7 +453,7 @@ describe("Portfolio Store", () => {
         expect.objectContaining({
           id: goalIdOf(id, 1),
           endedAt: expect.any(String),
-          stages: [1, 2, 3, 4, 5].map(reached),
+          stages: [1, 2, 3, 4].map(reached),
           wishes: [expect.objectContaining({ text: "제주 여행", doneAt: null })],
         }),
       ]);
@@ -482,7 +482,7 @@ describe("Portfolio Store", () => {
       expect(openGoalOf(portfolioById(id))?.id).toBe(goalIdOf(id, 2));
     });
 
-    it("does not harvest before the fruit is ripe", () => {
+    it("does not harvest before the goal is reached", () => {
       const id = usePortfolioStore.getState().addPortfolio();
       plantSeed(id);
       const before = usePortfolioStore.getState().portfolios;

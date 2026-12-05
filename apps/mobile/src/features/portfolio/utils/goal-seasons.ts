@@ -7,16 +7,17 @@ import type {
   PortfolioItem,
 } from "@mobile/features/portfolio/types/types";
 import { currentWishOf } from "@mobile/features/portfolio/utils/goal-progress";
-import { GOAL_STAGE_COUNT, MAX_PLANT_STAGE } from "@seedbook/domain";
+import { MAX_PLANT_STAGE } from "@seedbook/domain";
 import { m } from "@seedbook/domain/copy";
 import { kstDateString } from "@seedbook/domain/kst";
+import { GOAL_STEP_COUNT } from "../types/constants";
 
 /** KST 날짜 "YYYY.MM.DD". */
 export function kstDay(iso: string): string {
   return kstDateString(new Date(iso)).replace(/-/g, ".");
 }
 
-/** 목표 하나의 달성 기록 한 줄 — 이룬 단계(새싹·묘목·나무·꽃)나 열매. */
+/** 목표 하나의 달성 기록 한 줄 — 이룬 단계(새싹·묘목·나무·꽃). */
 export interface GoalStep {
   label: string;
   amount: number;
@@ -48,10 +49,9 @@ export interface SeasonGoal {
   wish: string;
 }
 
-/** n 번째(0부터) 단계를 이뤄 된 것 — 단계 이름(4단계는 "꽃"), 다섯 번째는 열매. */
+/** n 번째(0부터) 단계를 이뤄 된 것 — 단계 이름 (마지막 네 번째는 "꽃", 목표 달성). */
 function stepLabel(kind: PlantKind, index: number): string {
-  if (index >= GOAL_STAGE_COUNT - 1) return m.portfolios_goal_step_fruit();
-  if (index === MAX_PLANT_STAGE - 1) return m.portfolios_goal_step_flower();
+  if (index >= MAX_PLANT_STAGE - 1) return m.portfolios_goal_step_flower();
   return plantStageLabel(kind, (index + 1) as PlantStageNumber);
 }
 
@@ -60,7 +60,7 @@ function seasonGoal(portfolioId: string, goal: GoalItem): SeasonGoal {
   const reached = goal.stages.filter(
     (s): s is { amount: number; reachedAt: string } => s.reachedAt !== null
   );
-  const ripe = reached.length >= GOAL_STAGE_COUNT;
+  const ripe = reached.length >= GOAL_STEP_COUNT;
   const ended = goal.endedAt !== null;
   return {
     key: goal.id,

@@ -30,7 +30,8 @@ function progress(partial: Partial<PlantProgress> = {}): PlantProgress {
 }
 
 const reached = (amount: number) => ({ amount, reachedAt: "2026-11-01T00:00:00.000Z" });
-const FOUR_GOALS = [100_000, 200_000, 300_000, 400_000].map(reached);
+const THREE_GOALS = [100_000, 200_000, 300_000].map(reached);
+const FOUR_GOALS = [...THREE_GOALS, reached(400_000)];
 
 const evaluation = (
   value: number,
@@ -68,14 +69,8 @@ describe("nextGoalError", () => {
     );
   });
 
-  it("accepts a fruit goal at flowers and fruit", () => {
-    const p = progress({ growthStage: 4, goalHistory: FOUR_GOALS });
-
-    expect(nextGoalError(p, 1_100_000, valuation)).toBeNull();
-  });
-
-  it("rejects a goal while the fruit is ripe", () => {
-    const p = progress({ growthStage: 4, goalHistory: FOUR_GOALS, fruitGoal: reached(500_000) });
+  it("rejects a goal once the goal is reached (gold flowers)", () => {
+    const p = progress({ growthStage: 4, goalHistory: FOUR_GOALS, fruitGoal: reached(400_000) });
 
     expect(nextGoalError(p, 5_000_000, valuation)).toBe("ripe");
   });
@@ -123,50 +118,50 @@ describe("advancePlant", () => {
     expect(advancePlant(p, evaluation(1_000_000), NOW)).toBe(p);
   });
 
-  it("bears fruit at the flower stage without changing the stage", () => {
-    const p = progress({ growthStage: 4, goalHistory: FOUR_GOALS, goalAmount: 500_000 });
+  it("reaches the goal by growing into flowers (the fourth and last stage)", () => {
+    const p = progress({ growthStage: 3, goalHistory: THREE_GOALS, goalAmount: 400_000 });
 
-    const ripe = advancePlant(p, evaluation(500_000), NOW);
+    const done = advancePlant(p, evaluation(400_000), NOW);
 
-    expect(ripe).toMatchObject({
+    expect(done).toMatchObject({
       growthStage: 4,
       goalAmount: null,
-      goalHistory: FOUR_GOALS,
-      fruitGoal: { amount: 500_000, reachedAt: NOW },
+      goalHistory: [...THREE_GOALS, { amount: 400_000, reachedAt: NOW }],
+      fruitGoal: { amount: 400_000, reachedAt: NOW },
     });
   });
 
-  it("keeps a ripe fruit as it is", () => {
-    const p = progress({ growthStage: 4, goalHistory: FOUR_GOALS, fruitGoal: reached(500_000) });
+  it("keeps a reached goal as it is", () => {
+    const p = progress({ growthStage: 4, goalHistory: FOUR_GOALS, fruitGoal: reached(400_000) });
 
     expect(advancePlant(p, evaluation(9_000_000), NOW)).toBe(p);
   });
 
   describe("with the season's stage goals", () => {
-    const STAGE_GOALS = [110_000, 125_000, 145_000, 170_000, 200_000];
-    const planted = progress({ goalAmount: 110_000, stageGoals: STAGE_GOALS });
+    const STAGE_GOALS = [115_000, 135_000, 165_000, 200_000];
+    const planted = progress({ goalAmount: 115_000, stageGoals: STAGE_GOALS });
 
     it("heads for the next stage goal after growing", () => {
-      const grown = advancePlant(planted, evaluation(115_000), NOW);
+      const grown = advancePlant(planted, evaluation(120_000), NOW);
 
-      expect(grown).toMatchObject({ growthStage: 1, goalAmount: 125_000 });
+      expect(grown).toMatchObject({ growthStage: 1, goalAmount: 135_000 });
     });
 
     it("grows several stages at once when the amount passed them", () => {
-      const grown = advancePlant(planted, evaluation(150_000), NOW);
+      const grown = advancePlant(planted, evaluation(170_000), NOW);
 
       expect(grown).toMatchObject({
         growthStage: 3,
-        goalAmount: 170_000,
+        goalAmount: 200_000,
         goalHistory: [
-          { amount: 110_000, reachedAt: NOW },
-          { amount: 125_000, reachedAt: NOW },
-          { amount: 145_000, reachedAt: NOW },
+          { amount: 115_000, reachedAt: NOW },
+          { amount: 135_000, reachedAt: NOW },
+          { amount: 165_000, reachedAt: NOW },
         ],
       });
     });
 
-    it("bears fruit when the final goal is reached", () => {
+    it("reaches the goal (flowers) when the final goal is reached", () => {
       const grown = advancePlant(planted, evaluation(200_000), NOW);
 
       expect(grown).toMatchObject({
@@ -179,12 +174,12 @@ describe("advancePlant", () => {
     it("picks up the next stage goal an older app cleared after growing", () => {
       const cleared = progress({
         growthStage: 1,
-        goalHistory: [reached(110_000)],
+        goalHistory: [reached(115_000)],
         goalAmount: null,
         stageGoals: STAGE_GOALS,
       });
 
-      expect(advancePlant(cleared, evaluation(100_000), NOW).goalAmount).toBe(125_000);
+      expect(advancePlant(cleared, evaluation(100_000), NOW).goalAmount).toBe(135_000);
     });
   });
 });
@@ -192,35 +187,35 @@ describe("advancePlant", () => {
 describe("planStageGoals", () => {
   it("spreads the steps from today's amount to the goal, small first and larger later", () => {
     expect(planStageGoals(progress(), 2_000_000, 1_000_000)).toEqual([
-      1_100_000, 1_250_000, 1_450_000, 1_700_000, 2_000_000,
+      1_150_000, 1_350_000, 1_650_000, 2_000_000,
     ]);
   });
 
   it("keeps the goals already reached and spreads only the rest", () => {
     const grown = progress({
       growthStage: 2,
-      goalHistory: [reached(1_100_000), reached(1_250_000)],
+      goalHistory: [reached(1_150_000), reached(1_350_000)],
     });
 
-    const goals = planStageGoals(grown, 2_000_000, 1_300_000);
+    const goals = planStageGoals(grown, 2_000_000, 1_400_000);
 
-    expect(goals.slice(0, 2)).toEqual([1_100_000, 1_250_000]);
+    expect(goals.slice(0, 2)).toEqual([1_150_000, 1_350_000]);
     expect(goals.at(-1)).toBe(2_000_000);
-    expect(goals).toHaveLength(5);
-    const steps = goals.slice(2).map((g, i, all) => g - (all[i - 1] ?? 1_300_000));
+    expect(goals).toHaveLength(4);
+    const steps = goals.slice(2).map((g, i, all) => g - (all[i - 1] ?? 1_400_000));
     expect(steps).toEqual([...steps].sort((a, b) => a - b));
   });
 
   it("puts every step at the goal when the goal is below today's amount", () => {
     expect(planStageGoals(progress(), 900_000, 1_000_000)).toEqual([
-      900_000, 900_000, 900_000, 900_000, 900_000,
+      900_000, 900_000, 900_000, 900_000,
     ]);
   });
 
   it("rounds the steps up to 10,000 won", () => {
     const goals = planStageGoals(progress(), 1_234_567, 1_000_000);
 
-    expect(goals.slice(0, 4).every((g) => g % 10_000 === 0)).toBe(true);
+    expect(goals.slice(0, 3).every((g) => g % 10_000 === 0)).toBe(true);
     expect(goals.at(-1)).toBe(1_234_567);
   });
 
@@ -235,8 +230,8 @@ describe("setSeasonGoal", () => {
   it("sets the final goal and heads for the first stage", () => {
     const next = setSeasonGoal(progress(), 2_000_000, 1_000_000);
 
-    expect(next.stageGoals).toEqual([1_100_000, 1_250_000, 1_450_000, 1_700_000, 2_000_000]);
-    expect(next.goalAmount).toBe(1_100_000);
+    expect(next.stageGoals).toEqual([1_150_000, 1_350_000, 1_650_000, 2_000_000]);
+    expect(next.goalAmount).toBe(1_150_000);
   });
 
   it("remembers the amount the stages start from", () => {
@@ -245,7 +240,7 @@ describe("setSeasonGoal", () => {
 
   it("clears the goals", () => {
     const next = setSeasonGoal(
-      progress({ goalAmount: 5, stageGoals: [1, 2, 3, 4, 5], stageBase: 0 }),
+      progress({ goalAmount: 4, stageGoals: [1, 2, 3, 4], stageBase: 0 }),
       null,
       0
     );
@@ -300,14 +295,8 @@ describe("seasonGoalState", () => {
     expect(state).toBe("set");
   });
 
-  it("needs a fruit goal at flowers and fruit", () => {
-    const p = progress({ growthStage: 4, goalHistory: FOUR_GOALS });
-
-    expect(seasonGoalState(p, evaluation(0))).toBe("needs-fruit-goal");
-  });
-
-  it("is ripe (fruit on the plant) once the fruit goal is reached, even while drifting", () => {
-    const p = progress({ growthStage: 4, goalHistory: FOUR_GOALS, fruitGoal: reached(500_000) });
+  it("is ripe (gold flowers) once the goal is reached, even while drifting", () => {
+    const p = progress({ growthStage: 4, goalHistory: FOUR_GOALS, fruitGoal: reached(400_000) });
 
     expect(seasonGoalState(p, evaluation(0, { drifting: true }))).toBe("ripe");
   });
@@ -379,20 +368,20 @@ describe("plantWilt", () => {
   });
 });
 
-describe("ripe fruit", () => {
-  // 수확은 진행 중 목표를 끝내는 것이다 (store `harvestPlant`) — 여기서는 열매가 열리면 바로 수확할 수 있는지만 본다.
-  it("can harvest right after the fruit goal is reached (no ripening step)", () => {
-    const flowers = progress({ growthStage: 4, goalHistory: FOUR_GOALS, goalAmount: 500_000 });
+describe("reached goal", () => {
+  // 수확은 진행 중 목표를 끝내는 것이다 (store `harvestPlant`) — 여기서는 목표를 이루면 바로 수확할 수 있는지만 본다.
+  it("can harvest right after the last goal is reached (no ripening step)", () => {
+    const tree = progress({ growthStage: 3, goalHistory: THREE_GOALS, goalAmount: 400_000 });
 
-    const fruit = advancePlant(flowers, evaluation(500_000), NOW);
+    const flowers = advancePlant(tree, evaluation(400_000), NOW);
 
-    expect(seasonGoalState(fruit, evaluation(500_000))).toBe("ripe");
+    expect(seasonGoalState(flowers, evaluation(400_000))).toBe("ripe");
   });
 
-  it("is not ripe before the fruit goal is reached", () => {
-    const flowers = progress({ growthStage: 4, goalHistory: FOUR_GOALS, goalAmount: 500_000 });
+  it("is not ripe before the last goal is reached", () => {
+    const tree = progress({ growthStage: 3, goalHistory: THREE_GOALS, goalAmount: 400_000 });
 
-    expect(seasonGoalState(flowers, evaluation(400_000))).toBe("set");
+    expect(seasonGoalState(tree, evaluation(300_000))).toBe("set");
   });
 });
 
